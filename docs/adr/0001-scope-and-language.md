@@ -1,0 +1,159 @@
+# 0001 Zakres i język
+
+Status: **szkic** · 2026-12-18 (rozmowa Michała z Claude'em, sesja „XFORM”). **[U]** ustalił Michał, **[P]** to
+propozycja Claude'a do potwierdzenia, **[O]** otwarte.
+
+## Kontekst
+
+`gosformgo` (sform) opisuje okno w pliku `*.sform.xml`, a logikę pisze się dziś w Go. Do logiki poza Go
+przewidziany był `gopasgo` (Pascal wzorowany na Delphi, bez obiektów) i osobny most (ADR 0036 sform). W rozmowie
+z 2026-12-18 wyszło, że to połączenie byłoby poprawne, ale niedopasowane:
+
+- Pascal nie ma wartości pustej w typach prostych, a pole formularza i kolumna bazy bywają puste;
+- kwota `sform.Decimal` mieści się w `Currency` tylko do 4 miejsc;
+- wynik zapytania o kolumnach znanych z bazy jest w Pascalu bez obiektów niewygodny;
+- skrypt trzech wierszy wymaga `unit … interface … implementation`;
+- zgodność z Delphi (ADR 0001 gopasgo pkt 1) nie pozwala tego poprawić w samym języku;
+- Pascal jest mniej znany niż składnia z rodziny C, a język ma być dla wszystkich.
+
+Michał: oba projekty „były tworzone do innych celów i trochę przypadkowo się spotkały […] zawsze będzie widać, że
+coś jest jedynie poprawne, ale nie idealne”. Stąd osobny język, dopasowany do jednego zastosowania.
+
+## Decyzje
+
+1. **[U] Osobny, mały język `slogic`** w repozytorium `goslogicgo` (rodzina go*go). Nazwy `xform` (standard W3C
+   XForms) i `sformx` (myli się z `gosformgo`) odrzucone.
+2. **[U] Cele:** oprogramowanie formularzy sform, połączenie ich z bazami danych, bezpieczeństwo przez typy,
+   wyrażenia logiczne i arytmetyczne. Język jest „bezpośrednio i ściśle powiązany z sform, bazami danych oraz
+   reprezentacją na stronie HTML”.
+3. **[U] Ścisłe typy.** Wariant bez typów (zmienne z `$` jak w PHP) odrzucony: przenosi błędy z kompilacji do
+   chwili kliknięcia u użytkownika i szkodzi walidowalności. **[P]** Typy są wnioskowane, więc deklaracji prawie
+   nie ma (`let x = Amount`).
+4. **[U] Kierunek zależności:** slogic zależy od `gosformgo` (wydany, podpisany tag; do wydania sform v0.1.0 praca
+   lokalna przez `go.work`). sform o slogic nie wie i działa z samym Go jak dotąd. Osobnego mostu nie ma.
+   Kompilator skryptu czyta plik formularza przez publiczne API sform i bierze z niego kontrakt; skompilowany
+   skrypt jest „programem” formularza w miejscu struktury Go (ADR 0003 sform pkt 10). Od sform potrzebne będzie
+   ogólne wiązanie celu, który nie jest strukturą Go.
+5. **[P] Typy pochodzą z kontraktu.** Nazwy kontrolek, ich rodzaje, kolumny tabel i nazwy zdarzeń daje plik
+   formularza; tabele i kolumny daje schemat bazy. Literówka w nazwie to błąd kompilacji.
+6. **[P] Wartość pusta u podstaw, ścisła.** Każdy typ ma odmianę pustą (`decimal?`). Pole z `required` i kolumna
+   `NOT NULL` dają typ niepusty, pozostałe pusty. Wartość pustą trzeba obsłużyć przed rachunkiem (`??`, warunek
+   z zawężeniem typu); pominięcie to błąd kompilacji. Nie jest to trójwartościowa logika SQL. Odrzucone wzory
+   z Delphi: `nil` (brak adresu), `Null` wariantów (znosi typy), `TField.IsNull` (pustość poza typem).
+7. **[P] Typy (7):** `text`, `int`, `decimal` (dziesiętny, bez zmiennoprzecinkowego), `bool`, `date`, `datetime`,
+   wiersz i lista wierszy. Własnych typów użytkownik nie deklaruje.
+8. **[P] Instrukcje (8):** deklaracja zmiennej, przypisanie, `if`/`else`, `for … in`, `while`, `return`,
+   `fail` (błąd dla pola, ADR 0005 sform pkt 26), wywołanie. Do tego funkcje i procedury zdarzeń.
+9. **[P] Czego nie ma:** klas, wskaźników, modułów z sekcjami, konsoli, plików, zbiorów, podzakresów, liczb
+   zmiennoprzecinkowych, własnych rekordów, parametrów przez referencję, dynamicznego wykonywania kodu.
+10. **[P] Baza tylko przez zapytania z parametrami;** wartości nigdy nie są sklejane z tekstem zapytania. Kształt
+    zapisu jest przedmiotem szkiców (`docs/sketches.md`).
+11. **[P] Jądro i wiązania.** Pakiety jądra (typy, kompilator, maszyna) nie importują sform. Wiązania (sform,
+    baza, później np. `gogridgo`) to osobne pakiety tego repozytorium: każde daje kompilatorowi nazwy i typy,
+    a maszynie wykonanie. To jest droga na „dodatkowe możliwości dostosowania, gdyby sform było za mało” (Michał).
+12. **[P] Bezpieczeństwo wykonania:** limity kroków i pamięci na jedno zdarzenie, żadnego wejścia i wyjścia poza
+    wiązaniami (wzór: K6 gopasgo).
+13. **[P] Bez kompilatora odniesienia.** Języka broni specyfikacja i testy, dlatego ma być na tyle mały, żeby
+    specyfikacja mieściła się na kilku stronach i każda reguła miała test.
+14. **[P] Z gopasgo bierzemy doświadczenie, nie kod:** limity, układ testów i fuzzerów, sposób wiązania gospodarza.
+    Maszyny nie przenosimy wprost, bo pustość i `decimal` zmieniają reprezentację wartości. gopasgo zostaje
+    Pascalem do programów samodzielnych.
+
+15. **[U] Średnik kończy instrukcję, odstępy i podział na wiersze nie mają znaczenia** (Michał, 2026-12-18), jak
+    w C, PHP i Pascalu. Powody: znaczenie programu nie zależy od znaków niewidocznych (walidacja), odbiorcy znają
+    średnik, kompilator po błędzie wznawia od następnego średnika. Odrzucone: koniec wiersza jako koniec
+    instrukcji (BASIC, Go) i wcięcia (Python). **[P]** Bloki w klamrach (do potwierdzenia wobec `begin`/`end`).
+16. **[U] Nazwa z formularza w nawiasach kwadratowych: `[Rate]`** (pomysł Michała, przyjęty 2026-12-18). Element
+    formularza jest w kodzie jawnie odróżniony od zmiennej skryptu. `[` w miejscu, gdzie spodziewana jest wartość,
+    zaczyna nazwę z formularza; `[` po wartości to indeks (`a[7]`, `[Lines][3]`), ze spacją czy bez, jak w C, PHP
+    i Pascalu. Reguła „spacja przed nawiasem zmienia znaczenie” odrzucona. Zapomniany średnik (`x = a [Rate] = 1`)
+    to błąd kompilacji, bo przypisanie nie jest wyrażeniem. **[P]** Skutek: lista nie jest zapisywana nawiasem
+    kwadratowym (np. `list("PLN", "EUR")`).
+17. **[U] Zmienne skryptu są gołe** (`id`, `total`), bez `$` (Michał, 2026-12-18). Kontrolki odróżnia nawias,
+    więc zmienna nie potrzebuje znaku. **[P]** Deklaracja słowem (`let`); zmienna o nazwie kolumny użyta
+    w zapytaniu to błąd kompilacji.
+18. **[P] Do potwierdzenia przy nazwach:** nazwa bez kwalifikacji to zawsze formularz skryptu, inny formularz z tej
+    samej strony to `[Formularz.Nazwa]`; z oknem otwieranym osobno skrypt rozmawia przez parametry i wynik.
+
+19. **[U] Podstawą dostępu do bazy jest SQL, z własnym parserem** (Michał, 2026-12-18: „każdy zna SQL, nikt nie
+    zna naszego dialektu”; „lepiej teraz więcej pracy i niższy próg wejścia”). Nie tworzymy nowego języka
+    zapytań podobnego do SQL. SQL jest zawsze dostępny; ewentualne skróty obok niego muszą być łatwe i intuicyjne.
+    Zastępuje to propozycję własnej składni zapytań (wariant B1 ze szkiców) i zmienia pkt 10: parser SQL służy
+    do sprawdzenia nazw tabel i kolumn ze schematem, wyznaczenia typów i pustości kolumn wyniku oraz znalezienia
+    parametrów. Michał zastrzega, że może zmienić zdanie, „jeśli zostanie czymś oczarowany”.
+20. **[P] SQL jest wpisany w język wprost, nie w napisie:** `let other = select Name from Customers where
+    NIP = [NIP] and Id <> id;`. Nazwa w nawiasie i zmienna skryptu wewnątrz zapytania stają się parametrami;
+    wartości nie da się skleić z tekstem zapytania, bo tekstu nie ma. Wzory: PL/SQL, PL/pgSQL, xBase.
+21. **[O] Formularz „data aware”** (pomysł Michała, 2026-12-18, na wzór `DataSource`/`Field` z Delphi): nazwy pól
+    formularza równe nazwom kolumn, bez warstwy tłumaczącej. **[P]** Wiązanie deklaruje skrypt, nie plik sform
+    (sform nie zna programu, ADR 0003 sform pkt 6): jedno zapytanie jako dane formularza, kontrolki o nazwach
+    kolumn wiążą się same, a kompilator wypisuje pola bez kolumny i kolumny bez pola. Warstwą tłumaczącą, gdy
+    jest potrzebna, jest alias SQL (`select client_since as Since`).
+
+22. **[U] Bazy: SQLite, MariaDB/MySQL i PostgreSQL; język jest od bazy niezależny** (Michał, 2026-12-18). Na
+    początek część wspólna, zgodna ze standardem SQL; różnice między bazami później albo przez adaptery, które je
+    obsługują. Zastosowania: SQLite dla programów jednostanowiskowych, przenośnych i do testów; PostgreSQL m.in.
+    dla QMS.Studio; MariaDB/MySQL dla hostingów i istniejących programów Michała.
+23. **[U] Warunek i nagłówek pętli bez nawiasów, ciało w klamrach** (Michał, 2026-12-18: „chyba mi to pasuje”):
+    `if x > 1 { … }`, `for c in … { … }`, `while … { … }`. **[U]** Klamry są obowiązkowe także przy jednej
+    instrukcji (Michał, 2026-12-18); to one kończą warunek. Wzór: Go, Rust, Swift.
+24. **[O] SQL jest w kodzie wyróżniony własnym ogranicznikiem** (uwaga Michała, 2026-12-18: pisany wprost jest
+    trudniejszy do czytania; klamry zostają dla bloków). Zmienia to pkt 20: zapytanie nadal nie jest napisem
+    i nadal jest sprawdzane, ale stoi w ograniczniku. Kandydaci: `sql( … )`, samo `( select … )`, osobna para
+    znaków.
+
+25. **[U] Wewnątrz SQL nie ma komentarzy SQL** (`--`, `#`); obowiązują komentarze języka (Michał, 2026-12-18).
+    **[P]** Komentarze języka to `//` do końca wiersza i `/* … */`, także wewnątrz zapytania. Dzięki temu `#`
+    i `--` nie mają w zapytaniu znaczenia i ogranicznik SQL jest jednoznaczny.
+26. **[U] Zasada ogólna: język ma być intuicyjny i podobny do innych wszędzie, gdzie to możliwe;** własne są
+    tylko dwa „smaczki”: pola formularza i SQL (Michał, 2026-12-18).
+27. **[O] Krótkie odwołanie do bazy bez całego SQL** (pomysł Michała, 2026-12-18): np. `$(products.id)`,
+    `$(name)`, obok pełnego `sql( … )`. Do ustalenia, co dokładnie znaczy (który wiersz) i gdzie jest granica,
+    za którą trzeba już pisać SQL, żeby nie powstał drugi język zapytań (pkt 19).
+
+28. **[P] Przykład odniesienia: `examples/shop/`** (2026-12-18, na prośbę Michała o zaczepienie rozmowy w kodzie):
+    baza (`schema.sql`), plik programu (`app.slogic`) i trzy okna, każde jako para `*.sform.xml` + `*.slogic`:
+    formularz z bazy i do bazy (`ProductForm`), przegląd dużej tabeli (`ProductsWindow`), tabela do edycji
+    (`CategoriesWindow`). Pliki sform przechodziły `sform check` do czasu użycia `type="save"` (pkt 37); plików slogic nic jeszcze nie sprawdza. Składnię
+    oceniamy na tym przykładzie i poprawiamy go po każdej decyzji. Zasada Michała: proste zamiary mają mieć
+    prosty zapis („pokaż w formularzu pierwszy wiersz tabeli”), złożone mają być jak najłatwiejsze do czytania.
+29. **[P] Trzy znaki szczególne:** `[Nazwa]` to nazwa z formularza, `$Nazwa` to nazwa z bazy (bez nawiasu: ścieżka
+    nazw kończy się sama; `$Products`, `$Products[id]`, `$Products[id].Name`), `sql( … )` to całe zapytanie.
+    W `$…` są tylko nazwy i klucz; warunek, kolejność i złączenie wymagają `sql( … )`.
+30. **[P] Dane formularza i tabeli:** `data …;` wiąże formularz z wierszem albo ze zbiorem wierszy (wtedy formularz
+    stoi na pierwszym, a `first`, `next`, `prior`, `last` zmieniają bieżący); `[Tabela].source = …;` daje źródło
+    tabeli formularza, a tabela dopisuje do zapytania sortowanie, filtry i stronę. `save;` zapisuje dane formularza.
+31. **[P] Pole wyboru zapisu (`<lookup>`) bez osobnego opisu:** powiązanie daje klucz obcy ze schematu bazy,
+    kolumny listy i pole pokazywane daje plik sform, a skrypt podaje tylko wyjątki (np. zawężenie listy).
+    Czwartego dokumentu nie ma.
+
+32. **[U] Okno zapisu deklaruje zamiar: `form ProductForm for $Products;`** (Michał, 2026-12-18: „chyba podoba mi
+    się”). Czyta się „formularz dla tabeli”; zastępuje parę `form X(id: int?);` + `data $Products[id];`, w której
+    parametr służył tylko jednemu wierszowi. Osobny wiersz `data …;` zostaje jako drugi zapis dla tych, którzy
+    potrzebują miejsca (długie zapytanie): `form X;` i niżej `data sql( … );`.
+33. **[P] Otwarcie okna:** `open ProductForm(7);` (zapis o kluczu 7), `open ProductForm(new);` (nowy zapis),
+    `open ProductForm;` (pierwszy zapis, dalej `next`, `prior`). Wartość sprawdza się z typem klucza tabeli.
+    `let r = open …;` czeka na zamknięcie i dostaje wynik z `close(wynik);` albo z `result="…"` przycisku sform.
+34. **[P] Zwykłe parametry okna jak parametry funkcji, z wartościami domyślnymi:** `form SalesReport(from: date,
+    to: date = today());`; można łączyć z `for`. Tabela bazy może być wartością (`form AnyTable(t: table);`,
+    `open AnyTable($Products);`), co daje jedno okno do edycji dowolnej tabeli bez makr.
+
+35. **[P] Nazwa pliku jak w Delphi:** `ProductForm.slogic` zaczyna się od `form ProductForm …;` i należy do
+    `ProductForm.sform.xml` z `<form name="ProductForm">`; wielkość liter musi się zgadzać dokładnie (systemy
+    plików różnią się w tym), niezgodność to błąd kompilacji. `form` jest pierwszą instrukcją pliku okna.
+36. **[U] Czynności na danych są słowami języka, a zdarzenia je przechwytują** (Michał, 2026-12-18, wzór Delphi:
+    „zdarzenia to interceptory, bez których i tak proces zajdzie”, zatrzymuje `Abort`). Czynności: `save`, `delete`,
+    `new`, `cancel`, `first`, `prior`, `next`, `last`, dostępne w oknie z danymi. `before save { … }` wykonuje się
+    przed czynnością i `fail` ją zatrzymuje; `after save { … }` po udanej. Dotyczą czynności, nie przycisku: nie
+    ma znaczenia, co ją uruchomiło. `save` nie zamyka okna (`after save { close; }`). Nazwa `save`, nie `post`.
+37. **[U] Przycisk nazywa czynność rodzajem: `<button type="save"/>`** (droga B; Michał, 2026-12-18), jak
+    `type="submit"` w HTML: plik formularza mówi, że to czynność standardowa, a skrypt nie ma o przycisku ani
+    wiersza. Znaczenie czynności leży w definicji języka, nie w plikach projektu. Wymaga nowego atrybutu
+    w sform (zgłoszone sesji SFORM 2026-12-18; dziś `sform check` odrzuca `type` na przycisku). Drogą zastępczą,
+    działającą bez zmian w sform, jest `onclick="SaveClick"` i `on SaveClick { save; }`.
+
+## Kolejność prac
+
+1. Szkice programów i wybór składni (`docs/sketches.md`), wspólnie z Michałem.
+2. Specyfikacja języka i kryteria gotowości z kolumną ROADIE (uzupełnienie tego ADR).
+3. Szkielet go*go i pierwszy kod.

@@ -1,0 +1,17 @@
+// Przypadek 2: przegląd dużej tabeli.
+
+form ProductsWindow;
+
+// Tabela dopisuje do zapytania sortowanie, filtry kolumn i stronę, więc z bazy
+// przychodzi tylko 50 wierszy. Zapytanie przelicza się, gdy zmieni się [Search] albo [OnlyAvailable].
+[Products].source = sql(
+    select p.Id, p.Code, p.Name, c.Name as Category, p.Price, p.Stock
+    from Products p
+    join Categories c on c.Id = p.CategoryId
+    where (p.Code like [Search] || '%' or p.Name like '%' || [Search] || '%')
+      and (p.Withdrawn is null or not [OnlyAvailable])
+);
+
+on NewClick          { open ProductForm(new); }
+on ProductOpen(row)  { open ProductForm(row.Id); }
+on CategoriesClick   { open CategoriesWindow; }

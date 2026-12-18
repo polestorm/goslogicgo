@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form name="CategoriesWindow" caption="Kategorie">
+  <table name="Categories" editable="true" insertable="true" deletable="true" sortable="true" ondelete="CategoryDelete">
+    <column field="Name" label="Nazwa" sorted="asc" grow="true"/>
+    <column field="Active" label="Aktywna"/>
+  </table>
+  <buttons>
+    <button name="CloseForm" caption="Zamknij" cancel="true" result="closed"/>
+  </buttons>
+</form>

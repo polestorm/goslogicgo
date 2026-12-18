@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form name="ProductForm" caption="Towar">
+  <fields>
+    <edit name="Code" label="Kod" required="true" maxlength="20"/>
+    <edit name="Name" label="Nazwa" required="true" maxlength="200"/>
+    <lookup name="CategoryId" label="Kategoria" required="true">
+      <column field="Name" label="Nazwa"/>
+    </lookup>
+    <number name="Price" label="Cena" decimals="2" required="true" min="0"/>
+    <number name="Stock" label="Stan" decimals="3"/>
+    <date name="Withdrawn" label="Wycofany od"/>
+    <edit name="Notes" label="Uwagi" lines="4"/>
+  </fields>
+  <buttons>
+    <!-- type nazywa czynność standardową, jak type="submit" w HTML.
+         Wersja bez tego atrybutu: onclick="SaveClick" tutaj i on SaveClick { save; } w skrypcie. -->
+    <button name="Save" caption="Zapisz" default="true" type="save"/>
+    <button name="Cancel" caption="Anuluj" cancel="true" result="cancelled"/>
+  </buttons>
+</form>

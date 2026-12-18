@@ -1,0 +1,13 @@
+// Przypadek 3: tabela do edycji (dodawanie, zmiana, usuwanie).
+
+form CategoriesWindow;
+
+// Cała tabela bazy jako źródło tabeli formularza; zmiany wierszy trafiają do bazy.
+[Categories].source = $Categories;
+
+on CategoryDelete(row) {
+    let used = sql(select count(*) from Products where CategoryId = row.Id);
+    if used > 0 {
+        fail "Kategoria ma {used} towarów i nie można jej usunąć";
+    }
+}

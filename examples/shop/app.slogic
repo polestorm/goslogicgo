@@ -1,0 +1,6 @@
+// Program „Sklep”: jedna baza, trzy okna.
+// Dla SQLite wystarcza ścieżka; adres i hasło bazy na serwerze daje konfiguracja programu, nie skrypt.
+
+database "shop.sqlite.db" schema "schema.sql";
+
+start ProductsWindow;
