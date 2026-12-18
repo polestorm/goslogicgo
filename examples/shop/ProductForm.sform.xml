@@ -7,7 +7,8 @@
       <column field="Name" label="Nazwa"/>
     </lookup>
     <number name="Price" label="Cena" decimals="2" required="true" min="0"/>
-    <number name="Stock" label="Stan" decimals="3"/>
+    <!-- var oddaje skryptowi wskazany atrybut; wszystko inne zapisane w pliku jest stałe. -->
+    <number name="Stock" label="Stan" decimals="3" var="readonly"/>
     <date name="Withdrawn" label="Wycofany od"/>
     <edit name="Notes" label="Uwagi" lines="4"/>
   </fields>

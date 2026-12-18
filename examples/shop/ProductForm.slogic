@@ -5,6 +5,10 @@
 // Listę pola CategoryId daje klucz obcy ze schematu.
 form [ProductForm] for @Products;
 
+// Reguła: obowiązuje zawsze, program przelicza ją sam po otwarciu okna i po każdym zdarzeniu.
+// Stanu towaru wycofanego nie można zmieniać. Pole Stock ma w pliku formularza var="readonly".
+[Stock].readonly = [Withdrawn].isSet;
+
 // Zapis uruchamia przycisk z type="save" w pliku formularza.
 
 before save {

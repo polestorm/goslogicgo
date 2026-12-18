@@ -32,8 +32,7 @@ Stan na 2026-12-18. Rozstrzygnięcie trafia do ADR, a wpis stąd znika.
   daje klucz obcy; do uzgodnienia z sesją SFORM, jak przy `onclick`.
 - **Kolejność i transakcja zapisu** formularza z tabelami: nagłówek, potem wiersze, wszystko albo nic.
 
-- **Przypisanie właściwości kontrolki:** reguła na górze pliku (przelicza się sama, odpowiednik klamer w sform),
-  jednorazowe polecenie w bloku, czy oba (ADR 0001 pkt 50).
+- **Reguły** (ADR 0001 pkt 52): własne słowo (`rule`) czy samo miejsce; czy reguła może zawierać zapytanie.
 
 ## Znaczenie
 

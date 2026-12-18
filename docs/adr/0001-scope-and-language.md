@@ -240,14 +240,25 @@ coś jest jedynie poprawne, ale nie idealne”. Stąd osobny język, dopasowany 
     domyślnej. Przypisanie do atrybutu spoza `var` to błąd kompilacji. Znaczenie w sform jest ogólne: „program
     może zmieniać te atrybuty”. Klamry (`visible="{IsCompany}"`) zostają w sform dla programów w Go i dzisiejszych
     plików; slogic je obsługuje, ale przykłady i nauka języka pokazują tylko `var`. Odrzucone nazwy: `changeable`
-    (końcówka `-able` znaczy w sform możliwość użytkownika), `logiccontrol` (sform nie zna slogic). Stan w sform
-    2026-12-18: klamry przyjmują tylko `enabled`, `readonly`, `visible`, wartość `<check>` i teksty; możliwości
-    `-able` są stałe i wymagają tam zmiany (właściwość w typie kontrolki, pole `Program` w opisie słownika).
-52. **[P] Reguła a polecenie.** Przypisanie właściwości na górze pliku jest regułą (stan zależy tylko od bieżących
-    danych, przelicza się po każdym zdarzeniu, odpowiednik klamer w sform), a w bloku jednorazowym poleceniem
-    (stan zależy od historii zdarzeń). Oba są deterministyczne i oba wykonuje program, nie strona. Do
-    potwierdzenia: czy dopuszczamy oba i czy reguła ma własne słowo.
-
+    (końcówka `-able` znaczy w sform możliwość użytkownika), `logiccontrol` (sform nie zna slogic). Stan w sform:
+    `var` działa od 2026-12-18 (gosformgo `d4e1326`, ADR 0043 sform; opis słownika i XSD: `22f6007`, ADR 0042).
+    Tam: `var` działa w dół i tylko dodaje; klamrę przyjmuje każdy atrybut wartości, także `-able`, i jest ona
+    liczona przy każdym rysowaniu, a przypisanie na takim atrybucie to błąd; stałe zawsze są `name`, `type`,
+    `multiple`. Kompilator slogic bierze listę zmiennych atrybutów każdej kontrolki z `Contract.Variables`,
+    a zdarzenia i wartości domyślne z `sform.Vocabulary()`, bez własnej kopii listy.
+52. **[U] Reguły** (Michał, 2026-12-18: „tak, wprowadź reguły”). Przypisanie właściwości kontrolki poza blokami
+    nie jest poleceniem wykonywanym raz, tylko stwierdzeniem obowiązującym zawsze:
+    `[Rate].visible = [Currency] != "PLN";`. Program przelicza regułę po otwarciu okna i wczytaniu danych, po
+    każdym zdarzeniu i czynności (przed odświeżeniem ekranu) oraz gdy skrypt ją odczytuje; autor nie wskazuje
+    momentu. Reguła jest samym wyrażeniem: nie zapisuje, nie pyta użytkownika, nie zgłasza błędu, a jej
+    przeliczenie nie jest zdarzeniem. Właściwość z regułą nie przyjmuje polecenia (błąd kompilacji); reguły
+    zależne od siebie liczą się w kolejności zależności, a zależność w kółko to błąd kompilacji. Polecenia
+    w blokach zostają dla stanu wynikającego z działań użytkownika („odblokuj po kliknięciu”). Powód: stan
+    zależny od danych zapisany poleceniami trzeba powtarzać w każdym zdarzeniu, które może go zmienić, a pominięte
+    miejsce to okno w złym stanie; wywoływanie `on change` dla każdej kontrolki przy starcie odrzucone (nadpisuje
+    wczytane dane, daje komunikaty bez powodu). Odpowiada klamrom w sform (wartość liczona przy każdym rysowaniu),
+    bez wymyślania nazwy. Atrybut musi być w `var` (pkt 51). **[O]** Własne słowo dla reguły (`rule`); zapytanie
+    do bazy w regule.
 53. **[U] Pusta wartość przechodzi przez obliczenia, a warunek z pustą wartością nie jest spełniony** (Michał,
     2026-12-18; zastępuje ścisłą pustość z pkt 6). Powód: pole obowiązkowe jest niepuste dopiero przy zapisie,
     a zdarzenia (`on change`, `on calc`) biegną, zanim użytkownik je wypełni; puste pole w trakcie pracy to stan
