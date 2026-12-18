@@ -36,7 +36,7 @@ coś jest jedynie poprawne, ale nie idealne”. Stąd osobny język, dopasowany 
    ogólne wiązanie celu, który nie jest strukturą Go.
 5. **[P] Typy pochodzą z kontraktu.** Nazwy kontrolek, ich rodzaje, kolumny tabel i nazwy zdarzeń daje plik
    formularza; tabele i kolumny daje schemat bazy. Literówka w nazwie to błąd kompilacji.
-6. **[P] Wartość pusta u podstaw, ścisła.** Każdy typ ma odmianę pustą (`decimal?`). Pole z `required` i kolumna
+6. **[P, zastąpione przez pkt 53] Wartość pusta u podstaw, ścisła.** Każdy typ ma odmianę pustą (`decimal?`). Pole z `required` i kolumna
    `NOT NULL` dają typ niepusty, pozostałe pusty. Wartość pustą trzeba obsłużyć przed rachunkiem (`??`, warunek
    z zawężeniem typu); pominięcie to błąd kompilacji. Nie jest to trójwartościowa logika SQL. Odrzucone wzory
    z Delphi: `nil` (brak adresu), `Null` wariantów (znosi typy), `TField.IsNull` (pustość poza typem).
@@ -223,6 +223,68 @@ coś jest jedynie poprawne, ale nie idealne”. Stąd osobny język, dopasowany 
     nazwa okna pochodzi z pliku sform). **[P]** Bez wyjątków, także `open [ProductForm](7);` i
     `start [ProductsWindow];`. Reguła nazw ma wtedy trzy przypadki i żadnego wyjątku: w nawiasie to, co z plików
     sform; z `@` to, co z bazy; gołe to zmienne i słowa języka.
+
+50. **[U] Atrybuty zapisane w pliku sform są z definicji stałe; zmienianie z programu wymaga jawnego ruchu
+    w pliku** (Michał, 2026-12-18, zmiana wcześniejszej decyzji tego samego dnia po uwadze sesji SFORM: plik
+    dotąd zawsze pokazywał, co jest stałe, a co pochodzi od programu, bo wartość od programu stoi w klamrach,
+    `editable="{CanEdit}"`). Dzisiejsze pliki sform działają bez zmian. Te same nazwy co w pliku są w skrypcie
+    właściwościami (`[Categories].deletable`), ale przypisanie do atrybutu, którego plik nie oddał programowi,
+    to błąd kompilacji. Kto czyta sam plik, widzi, czym może rządzić skrypt (walidacja).
+    Rozważone i odrzucone tego dnia: „wartość z pliku jest początkowa, a `const` ją zamraża” (odwrotna wartość
+    domyślna), „skrypt tylko zawęża”, zapisy `editable="false:strict"`, `editablefixed`, `editable*`.
+51. **[U] Skrypt może zmieniać tylko te atrybuty, które plik formularza wymienia w `var`** (Michał, 2026-12-18:
+    „wszystko ma być prosto i zrozumiale”). `var="all"` albo lista nazw na elemencie: `<table name="Categories"
+    editable="true" deletable="false" var="deletable"/>`, `<number name="Rate" var="visible"/>`,
+    `<form name="Scratch" var="all">` (obejmuje wszystko w środku; tak samo grupa). Jedna reguła dla każdego
+    atrybutu, bez podziału na możliwości i stan. Atrybut z wartością w pliku zaczyna od niej, bez wartości od
+    domyślnej. Przypisanie do atrybutu spoza `var` to błąd kompilacji. Znaczenie w sform jest ogólne: „program
+    może zmieniać te atrybuty”. Klamry (`visible="{IsCompany}"`) zostają w sform dla programów w Go i dzisiejszych
+    plików; slogic je obsługuje, ale przykłady i nauka języka pokazują tylko `var`. Odrzucone nazwy: `changeable`
+    (końcówka `-able` znaczy w sform możliwość użytkownika), `logiccontrol` (sform nie zna slogic). Stan w sform
+    2026-12-18: klamry przyjmują tylko `enabled`, `readonly`, `visible`, wartość `<check>` i teksty; możliwości
+    `-able` są stałe i wymagają tam zmiany (właściwość w typie kontrolki, pole `Program` w opisie słownika).
+52. **[P] Reguła a polecenie.** Przypisanie właściwości na górze pliku jest regułą (stan zależy tylko od bieżących
+    danych, przelicza się po każdym zdarzeniu, odpowiednik klamer w sform), a w bloku jednorazowym poleceniem
+    (stan zależy od historii zdarzeń). Oba są deterministyczne i oba wykonuje program, nie strona. Do
+    potwierdzenia: czy dopuszczamy oba i czy reguła ma własne słowo.
+
+53. **[U] Pusta wartość przechodzi przez obliczenia, a warunek z pustą wartością nie jest spełniony** (Michał,
+    2026-12-18; zastępuje ścisłą pustość z pkt 6). Powód: pole obowiązkowe jest niepuste dopiero przy zapisie,
+    a zdarzenia (`on change`, `on calc`) biegną, zanim użytkownik je wypełni; puste pole w trakcie pracy to stan
+    zwykły, nie błąd. Reguły jak w SQL: rachunek na liczbach i datach z pustym składnikiem daje pusty wynik (dla tekstu inaczej, pkt 55)
+    (`row.Value = row.Quantity * row.Price;` jest puste, dopóki brakuje składnika); warunek, którego wynik nie
+    jest prawdą, prowadzi do `else` (`and`, `or`, `not` liczą się trójwartościowo, więc `pusty or true` to
+    prawda, a zaprzeczenie pustego warunku też nie jest spełnione). `??` daje wartość zastępczą, `== null`
+    sprawdza pustość. Obowiązkowości pilnuje zapis: sform nie dopuści `save` z pustym polem `required`, baza
+    pustej wartości w kolumnie `not null`. Kompilator ostrzega (bez błędu), gdy wartość, która może być pusta,
+    trafia do warunku `if`. Typy nadal łapią literówki w nazwach i niezgodność rodzajów wartości.
+
+54. **[U] Warunek musi być wartością logiczną;** data, liczba ani napis nie stoją same w `if` (błąd kompilacji
+    z podpowiedzią). Reguły „niepuste znaczy prawda” nie ma, bo `if [Stock]` przy zerze znaczyłoby co innego niż
+    w C i PHP. **Pustość sprawdza się kropką: `.isSet` i `.isEmpty`** (pomysł Michała, 2026-12-18); `x.isSet` to
+    `not x.isEmpty`. Porównanie z `null` zostaje poprawne (`null` jest potrzebne do czyszczenia pola), ale
+    przykłady pokazują zapis z kropką. **[P]** Po kropce wielka litera to dane (`[Customer].NIP`, `row.Price`),
+    mała to język (`[Customer].visible`, `.isSet`, `.count`), więc kolizji nazw nie ma.
+55. **[U] W skrypcie jest jeden pusty tekst** (Michał, 2026-12-18): `NULL` i `''` z bazy stają się tym samym,
+    a `.isEmpty`, `== ""` i `== null` znaczą dla tekstu to samo. W łączeniu pusty tekst zachowuje się jak pusty
+    napis (nic nie dokłada, niczego nie kasuje); reguła „pusty składnik daje pusty wynik” dotyczy liczb i dat.
+56. **[U] `save` zapisuje tylko kolumny, których wartość różni się od wczytanej** (Michał, 2026-12-18). Pole
+    nietknięte, także wpisane i z powrotem wyczyszczone, nie jest zapisywane, więc `NULL` zostaje `NULL`, a `''`
+    zostaje `''`; okno bez zmian nie wykonuje zapisu. Pole naprawdę opróżnione trafia do bazy jako `NULL`, gdy
+    kolumna na to pozwala, a jako `''`, gdy jest `not null`. Skutki uboczne: mniej kolizji przy jednoczesnej
+    pracy, czysta historia zmian. Opiera się na śledzeniu zmian wartości w sform (ADR 0030 sform).
+
+57. **[U] Wartość sprzed zmiany: `[Price].old`** (Michał, 2026-12-18: „podoba mi się”; wzór `TField.OldValue`).
+    Reguły porównują nową wartość z wczytaną: `if [Price] > [Price].old * 1.10 { fail … }`. W nowym rekordzie
+    `.old` jest puste, więc taki warunek nie jest spełniony (pkt 53) i reguła sama nie dotyczy nowych rekordów.
+    **[P]** `.changed` jako bezpieczny skrót: zwykłe `[DueDate] != [DueDate].old` nie jest spełnione, gdy jedna
+    ze stron jest pusta, a `.changed` jest prawdą także przy zmianie z pustego na wpisane i odwrotnie.
+    **[U]** (Michał, 2026-12-18) `.old` to wartość ostatnio wczytana z bazy albo ostatnio w niej zapisana, nie
+    wartość sprzed ostatniego naciśnięcia klawisza: zmiana z a na b i z powrotem na a nie jest zmianą. Zdarzenie
+    `on change` (coś się właśnie stało) to co innego niż właściwość `.changed` (różni się od zapisanego). Po `save`
+    wartością `.old` staje się wartość zapisana; w tabeli edytowalnej dzieje się to dla wiersza przy jego zapisie.
+    Nazwa `.old` potwierdzona przez Michała po rozważeniu `.initial`, `.genuine`, `.source`, `.saved`
+    i `.original`; wzór: `OLD.kolumna` w wyzwalaczach SQL i `OldValue` w Delphi.
 
 ## Kolejność prac
 

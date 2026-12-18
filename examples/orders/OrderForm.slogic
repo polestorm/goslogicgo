@@ -15,7 +15,7 @@ after new {
 
 // Wybór towaru podpowiada cenę; użytkownik może ją zmienić.
 on change in [Lines] (row) {
-    if row.ProductId != null and row.Price == null {
+    if row.ProductId.isSet and row.Price.isEmpty {
         row.Price = sql(select Price from Products where Id = row.ProductId);
     }
 }

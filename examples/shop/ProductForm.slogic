@@ -8,7 +8,8 @@ form [ProductForm] for @Products;
 // Zapis uruchamia przycisk z type="save" w pliku formularza.
 
 before save {
-    if [Withdrawn] != null and [Stock] != null and [Stock] > 0 {
+    // Pusty stan nie spełnia warunku [Stock] > 0, więc osobne sprawdzenie pustości nie jest potrzebne.
+    if [Withdrawn].isSet and [Stock] > 0 {
         fail [Withdrawn], "Nie można wycofać towaru, który jest na stanie";
     }
 }

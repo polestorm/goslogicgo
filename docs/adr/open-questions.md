@@ -18,7 +18,6 @@ Stan na 2026-12-18. Rozstrzygnięcie trafia do ADR, a wpis stąd znika.
 - **Ogranicznik SQL** (ADR 0001 pkt 24).
 - **Operatory:** SQL ma `=`, `<>`, `and`, `is null`; czy reszta języka przyjmuje te same (wtedy przypisanie `:=`),
   czy w skrypcie jest `==` i `!=`, a w zapytaniu `=` i `<>`.
-- **Pustość:** SQL liczy z wartością pustą po swojemu (trójwartościowo), slogic ściśle (pkt 6); gdzie jest granica.
 - **Dopasowanie nazw** kolumny i pola: `issue_date` a `IssueDate`.
 - **Parser SQL jako osobny moduł go*go** czy pakiet tego repozytorium.
 
@@ -29,15 +28,16 @@ Stan na 2026-12-18. Rozstrzygnięcie trafia do ADR, a wpis stąd znika.
 
 - **Klucz główny nadawany przez bazę** (autonumeracja): różni się między bazami; jak schemat to deklaruje.
 - **Kolumna liczona:** zdarzenie `on calc in [Tabela] (row)` (wzór `OnCalcFields`) czy inny zapis.
-- **Typ pola wymaganego poza zapisem:** kolumna `required` jest niepusta dopiero w `before save`; w `on change`
-  i `on calc` użytkownik mógł jej jeszcze nie wypełnić. Jaki ma wtedy typ i co robi rachunek na pustej wartości.
 - **`source` na kolumnie `type="lookup"`** jest w sform wymagane (nazwa procedury), a w slogic zbędne, bo listę
   daje klucz obcy; do uzgodnienia z sesją SFORM, jak przy `onclick`.
 - **Kolejność i transakcja zapisu** formularza z tabelami: nagłówek, potem wiersze, wszystko albo nic.
 
+- **Przypisanie właściwości kontrolki:** reguła na górze pliku (przelicza się sama, odpowiednik klamer w sform),
+  jednorazowe polecenie w bloku, czy oba (ADR 0001 pkt 50).
+
 ## Znaczenie
 
-6. **Puste pole tekstowe:** wartość pusta czy pusty napis.
+6. **Pusty tekst jako parametr zapytania:** `''` czy `NULL`.
 7. **Skąd schemat bazy przy kompilacji:** odczyt z żywej bazy czy plik ze schematem w repozytorium (powtarzalność
    kompilacji przemawia za plikiem).
 8. **Transakcje:** jedno zdarzenie to jedna transakcja (zatwierdzana po udanym zakończeniu, wycofywana po `fail`
