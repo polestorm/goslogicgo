@@ -117,8 +117,8 @@ coś jest jedynie poprawne, ale nie idealne”. Stąd osobny język, dopasowany 
     (`CategoriesWindow`). Pliki sform przechodzą `sform check`; plików slogic nic jeszcze nie sprawdza. Składnię
     oceniamy na tym przykładzie i poprawiamy go po każdej decyzji. Zasada Michała: proste zamiary mają mieć
     prosty zapis („pokaż w formularzu pierwszy wiersz tabeli”), złożone mają być jak najłatwiejsze do czytania.
-29. **[P] Trzy znaki szczególne:** `[Nazwa]` to nazwa z formularza, `$Nazwa` to nazwa z bazy (bez nawiasu: ścieżka
-    nazw kończy się sama; `$Products`, `$Products[id]`, `$Products[id].Name`), `sql( … )` to całe zapytanie.
+29. **[P] Trzy znaki szczególne:** `[Nazwa]` to nazwa z formularza, `@Nazwa` to nazwa z bazy (bez nawiasu: ścieżka
+    nazw kończy się sama; `@Products`, `@Products.byKey(id)`, `@Products.byKey(id).Name`), `sql( … )` to całe zapytanie.
     W `$…` są tylko nazwy i klucz; warunek, kolejność i złączenie wymagają `sql( … )`.
 30. **[P] Dane formularza i tabeli:** `data …;` wiąże formularz z wierszem albo ze zbiorem wierszy (wtedy formularz
     stoi na pierwszym, a `first`, `next`, `prior`, `last` zmieniają bieżący); `[Tabela].source = …;` daje źródło
@@ -127,8 +127,8 @@ coś jest jedynie poprawne, ale nie idealne”. Stąd osobny język, dopasowany 
     kolumny listy i pole pokazywane daje plik sform, a skrypt podaje tylko wyjątki (np. zawężenie listy).
     Czwartego dokumentu nie ma.
 
-32. **[U] Okno zapisu deklaruje zamiar: `form ProductForm for $Products;`** (Michał, 2026-12-18: „chyba podoba mi
-    się”). Czyta się „formularz dla tabeli”; zastępuje parę `form X(id: int?);` + `data $Products[id];`, w której
+32. **[U] Okno zapisu deklaruje zamiar: `form ProductForm for @Products;`** (Michał, 2026-12-18: „chyba podoba mi
+    się”). Czyta się „formularz dla tabeli”; zastępuje parę `form X(id: int?);` + `data @Products.byKey(id);`, w której
     parametr służył tylko jednemu wierszowi. Osobny wiersz `data …;` zostaje jako drugi zapis dla tych, którzy
     potrzebują miejsca (długie zapytanie): `form X;` i niżej `data sql( … );`.
 33. **[P] Otwarcie okna:** `open ProductForm(7);` (zapis o kluczu 7), `open ProductForm(new);` (nowy zapis),
@@ -136,7 +136,7 @@ coś jest jedynie poprawne, ale nie idealne”. Stąd osobny język, dopasowany 
     `let r = open …;` czeka na zamknięcie i dostaje wynik z `close(wynik);` albo z `result="…"` przycisku sform.
 34. **[P] Zwykłe parametry okna jak parametry funkcji, z wartościami domyślnymi:** `form SalesReport(from: date,
     to: date = today());`; można łączyć z `for`. Tabela bazy może być wartością (`form AnyTable(t: table);`,
-    `open AnyTable($Products);`), co daje jedno okno do edycji dowolnej tabeli bez makr.
+    `open AnyTable(@Products);`), co daje jedno okno do edycji dowolnej tabeli bez makr.
 
 35. **[P] Nazwa pliku jak w Delphi:** `ProductForm.slogic` zaczyna się od `form ProductForm …;` i należy do
     `ProductForm.sform.xml` z `<form name="ProductForm">`; wielkość liter musi się zgadzać dokładnie (systemy
@@ -176,6 +176,53 @@ coś jest jedynie poprawne, ale nie idealne”. Stąd osobny język, dopasowany 
     elementy. Furtka na później, bez terminu: (a) kontrolka złożona z istniejących, jak `TFrame` (fragment sform
     i plik slogic, użyta jako własny element), (b) kontrolka z własnym wyglądem przez szablon HTML wypełniany
     i zabezpieczany przez sform. Obie wymagają decyzji po stronie sform.
+
+41. **[U] Porządek słów `on`, `before`, `after`** (Michał, 2026-12-18: „zgoda na ten czas”). Czynność na danych
+    (osiem słów z listy `type`: `save`, `delete`, `new`, `cancel`, `first`, `prior`, `next`, `last`) ma `before`
+    i `after`, bo ma domyślny przebieg, w który się wchodzi. Wszystko inne to zdarzenie i ma tylko `on`
+    (`on click`, `on change`, `on show`, `on calc`). Nie ma `after click` ani `on save`.
+
+42. **[U] Znakiem nazwy z bazy jest `@`, nie `$`** (uwaga Michała, 2026-12-18: `$` miesza się ze zmiennymi PHP).
+    Zmienia pkt 29; w tym dokumencie i w przykładach zapis jest już poprawiony. **Wewnątrz `sql( … )` znaku nie
+    ma:** tabele i kolumny pisze się jak w SQL. Zmienne sesji MySQL (`@x`) nie są dostępne.
+43. **[U] Bieżący rekord okna w zapytaniu to nazwa jego tabeli: `where OrderId = Orders.Id`** (pomysł Michała,
+    2026-12-18), jak odwołanie podzapytania skorelowanego do wiersza zewnętrznego; okno `for @Orders` jest tym
+    wierszem. Gdy zapytanie samo ma tę tabelę we `from`, nadaje jej alias, jak w SQL.
+44. **[U] Powiązanie master-detail to zwykłe `source` z takim zapytaniem** (Michał, 2026-12-18: „podoba mi się”):
+    `[Lines].source = sql(select * from OrderLines where OrderId = Orders.Id);`. Kompilator czyta z `where`
+    równości: nowy wiersz dostaje z nich wartości (także ze stałych, `Active = true`), a równość z bieżącym
+    rekordem czyni tabelę podrzędną; klucz złożony to kolejne równości po `and`. Osobnej właściwości `detail`
+    nie ma. **[P]** Zgodność z kluczem obcym ze schematu kompilator sprawdza i ostrzega; skrót
+    `[Lines].source = @OrderLines;` z powiązaniem wziętym z klucza obcego jest możliwy później.
+45. **[O] Wiersz o kluczu: roboczo `@Products.byKey(klucz)`; Michał wstrzymuje decyzję** (2026-12-18, rozważa sam
+    nawias `@Products(klucz)`). W nawiasie stoi wartość klucza, nie nazwa kolumny; kolumnę zna schemat. **[P]** (słowo zamiast znaku, po uwadze Michała, że nawias to kolejna
+    konwencja; jego propozycje: `WhereKey`, `GetRecordByKey`). Nazwy z formularza i bazy zaczynają się wielką
+    literą, słowa i metody języka małą.
+46. **[P] Kiedy tabela z zapytaniem jest edytowalna:** zapytanie czyta jedną tabelę i zwraca jej klucz główny.
+    Kolumna obowiązkowa bez wartości domyślnej musi być w wyniku albo dostać wartość z równości w `where`;
+    kompilator to sprawdza. Zapytanie ze złączeniem daje tabelę tylko do odczytu, a `editable`, `insertable`
+    albo `deletable` na niej to błąd kompilacji. Przy nowym, niezapisanym rekordzie nadrzędnym wiersze czekają
+    w oknie; `save` zapisuje rekord nadrzędny, potem wiersze z jego nowym kluczem, w jednej transakcji.
+    **[P]** Polecenie kompilatora wypisujące, co zrozumiał z każdego źródła (tabela podrzędna czego, po jakich
+    kolumnach, co dostaje nowy wiersz).
+
+47. **[U] Katalog schematu** (pomysł Michała, 2026-12-18): mechanizm, który zna tabele, kolumny, typy, klucze
+    główne i obce przez całe życie programu i pozwala wiązać dane bez zapytań w skrypcie; SQL zostaje zapisem
+    „po staremu” na przypadki nietypowe. **[P]** Źródłem przy kompilacji jest plik schematu w repozytorium
+    (powtarzalność), a żywa baza jest z nim porównywana przy starcie programu (rozbieżność to jeden błąd na
+    starcie). Czego katalog nie wie: która kolumna jest „nazwą” rekordu do pokazania zamiast klucza.
+48. **[U] Wiązanie z danymi ma jeden kształt: rzecz z ekranu, `for`, dane** (zapis Michała, 2026-12-18, po uwadze,
+    że `[Lines].source = …` „sięga lewą ręką do prawej kieszeni”):
+    `form [OrderForm] for @Orders;` (okno pokazuje jeden rekord), `detail [Lines] for @OrderLines;` (tabela na
+    ekranie: wiersze należące do rekordu okna, klucz z katalogu, przy kilku kluczach `by OrderId`),
+    `table [Categories] for @Categories;` (cała tabela bazy), a po `for` może stać `sql( … )`. Zastępuje to
+    `.source =` (pkt 30, 44) i `data` z pkt 32; reguły o równościach w `where` z pkt 44 i o edytowalności z pkt 46
+    zostają. Trzeci poziom: `detail [Parts] for @LineParts of [Lines];`. Odrzucone: `sub form` (tabela nie jest
+    formularzem), osobna właściwość `.detail`, zapis `@OrderLines of @Orders` (parser nie potrzebuje mastera).
+49. **[U] Nazwa okna też stoi w nawiasie: `form [OrderForm] for @Orders;`** (Michał, 2026-12-18, dla symetrii:
+    nazwa okna pochodzi z pliku sform). **[P]** Bez wyjątków, także `open [ProductForm](7);` i
+    `start [ProductsWindow];`. Reguła nazw ma wtedy trzy przypadki i żadnego wyjątku: w nawiasie to, co z plików
+    sform; z `@` to, co z bazy; gołe to zmienne i słowa języka.
 
 ## Kolejność prac
 

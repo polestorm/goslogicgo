@@ -3,4 +3,4 @@
 
 database "shop.sqlite.db" schema "schema.sql";
 
-start ProductsWindow;
+start [ProductsWindow];

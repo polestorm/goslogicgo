@@ -24,7 +24,16 @@ Stan na 2026-12-18. Rozstrzygnięcie trafia do ADR, a wpis stąd znika.
 
 - **Plik sform z `onclick="Nazwa"`** (pisany dla programu w Go) użyty ze slogic: czy skrypt obsługuje wtedy
   `on Nazwa { … }`, czy kompilator każe atrybut usunąć (ADR 0001 pkt 38).
-- **Przykład master-detail** (zamówienie z pozycjami) do napisania w `examples/`.
+
+## Z przykładu master-detail (`examples/orders/`, 2026-12-18)
+
+- **Klucz główny nadawany przez bazę** (autonumeracja): różni się między bazami; jak schemat to deklaruje.
+- **Kolumna liczona:** zdarzenie `on calc in [Tabela] (row)` (wzór `OnCalcFields`) czy inny zapis.
+- **Typ pola wymaganego poza zapisem:** kolumna `required` jest niepusta dopiero w `before save`; w `on change`
+  i `on calc` użytkownik mógł jej jeszcze nie wypełnić. Jaki ma wtedy typ i co robi rachunek na pustej wartości.
+- **`source` na kolumnie `type="lookup"`** jest w sform wymagane (nazwa procedury), a w slogic zbędne, bo listę
+  daje klucz obcy; do uzgodnienia z sesją SFORM, jak przy `onclick`.
+- **Kolejność i transakcja zapisu** formularza z tabelami: nagłówek, potem wiersze, wszystko albo nic.
 
 ## Znaczenie
 

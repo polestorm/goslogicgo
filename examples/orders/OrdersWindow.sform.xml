@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form name="OrdersWindow" caption="Zamówienia">
+  <table name="Orders" sortable="true" filterable="true" pagesize="50">
+    <column field="Number" label="Numer"/>
+    <column field="OrderDate" label="Data" sorted="desc"/>
+    <column field="Customer" label="Klient" grow="true"/>
+    <column field="Total" label="Wartość" type="number" format="money"/>
+  </table>
+  <buttons>
+    <button name="New" caption="Nowe zamówienie"/>
+  </buttons>
+</form>

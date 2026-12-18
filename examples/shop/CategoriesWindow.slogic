@@ -1,9 +1,9 @@
 // Przypadek 3: tabela do edycji (dodawanie, zmiana, usuwanie).
 
-form CategoriesWindow;
+form [CategoriesWindow];
 
-// Cała tabela bazy jako źródło tabeli formularza; zmiany wierszy trafiają do bazy.
-[Categories].source = $Categories;
+// Tabela na ekranie pokazuje całą tabelę bazy; zmiany wierszy trafiają do bazy.
+table [Categories] for @Categories;
 
 // Usuwanie jest czynnością standardową tabeli (ikona w wierszu); skrypt tylko ją przechwytuje.
 before delete in [Categories] (row) {

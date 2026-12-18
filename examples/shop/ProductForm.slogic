@@ -1,13 +1,11 @@
 // Przypadek 1: formularz z bazy i do bazy.
 
 // Okno jednego towaru: pola o nazwach kolumn wiążą się same.
-// Otwarcie: open ProductForm(7); open ProductForm(new); open ProductForm;
+// Otwarcie: open [ProductForm](7); open [ProductForm](new); open [ProductForm];
 // Listę pola CategoryId daje klucz obcy ze schematu.
-form ProductForm for $Products;
+form [ProductForm] for @Products;
 
 // Zapis uruchamia przycisk z type="save" w pliku formularza.
-// Wersja z przyciskiem onclick="SaveClick":
-//     on SaveClick { save; }
 
 before save {
     if [Withdrawn] != null and [Stock] != null and [Stock] > 0 {

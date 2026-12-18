@@ -1,0 +1,35 @@
+// Master-detail: zamówienie (okno) i jego pozycje (tabela w oknie).
+
+// Okno pokazuje jedno zamówienie; tabela [Lines] jego pozycje.
+// Powiązanie (OrderLines.OrderId = Orders.Id) kompilator bierze z klucza obcego w schemacie.
+// To samo jawnie: detail [Lines] for sql(select * from OrderLines where OrderId = Orders.Id);
+form   [OrderForm] for @Orders;
+detail [Lines]     for @OrderLines;
+
+// Listy pól „Klient” i „Towar” dają klucze obce ze schematu (CustomerId, ProductId).
+
+// Nowe zamówienie dostaje dzisiejszą datę.
+after new {
+    [OrderDate] = today();
+}
+
+// Wybór towaru podpowiada cenę; użytkownik może ją zmienić.
+on change in [Lines] (row) {
+    if row.ProductId != null and row.Price == null {
+        row.Price = sql(select Price from Products where Id = row.ProductId);
+    }
+}
+
+// Kolumna „Wartość” nie istnieje w bazie; liczy się dla każdego wiersza przy wczytaniu i po zmianie.
+on calc in [Lines] (row) {
+    row.Value = row.Quantity * row.Price;
+}
+
+// Zapis zamówienia zapisuje też pozycje, w jednej transakcji: najpierw zamówienie, potem wiersze.
+before save {
+    if [Lines].count == 0 {
+        fail "Zamówienie musi mieć przynajmniej jedną pozycję";
+    }
+}
+
+after save { close; }

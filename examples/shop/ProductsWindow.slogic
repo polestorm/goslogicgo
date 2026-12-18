@@ -1,10 +1,10 @@
 // Przypadek 2: przegląd dużej tabeli.
 
-form ProductsWindow;
+form [ProductsWindow];
 
 // Tabela dopisuje do zapytania sortowanie, filtry kolumn i stronę, więc z bazy
 // przychodzi tylko 50 wierszy. Zapytanie przelicza się, gdy zmieni się [Search] albo [OnlyAvailable].
-[Products].source = sql(
+table [Products] for sql(
     select p.Id, p.Code, p.Name, c.Name as Category, p.Price, p.Stock
     from Products p
     join Categories c on c.Id = p.CategoryId
@@ -13,6 +13,6 @@ form ProductsWindow;
 );
 
 // Zdarzeń nie deklaruje plik formularza; obsługa wskazuje kontrolkę po nazwie.
-on click in [New]           { open ProductForm(new); }
-on open in [Products] (row) { open ProductForm(row.Id); }
-on click in [Categories]    { open CategoriesWindow; }
+on click in [New]           { open [ProductForm](new); }
+on open in [Products] (row) { open [ProductForm](row.Id); }
+on click in [Categories]    { open [CategoriesWindow]; }

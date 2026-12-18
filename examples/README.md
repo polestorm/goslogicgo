@@ -7,6 +7,7 @@ syntax while the language is being designed, and later the material for learning
 | Example | Shows |
 |---|---|
 | [`shop/`](shop/) | a record form read from and written to a table (`ProductForm`), browsing a large table with search, sorting and paging (`ProductsWindow`), editing a table in place (`CategoriesWindow`) |
+| [`orders/`](orders/) | master-detail: an order with its lines in one window (`OrderForm`), a calculated column, a default for a new record, saving both in one transaction; a list with a value computed by the database (`OrdersWindow`) |
 
 Design stage: there is no compiler yet, so nothing checks the `.slogic` files. The form files pass `sform check`.
 Comments inside the files are in Polish for now.

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form name="OrderForm" caption="Zamówienie">
+  <fields columns="2">
+    <edit name="Number" label="Numer" required="true" maxlength="20"/>
+    <date name="OrderDate" label="Data" required="true"/>
+    <lookup name="CustomerId" label="Klient" required="true">
+      <column field="Name" label="Nazwa"/>
+      <column field="City" label="Miasto"/>
+    </lookup>
+    <edit name="Notes" label="Uwagi" lines="2"/>
+  </fields>
+
+  <!-- source na kolumnie z type="lookup" jest dziś w sform wymagane; slogic bierze listę z klucza obcego. -->
+  <table name="Lines" caption="Pozycje" editable="true" insertable="true" deletable="true">
+    <column field="ProductId" label="Towar" grow="true" required="true" type="lookup" source="Products">
+      <column field="Code" label="Kod"/>
+      <column field="Name" label="Nazwa"/>
+    </column>
+    <column field="Quantity" label="Ilość" type="number" format="quantity" required="true" min="0"/>
+    <column field="Price" label="Cena" type="number" format="money" required="true"/>
+    <column field="Value" label="Wartość" type="number" format="money" readonly="true" summary="sum"/>
+  </table>
+
+  <buttons>
+    <button name="Save" caption="Zapisz" default="true" type="save"/>
+    <button name="Cancel" caption="Anuluj" cancel="true" result="cancelled"/>
+  </buttons>
+</form>

@@ -1,0 +1,13 @@
+// Lista zamówień z wartością liczoną przez bazę.
+
+form [OrdersWindow];
+
+table [Orders] for sql(
+    select o.Id, o.Number, o.OrderDate, c.Name as Customer,
+           (select sum(l.Quantity * l.Price) from OrderLines l where l.OrderId = o.Id) as Total
+    from Orders o
+    join Customers c on c.Id = o.CustomerId
+);
+
+on click in [New]         { open [OrderForm](new); }
+on open in [Orders] (row) { open [OrderForm](row.Id); }
