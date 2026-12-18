@@ -114,7 +114,7 @@ coś jest jedynie poprawne, ale nie idealne”. Stąd osobny język, dopasowany 
 28. **[P] Przykład odniesienia: `examples/shop/`** (2026-12-18, na prośbę Michała o zaczepienie rozmowy w kodzie):
     baza (`schema.sql`), plik programu (`app.slogic`) i trzy okna, każde jako para `*.sform.xml` + `*.slogic`:
     formularz z bazy i do bazy (`ProductForm`), przegląd dużej tabeli (`ProductsWindow`), tabela do edycji
-    (`CategoriesWindow`). Pliki sform przechodziły `sform check` do czasu użycia `type="save"` (pkt 37); plików slogic nic jeszcze nie sprawdza. Składnię
+    (`CategoriesWindow`). Pliki sform przechodzą `sform check`; plików slogic nic jeszcze nie sprawdza. Składnię
     oceniamy na tym przykładzie i poprawiamy go po każdej decyzji. Zasada Michała: proste zamiary mają mieć
     prosty zapis („pokaż w formularzu pierwszy wiersz tabeli”), złożone mają być jak najłatwiejsze do czytania.
 29. **[P] Trzy znaki szczególne:** `[Nazwa]` to nazwa z formularza, `$Nazwa` to nazwa z bazy (bez nawiasu: ścieżka
@@ -148,9 +148,34 @@ coś jest jedynie poprawne, ale nie idealne”. Stąd osobny język, dopasowany 
     ma znaczenia, co ją uruchomiło. `save` nie zamyka okna (`after save { close; }`). Nazwa `save`, nie `post`.
 37. **[U] Przycisk nazywa czynność rodzajem: `<button type="save"/>`** (droga B; Michał, 2026-12-18), jak
     `type="submit"` w HTML: plik formularza mówi, że to czynność standardowa, a skrypt nie ma o przycisku ani
-    wiersza. Znaczenie czynności leży w definicji języka, nie w plikach projektu. Wymaga nowego atrybutu
-    w sform (zgłoszone sesji SFORM 2026-12-18; dziś `sform check` odrzuca `type` na przycisku). Drogą zastępczą,
+    wiersza. Znaczenie czynności leży w definicji języka, nie w plikach projektu. Atrybut jest w sform
+    od 2026-12-18 (gosformgo `065fcc9`, ADR 0041 sform): na `<button>`, `<menuitem>` i `<tool>`, lista `save`,
+    `delete`, `new`, `cancel`, `first`, `prior`, `next`, `last`; `type` z `onclick` to błąd; `save` rusza tylko przy
+    poprawnym formularzu (ograniczenia z pliku), więc w `before save` pole z `required` jest niepuste. sform ma
+    też `confirm="Pytanie?"` i `confirmdelete` (ADR 0040 sform): pytanie Tak/Nie przed czynnością bez kodu. Drogą zastępczą,
     działającą bez zmian w sform, jest `onclick="SaveClick"` i `on SaveClick { save; }`.
+
+38. **[U] Zdarzeń nie deklaruje się w pliku sform; obsługa pojawia się dopiero w skrypcie, albo wcale** (Michał,
+    2026-12-18: „czy w ogóle potrzebujemy dopisywać onclick w sform, aby go obsłużyć? uważam, że nie”). Przycisk
+    to `<button name="Calculate"/>`, a skrypt pisze `on click in [Calculate] { … }`. Znikają wymyślane nazwy
+    procedur (`CalculateClick`) wpisywane w dwóch plikach. Uzasadnienie Michała: plik sform pokazuje część wizualną, a nie zamiary
+    i oprogramowanie zdarzeń, więc zostaje schludny; `onclick` w pliku i tak nie dawał pewności, że przycisk coś
+    robi; kontrolki mają wiele zdarzeń i deklarowanie wszystkich zaśmiecałoby formularz. O tym, co robi kontrolka,
+    mówi slogic. sform ma zalążek tego samego: `<form events="by-name">`
+    (ADR 0004 sform pkt 18, na razie tylko kliknięcie, nazwa `{Name}Click`).
+39. **[P] Jeden kształt zdarzeń i przechwyceń:** `on <zdarzenie> [in [Kontrolka]] [(argumenty)] { … }` oraz
+    `before|after <czynność> [in [Tabela]] [(row)] { … }`. Część po nazwie jest opcjonalna: bez `in` chodzi
+    o sam formularz i jego dane (`on show { … }`, `before save { … }`), bez nawiasu skrypt nie potrzebuje
+    argumentów. Michał skłania się do tego zapisu („before i delete stanowią całość”), bez ostatecznej decyzji
+    wobec `before [Lines].delete`. Kompilator sprawdza, że kontrolka istnieje i ma takie zdarzenie. **[P]**
+    Ostrzeżenie kompilatora dla nazwanego przycisku bez obsługi, bez `type` i bez `result` (przycisk nic nie robi).
+
+40. **[U] Kontrolek sform nie przepisujemy na slogic** (Michał, 2026-12-18, po rozważeniu własnego pomysłu). Powody:
+    język musiałby urosnąć do ogólnego (budowanie HTML, listy, własne typy, stan), kontrolka to w większości nie
+    HTML (sprawdzanie pliku, wartości, walidacja, zachowanie w przeglądarce), a sform ma już przetestowane
+    elementy. Furtka na później, bez terminu: (a) kontrolka złożona z istniejących, jak `TFrame` (fragment sform
+    i plik slogic, użyta jako własny element), (b) kontrolka z własnym wyglądem przez szablon HTML wypełniany
+    i zabezpieczany przez sform. Obie wymagają decyzji po stronie sform.
 
 ## Kolejność prac
 

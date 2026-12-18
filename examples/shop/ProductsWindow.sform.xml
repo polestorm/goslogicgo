@@ -4,7 +4,7 @@
     <edit name="Search" placeholder="Szukaj kodu lub nazwy" grow="true" update="typing"/>
     <check name="OnlyAvailable" label="Tylko dostępne" value="true"/>
   </row>
-  <table name="Products" sortable="true" filterable="true" pagesize="50" onopen="ProductOpen">
+  <table name="Products" sortable="true" filterable="true" pagesize="50">
     <column field="Code" label="Kod" sorted="asc"/>
     <column field="Name" label="Nazwa" grow="true"/>
     <column field="Category" label="Kategoria"/>
@@ -12,7 +12,7 @@
     <column field="Stock" label="Stan" type="number" format="quantity"/>
   </table>
   <buttons>
-    <button name="New" caption="Nowy towar" onclick="NewClick"/>
-    <button name="Categories" caption="Kategorie" onclick="CategoriesClick"/>
+    <button name="New" caption="Nowy towar"/>
+    <button name="Categories" caption="Kategorie"/>
   </buttons>
 </form>

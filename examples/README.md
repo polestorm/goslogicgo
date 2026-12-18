@@ -8,5 +8,5 @@ syntax while the language is being designed, and later the material for learning
 |---|---|
 | [`shop/`](shop/) | a record form read from and written to a table (`ProductForm`), browsing a large table with search, sorting and paging (`ProductsWindow`), editing a table in place (`CategoriesWindow`) |
 
-Design stage: there is no compiler yet, so nothing checks the `.slogic` files, and `ProductForm.sform.xml` uses a
-button attribute (`type="save"`) that sform does not have yet. Comments inside the files are in Polish for now.
+Design stage: there is no compiler yet, so nothing checks the `.slogic` files. The form files pass `sform check`.
+Comments inside the files are in Polish for now.

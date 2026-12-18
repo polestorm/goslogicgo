@@ -22,10 +22,9 @@ Stan na 2026-12-18. Rozstrzygnięcie trafia do ADR, a wpis stąd znika.
 - **Dopasowanie nazw** kolumny i pola: `issue_date` a `IssueDate`.
 - **Parser SQL jako osobny moduł go*go** czy pakiet tego repozytorium.
 
-- **Zdarzenie wskazane nazwą kontrolki** (pomysł Michała: `[Save].OnClick { … }`) zamiast nazwy procedury
-  z atrybutu `onclick`; wymagałoby zmiany w sform.
-- **Przechwycenia dla wierszy tabeli formularza** (`[Tabela].source = …`): jak zapisać „przed usunięciem wiersza
-  tej tabeli”; dziś w przykładzie zwykłe zdarzenie `ondelete`.
+- **Plik sform z `onclick="Nazwa"`** (pisany dla programu w Go) użyty ze slogic: czy skrypt obsługuje wtedy
+  `on Nazwa { … }`, czy kompilator każe atrybut usunąć (ADR 0001 pkt 38).
+- **Przykład master-detail** (zamówienie z pozycjami) do napisania w `examples/`.
 
 ## Znaczenie
 
