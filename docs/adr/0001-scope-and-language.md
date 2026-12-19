@@ -610,6 +610,35 @@ coś jest jedynie poprawne, ale nie idealne”. Stąd osobny język, dopasowany 
     wartość zostaje w bazie bez zmian. Odrzucone: zawsze `''`; ciche zrównanie `NULL` i `''` przez kompilator
     w każdym odczycie kolumny tekstowej (gubi rozróżnienie i zmienia zapytanie za plecami autora).
 
+89. **[U] `decimal` w SQLite to liczba całkowita w najmniejszych jednostkach** (Michał, 2026-12-20). SQLite nie
+    ma dokładnego typu dziesiętnego (ułamki zapisuje zmiennoprzecinkowo), więc w bazie własnej kolumna
+    `decimal(12,2)` trzyma `19.99` jako `1999`. Kompilator zna skalę ze schematu i przelicza sam: w skrypcie
+    i w zapytaniu pisze się `19.99`, a `sum` i porównania liczone przez bazę są dokładne. Koszt: inne narzędzie
+    zobaczy w bazie `1999`; kompilator musi poprawnie przeliczać mnożenie, dzielenie i różne skale wewnątrz
+    zapytań. W bazie z zewnątrz obowiązuje postać zastana, zapisana przez `native` (pkt 87). Odrzucone: zapis
+    zmiennoprzecinkowy z zaokrągleniem przy odczycie (poprawność tylko praktyczna), tekst (baza sortuje go
+    jak napisy, a `sum` i tak liczy zmiennoprzecinkowo).
+
+90. **[U] Funkcje dostępne w `sql( … )` w pierwszej wersji** (Michał, 2026-12-20), w zapisie standardu,
+    tłumaczone przez kompilator na zapis każdego silnika: puste wartości `coalesce(a, b)`, `nullif(a, b)`;
+    tekst `upper`, `lower`, `trim`, `length`, `substring(t from 1 for 3)`, `replace(t, a, b)`; liczby `abs`,
+    `round(n, 2)`; daty `current_date`, `current_timestamp`, `extract(year|month|day from d)`; zamiana typu
+    `cast(x as typ)` z sześcioma typami slogic; do tego funkcje zbiorcze z pkt 74. Nową funkcję dodaje się
+    przy potrzebie, razem z tłumaczeniem na trzy silniki. Poza listą: rachunek na datach (osobna decyzja),
+    funkcje własne silników (pkt 74), wyrażenia regularne, formatowanie liczb (należy do formularza).
+
+91. **[U] Rachunek na datach to funkcje `addDays`, `addMonths`, `addYears`, `daysBetween`** (Michał,
+    2026-12-20), te same w kodzie i w `sql( … )`: `[DueDate] = addDays([InvoiceDate], 14);`,
+    `sql(select count(*) from Invoices where addDays(IssueDate, 30) < current_date)`. Jednostka jest w nazwie.
+    Funkcja o własnej nazwie kosztuje tyle samo co standardowa: jedno tłumaczenie na każdy silnik, napisane
+    raz w kompilatorze (pytanie Michała o sens funkcji własnych). **[P]** Zachowanie na końcu miesiąca jest
+    jedno dla wszystkich silników (31 stycznia plus miesiąc to ostatni dzień lutego); kompilator wyrównuje
+    różnice silników. Odrzucone: `+` i `-` na datach (nie widać jednostki, nie da się dodać miesiąca), zapis
+    standardu `d + interval '30' day` (nowy rodzaj wartości dla jednego zastosowania).
+    **Uwaga Michała (2026-12-20):** obawa, że powstaje „esperanto”, czyli język łączący wiele innych, którego
+    nikt nie używa. Bez alternatywy; miarą jest krótka lista elementów własnych w `docs/syntax.md` (tabela 2)
+    i to, czy przykłady w `examples/` czyta się bez nauki.
+
 ## Kolejność prac
 
 1. Szkice programów i wybór składni (`docs/sketches.md`), wspólnie z Michałem.

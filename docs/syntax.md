@@ -66,6 +66,7 @@ mniejsze od niczego, a rachunek z pustym daje puste. Wewnątrz `sql( … )` obow
 | Zdarzenie dla kontrolek kontenera | `on click in [Digits].* (b) { … }` | gwiazdka jak w SQL i w nazwach plików | U |
 | Funkcja z pliku wspólnego | `Pricing.gross(net, rate)` | Go (pakiet.funkcja), bez `import` | U |
 | Pustość w zapytaniu | `sql(select … where LastName.isEmpty)` | własny (te same słowa co poza zapytaniem) | U |
+| Rachunek na datach | `addDays(d, 14)`, `addMonths`, `addYears`, `daysBetween(a, b)` | własny, w kodzie i w zapytaniu | U |
 | Nadawca zdarzenia | `b.caption`, `if b == [Clear] { … }` | własny (w Delphi `Sender` z rzutowaniem) | U |
 | Przechwycenie czynności | `before save { … }`, `after save { … }` | wyzwalacze SQL | U |
 | Czynności na danych | `save`, `delete`, `new`, `cancel`, `first`, `prior`, `next`, `last` | Delphi (`TDataSet`) | U |
