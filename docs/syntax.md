@@ -63,6 +63,8 @@ mniejsze od niczego, a rachunek z pustym daje puste. Wewnątrz `sql( … )` obow
 | Wiązanie tabeli podrzędnej | `detail [Lines] for @OrderLines;` | własny | U |
 | Wiązanie tabeli na ekranie | `grid [Products] for sql( … );` | własny | U |
 | Zdarzenie | `on click in [New] { … }` | Basic, JavaScript | U |
+| Zdarzenie dla kontrolek kontenera | `on click in [Digits].* (b) { … }` | gwiazdka jak w SQL i w nazwach plików | U |
+| Nadawca zdarzenia | `b.caption`, `if b == [Clear] { … }` | własny (w Delphi `Sender` z rzutowaniem) | U |
 | Przechwycenie czynności | `before save { … }`, `after save { … }` | wyzwalacze SQL | U |
 | Czynności na danych | `save`, `delete`, `new`, `cancel`, `first`, `prior`, `next`, `last` | Delphi (`TDataSet`) | U |
 | Zatrzymanie z komunikatem | `fail [Price], "…";` | `raise` w Delphi | U |

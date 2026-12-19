@@ -508,6 +508,29 @@ coś jest jedynie poprawne, ale nie idealne”. Stąd osobny język, dopasowany 
     przelicza reguły jak zmiana pola: `let unlocked = false; rules { [Lines].readonly = not unlocked; }
     on click in [Unlock] { unlocked = true; }`. Odrzucone osobne słowo (`state`).
 
+81. **[U] Jedno zdarzenie dla kontrolek kontenera: `on click in [Digits].* (b) { … }`** (Michał, 2026-12-19).
+    `[Kontener].*` oznacza wszystkie kontrolki wewnątrz kontenera, na dowolnej głębokości, które dane zdarzenie
+    zgłaszają; zapis z gwiazdką pokazuje, że chodzi o dzieci, nie o sam kontener (uwaga Michała). Blok dostaje
+    kontrolkę, której zdarzenie dotyczy (`b.caption`), jak blok siatki dostaje wiersz. Poziomów i ścieżek
+    w stylu XPath nie ma: nazwy w formularzu są jednoznaczne, więc wskazuje się po nazwie ten kontener,
+    o który chodzi (`[TwoCalc].*` to oba kalkulatory, `[Digits1].*` jeden). Kompilator zna z sform, które
+    kontrolki zgłaszają które zdarzenie, i zgłasza błąd, gdy w kontenerze nie ma żadnej takiej. Odrzucone:
+    `any button of [Digits]`, `each [Digits]`, tylko bezpośrednie dzieci. **Uwaga:** Michał chce, żeby
+    w sform każda kontrolka zgłaszała `click`, `hover`, `enter`, `exit` (przekazane sesji SFORM 2026-12-19);
+    gdy to nastąpi, samo zdarzenie przestanie wybierać rodzaj kontrolki i `[Kontener].*` z `click` obejmie
+    także pola, więc może być potrzebne zawężenie do rodzaju.
+
+82. **[U] Nadawca zdarzenia to argument bloku; udostępnia właściwości wspólne i daje się porównać**
+    (Michał, 2026-12-19). W `on click in [Digits].* (b) { … }` nazwa `b` oznacza kontrolkę, która zgłosiła
+    zdarzenie. Kompilator zna z pliku sform dokładną listę kontrolek, które łapie `[Digits].*`, więc nadawca
+    nie jest niewiadomą jak `Sender` w Delphi i rzutowania nie ma. Dozwolone: (1) właściwości, które mają
+    wszystkie złapane kontrolki (`b.caption`, `b.name`); gdy jedna z nich danej właściwości nie ma, to błąd
+    kompilacji wskazujący tę kontrolkę po nazwie; (2) porównanie z konkretną kontrolką: `if b == [Clear] { … }`.
+    Zmieniać wolno tylko atrybut, który każda złapana kontrolka ma w `var` (pkt 51); odczyt działa zawsze.
+    Sam kontener do `[Digits].*` nie należy: jego zdarzenie obsługuje osobny blok `on click in [Digits]`.
+    Odłożone: zawężenie do rodzaju przy wyborze (`[Digits].button`, pytanie 1a) oraz sprawdzenie rodzaju
+    w kodzie (`if b is button { … }`), które wymaga osobnej reguły typów.
+
 ## Kolejność prac
 
 1. Szkice programów i wybór składni (`docs/sketches.md`), wspólnie z Michałem.
