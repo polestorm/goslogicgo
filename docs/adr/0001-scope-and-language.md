@@ -595,6 +595,21 @@ coś jest jedynie poprawne, ale nie idealne”. Stąd osobny język, dopasowany 
     informacje w komentarzach o umówionej składni (literówka w komentarzu nie jest błędem, a narzędzia
     komentarze gubią), typy rodzime w osobnym pliku, typ rodzimy przy każdej kolumnie.
 
+88. **[U] W `sql( … )` kolumna przyjmuje `.isEmpty` i `.isSet`; reszta to czysty SQL** (pomysł Michała,
+    2026-12-19). `where LastName.isEmpty` znaczy „puste w dowolnej postaci” i mówi wprost, że autor `NULL`
+    od `''` nie rozróżnia i o tym wie. Kompilator zna kolumnę ze schematu i wysyła `LastName = ''` dla kolumny
+    `not null`, a `(LastName = '' or LastName is null)` dla kolumny przyjmującej `NULL`; `.isSet` to
+    zaprzeczenie. Dla liczb, dat i wartości logicznych `.isEmpty` to `is null`. Zapisy `LastName = ''`
+    i `LastName is null` zachowują dokładne znaczenie SQL, więc baza, która obie postaci rozróżnia (np. `NULL`
+    = „weź wartość domyślną”, `''` = „celowo puste”), jest obsługiwana bez strat; wolno też pisać pełne
+    `A = '' or A is null` (uwaga Michała). **Pusta zmienna tekstowa jako parametr** idzie do bazy jako `NULL`,
+    a przy zapisie do kolumny, która `NULL` nie przyjmuje, jako `''` (jak `save`, pkt 56); gdy taka zmienna stoi
+    w porównaniu `=`, kompilator ostrzega i podpowiada `.isEmpty`. Do czego służy `NULL` w slogic: jedno
+    znaczenie „nie wypełniono”, bo formularz nie zna różnicy między „nieznane” i „puste”. Ograniczenie: pole
+    formularza ma jeden stan pusty (pkt 55), więc okno tej różnicy nie pokaże ani nie pozwoli wybrać; nietknięta
+    wartość zostaje w bazie bez zmian. Odrzucone: zawsze `''`; ciche zrównanie `NULL` i `''` przez kompilator
+    w każdym odczycie kolumny tekstowej (gubi rozróżnienie i zmienia zapytanie za plecami autora).
+
 ## Kolejność prac
 
 1. Szkice programów i wybór składni (`docs/sketches.md`), wspólnie z Michałem.
