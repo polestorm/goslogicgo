@@ -547,6 +547,14 @@ coś jest jedynie poprawne, ale nie idealne”. Stąd osobny język, dopasowany 
     np. numeracja dokumentów). Stałą wspólną zapisuje się funkcją bez parametrów (`Pricing.vatRate()`); osobne
     słowo na wartość niezmienną jest odłożone.
 
+85. **[U] Kompilator zna bazę z pliku ze schematem w repozytorium** (Michał, 2026-12-19). Kompilacja nie łączy
+    się z bazą, więc daje ten sam wynik u każdego i w CI, a zmiana schematu jest w historii obok zmiany
+    skryptów. Przy starcie program porównuje bazę z plikiem i odmawia pracy, gdy się różnią. Plik powstaje
+    ręcznie albo poleceniem, które wypisuje go z istniejącej bazy; to polecenie pokrywa życzenie Michała
+    („w przyszłości chciałbym również czytać z bazy”, np. gdy nie ma skryptu tworzącego bazę, a jest do niej
+    dostęp). Odrzucone: odczyt z żywej bazy przy każdej kompilacji (wynik zależy od podłączonej bazy),
+    deklaracje tabel w skryptach. Format pliku i miejsce narzędzia czytającego bazę: pytania otwarte 10 i 12.
+
 ## Kolejność prac
 
 1. Szkice programów i wybór składni (`docs/sketches.md`), wspólnie z Michałem.

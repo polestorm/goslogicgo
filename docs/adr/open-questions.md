@@ -25,10 +25,13 @@ w całości (`docs/syntax.md`); poniżej zostały pytania o działanie i o proje
 
 8. **Lista wspólnych funkcji SQL** (daty, tekst) w pierwszej wersji (ADR 0001 pkt 74).
 9. **Pusty tekst jako parametr zapytania:** `''` czy `NULL`.
-10. **Skąd schemat bazy przy kompilacji:** plik ze schematem w repozytorium i porównanie z żywą bazą przy starcie
-    (propozycja) czy odczyt z żywej bazy.
+10. **Format pliku ze schematem** (ADR 0001 pkt 85): SQL z `create table` czy własny zapis; co program porównuje
+    z bazą przy starcie (nazwy, typy, klucze) i jak zgłasza różnicę.
 11. **Klucz główny nadawany przez bazę** (autonumeracja): różni się między bazami; jak schemat to deklaruje.
-12. **Parser SQL jako osobny moduł go*go** czy pakiet tego repozytorium.
+12. **Osobny moduł `gosqlgo`** (pomysł Michała, 2026-12-19): parser SQL oraz narzędzie, które łączy się z bazą
+    (PostgreSQL, SQLite, MySQL/MariaDB) i wypisuje jej strukturę jako SQL. Do ustalenia: jeden moduł czy dwa
+    (parser nie potrzebuje zależności, połączenie z bazą wymaga sterowników spoza rodziny, czyli wyjątków
+    od litery „I” opisanych w ADR i `NOTICE`), i czy parser zaczyna jako pakiet tego repozytorium.
 
 ## Uzgodnienia z sform
 
