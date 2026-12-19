@@ -401,7 +401,18 @@ coś jest jedynie poprawne, ale nie idealne”. Stąd osobny język, dopasowany 
     Products … )`; wzór Delphi: `TDBGrid` na formularzu, `TTable` w bazie. Wiązanie: `grid [Products] for
     @Products;` albo `grid [Products] for sql( … );`; `form` i `detail` bez zmian. Odrzucone: nadawanie
     kontrolkom innych nazw niż tabelom bazy tylko po to, żeby się nie myliły. Starsze punkty tego dokumentu
-    piszą jeszcze `table`. Przykłady zmieniamy po commicie w gosformgo, żeby przechodziły `sform check`.
+    piszą jeszcze `table`. W sform: commit `c69354b`, ADR 0044 sform; zmieniły się też
+    nazwy w API Go (`Grid[R]`, `GridContract`, `Contract.Grids`, `Finder.Grid`). Przykłady poprawione.
+
+70. **[U] `sql( … )` może zmieniać dane (`insert`, `update`, `delete`), ale tylko jako polecenie**
+    (Michał, 2026-12-19): osobna instrukcja w bloku zdarzenia albo przechwycenia, np.
+    `sql(update Orders set Status = 'closed' where OrderDate < [Until]);`. Kompilator sprawdza ją jak `select`
+    (nazwy, typy, kolumny obowiązkowe). Zapytanie zmieniające dane jest błędem kompilacji wszędzie tam, gdzie
+    program wykonuje zapytanie sam albo gdzie oczekuje wartości: w wiązaniach (`grid`, `detail`, `form … for`),
+    w `rules` (tam nie ma żadnego zapytania), jako wartość w wyrażeniu (`let x = sql(update …)`, warunek `if`),
+    jako źródło pętli `for`. Powód: operacje zbiorcze (zamknięcie okresu, przeliczenie cen) są zwykłą potrzebą,
+    a zmiana danych ma się zdarzać tylko wtedy, gdy autor wprost ją zlecił, raz, w znanym momencie.
+    **[P]** Liczbę zmienionych wierszy daje osobny zapis, do ustalenia.
 
 ## Kolejność prac
 

@@ -56,7 +56,7 @@ mniejsze od niczego, a rachunek z pustym daje puste. Wewnątrz `sql( … )` obow
 | Bieżący rekord okna w zapytaniu | `where OrderId = Orders.Id` | podzapytanie skorelowane SQL | U |
 | Wiązanie okna z tabelą | `form [OrderForm] for @Orders;` | własny | U |
 | Wiązanie tabeli podrzędnej | `detail [Lines] for @OrderLines;` | własny | U |
-| Wiązanie tabeli na ekranie | `table [Products] for sql( … );` | własny | U |
+| Wiązanie tabeli na ekranie | `grid [Products] for sql( … );` | własny | U |
 | Zdarzenie | `on click in [New] { … }` | Basic, JavaScript | U |
 | Przechwycenie czynności | `before save { … }`, `after save { … }` | wyzwalacze SQL | U |
 | Czynności na danych | `save`, `delete`, `new`, `cancel`, `first`, `prior`, `next`, `last` | Delphi (`TDataSet`) | U |

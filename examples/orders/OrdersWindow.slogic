@@ -2,7 +2,7 @@
 
 form [OrdersWindow];
 
-table [Orders] for sql(
+grid [Orders] for sql(
     select o.Id, o.Number, o.OrderDate, c.Name as Customer,
            (select sum(l.Quantity * l.Price) from OrderLines l where l.OrderId = o.Id) as Total
     from Orders o

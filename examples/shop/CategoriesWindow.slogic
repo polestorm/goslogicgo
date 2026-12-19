@@ -3,7 +3,7 @@
 form [CategoriesWindow];
 
 // Tabela na ekranie pokazuje całą tabelę bazy; zmiany wierszy trafiają do bazy.
-table [Categories] for @Categories;
+grid [Categories] for @Categories;
 
 // Usuwanie jest czynnością standardową tabeli (ikona w wierszu); skrypt tylko ją przechwytuje.
 before delete in [Categories] (row) {
