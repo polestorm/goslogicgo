@@ -5,17 +5,16 @@ w całości (`docs/syntax.md`); poniżej zostały pytania o działanie i o proje
 
 ## Język
 
-1. **Łączenie skryptów i wspólne funkcje kilku okien** (jakaś postać `uses`; ADR 0001 pkt 75).
-2. **Wynik okna:** jak okno otwarte przez `open` oddaje wynik (wybrany rekord, „zatwierdzono” albo „anulowano”);
-   związek z `result="…"` na przycisku w sform.
+1. **Plik z funkcjami wspólnymi kilku okien** i słowo, które go dołącza (ADR 0001 pkt 75 i 78).
+1a. **Jedno zdarzenie dla grupy kontrolek** (dziesięć przycisków z cyframi w kalkulatorze).
+1b. **Listowanie tabel z katalogu schematu w kodzie** (ADR 0001 pkt 79, poza pierwszą wersją).
+2. **`result="…"` na przycisku w sform a `close wartość;`** (ADR 0001 pkt 76): uzgodnić z sesją SFORM.
 3. **Podpowiedź z możliwością nadpisania** (pomysł Michała, 2026-12-18, „kiedyś”): reguła ustala wartość pola,
    dopóki użytkownik sam go nie edytował. Zapisy: `[Salary] = [Hours] * [Rate] unless edited;` albo wariant
    Michała bez nowego słowa `[Salary] = if [Salary].edited { [Salary] } else { [Hours] * [Rate] };`, który wymaga
    wyjątku od zakazu cykli (reguła może odwołać się do własnej wartości tylko jako cały wynik jednej gałęzi).
    Do ustalenia: kiedy pole wraca do liczenia (wyczyszczenie?), jak traktować wartość wczytaną z bazy, różnica
    między `.edited` a `.changed`.
-4. **Kolumna liczona w siatce:** zdarzenie `on calc in [Lines] (row)` (wzór `OnCalcFields`) czy reguła
-   dla wiersza w `rules`.
 5. **Jawny blok transakcji** (`transaction { … }`, ADR 0001 pkt 72): co robi `fail` w bloku i po nim, czy blok
    w pętli zatwierdza się przy każdym obrocie; projektować na konkretnym przypadku.
 6. **Liczba wierszy zmienionych** przez `sql(update …)` (ADR 0001 pkt 70).
@@ -37,6 +36,8 @@ w całości (`docs/syntax.md`); poniżej zostały pytania o działanie i o proje
 14. **`source` na kolumnie `type="lookup"`** jest w sform wymagane, a w slogic zbędne, bo listę daje klucz obcy.
 15. **Pole `required` niewidoczne:** czy sform wstrzymuje wtedy `save`.
 16. **Okno otwarte do odczytu** (`open … readonly`, ADR 0001 pkt 63): zablokowanie całego okna z zewnątrz.
+16a. **Siatka bez kolumn wypisanych w pliku** (kolumny ze schematu, ADR 0001 pkt 79) i **menu głównego okna
+     widoczne przy otwartych oknach** (pkt 78).
 17. **Wejście dla programu, który nie jest strukturą Go,** i czynności na wierszach siatki dla skryptu.
 
 ## Projekt

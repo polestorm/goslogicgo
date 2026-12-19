@@ -20,6 +20,7 @@ Stan: **U** to decyzja właściciela, **P** to propozycja czekająca na potwierd
 | Pętla po wierszach | `for row in [Lines] { … }` | Rust, Swift | U |
 | Wyrażenie warunkowe | `if a { x } else { y }` | Rust, Swift | U |
 | Deklaracja zmiennej | `let used = …;` | Rust, Swift, JavaScript | U |
+| Zmienna okna | `let unlocked = false;` na górze pliku, poza blokami | zmienna modułu w większości języków | U |
 | Typ po nazwie | `from: date` | Rust, Swift, Go, Delphi | U |
 | Wartość domyślna parametru | `to: date = today()` | Swift, PHP, Delphi | U |
 | Funkcja | `function gross(net: decimal): decimal { return …; }` | PHP, JavaScript, Delphi (`function`); typ wyniku jak w Delphi | U |
@@ -66,7 +67,8 @@ mniejsze od niczego, a rachunek z pustym daje puste. Wewnątrz `sql( … )` obow
 | Czynności na danych | `save`, `delete`, `new`, `cancel`, `first`, `prior`, `next`, `last` | Delphi (`TDataSet`) | U |
 | Zatrzymanie z komunikatem | `fail [Price], "…";` | `raise` w Delphi | U |
 | Okna | `open [ProductForm](7);`, `open [ProductForm](new);`, `open [ProductForm](7) readonly;`, `close;`, `start [Main];` | dBase | U (do zmiany, gdyby zawiodło) |
-| Reguły | `rules { [Rate].visible = …; }` | arkusz kalkulacyjny | U |
+| Wynik okna | `let id = open [CustomerPicker];`, w oknie: `close row.Id;` | wywołanie funkcji, `ModalResult` w Delphi | U |
+| Reguły | `rules { [Rate].visible = …; }`, dla wiersza: `rules in [Lines] (row) { row.Value = …; }` | arkusz kalkulacyjny | U |
 | Pustość | `.isSet`, `.isEmpty` | własny | U |
 | Wartość sprzed zmiany | `.old`, `.changed` | wyzwalacze SQL, Delphi | U |
 | Kolumna o nazwie słowa języka | `row.@count` (z bazy), `row.[count]` (z formularza); zwykle `row.Price` | własny | U |

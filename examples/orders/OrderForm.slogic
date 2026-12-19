@@ -23,8 +23,10 @@ on change in [Lines] (row) {
     }
 }
 
-// Kolumna „Wartość” nie istnieje w bazie; liczy się dla każdego wiersza przy wczytaniu i po zmianie.
-on calc in [Lines] (row) {
+// Kolumna „Wartość” nie istnieje w bazie. To reguła dla każdego wiersza siatki: obowiązuje zawsze,
+// a program przelicza ją sam. Reguła może też czytać pola okna, np. przełącznik:
+//     row.Value = if [PricesGross] { row.Quantity * row.Price * 1.23 } else { row.Quantity * row.Price };
+rules in [Lines] (row) {
     row.Value = row.Quantity * row.Price;
 }
 

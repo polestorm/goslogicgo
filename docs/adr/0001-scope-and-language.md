@@ -472,6 +472,42 @@ coś jest jedynie poprawne, ale nie idealne”. Stąd osobny język, dopasowany 
     JavaScriptu i Delphi. **[P]** Typ wyniku po dwukropku, jak typ parametru; funkcja bez wyniku go nie ma;
     wynik oddaje `return`.
 
+76. **[U] Okno oddaje wynik: `open` jest wyrażeniem, a okno zamyka się przez `close wartość;`** (Michał,
+    2026-12-19). W oknie wyboru: `on open in [Customers] (row) { close row.Id; }`; w oknie wywołującym:
+    `let id = open [CustomerPicker];`. Zamknięcie bez wartości (krzyżyk, Anuluj, samo `close;`) daje wartość
+    pustą, więc `id.isSet` obsługuje rezygnację. Okno działa jak funkcja: przyjmuje argumenty i oddaje wartość,
+    a kompilator sprawdza typ wyniku. `open` bez użycia wyniku zostaje zwykłym poleceniem. Odrzucony blok po
+    zamknięciu (`open … then (id) { … }`). **[P]** Typ wyniku okna wynika z jego instrukcji `close`; wszystkie
+    muszą oddawać ten sam typ. Związek z `result="…"` na przycisku w sform: do uzgodnienia z sesją SFORM.
+
+77. **[U] Kolumna liczona w siatce jest regułą dla wiersza; zdarzenia `on calc` nie ma** (Michał, 2026-12-19:
+    „reguła jako pierwszy wybór i jedyny”): `rules in [Lines] (row) { row.Value = row.Quantity * row.Price; }`.
+    Ten sam blok `rules` z dopiskiem `in [Siatka] (row)` znanym ze zdarzeń; te same zasady co w pkt 52 i 58
+    (samo wyrażenie, bez zapytań, cykle to błąd). Reguła wiersza może czytać pola okna, więc rachunek zależny
+    od przełącznika użytkownika (przypadek Michała) zapisuje się wyrażeniem warunkowym i przelicza po każdej
+    zmianie przełącznika. Uzasadnienia dla `on calc` nie znaleziono: dane z innej tabeli daje `join`
+    w zapytaniu wiązania albo polecenie w `on change`, a zdarzenie pozwalałoby na zapytanie dla każdego wiersza
+    przy każdym odświeżeniu.
+
+78. **[U] Okno dołącza się przez samo użycie nazwy; `uses` ani `import` dla okien nie ma** (Michał, 2026-12-19).
+    `open [ProductsWindow];` wystarcza: nazwa okna to nazwa pliku (pkt 35), więc kompilator sam znajduje
+    `ProductsWindow.sform.xml` i `ProductsWindow.slogic`, sprawdza parametry i dołącza okno. Menu aplikacji to
+    zwykły formularz z elementem `<menu>` sform (`Main.sform.xml`, `Main.slogic` z `on click in [Products]
+    { open [ProductsWindow]; }`): menu zna okna, okna nie wiedzą o menu. Słowo w rodzaju `uses` będzie
+    potrzebne tylko dla plików z funkcjami wspólnymi, których nie wskazuje żadne `open` (do omówienia).
+79. **[U] Kierunek: ogólne okno dla dowolnej tabeli** (Michał, 2026-12-19, „OK”): `form [Crud](t: table);
+    grid [Rows] for t;`, wywołanie `open [Crud](@Categories);`. Kolumny, typy, klucz i listy wyboru daje
+    katalog schematu. Wymaga typu `table` jako parametru i siatki w sform bez kolumn wypisanych w pliku
+    (do uzgodnienia z sesją SFORM). **Odłożone poza pierwszą wersję** (życzenie Michała): listowanie tabel
+    z katalogu w kodzie zamiast wypisywania ich nazw. Okno bez `for` nie ma związku z bazą
+    (`form [Calculator];`).
+
+80. **[U] Zmienna okna to `let` na górze pliku, poza blokami** (Michał, 2026-12-19). To samo słowo co w bloku;
+    o czasie życia decyduje miejsce: zmienna w bloku żyje do końca bloku, zmienna poza blokami od otwarcia do
+    zamknięcia okna. Każde otwarte okno ma własne zmienne. Reguły mogą je czytać, a zmiana zmiennej w bloku
+    przelicza reguły jak zmiana pola: `let unlocked = false; rules { [Lines].readonly = not unlocked; }
+    on click in [Unlock] { unlocked = true; }`. Odrzucone osobne słowo (`state`).
+
 ## Kolejność prac
 
 1. Szkice programów i wybór składni (`docs/sketches.md`), wspólnie z Michałem.
