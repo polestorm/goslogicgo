@@ -1,59 +1,46 @@
 # Pytania otwarte
 
-Stan na 2026-12-18. Rozstrzygnięcie trafia do ADR, a wpis stąd znika.
+Stan na 2026-12-19. Rozstrzygnięcie trafia do ADR, a wpis stąd znika. Zapis składni jest rozstrzygnięty
+w całości (`docs/syntax.md`); poniżej zostały pytania o działanie i o projekt.
 
-## Składnia (do oceny na szkicach, `docs/sketches.md`)
+## Język
 
-1. **Inne formularze:** potwierdzenie ADR 0001 pkt 18 (zmienne rozstrzygnięte: gołe, pkt 17).
-2. **Wartość a właściwość kontrolki.** `Customer.NIP` (pole wybranego zapisu) i `Customer.visible` (właściwość
-   kontrolki) dzielą kropkę; kolizja nazw to błąd kompilacji czy osobny znak dla właściwości.
-3. **Zapis bazy:** własna mała składnia zapytań, SQL w tekście z bezpiecznym wstawianiem, czy tylko kopiowanie po
-   nazwach z furtką na SQL.
-4. **Nazwa kolumny a nazwa kontrolki w zapytaniu** (`NIP` w tabeli i `NIP` na formularzu).
+1. **Łączenie skryptów i wspólne funkcje kilku okien** (jakaś postać `uses`; ADR 0001 pkt 75).
+2. **Wynik okna:** jak okno otwarte przez `open` oddaje wynik (wybrany rekord, „zatwierdzono” albo „anulowano”);
+   związek z `result="…"` na przycisku w sform.
+3. **Podpowiedź z możliwością nadpisania** (pomysł Michała, 2026-12-18, „kiedyś”): reguła ustala wartość pola,
+   dopóki użytkownik sam go nie edytował. Zapisy: `[Salary] = [Hours] * [Rate] unless edited;` albo wariant
+   Michała bez nowego słowa `[Salary] = if [Salary].edited { [Salary] } else { [Hours] * [Rate] };`, który wymaga
+   wyjątku od zakazu cykli (reguła może odwołać się do własnej wartości tylko jako cały wynik jednej gałęzi).
+   Do ustalenia: kiedy pole wraca do liczenia (wyczyszczenie?), jak traktować wartość wczytaną z bazy, różnica
+   między `.edited` a `.changed`.
+4. **Kolumna liczona w siatce:** zdarzenie `on calc in [Lines] (row)` (wzór `OnCalcFields`) czy reguła
+   dla wiersza w `rules`.
+5. **Jawny blok transakcji** (`transaction { … }`, ADR 0001 pkt 72): co robi `fail` w bloku i po nim, czy blok
+   w pętli zatwierdza się przy każdym obrocie; projektować na konkretnym przypadku.
+6. **Liczba wierszy zmienionych** przez `sql(update …)` (ADR 0001 pkt 70).
+7. **Jawna lista par pole i kolumna w wiązaniu** (ADR 0001 pkt 73, odłożone).
 
-## Baza (po decyzji o SQL, ADR 0001 pkt 19–21)
+## Baza
 
-- **Zakres SQL w pierwszej wersji** (bazy rozstrzygnięte, ADR 0001 pkt 22): co dokładnie jest „częścią wspólną”.
-- **Dopasowanie nazw** kolumny i pola: `issue_date` a `IssueDate`.
-- **Parser SQL jako osobny moduł go*go** czy pakiet tego repozytorium.
+8. **Lista wspólnych funkcji SQL** (daty, tekst) w pierwszej wersji (ADR 0001 pkt 74).
+9. **Pusty tekst jako parametr zapytania:** `''` czy `NULL`.
+10. **Skąd schemat bazy przy kompilacji:** plik ze schematem w repozytorium i porównanie z żywą bazą przy starcie
+    (propozycja) czy odczyt z żywej bazy.
+11. **Klucz główny nadawany przez bazę** (autonumeracja): różni się między bazami; jak schemat to deklaruje.
+12. **Parser SQL jako osobny moduł go*go** czy pakiet tego repozytorium.
 
-- **Plik sform z `onclick="Nazwa"`** (pisany dla programu w Go) użyty ze slogic: czy skrypt obsługuje wtedy
-  `on Nazwa { … }`, czy kompilator każe atrybut usunąć (ADR 0001 pkt 38).
+## Uzgodnienia z sform
 
-## Z przykładu master-detail (`examples/orders/`, 2026-12-18)
-
-- **Klucz główny nadawany przez bazę** (autonumeracja): różni się między bazami; jak schemat to deklaruje.
-- **Kolumna liczona:** zdarzenie `on calc in [Tabela] (row)` (wzór `OnCalcFields`) czy inny zapis.
-- **`source` na kolumnie `type="lookup"`** jest w sform wymagane (nazwa procedury), a w slogic zbędne, bo listę
-  daje klucz obcy; do uzgodnienia z sesją SFORM, jak przy `onclick`.
-- **Kolejność i transakcja zapisu** formularza z tabelami: nagłówek, potem wiersze, wszystko albo nic.
-
-- **Podpowiedź z możliwością nadpisania** (pomysł Michała, 2026-12-18, „kiedyś”): reguła ustala wartość pola,
-  dopóki użytkownik sam go nie edytował, np. `[Salary] = [Hours] * [Rate] unless edited;`. Wariant Michała bez nowego słowa:
-  `[Salary] = if [Salary].edited then [Salary] else [Hours] * [Rate];`; wymaga wyjątku od zakazu cykli (reguła
-  może odwołać się do własnej wartości tylko jako cały wynik jednej gałęzi, czyli „zostaw, jak jest”). Do ustalenia: kiedy
-  pole wraca do liczenia (wyczyszczenie?), jak traktować wartość wczytaną z bazy (ręczna czy wyliczona), różnica
-  między `.edited` (użytkownik pisał w polu) a `.changed` (różni się od `.old`).
-- **Pole `required` niewidoczne:** czy sform wstrzymuje wtedy `save`; pytanie do sesji SFORM.
-
-
-## Znaczenie
-
-6. **Pusty tekst jako parametr zapytania:** `''` czy `NULL`.
-7. **Skąd schemat bazy przy kompilacji:** odczyt z żywej bazy czy plik ze schematem w repozytorium (powtarzalność
-   kompilacji przemawia za plikiem).
-8. **Transakcje:** jedno zdarzenie to jedna transakcja (zatwierdzana po udanym zakończeniu, wycofywana po `fail`
-   i błędzie) czy jawny blok.
-9. **Zapis wierszy tabeli formularza** (`save Lines to …`): jak rozpoznać wiersze dodane, zmienione i usunięte.
-10. **Wartości wyliczane** (nazwy w klamrach z pliku sform): kiedy są przeliczane i czy mogą czytać bazę.
-11. **Które bazy:** SQLite, PostgreSQL, inne; czy składnia zapytań ma być od nich niezależna.
-12. **Kilka formularzy:** przekazywanie parametrów przy otwarciu, wynik okna modalnego, wspólne funkcje kilku
-    formularzy (jakaś postać `uses`).
+13. **Plik sform z `onclick="Nazwa"`** (pisany dla programu w Go) użyty ze slogic: czy skrypt obsługuje wtedy
+    `on Nazwa { … }`, czy kompilator każe atrybut usunąć (ADR 0001 pkt 38).
+14. **`source` na kolumnie `type="lookup"`** jest w sform wymagane, a w slogic zbędne, bo listę daje klucz obcy.
+15. **Pole `required` niewidoczne:** czy sform wstrzymuje wtedy `save`.
+16. **Okno otwarte do odczytu** (`open … readonly`, ADR 0001 pkt 63): zablokowanie całego okna z zewnątrz.
+17. **Wejście dla programu, który nie jest strukturą Go,** i czynności na wierszach siatki dla skryptu.
 
 ## Projekt
 
-13. **Rozszerzenia strony HTML** poza słownik sform (np. `gogridgo` wprost): jak wiązanie zgłasza swoje nazwy
-    i typy kompilatorowi.
-14. **Los mostu sform ↔ gopasgo** (ADR 0036 sform pkt 1–8): druga droga czy porzucony.
-15. **Rozszerzenie pliku:** `.slogic` obok `.sform.xml` (`InvoiceForm.sform.xml`, `InvoiceForm.slogic`).
-16. **Drugi odbiorca:** czy język ma działać bez sform (np. skrypt wsadowy na samej bazie); jądro to dopuszcza.
+18. **Rozszerzenia strony HTML** poza słownik sform: jak wiązanie zgłasza swoje nazwy i typy kompilatorowi.
+19. **Los mostu sform ↔ gopasgo** (ADR 0036 sform pkt 1–8): druga droga czy porzucony.
+20. **Drugi odbiorca:** czy język ma działać bez sform (skrypt wsadowy na samej bazie, zadanie okresowe).

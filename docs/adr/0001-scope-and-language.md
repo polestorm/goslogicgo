@@ -435,6 +435,43 @@ coś jest jedynie poprawne, ale nie idealne”. Stąd osobny język, dopasowany 
     do tabeli) nadpisuje pole po cichu. Słowo `full` zastąpione przez `matching`, bo wypełniane są pola
     pasujące, nie wszystkie. `fill` jest poleceniem, więc stoi w bloku.
 
+72. **[U] Jedno uruchomienie kodu to jedna transakcja** (Michał, 2026-12-19). Uruchomieniem jest zdarzenie
+    albo czynność z jej przechwyceniami (`save` razem z `before save` i `after save`), a w przyszłości także
+    start programu, zadanie okresowe i skrypt bez okna. Wszystko, co uruchomienie zmieniło w bazie, zatwierdza
+    się po udanym zakończeniu, a po `fail` albo błędzie jest cofane w całości: `fail` znaczy „zatrzymaj i nic
+    się nie stało”. Autor nie pisze nic. Polecenia stoją tylko w blokach `on`, `before`, `after` (góra pliku to
+    deklaracje, funkcję wywołuje blok), więc nie ma miejsca, w którym zmiana danych działałaby poza transakcją.
+    Same klamry nie oznaczają transakcji. **Odłożone:** jawny blok (roboczo `transaction { … }`) dla trzech
+    znanych przypadków: przetwarzanie zbiorcze w pętli (jeden błąd nie cofa reszty, krótkie blokady), zapis,
+    który ma przetrwać błąd (dziennik prób), nadawanie numerów dokumentów. Dodanie bloku nie psuje skryptów.
+
+73. **[U] Pole łączy się z kolumną tylko wtedy, gdy nazywa się tak samo** (Michał, 2026-12-19), z dokładnością
+    do wielkości liter (pkt 67). Kolumna `issue_date` wymaga pola `issue_date`; kompilator nie usuwa
+    podkreślników ani niczego nie zgaduje („żadnych usuwań podkreślników”). Inną nazwę na ekranie daje `as`
+    w zapytaniu: `select issue_date as IssueDate`. Wzór: kontrolki powiązane z danymi w Delphi. **Odłożone:**
+    jawna lista par w wiązaniu (`form [OrderForm] for @Orders (IssueDate = issue_date, …);`) dla baz, których
+    nazw nie da się użyć wprost.
+
+74. **[U] Zakres SQL w pierwszej wersji** (Michał, 2026-12-19); wszystko poniżej działa tak samo w SQLite,
+    MariaDB/MySQL i PostgreSQL, bez adapterów.
+    - Wchodzi: `select` z listą kolumn, `as`, `distinct`; `from` z `inner join` i `left join`; `where`
+      z `and`, `or`, `not`, porównaniami, `like`, `in (…)`, `between`, `is null`; `group by`, `having`, `count`,
+      `sum`, `min`, `max`, `avg`; `order by`, `limit`; podzapytania w `where` i w liście kolumn;
+      `insert … values`, `update … set … where`, `delete … where`; `case when … then … else … end`; `||`.
+    - Nie wchodzi: `union`, `intersect`, `except`; `with`; funkcje okna; `insert … select`; `right join`,
+      `full join`; funkcje własne baz poza krótką listą wspólną (do ustalenia osobno).
+
+    Konstrukcja spoza zakresu to błąd kompilacji z jej nazwą. Zakres rozszerzamy, gdy pojawi się potrzeba.
+
+75. **[U] Funkcje własne autora są w pierwszej wersji, w obrębie jednego pliku** (Michał, 2026-12-19): autor
+    pisze funkcję raz i używa jej w blokach tego okna. Funkcję wywołuje blok, więc jej zapytania należą do
+    transakcji uruchomienia (pkt 72). Wspólne funkcje kilku okien i łączenie skryptów: osobna rozmowa,
+    zapowiedziana przez Michała. **[U] Słowo `function`** (Michał, 2026-12-19):
+    `function gross(net: decimal, rate: decimal): decimal { return net * (1 + rate / 100); }`. Rodzina różni
+    się tu sama (`func` w Go i Swift, `fn` w Rust), więc rozstrzyga zrozumiałość (pkt 66); słowo znane z PHP,
+    JavaScriptu i Delphi. **[P]** Typ wyniku po dwukropku, jak typ parametru; funkcja bez wyniku go nie ma;
+    wynik oddaje `return`.
+
 ## Kolejność prac
 
 1. Szkice programów i wybór składni (`docs/sketches.md`), wspólnie z Michałem.

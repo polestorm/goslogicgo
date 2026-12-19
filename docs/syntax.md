@@ -22,6 +22,7 @@ Stan: **U** to decyzja właściciela, **P** to propozycja czekająca na potwierd
 | Deklaracja zmiennej | `let used = …;` | Rust, Swift, JavaScript | U |
 | Typ po nazwie | `from: date` | Rust, Swift, Go, Delphi | U |
 | Wartość domyślna parametru | `to: date = today()` | Swift, PHP, Delphi | U |
+| Funkcja | `function gross(net: decimal): decimal { return …; }` | PHP, JavaScript, Delphi (`function`); typ wyniku jak w Delphi | U |
 | Przypisanie | `=` | C, PHP, Go, Rust, Swift | U |
 | Porównanie | `==`, `!=`, `<`, `<=`, `>`, `>=` | C, PHP, Go, Rust, Swift | U |
 | Operatory logiczne | `and`, `or`, `not` | SQL, Delphi, Python | U, odstępstwo |
