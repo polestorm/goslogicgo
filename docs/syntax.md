@@ -51,15 +51,15 @@ więc te same słowa działają w `sql( … )` i poza nim.
 | Wiązanie okna z tabelą | `form [OrderForm] for @Orders;` | własny | U |
 | Wiązanie tabeli podrzędnej | `detail [Lines] for @OrderLines;` | własny | U |
 | Wiązanie tabeli na ekranie | `table [Products] for sql( … );` | własny | U |
-| Zdarzenie | `on click in [New] { … }` | Basic, JavaScript | U (kształt z `in`: P) |
+| Zdarzenie | `on click in [New] { … }` | Basic, JavaScript | U |
 | Przechwycenie czynności | `before save { … }`, `after save { … }` | wyzwalacze SQL | U |
 | Czynności na danych | `save`, `delete`, `new`, `cancel`, `first`, `prior`, `next`, `last` | Delphi (`TDataSet`) | U |
 | Zatrzymanie z komunikatem | `fail [Price], "…";` | `raise` w Delphi | U |
-| Okna | `open [ProductForm](7);`, `close;`, `start [Main];` | dBase | P |
+| Okna | `open [ProductForm](7);`, `open [ProductForm](new);`, `open [ProductForm](7) readonly;`, `close;`, `start [Main];` | dBase | U (do zmiany, gdyby zawiodło) |
 | Reguły | `rules { [Rate].visible = …; }` | arkusz kalkulacyjny | U |
 | Pustość | `.isSet`, `.isEmpty` | własny | U |
 | Wartość sprzed zmiany | `.old`, `.changed` | wyzwalacze SQL, Delphi | U (`.changed`: P) |
-| Wielkość liter po kropce | `row.Price` to dane, `.count` to język | własny | P |
+| Kolumna o nazwie słowa języka | `row.@count` (z bazy), `row.[count]` (z formularza); zwykle `row.Price` | własny | U |
 
 ## Przykład ze wszystkim naraz
 

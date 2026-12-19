@@ -339,6 +339,31 @@ coś jest jedynie poprawne, ale nie idealne”. Stąd osobny język, dopasowany 
     zmiennoprzecinkowego nie ma: pieniądze i ilości liczy się dokładnie, a kolumny `float` i `double` czyta
     się jako `decimal`.
 
+63. **[U] Otwarcie okna: `open [ProductForm](row.Id);`, `open [ProductForm](new);`, `open [CategoriesWindow];`**
+    (Michał, 2026-12-19: „na razie zostaje, z możliwością przyszłej zmiany, jeśli coś nie zadziała”). Nawias
+    mówi, który rekord: klucz istniejącego, `new` albo nic. Rozważone i odłożone: zamiar słowem przed oknem
+    (`edit [X](k)`, `new [X]`) i po oknie (`open [X] for k`). **[U] Tryb odczytu dopiskiem:
+    `open [ProductForm](row.Id) readonly;`** (Michał, 2026-12-19; pomysł trybu otwarcia jego). Zwykłe `open`
+    otwiera do edycji, bo okno powiązane z tabelą służy zwykle do zmiany danych. W trybie odczytu pola są
+    zablokowane, a czynności zmieniające dane (`save`, `delete`, `new`) niedostępne, bez żadnego wiersza
+    w skrypcie okna. Wskazanie rekordu (nawias) i tryb (dopisek) to dwie niezależne sprawy. Słowo `readonly`
+    jest tym samym co atrybut w sform. Odłożone: oba tryby jawnie (`for edit`, `for view`).
+
+64. **[U] Zdarzenie i przechwycenie zapisuje się z `in`** (Michał, 2026-12-19: „`in` jest ok, nie mam lepszego
+    pomysłu obecnie”): `on <zdarzenie> [in [Kontrolka]] [(argumenty)] { … }` oraz
+    `before|after <czynność> [in [Tabela]] [(row)] { … }`. Bez `in` dotyczy całego okna. Odrzucony zapis
+    z kropką (`on [New].click`), bo rozdziela `before` i nazwę czynności nazwą kontrolki.
+
+65. **[U] Po kropce dane pisze się bez znaku; znak tylko przy kolizji** (Michał, 2026-12-19): `row.Price`.
+    Gdy kolumna nazywa się jak słowo języka (`count`, `old`), słowo języka wygrywa, a kolumnę zapisuje się ze
+    znakiem jej pochodzenia: `row.@count` dla kolumny z bazy, `row.[count]` dla kolumny z pliku sform;
+    kompilator podpowiada ten zapis. Znaki mają stałe znaczenie (uwaga Michała): `[…]` to nazwa z pliku sform
+    (albo indeks), `@` to nazwa z bazy; żaden nie znaczy ogólnie „nazwa z zewnątrz”. Odrzucone: znak zawsze
+    (`row.@Price`: szum, a wiersz tabeli ma też kolumny, których w bazie nie ma), `@row.Price`, `row@Price`.
+    **Wielkość litery nie jest regułą** rozróżniającą dane od języka (zastępuje propozycję z pkt 54).
+66. **[U] Gdy trzeba wybrać, zrozumiałość ma pierwszeństwo przed zwięzłością** (Michał, 2026-12-19): zwięzły
+    zapis przyspiesza pisanie, zrozumiały ułatwia wejście do języka, a to drugie jest ważniejsze.
+
 ## Kolejność prac
 
 1. Szkice programów i wybór składni (`docs/sketches.md`), wspólnie z Michałem.
