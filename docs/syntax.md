@@ -40,6 +40,12 @@ tylko częścią języka. Stąd nazwy typów i słowa `and`, `or`, `not`.
 **Jedyne odstępstwo od rodziny:** `and`, `or`, `not` zamiast `&&`, `||`, `!`. Powód: SQL jest częścią języka,
 więc te same słowa działają w `sql( … )` i poza nim.
 
+**Wielkość liter** (ADR 0001 pkt 67): słowa języka można pisać dowolnie (standard: małe litery), nazwy
+odnajduje się bez względu na wielkość liter, a pisownia inna niż w deklaracji daje ostrzeżenie.
+
+**Pusta wartość** (ADR 0001 pkt 68) działa jak w C#: puste jest równe tylko pustemu, nie jest ani większe, ani
+mniejsze od niczego, a rachunek z pustym daje puste. Wewnątrz `sql( … )` obowiązują reguły SQL.
+
 ## 2. Elementy własne
 
 | Element | Zapis | Najbliższy wzór | Stan |
@@ -58,7 +64,7 @@ więc te same słowa działają w `sql( … )` i poza nim.
 | Okna | `open [ProductForm](7);`, `open [ProductForm](new);`, `open [ProductForm](7) readonly;`, `close;`, `start [Main];` | dBase | U (do zmiany, gdyby zawiodło) |
 | Reguły | `rules { [Rate].visible = …; }` | arkusz kalkulacyjny | U |
 | Pustość | `.isSet`, `.isEmpty` | własny | U |
-| Wartość sprzed zmiany | `.old`, `.changed` | wyzwalacze SQL, Delphi | U (`.changed`: P) |
+| Wartość sprzed zmiany | `.old`, `.changed` | wyzwalacze SQL, Delphi | U |
 | Kolumna o nazwie słowa języka | `row.@count` (z bazy), `row.[count]` (z formularza); zwykle `row.Price` | własny | U |
 
 ## Przykład ze wszystkim naraz

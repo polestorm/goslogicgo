@@ -140,7 +140,7 @@ coś jest jedynie poprawne, ale nie idealne”. Stąd osobny język, dopasowany 
 
 35. **[P] Nazwa pliku jak w Delphi:** `ProductForm.slogic` zaczyna się od `form ProductForm …;` i należy do
     `ProductForm.sform.xml` z `<form name="ProductForm">`; wielkość liter musi się zgadzać dokładnie (systemy
-    plików różnią się w tym), niezgodność to błąd kompilacji. `form` jest pierwszą instrukcją pliku okna.
+    plików różnią się w tym), niezgodność to błąd kompilacji. (Wymóg dokładnej wielkości liter zastąpiony przez pkt 67.) `form` jest pierwszą instrukcją pliku okna.
 36. **[U] Czynności na danych są słowami języka, a zdarzenia je przechwytują** (Michał, 2026-12-18, wzór Delphi:
     „zdarzenia to interceptory, bez których i tak proces zajdzie”, zatrzymuje `Abort`). Czynności: `save`, `delete`,
     `new`, `cancel`, `first`, `prior`, `next`, `last`, dostępne w oknie z danymi. `before save { … }` wykonuje się
@@ -264,7 +264,7 @@ coś jest jedynie poprawne, ale nie idealne”. Stąd osobny język, dopasowany 
     „nie na początek”): przeliczana po każdym zdarzeniu łączyłaby się z bazą także przy przejściu między
     kontrolkami. Dane z bazy pobiera polecenie w zdarzeniu do zmiennej, a reguła czyta zmienną. Zakaz można
     później poluzować bez psucia skryptów.
-53. **[U] Pusta wartość przechodzi przez obliczenia, a warunek z pustą wartością nie jest spełniony** (Michał,
+53. *(Porównania i zaprzeczenie zmienione przez pkt 68: reguły jak w C#, nie jak w SQL.)* **[U] Pusta wartość przechodzi przez obliczenia, a warunek z pustą wartością nie jest spełniony** (Michał,
     2026-12-18; zastępuje ścisłą pustość z pkt 6). Powód: pole obowiązkowe jest niepuste dopiero przy zapisie,
     a zdarzenia (`on change`, `on calc`) biegną, zanim użytkownik je wypełni; puste pole w trakcie pracy to stan
     zwykły, nie błąd. Reguły jak w SQL: rachunek na liczbach i datach z pustym składnikiem daje pusty wynik (dla tekstu inaczej, pkt 55)
@@ -293,8 +293,9 @@ coś jest jedynie poprawne, ale nie idealne”. Stąd osobny język, dopasowany 
 57. **[U] Wartość sprzed zmiany: `[Price].old`** (Michał, 2026-12-18: „podoba mi się”; wzór `TField.OldValue`).
     Reguły porównują nową wartość z wczytaną: `if [Price] > [Price].old * 1.10 { fail … }`. W nowym rekordzie
     `.old` jest puste, więc taki warunek nie jest spełniony (pkt 53) i reguła sama nie dotyczy nowych rekordów.
-    **[P]** `.changed` jako bezpieczny skrót: zwykłe `[DueDate] != [DueDate].old` nie jest spełnione, gdy jedna
-    ze stron jest pusta, a `.changed` jest prawdą także przy zmianie z pustego na wpisane i odwrotnie.
+    **[U]** `.changed` (Michał, 2026-12-19) to skrót zapisu `[DueDate] != [DueDate].old`; po pkt 68 oba dają
+    to samo także dla pustych wartości. Przyjęte, bo pytanie „czy pole zmieniono” pada w regułach często,
+    a zapis słowem jest bardziej zrozumiały (pkt 66).
     **[U]** (Michał, 2026-12-18) `.old` to wartość ostatnio wczytana z bazy albo ostatnio w niej zapisana, nie
     wartość sprzed ostatniego naciśnięcia klawisza: zmiana z a na b i z powrotem na a nie jest zmianą. Zdarzenie
     `on change` (coś się właśnie stało) to co innego niż właściwość `.changed` (różni się od zapisanego). Po `save`
@@ -363,6 +364,34 @@ coś jest jedynie poprawne, ale nie idealne”. Stąd osobny język, dopasowany 
     **Wielkość litery nie jest regułą** rozróżniającą dane od języka (zastępuje propozycję z pkt 54).
 66. **[U] Gdy trzeba wybrać, zrozumiałość ma pierwszeństwo przed zwięzłością** (Michał, 2026-12-19): zwięzły
     zapis przyspiesza pisanie, zrozumiały ułatwia wejście do języka, a to drugie jest ważniejsze.
+
+67. **[U] Wielkość liter: nazwy odnajduje się bez względu na nią, a inna pisownia niż w deklaracji daje
+    ostrzeżenie** (Michał, 2026-12-19, po rozmowie o niefrasobliwości i o tabelach MyISAM, które po przeniesieniu
+    na Linuksa przestawały się otwierać). Trzy warstwy:
+    - słowa języka: wielkość liter bez znaczenia (`LET`, `Let`, `let`); standard to małe litery;
+    - nazwy z formularza i bazy: `[price]` znajduje pole `Price`; do bazy i do sform trafia zawsze pisownia
+      z deklaracji (kompilator zna ją z katalogu schematu i kontraktu formularza), więc skrypt nie zależy od
+      tego, jak litery traktuje baza ani system plików;
+    - zmienne: `total` i `Total` to jedna zmienna; zadeklarowanie obu to błąd.
+
+    Pisownia inna niż w deklaracji to ostrzeżenie („napisano `[price]`, pole nazywa się `Price`”), nie błąd.
+    Gdy formularz albo baza mają dwie nazwy różniące się tylko wielkością liter, te dwie wymagają pisowni
+    dokładnej. Plik okna kompilator odszukuje bez względu na wielkość liter, a dwa pliki różniące się tylko nią
+    to błąd (zastępuje wymóg dokładnej zgodności z pkt 35). **[P]** Polecenie porządkujące poprawia pisownię samo.
+
+68. **[U] Pusta wartość poza `sql( … )` działa jak w C#, nie jak w SQL** (Michał, 2026-12-19: „SQL jest mylący,
+    idźmy w C#”; zmienia pkt 53). Reguła w jednym zdaniu: **puste jest równe tylko pustemu, nie jest ani większe,
+    ani mniejsze od niczego, a rachunek z pustym daje puste.**
+    - `==` i `!=` zawsze odpowiadają: `puste == puste` to prawda, `puste != 15 stycznia` to prawda;
+    - `<`, `>`, `<=`, `>=` z pustą wartością dają zwykły fałsz;
+    - każde porównanie daje prawdę albo fałsz, więc „nie wiadomo” poza zapytaniem nie istnieje:
+      `not ([Stock] > 0)` przy pustym stanie jest prawdą (w SQL nie byłoby);
+    - rachunek bez zmian: `puste + 1` to puste; tekst według pkt 55.
+
+    Powód: reguła SQL zawodzi po cichu w regułach formularza (`[DueDate] != [DueDate].old` nie było spełnione,
+    gdy termin był pusty, a został wpisany), wymaga pojęcia „nie wiadomo” i myli także znających SQL. Koszt:
+    to samo porównanie wewnątrz `sql( … )` działa po staremu, według SQL. Ostrzeżenie kompilatora o wartości
+    mogącej być pustą w warunku zostaje. **[P]** Puste pole logiczne użyte jako warunek liczy się jak fałsz.
 
 ## Kolejność prac
 
