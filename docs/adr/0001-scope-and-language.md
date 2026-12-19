@@ -97,10 +97,12 @@ coś jest jedynie poprawne, ale nie idealne”. Stąd osobny język, dopasowany 
 23. **[U] Warunek i nagłówek pętli bez nawiasów, ciało w klamrach** (Michał, 2026-12-18: „chyba mi to pasuje”):
     `if x > 1 { … }`, `for c in … { … }`, `while … { … }`. **[U]** Klamry są obowiązkowe także przy jednej
     instrukcji (Michał, 2026-12-18); to one kończą warunek. Wzór: Go, Rust, Swift.
-24. **[O] SQL jest w kodzie wyróżniony własnym ogranicznikiem** (uwaga Michała, 2026-12-18: pisany wprost jest
+24. **[U] SQL jest w kodzie wyróżniony własnym ogranicznikiem** (uwaga Michała, 2026-12-18: pisany wprost jest
     trudniejszy do czytania; klamry zostają dla bloków). Zmienia to pkt 20: zapytanie nadal nie jest napisem
     i nadal jest sprawdzane, ale stoi w ograniczniku. Kandydaci: `sql( … )`, samo `( select … )`, osobna para
-    znaków.
+    znaków. **[U] Ogranicznikiem jest `sql( … )`** (Michał, 2026-12-19: „czytelny i w miarę krótki”):
+    słowo mówi, że w środku obowiązują reguły SQL (także pustość, pkt 68), a zapytanie kończy się na nawiasie
+    zamykającym ten pierwszy.
 
 25. **[U] Wewnątrz SQL nie ma komentarzy SQL** (`--`, `#`); obowiązują komentarze języka (Michał, 2026-12-18).
     **[P]** Komentarze języka to `//` do końca wiersza i `/* … */`, także wewnątrz zapytania. Dzięki temu `#`
@@ -392,6 +394,14 @@ coś jest jedynie poprawne, ale nie idealne”. Stąd osobny język, dopasowany 
     gdy termin był pusty, a został wpisany), wymaga pojęcia „nie wiadomo” i myli także znających SQL. Koszt:
     to samo porównanie wewnątrz `sql( … )` działa po staremu, według SQL. Ostrzeżenie kompilatora o wartości
     mogącej być pustą w warunku zostaje. **[P]** Puste pole logiczne użyte jako warunek liczy się jak fałsz.
+
+69. **[U] Tabela na ekranie nazywa się `grid`, nie `table`** (Michał, 2026-12-19; decyzja zapadła w sesji SFORM
+    i stamtąd ją przekazano: element `<table>` w sform zmienia się na `<grid>`, bez aliasu). Powód: słowo
+    `table` znaczy co innego w SQL i w formularzu i myliło przy czytaniu `table [Products] for sql( … from
+    Products … )`; wzór Delphi: `TDBGrid` na formularzu, `TTable` w bazie. Wiązanie: `grid [Products] for
+    @Products;` albo `grid [Products] for sql( … );`; `form` i `detail` bez zmian. Odrzucone: nadawanie
+    kontrolkom innych nazw niż tabelom bazy tylko po to, żeby się nie myliły. Starsze punkty tego dokumentu
+    piszą jeszcze `table`. Przykłady zmieniamy po commicie w gosformgo, żeby przechodziły `sform check`.
 
 ## Kolejność prac
 

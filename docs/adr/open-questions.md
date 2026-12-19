@@ -14,7 +14,6 @@ Stan na 2026-12-18. Rozstrzygnięcie trafia do ADR, a wpis stąd znika.
 ## Baza (po decyzji o SQL, ADR 0001 pkt 19–21)
 
 - **Zakres SQL w pierwszej wersji** (bazy rozstrzygnięte, ADR 0001 pkt 22): co dokładnie jest „częścią wspólną”.
-- **Ogranicznik SQL** (ADR 0001 pkt 24).
 - **Dopasowanie nazw** kolumny i pola: `issue_date` a `IssueDate`.
 - **Parser SQL jako osobny moduł go*go** czy pakiet tego repozytorium.
 

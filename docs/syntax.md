@@ -52,7 +52,7 @@ mniejsze od niczego, a rachunek z pustym daje puste. Wewnątrz `sql( … )` obow
 |---|---|---|---|
 | Nazwa z pliku formularza | `[Price]`, `[OrderForm]` | Access, Excel, SQL Server | U |
 | Nazwa z bazy | `@Orders` | własny | U |
-| Zapytanie | `sql( select … )` | w środku zwykły SQL | U (ogranicznik roboczo) |
+| Zapytanie | `sql( select … )` | w środku zwykły SQL | U |
 | Bieżący rekord okna w zapytaniu | `where OrderId = Orders.Id` | podzapytanie skorelowane SQL | U |
 | Wiązanie okna z tabelą | `form [OrderForm] for @Orders;` | własny | U |
 | Wiązanie tabeli podrzędnej | `detail [Lines] for @OrderLines;` | własny | U |
