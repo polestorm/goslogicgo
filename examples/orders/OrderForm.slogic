@@ -16,7 +16,10 @@ after new {
 // Wybór towaru podpowiada cenę; użytkownik może ją zmienić.
 on change in [Lines] (row) {
     if row.ProductId.isSet and row.Price.isEmpty {
-        row.Price = sql(select Price from Products where Id = row.ProductId);
+        // Wiersz o kluczu: w nawiasie stoi klucz, kolumnę klucza zna schemat.
+        // To samo pełnym zapytaniem: sql(select Price from Products where Id = row.ProductId)
+        row.Price = @Products(row.ProductId).Price;
+        // Kilka pól naraz: fill row from sql(select Price, Unit from Products where Id = row.ProductId);
     }
 }
 

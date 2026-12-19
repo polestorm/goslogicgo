@@ -53,6 +53,9 @@ mniejsze od niczego, a rachunek z pustym daje puste. Wewnątrz `sql( … )` obow
 | Nazwa z pliku formularza | `[Price]`, `[OrderForm]` | Access, Excel, SQL Server | U |
 | Nazwa z bazy | `@Orders` | własny | U |
 | Zapytanie | `sql( select … )` | w środku zwykły SQL | U |
+| Wiersz o kluczu | `@Products(row.ProductId).Price` | indeks tablicy | U |
+| Przepisanie po nazwach | `fill row from sql(select Price, Unit …);`, `fill matching [Address] from @Customers([CustomerId]);` | własny | U |
+| Zmiana danych | `sql(update … );` jako osobna instrukcja | SQL | U |
 | Bieżący rekord okna w zapytaniu | `where OrderId = Orders.Id` | podzapytanie skorelowane SQL | U |
 | Wiązanie okna z tabelą | `form [OrderForm] for @Orders;` | własny | U |
 | Wiązanie tabeli podrzędnej | `detail [Lines] for @OrderLines;` | własny | U |

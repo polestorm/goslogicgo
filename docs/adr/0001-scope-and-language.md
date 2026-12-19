@@ -196,10 +196,13 @@ coś jest jedynie poprawne, ale nie idealne”. Stąd osobny język, dopasowany 
     rekordem czyni tabelę podrzędną; klucz złożony to kolejne równości po `and`. Osobnej właściwości `detail`
     nie ma. **[P]** Zgodność z kluczem obcym ze schematu kompilator sprawdza i ostrzega; skrót
     `[Lines].source = @OrderLines;` z powiązaniem wziętym z klucza obcego jest możliwy później.
-45. **[O] Wiersz o kluczu: roboczo `@Products.byKey(klucz)`; Michał wstrzymuje decyzję** (2026-12-18, rozważa sam
-    nawias `@Products(klucz)`). W nawiasie stoi wartość klucza, nie nazwa kolumny; kolumnę zna schemat. **[P]** (słowo zamiast znaku, po uwadze Michała, że nawias to kolejna
-    konwencja; jego propozycje: `WhereKey`, `GetRecordByKey`). Nazwy z formularza i bazy zaczynają się wielką
-    literą, słowa i metody języka małą.
+45. **[U] Wiersz o kluczu: `@Products(klucz)`** (Michał, 2026-12-19, po wstrzymaniu 2026-12-18: „argumentem
+    jest klucz, tak jak element tablicy”). W nawiasie stoi tylko wartość klucza; kolumnę klucza zna katalog
+    schematu. Daje jeden wiersz: `@Products(row.ProductId).Price`. Jeden zapis z nawiasem to jedno zapytanie,
+    więc kilka pól bierze się raz do zmiennej: `let p = @Products(row.ProductId);`, potem `p.Price`, `p.Unit`.
+    Wyszukiwania po innych polach w nawiasie nie ma (`@Products(Name = x)` odrzucone: byłaby to osobna składnia
+    zapytań, a warunek nie gwarantuje jednego wiersza); służy do tego pełne `sql( … )`. Nawias okrągły jak
+    w `open [ProductForm](klucz)`; kwadratowy znaczy nazwę z formularza. Odrzucone: `.byKey(…)`.
 46. **[P] Kiedy tabela z zapytaniem jest edytowalna:** zapytanie czyta jedną tabelę i zwraca jej klucz główny.
     Kolumna obowiązkowa bez wartości domyślnej musi być w wyniku albo dostać wartość z równości w `where`;
     kompilator to sprawdza. Zapytanie ze złączeniem daje tabelę tylko do odczytu, a `editable`, `insertable`
@@ -412,7 +415,25 @@ coś jest jedynie poprawne, ale nie idealne”. Stąd osobny język, dopasowany 
     w `rules` (tam nie ma żadnego zapytania), jako wartość w wyrażeniu (`let x = sql(update …)`, warunek `if`),
     jako źródło pętli `for`. Powód: operacje zbiorcze (zamknięcie okresu, przeliczenie cen) są zwykłą potrzebą,
     a zmiana danych ma się zdarzać tylko wtedy, gdy autor wprost ją zlecił, raz, w znanym momencie.
+    **[U]** (Michał, 2026-12-19) To dwa rozłączne przypadki, jak funkcja i procedura: `select` daje wartość
+    albo wiersze i stoi tam, gdzie są potrzebne; `insert`, `update`, `delete` nie dają nic i stoją same.
+    `select`, którego wynik nie jest użyty, to błąd. Jedno `sql( … )` dla obu; osobne słowo dla zmiany danych
+    (`exec( … )`) odrzucone, bo pierwsze słowo zapytania mówi to samo. `replace` nie wchodzi (nie ma go
+    w PostgreSQL), polecenia zmieniające schemat też nie (`create`, `alter`, `drop`).
     **[P]** Liczbę zmienionych wierszy daje osobny zapis, do ustalenia.
+
+71. **[U] Przepisanie po nazwach: `fill`** (Michał, 2026-12-19; pomysł „rzutowania” wyniku zapytania na pola,
+    dwie postacie i cel jego). Cel stoi zawsze: wiersz siatki (`row`), grupa albo panel (`[Address]`) albo okno
+    (`[OrderForm]`); postaci bez celu nie ma.
+    - `fill <cel> from sql(select Price, Unit …);` wymaga listy kolumn; każda musi mieć pole w celu (literówka
+      to błąd kompilacji); `*` tutaj to błąd kompilacji.
+    - `fill matching <cel> from sql(select * …);` wypełnia te pola celu, których nazwy pasują, resztę pomija;
+      słowo `matching` jest jawną zgodą autora. Tak samo ze źródłem `@Customers([CustomerId])`, które nie ma
+      listy kolumn. Klucz wiersza docelowego nigdy nie jest nadpisywany.
+
+    Powód listy jako postaci domyślnej: przy `*` kolumna o przypadkowo pasującej nazwie (albo dopisana później
+    do tabeli) nadpisuje pole po cichu. Słowo `full` zastąpione przez `matching`, bo wypełniane są pola
+    pasujące, nie wszystkie. `fill` jest poleceniem, więc stoi w bloku.
 
 ## Kolejność prac
 
