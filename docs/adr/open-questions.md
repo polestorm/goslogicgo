@@ -5,7 +5,7 @@ w całości (`docs/syntax.md`); poniżej zostały pytania o działanie i o proje
 
 ## Język
 
-1. **Plik z funkcjami wspólnymi kilku okien** i słowo, które go dołącza (ADR 0001 pkt 75 i 78).
+1. **Słowo na stałą wspólną kilku okien** (ADR 0001 pkt 84): dziś funkcja bez parametrów, `Pricing.vatRate()`.
 1a. **Zawężenie `[Kontener].*` do rodzaju kontrolki,** gdy sform da `click` każdej kontrolce (ADR 0001 pkt 81
     i 82): `[Digits].button` przy wyborze; dalej ewentualnie `if b is button { … }` w kodzie.
 1b. **Listowanie tabel z katalogu schematu w kodzie** (ADR 0001 pkt 79, poza pierwszą wersją).

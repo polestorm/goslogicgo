@@ -531,6 +531,22 @@ coś jest jedynie poprawne, ale nie idealne”. Stąd osobny język, dopasowany 
     Odłożone: zawężenie do rodzaju przy wyborze (`[Digits].button`, pytanie 1a) oraz sprawdzenie rodzaju
     w kodzie (`if b is button { … }`), które wymaga osobnej reguły typów.
 
+83. **[U] Funkcję z pliku wspólnego wywołuje się z nazwą pliku: `Pricing.gross(net, rate)`** (Michał,
+    2026-12-19: „krótka, jasna”). Plik `Pricing.slogic` bez okna zawiera funkcje wspólne kilku okien. Dołącza
+    się go przez samo użycie nazwy, jak okno w `open [ProductForm];` (pkt 78); słowa `uses`, `import` ani
+    `include` nie ma. Przy wywołaniu widać, skąd funkcja pochodzi, a dwa pliki mogą mieć funkcje o tej samej
+    nazwie. Funkcję z własnego pliku okna wywołuje się gołą nazwą (`gross(…)`), więc zapis odróżnia jedną od
+    drugiej. Odrzucone: `uses Pricing;` z gołym wywołaniem (drugi sposób dołączania obok okien, nie widać
+    pochodzenia), widoczność wszystkich funkcji katalogu bez nazwy pliku.
+
+84. **[U] Plik wspólny zawiera tylko funkcje; funkcje mogą pytać bazę** (Michał, 2026-12-19). Funkcja z pliku
+    wspólnego może użyć `sql( … )` i `@Tabela(klucz)`; działa w transakcji tego uruchomienia, które ją wywołało
+    (pkt 72). W pliku wspólnym nie ma odwołań `[Kontrolka]`, bloków `on`, `before`, `after`, `rules` ani `let`
+    na górze pliku: wszystko z okna funkcja dostaje parametrem, więc plik da się zrozumieć bez znajomości okien.
+    Odrzucone: `let` na górze pliku wspólnego (stan dzielony między oknami), plik bez dostępu do bazy (odpada
+    np. numeracja dokumentów). Stałą wspólną zapisuje się funkcją bez parametrów (`Pricing.vatRate()`); osobne
+    słowo na wartość niezmienną jest odłożone.
+
 ## Kolejność prac
 
 1. Szkice programów i wybór składni (`docs/sketches.md`), wspólnie z Michałem.
