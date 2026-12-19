@@ -588,7 +588,8 @@ coś jest jedynie poprawne, ale nie idealne”. Stąd osobny język, dopasowany 
     Kolumna bez dopisku ma odwzorowanie domyślne dla danego silnika (`bool` w MySQL to `tinyint(1)`); `native …`
     stoi tylko tam, gdzie baza trzyma dane inaczej, więc plik własnej bazy zwykle nie ma go wcale. Plik
     przyjmuje też standardowe nazwy typów jako równoważne naszym (`integer` obok `int`, `boolean` obok `bool`).
-    **[P]** Słowo `auto` na klucz nadawany przez bazę. Odrzucone: czysty standard SQL jako plik wczytywany
+    **[U]** Klucz nadawany przez bazę oznacza słowo `auto` (Michał, 2026-12-19); odrzucone `identity`,
+    `auto_increment` (słowo jednego silnika) i pełny zapis standardu. Odrzucone: czysty standard SQL jako plik wczytywany
     wprost do baz (standardowe `generated … as identity` przyjmuje tylko PostgreSQL, a standardowego tekstu
     bez limitu żaden z trzech silników; ocena z pamięci, do sprawdzenia na żywych bazach przy implementacji),
     informacje w komentarzach o umówionej składni (literówka w komentarzu nie jest błędem, a narzędzia

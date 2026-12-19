@@ -25,8 +25,7 @@ w całości (`docs/syntax.md`); poniżej zostały pytania o działanie i o proje
 
 8. **Lista wspólnych funkcji SQL** (daty, tekst) w pierwszej wersji (ADR 0001 pkt 74).
 9. **Pusty tekst jako parametr zapytania:** `''` czy `NULL`.
-10. **Szczegóły pliku ze schematem** (ADR 0001 pkt 86 i 87): słowo na klucz nadawany przez bazę (propozycja:
-    `auto`), domyślne odwzorowanie sześciu typów w każdym silniku, co program porównuje z bazą przy starcie.
+10. **Szczegóły pliku ze schematem** (ADR 0001 pkt 86 i 87): domyślne odwzorowanie sześciu typów w każdym silniku, co program porównuje z bazą przy starcie.
 11. **Kwoty w SQLite:** silnik nie ma dokładnego typu dziesiętnego (ułamki zapisuje zmiennoprzecinkowo); jak
     slogic przechowuje tam `decimal` (tekst, liczba całkowita w najmniejszych jednostkach).
 12. **Osobny moduł `gosqlgo`** (pomysł Michała, 2026-12-19): parser SQL oraz narzędzie, które łączy się z bazą
