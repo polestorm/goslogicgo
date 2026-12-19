@@ -555,6 +555,45 @@ coś jest jedynie poprawne, ale nie idealne”. Stąd osobny język, dopasowany 
     dostęp). Odrzucone: odczyt z żywej bazy przy każdej kompilacji (wynik zależy od podłączonej bazy),
     deklaracje tabel w skryptach. Format pliku i miejsce narzędzia czytającego bazę: pytania otwarte 10 i 12.
 
+86. **[U] Plik ze schematem jest neutralny wobec silnika: `create table` z sześcioma typami slogic** (Michał,
+    2026-12-19). Żaden z trzech silników nie obejmuje pozostałych i żaden nie jest ważniejszy, więc kompilator
+    pracuje na jednym zapisie wewnętrznym („super SQL”). Jest to standardowy `create table` (SQL-92) tam,
+    gdzie standard wystarcza i silniki go rozumieją; w miejscach, gdzie się różnią (klucz nadawany przez bazę,
+    typ logiczny, tekst bez limitu, data z godziną), plik ma jedno ustalone słowo i typy z pkt 62. Baza może
+    pochodzić z dwóch stron. **Baza własna:** plik pisze programista i on jest źródłem prawdy; narzędzie
+    wypisuje z niego `create table` wybranego silnika. **Baza z zewnątrz:** źródłem prawdy jest baza; plik
+    powstaje z jej katalogu (`information_schema`, w SQLite `pragma`), tabel nie tworzymy ani nie zmieniamy,
+    a dane czytamy i zapisujemy w postaci, którą baza narzuca. Dlatego plik zawsze podaje dialekt, z którego
+    powstał albo dla którego jest przeznaczony, i pamięta typ rodzimy kolumny tam, gdzie różni się on od
+    domyślnego odwzorowania typu slogic (np. data trzymana w SQLite jako tekst, wartość logiczna w MySQL jako
+    `tinyint(1)`). Odłożone: czytanie plików SQL w dialektach (kto ma tylko skrypt, wczytuje go do pustej
+    bazy i czyta z niej). Odrzucone: prawdziwy SQL docelowej bazy jako plik schematu, XML, własny zapis
+    niepodobny do SQL.
+
+87. **[U] Plik ze schematem podaje dialekt w pierwszym wierszu, a typ rodzimy dopiskiem `native` przy
+    wyjątkach** (Michał, 2026-12-19):
+
+    ```sql
+    schema for mysql;
+
+    create table Products (
+        Id        int primary key auto,
+        Name      text not null,
+        Price     decimal(12,2),
+        Active    bool,
+        Withdrawn date native varchar(10)
+    );
+    ```
+
+    Kolumna bez dopisku ma odwzorowanie domyślne dla danego silnika (`bool` w MySQL to `tinyint(1)`); `native …`
+    stoi tylko tam, gdzie baza trzyma dane inaczej, więc plik własnej bazy zwykle nie ma go wcale. Plik
+    przyjmuje też standardowe nazwy typów jako równoważne naszym (`integer` obok `int`, `boolean` obok `bool`).
+    **[P]** Słowo `auto` na klucz nadawany przez bazę. Odrzucone: czysty standard SQL jako plik wczytywany
+    wprost do baz (standardowe `generated … as identity` przyjmuje tylko PostgreSQL, a standardowego tekstu
+    bez limitu żaden z trzech silników; ocena z pamięci, do sprawdzenia na żywych bazach przy implementacji),
+    informacje w komentarzach o umówionej składni (literówka w komentarzu nie jest błędem, a narzędzia
+    komentarze gubią), typy rodzime w osobnym pliku, typ rodzimy przy każdej kolumnie.
+
 ## Kolejność prac
 
 1. Szkice programów i wybór składni (`docs/sketches.md`), wspólnie z Michałem.
