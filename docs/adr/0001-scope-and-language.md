@@ -246,7 +246,7 @@ coś jest jedynie poprawne, ale nie idealne”. Stąd osobny język, dopasowany 
     liczona przy każdym rysowaniu, a przypisanie na takim atrybucie to błąd; stałe zawsze są `name`, `type`,
     `multiple`. Kompilator slogic bierze listę zmiennych atrybutów każdej kontrolki z `Contract.Variables`,
     a zdarzenia i wartości domyślne z `sform.Vocabulary()`, bez własnej kopii listy.
-52. **[U] Reguły** (Michał, 2026-12-18: „tak, wprowadź reguły”). Przypisanie właściwości kontrolki poza blokami
+52. **[U] Reguły** (Michał, 2026-12-18: „tak, wprowadź reguły”). Przypisanie właściwości kontrolki w bloku `rules`
     nie jest poleceniem wykonywanym raz, tylko stwierdzeniem obowiązującym zawsze:
     `[Rate].visible = [Currency] != "PLN";`. Program przelicza regułę po otwarciu okna i wczytaniu danych, po
     każdym zdarzeniu i czynności (przed odświeżeniem ekranu) oraz gdy skrypt ją odczytuje; autor nie wskazuje
@@ -257,8 +257,13 @@ coś jest jedynie poprawne, ale nie idealne”. Stąd osobny język, dopasowany 
     zależny od danych zapisany poleceniami trzeba powtarzać w każdym zdarzeniu, które może go zmienić, a pominięte
     miejsce to okno w złym stanie; wywoływanie `on change` dla każdej kontrolki przy starcie odrzucone (nadpisuje
     wczytane dane, daje komunikaty bez powodu). Odpowiada klamrom w sform (wartość liczona przy każdym rysowaniu),
-    bez wymyślania nazwy. Atrybut musi być w `var` (pkt 51). **[O]** Własne słowo dla reguły (`rule`); zapytanie
-    do bazy w regule.
+    bez wymyślania nazwy. Atrybut musi być w `var` (pkt 51). **[U]** Reguły stoją tylko w bloku `rules { … }` (Michał, 2026-12-18;
+    pomysł bloku jego): wszystkie reguły okna w jednym miejscu, w środku wolno tylko przypisania właściwości,
+    kolejność wierszy nie ma znaczenia, bloków może być kilka. Pojedynczego słowa `rule` nie ma; przypisanie
+    właściwości poza blokami to błąd z podpowiedzią. **[U] Reguła nie może zawierać zapytania do bazy** (Michał, 2026-12-19:
+    „nie na początek”): przeliczana po każdym zdarzeniu łączyłaby się z bazą także przy przejściu między
+    kontrolkami. Dane z bazy pobiera polecenie w zdarzeniu do zmiennej, a reguła czyta zmienną. Zakaz można
+    później poluzować bez psucia skryptów.
 53. **[U] Pusta wartość przechodzi przez obliczenia, a warunek z pustą wartością nie jest spełniony** (Michał,
     2026-12-18; zastępuje ścisłą pustość z pkt 6). Powód: pole obowiązkowe jest niepuste dopiero przy zapisie,
     a zdarzenia (`on change`, `on calc`) biegną, zanim użytkownik je wypełni; puste pole w trakcie pracy to stan
@@ -296,6 +301,43 @@ coś jest jedynie poprawne, ale nie idealne”. Stąd osobny język, dopasowany 
     wartością `.old` staje się wartość zapisana; w tabeli edytowalnej dzieje się to dla wiersza przy jego zapisie.
     Nazwa `.old` potwierdzona przez Michała po rozważeniu `.initial`, `.genuine`, `.source`, `.saved`
     i `.original`; wzór: `OLD.kolumna` w wyzwalaczach SQL i `OldValue` w Delphi.
+
+58. **[U] Reguła może ustalać także wartość pola** (Michał, 2026-12-18): `rules { [GrossTotal] = [NetTotal] +
+    [VatTotal]; }` daje pole wyliczane, zawsze aktualne. Pole z regułą na wartości musi być tylko do odczytu
+    (inaczej wpis użytkownika byłby nadpisywany); kompilator tego wymaga. **[U] Reguły cykliczne są zabronione.**
+    Kompilator buduje graf zależności (reguła czyta właściwość albo wartość ustalaną przez inną regułę), liczy
+    reguły w kolejności zależności i zgłasza cykl jako błąd ze wskazaniem wszystkich reguł w pętli. Wykrywa też:
+    dwie reguły dla tej samej właściwości, regułę i polecenie dla tej samej właściwości, atrybut spoza `var`,
+    zły rodzaj wartości. Nie wykryje sprzeczności zależnych od danych (np. pole `required` ukryte regułą);
+    **[P]** ostrzega, gdy pole wymagane ma regułę widoczności. Stan kontenera wygrywa ze stanem kontrolki
+    w środku, jak w sform.
+
+59. **[U] Wyrażenie warunkowe: `if a { x } else { y }`** (Michał, 2026-12-19; zastępuje przyjęte tego samego
+    dnia `if a then x else y`). Ta sama konstrukcja co instrukcja, w roli wartości, jak w Rust i Swift:
+    `[TaxId].label = if [Kind] == "company" { "NIP" } else { "PESEL" };`. W roli wartości `else` jest
+    obowiązkowe, a każda gałąź jest jednym wyrażeniem tego samego typu. Zapisy `a ? x : y` i `then` odrzucone.
+60. **[U] Trzon składni pochodzi z jednej rodziny: Go, Rust, Swift** (Michał, 2026-12-19, po zestawieniu,
+    skąd jest każdy element; zestawienie: `docs/syntax.md`). Każde odstępstwo od rodziny ma zapisany powód.
+    Dziś jest jedno: `and`, `or`, `not` zamiast `&&`, `||`, `!`, bo SQL jest częścią języka i te same słowa
+    mają działać w `sql( … )` i poza nim. Tym samym potwierdzone **[U]**: deklaracja `let`, typ po nazwie
+    (`from: date`), wartość domyślna parametru, `=` jako przypisanie oraz `==` i `!=` jako porównanie,
+    komentarze `//` i `/* */`, wstawka `{nazwa}` w napisie, pętla `for row in [Lines] { … }`.
+
+61. **[U] Jedna zmienna na `let`** (Michał, 2026-12-19). Zapis `let a, b, c = 12;` odrzucony, bo w JavaScripcie
+    wartość dostaje tylko ostatnia nazwa; zapis `let a = 12, b = 12;` odłożony (zakaz można znieść bez psucia
+    skryptów). **[P]** Typ zmiennej wynika z wartości początkowej i jest ustalany raz (`let count = 0;` to
+    `int`, `let total = 0.00;` to `decimal`); można go podać jawnie (`let total: decimal = 0;`). Nie ma cichych
+    zamian między tekstem a liczbą; `int` wchodzi do rachunku z `decimal` bez pytania. Zmienną z `let` można
+    zmieniać, jak w JavaScripcie (w Rust i Swift `let` to wartość stała; drugiego słowa nie wprowadzamy).
+    **[U] Wartość początkowa jest zawsze wymagana** (Michał, 2026-12-19): każde `let` ma `=`, więc nie ma
+    zmiennych pustych przez zapomnienie; pustą zapisuje się wprost, z typem: `let total: decimal = null;`.
+
+62. **[U] Typy proste: `text`, `int`, `decimal`, `bool`, `date`, `datetime`** (Michał, 2026-12-19). Nazwy
+    dyktuje SQL, bo slogic powstaje dla bazy i formularza; SQL nie jest jednym z równorzędnych wzorów składni,
+    tylko częścią języka, i tam, gdzie mowa o danych, ma pierwszeństwo przed rodziną Go, Rust, Swift (ten sam
+    powód co przy `and`, `or`, `not`, pkt 60). `int` i `bool` to skróty przyjęte w C, PHP, Go i Rust. Typu
+    zmiennoprzecinkowego nie ma: pieniądze i ilości liczy się dokładnie, a kolumny `float` i `double` czyta
+    się jako `decimal`.
 
 ## Kolejność prac
 

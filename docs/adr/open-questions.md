@@ -10,14 +10,11 @@ Stan na 2026-12-18. Rozstrzygnięcie trafia do ADR, a wpis stąd znika.
 3. **Zapis bazy:** własna mała składnia zapytań, SQL w tekście z bezpiecznym wstawianiem, czy tylko kopiowanie po
    nazwach z furtką na SQL.
 4. **Nazwa kolumny a nazwa kontrolki w zapytaniu** (`NIP` w tabeli i `NIP` na formularzu).
-5. **Klamry czy `begin`/`end`;** `=` i `==` czy `:=` i `=` (średnik rozstrzygnięty, ADR 0001 pkt 15).
 
 ## Baza (po decyzji o SQL, ADR 0001 pkt 19–21)
 
 - **Zakres SQL w pierwszej wersji** (bazy rozstrzygnięte, ADR 0001 pkt 22): co dokładnie jest „częścią wspólną”.
 - **Ogranicznik SQL** (ADR 0001 pkt 24).
-- **Operatory:** SQL ma `=`, `<>`, `and`, `is null`; czy reszta języka przyjmuje te same (wtedy przypisanie `:=`),
-  czy w skrypcie jest `==` i `!=`, a w zapytaniu `=` i `<>`.
 - **Dopasowanie nazw** kolumny i pola: `issue_date` a `IssueDate`.
 - **Parser SQL jako osobny moduł go*go** czy pakiet tego repozytorium.
 
@@ -32,7 +29,14 @@ Stan na 2026-12-18. Rozstrzygnięcie trafia do ADR, a wpis stąd znika.
   daje klucz obcy; do uzgodnienia z sesją SFORM, jak przy `onclick`.
 - **Kolejność i transakcja zapisu** formularza z tabelami: nagłówek, potem wiersze, wszystko albo nic.
 
-- **Reguły** (ADR 0001 pkt 52): własne słowo (`rule`) czy samo miejsce; czy reguła może zawierać zapytanie.
+- **Podpowiedź z możliwością nadpisania** (pomysł Michała, 2026-12-18, „kiedyś”): reguła ustala wartość pola,
+  dopóki użytkownik sam go nie edytował, np. `[Salary] = [Hours] * [Rate] unless edited;`. Wariant Michała bez nowego słowa:
+  `[Salary] = if [Salary].edited then [Salary] else [Hours] * [Rate];`; wymaga wyjątku od zakazu cykli (reguła
+  może odwołać się do własnej wartości tylko jako cały wynik jednej gałęzi, czyli „zostaw, jak jest”). Do ustalenia: kiedy
+  pole wraca do liczenia (wyczyszczenie?), jak traktować wartość wczytaną z bazy (ręczna czy wyliczona), różnica
+  między `.edited` (użytkownik pisał w polu) a `.changed` (różni się od `.old`).
+- **Pole `required` niewidoczne:** czy sform wstrzymuje wtedy `save`; pytanie do sesji SFORM.
+
 
 ## Znaczenie
 

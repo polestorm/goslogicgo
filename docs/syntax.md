@@ -1,0 +1,91 @@
+# Składnia slogic: skąd pochodzi każdy element
+
+Stan na 2026-12-19. Dokument zbiera zapis języka w dwóch tabelach: to, co wzięliśmy z innych języków, i to, co
+jest własne. Decyzje i ich powody są w [ADR 0001](adr/0001-scope-and-language.md); tutaj jest tylko przegląd.
+
+**Zasada (ADR 0001 pkt 60):** trzon składni pochodzi z jednej rodziny języków, czyli Go, Rust i Swift. To
+współcześni potomkowie C: klamry, warunki bez nawiasów, typ po nazwie. Każde odstępstwo od tej rodziny ma
+zapisany powód. Własne elementy dotyczą tylko formularza i bazy, bo tych nie ma skąd wziąć.
+
+Stan: **U** to decyzja właściciela, **P** to propozycja czekająca na potwierdzenie.
+
+## 1. Elementy wzięte z innych języków
+
+| Element | Zapis | Języki, które piszą tak samo | Stan |
+|---|---|---|---|
+| Koniec instrukcji | `;` | C, PHP, Rust, Delphi | U |
+| Blok | `{ … }` | C, PHP, Go, Rust, Swift | U |
+| Warunek bez nawiasów, klamry obowiązkowe | `if a > b { … } else { … }` | Go, Rust, Swift | U |
+| Pętla z warunkiem | `while a > b { … }` | Rust, Swift | U |
+| Pętla po wierszach | `for row in [Lines] { … }` | Rust, Swift | U |
+| Wyrażenie warunkowe | `if a { x } else { y }` | Rust, Swift | U |
+| Deklaracja zmiennej | `let used = …;` | Rust, Swift, JavaScript | U |
+| Typ po nazwie | `from: date` | Rust, Swift, Go, Delphi | U |
+| Wartość domyślna parametru | `to: date = today()` | Swift, PHP, Delphi | U |
+| Przypisanie | `=` | C, PHP, Go, Rust, Swift | U |
+| Porównanie | `==`, `!=`, `<`, `<=`, `>`, `>=` | C, PHP, Go, Rust, Swift | U |
+| Operatory logiczne | `and`, `or`, `not` | SQL, Delphi, Python | U, odstępstwo |
+| Wartość zastępcza | `a ?? b` | PHP, Swift, C# | U |
+| Wartość pusta | `null` | PHP, C#, SQL | U |
+| Komentarz do końca wiersza | `// …` | C, PHP, Go, Rust, Swift, Delphi | U |
+| Komentarz blokowy | `/* … */` | C, PHP, Go, Rust, Swift | U |
+| Właściwość po kropce | `[Lines].count` | wszystkie | U |
+| Wywołanie funkcji | `today()` | wszystkie | U |
+| Wstawka w napisie | `"ma {used} towarów"` | Rust, Python, C# | U |
+| Nazwy typów | `text`, `int`, `decimal`, `bool`, `date`, `datetime` | SQL | U |
+
+**SQL ma pierwszeństwo tam, gdzie mowa o danych** (ADR 0001 pkt 62): nie jest jednym z równorzędnych wzorów,
+tylko częścią języka. Stąd nazwy typów i słowa `and`, `or`, `not`.
+
+**Jedyne odstępstwo od rodziny:** `and`, `or`, `not` zamiast `&&`, `||`, `!`. Powód: SQL jest częścią języka,
+więc te same słowa działają w `sql( … )` i poza nim.
+
+## 2. Elementy własne
+
+| Element | Zapis | Najbliższy wzór | Stan |
+|---|---|---|---|
+| Nazwa z pliku formularza | `[Price]`, `[OrderForm]` | Access, Excel, SQL Server | U |
+| Nazwa z bazy | `@Orders` | własny | U |
+| Zapytanie | `sql( select … )` | w środku zwykły SQL | U (ogranicznik roboczo) |
+| Bieżący rekord okna w zapytaniu | `where OrderId = Orders.Id` | podzapytanie skorelowane SQL | U |
+| Wiązanie okna z tabelą | `form [OrderForm] for @Orders;` | własny | U |
+| Wiązanie tabeli podrzędnej | `detail [Lines] for @OrderLines;` | własny | U |
+| Wiązanie tabeli na ekranie | `table [Products] for sql( … );` | własny | U |
+| Zdarzenie | `on click in [New] { … }` | Basic, JavaScript | U (kształt z `in`: P) |
+| Przechwycenie czynności | `before save { … }`, `after save { … }` | wyzwalacze SQL | U |
+| Czynności na danych | `save`, `delete`, `new`, `cancel`, `first`, `prior`, `next`, `last` | Delphi (`TDataSet`) | U |
+| Zatrzymanie z komunikatem | `fail [Price], "…";` | `raise` w Delphi | U |
+| Okna | `open [ProductForm](7);`, `close;`, `start [Main];` | dBase | P |
+| Reguły | `rules { [Rate].visible = …; }` | arkusz kalkulacyjny | U |
+| Pustość | `.isSet`, `.isEmpty` | własny | U |
+| Wartość sprzed zmiany | `.old`, `.changed` | wyzwalacze SQL, Delphi | U (`.changed`: P) |
+| Wielkość liter po kropce | `row.Price` to dane, `.count` to język | własny | P |
+
+## Przykład ze wszystkim naraz
+
+```
+form   [OrderForm] for @Orders;
+detail [Lines]     for @OrderLines;
+
+rules {
+    [Rate].visible = [Currency] != "PLN";
+    [TaxId].label  = if [Kind] == "company" { "NIP" } else { "PESEL" };
+}
+
+on click in [Recalculate] {
+    let total = 0.00;
+    for row in [Lines] {
+        total = total + row.Quantity * row.Price;
+    }
+    [Total] = total;
+}
+
+before save {
+    if [Lines].count == 0 {
+        fail "Zamówienie musi mieć przynajmniej jedną pozycję";
+    }
+    if [Price] > [Price].old * 1.10 {
+        fail [Price], "Cena nie może wzrosnąć o więcej niż 10%";
+    }
+}
+```
