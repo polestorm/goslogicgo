@@ -304,6 +304,10 @@ func (p *parser) parseVarName() Name {
 
 func (p *parser) parseType() Name {
 	t := p.tok()
+	if t.Kind == Table { // wiersz tabeli: $c: @Customers (ADR 0001 pkt 105)
+		p.advance()
+		return Name{Text: "@" + t.Text, Pos: t.Pos}
+	}
 	if t.Kind != Ident {
 		p.unexpected("a type")
 	}
@@ -363,9 +367,6 @@ func (p *parser) parseAs() *Name {
 func (p *parser) parseForm() Decl {
 	d := &FormDecl{Pos: p.advance().Pos}
 	d.Name = p.parseFormName()
-	if p.at(LParen) {
-		d.Params = p.parseParams()
-	}
 	if p.atKw("for") {
 		p.advance()
 		src := p.parseSource()
@@ -527,6 +528,12 @@ func (p *parser) parseStmt() Stmt {
 			s := &ForStmt{Pos: t.Pos, Var: p.parseVarName()}
 			p.expectKw("in")
 			s.In = p.parseExpr()
+			// for $e in [Box].*: każda kontrolka kontenera (ADR 0001 pkt 107); gwiazdka tylko tutaj
+			if _, ok := s.In.(*FormRef); ok && p.at(Dot) && p.peekTok(1).Kind == Star {
+				p.advance()
+				star := p.advance()
+				s.In = &MemberExpr{X: s.In, Name: Name{Text: "*", Pos: star.Pos}}
+			}
 			s.Body = p.parseBlock()
 			return s
 		case "while":
@@ -604,7 +611,11 @@ func (p *parser) parseStmt() Stmt {
 		if n.Body != nil && !p.at(Semicolon) {
 			return &ExprStmt{Pos: t.Pos, X: x} // po bloku średnik jest zbędny
 		}
-	case *CallExpr, *OpenExpr, *SQLExpr:
+	case *OpenExpr:
+		if n.Body != nil && !p.at(Semicolon) {
+			return &ExprStmt{Pos: t.Pos, X: x}
+		}
+	case *CallExpr, *SQLExpr:
 	default:
 		p.report(t.Pos, ErrNotStatement, "this value is not used; a command is an assignment, a call, open, new or sql( … )")
 	}
@@ -707,6 +718,8 @@ func (p *parser) parsePostfix() Expr {
 			panic(stopParsing{})
 		}
 		switch {
+		case p.at(Dot) && p.peekTok(1).Kind == Star:
+			return x // „.*” rozumie tylko pętla for; gdzie indziej kropka da błąd
 		case p.at(Dot):
 			p.advance()
 			t := p.tok()
@@ -825,18 +838,12 @@ func (p *parser) parsePrimary() Expr {
 				p.advance()
 				x.Readonly = true
 			}
+			x.As, x.Body = p.parseWindowBlock("open", x.Window)
 			return x
 		case "new":
 			p.advance()
 			x := &NewExpr{Pos: t.Pos, Window: p.parseFormName()}
-			if x.Record = p.parseAs(); x.Record != nil {
-				if !p.at(LBrace) {
-					p.fail(p.tok().Pos, ErrAsNeedsBlock,
-						"as $%s needs a block that sets the first values: new [%s] as $%s { … }",
-						x.Record.Text, x.Window.Text, x.Record.Text)
-				}
-				x.Body = p.parseBlock()
-			}
+			x.As, x.Body = p.parseWindowBlock("new", x.Window)
 			return x
 		case "if":
 			return p.parseCondExpr()
@@ -844,6 +851,20 @@ func (p *parser) parsePrimary() Expr {
 	}
 	p.unexpected("a value")
 	return nil
+}
+
+// parseWindowBlock czyta „as $nazwa { … }” po open albo new: nazwę otwieranego okna i blok, który ustawia jego
+// pola przed pokazaniem (ADR 0001 pkt 101 i 104). Nazwa bez bloku nie ma sensu, bo działa tylko w klamrach.
+func (p *parser) parseWindowBlock(verb string, window Name) (*Name, *Block) {
+	name := p.parseAs()
+	if name == nil {
+		return nil, nil
+	}
+	if !p.at(LBrace) {
+		p.fail(p.tok().Pos, ErrAsNeedsBlock, "as $%s needs a block that sets the first values: %s [%s] as $%s { … }",
+			name.Text, verb, window.Text, name.Text)
+	}
+	return name, p.parseBlock()
 }
 
 func (p *parser) parseCondExpr() Expr {

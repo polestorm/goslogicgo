@@ -32,6 +32,15 @@ on click in [NewInvoice] {
     }
 }
 
+// Otwarcie okna z wartościami: blok ustawia pola otwieranego okna, zanim się pokaże.
+// Nawias po nazwie okna zawiera wyłącznie klucz rekordu, a lista faktur rekordu nie ma, więc nawiasu brak.
+on click in [ShowInvoices] {
+    open [InvoicesWindow] as $list {
+        $list.Search     = [Name];
+        $list.OnlyUnpaid = true;
+    }
+}
+
 // Okno zamyka się z wartością: dostaje ją ten, kto napisał let $id = new [CustomerForm];
 after save   { close $record.Id; }
 after delete { close; }

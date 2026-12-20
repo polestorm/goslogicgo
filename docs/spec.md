@@ -68,7 +68,7 @@ Gołe nazwy to kod, nie dane: słowa języka, funkcje (`today()`, `gross(…)`, 
 
 **Nazwę nadaje `as`** ([101](adr/0001-scope-and-language.md#101)): rekordowi okna (`form [X] for @T as $record;`), wierszowi siatki albo nadawcy
 zdarzenia w nagłówku bloku (`on change in [Lines] as $row { … }`), nowemu rekordowi (`new [X] as $inv { … }`).
-Nawias okrągły zawiera zawsze wartości: argumenty funkcji, klucz w `open [X](…)` i w `@T(…)`, parametry okna.
+Nawias okrągły zawiera zawsze wartości: argumenty funkcji, klucz w `open [X](…)` i w `@T(…)`.
 
 Po kropce nazwę pisze się bez znaku: `$row.Price`, `[Lines].count`. Gdy kolumna nazywa się jak słowo języka,
 słowo wygrywa, a kolumnę zapisuje się ze znakiem pochodzenia: `$row.@count` (baza), `$row.[count]`
@@ -79,7 +79,9 @@ słowo wygrywa, a kolumnę zapisuje się ze znakiem pochodzenia: `$row.@count` (
 ## 5. Typy i wartości
 
 Typy proste ([62](adr/0001-scope-and-language.md#62)): `text`, `int`, `decimal`, `bool`, `date`, `datetime`. Typu zmiennoprzecinkowego nie ma;
-`decimal` jest dokładny. Do tego wiersz i lista wierszy ([7](adr/0001-scope-and-language.md#7)) **(P)**. Własnych typów autor nie deklaruje.
+`decimal` jest dokładny. Do tego wiersz i lista wierszy ([7](adr/0001-scope-and-language.md#7)). Typ wiersza tabeli zapisuje się jej nazwą, `$c: @Customers`, i przyjmuje
+rekord okna, wiersz siatki związanej z tą tabelą oraz wiersz z bazy ([105](adr/0001-scope-and-language.md#105)); wiersz z `sql( … )` nazwy typu nie ma.
+Własnych typów autor nie deklaruje.
 
 Typy są ścisłe ([3](adr/0001-scope-and-language.md#3)): nie ma cichych zamian między tekstem a liczbą; `int` wchodzi do rachunku z `decimal` bez
 pytania ([61](adr/0001-scope-and-language.md#61)) **(P)**. Typy pól i kolumn kompilator bierze z pliku formularza i ze schematu bazy ([5](adr/0001-scope-and-language.md#5)).
@@ -148,6 +150,7 @@ Właściwości pola i kolumny:
 [Price] = 0.00;                              // przypisanie
 if $a > $b { … } else { … }                  // warunek
 for $row in [Lines] { … }                    // pętla po wierszach
+for $e in [Inputs].number { … }              // pętla po kontrolkach kontenera, według rodzaju ([107](adr/0001-scope-and-language.md#107))
 while $a > $b { … }                          // pętla z warunkiem
 return $net * 2;                             // wynik funkcji
 fail "Komunikat";                            // zatrzymanie z komunikatem
@@ -190,12 +193,6 @@ tabeli w SQL. Jest nieobowiązkowe. `$record.Name` i `[Name]` to ta sama wartoś
 których nie ma na formularzu (`$record.Id`). Druga droga do takiej kolumny to pole niewidoczne w pliku
 formularza (`<number name="Id" visible="false"/>`) i zwykłe `[Id]`.
 
-### Parametry okna
-
-Okno może mieć parametry jak funkcja, z wartościami domyślnymi ([34](adr/0001-scope-and-language.md#34)) **(P)**:
-`form [SalesReport]($from: date, $to: date = today());`. Tabela może być parametrem (79, kierunek, poza pierwszą
-wersją): `form [Crud]($t: table);`.
-
 ### Otwieranie i zamykanie
 
 ```
@@ -206,6 +203,11 @@ new  [ProductForm];                          // nowy rekord
 new  [InvoiceForm] as $inv {                 // nowy rekord z wartościami początkowymi
     $inv.CustomerId = $record.Id;
 }
+open [SalesReport] as $r {                   // okno z wartościami od otwierającego
+    $r.From = $start;
+    $r.To   = $end;
+}
+open [CustomerReport]($id) as $r { $r.From = $start; }   // klucz w nawiasie, reszta w bloku
 let $id = new [CustomerForm];                // okno jako wyrażenie: czeka na zamknięcie i oddaje wynik
 close;                                       // zamknięcie bez wyniku
 close $record.Id;                            // zamknięcie z wynikiem
@@ -215,6 +217,11 @@ close $record.Id;                            // zamknięcie z wynikiem
   rekordzie ([63](adr/0001-scope-and-language.md#63), [101](adr/0001-scope-and-language.md#101)).
 - `new [X] as $nazwa { … }` nazywa powstający rekord na czas bloku. Blok ustawia jego kolumny po `after new`
   otwieranego okna, a przed pokazaniem okna. Do bazy zapisuje je dopiero `save` w tym oknie ([101](adr/0001-scope-and-language.md#101)).
+- Nawias po nazwie okna zawiera wyłącznie klucz rekordu; przy kluczu złożonym wartości idą w kolejności kolumn
+  klucza ze schematu, tak samo jak w `@Counters("FV", 2026)` ([103](adr/0001-scope-and-language.md#103)). Okno bez bazy nie ma nawiasu.
+- Parametrów okna nie ma. Wartości dla otwieranego okna podaje blok `as $nazwa { … }`, po `open` tak samo jak
+  po `new`: `$nazwa.Pole` to pole tego okna, a blok wykonuje się przed jego pokazaniem. Po klamrze zamykającej
+  średnik nie jest potrzebny ([104](adr/0001-scope-and-language.md#104)).
 - `new;` bez nazwy okna zaczyna nowy rekord w bieżącym oknie ([36](adr/0001-scope-and-language.md#36)).
 - `readonly` blokuje pola i czynności zmieniające dane, bez żadnego wiersza w skrypcie okna ([63](adr/0001-scope-and-language.md#63)).
 - Zamknięcie bez wartości (krzyżyk, Anuluj, samo `close;`) daje wynik pusty ([76](adr/0001-scope-and-language.md#76)).
@@ -392,6 +399,9 @@ wywołuje się gołą nazwą, a z pliku wspólnego z nazwą pliku: `Pricing.gros
 
 **Plik wspólny** zawiera tylko funkcje ([84](adr/0001-scope-and-language.md#84)). Mogą pytać bazę; nie ma w nim odwołań `[Kontrolka]`, bloków ani
 `let` na górze pliku. Stałą wspólną zapisuje się funkcją bez parametrów: `Pricing.vatRate()`.
+
+Funkcja w pliku okna zna kontrolki tego okna po nazwie i może zmieniać ich właściwości jak blok zdarzenia;
+kontrolki nie da się przekazać jako argumentu ([106](adr/0001-scope-and-language.md#106)).
 
 ### Wbudowane
 

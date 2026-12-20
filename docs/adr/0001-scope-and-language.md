@@ -1023,6 +1023,106 @@ Sam zapis wierszy `database "…" schema "…";` i `start […];` zostaje propoz
 serwerze, dialekt podany w dwóch miejscach i program z więcej niż jedną bazą (pytania otwarte, 10a). Program
 bez okna pozostaje pytaniem otwartym 20.
 
+#### 103
+
+**[U] Klucz złożony: wartości w kolejności kolumn klucza ze schematu** (Michał, 2026-12-20):
+`@Counters("FV", 2026)`, `open [CounterForm]("FV", 2026)`. Kolejność daje `primary key (Series, Period)`
+w pliku schematu; kompilator sprawdza liczbę i typy wartości. Zapis jest ten sam co przy kluczu prostym.
+Znane ograniczenie: gdy kolumny klucza mają ten sam typ, zamiany kolejności kompilator nie wykryje.
+Odrzucone: wartości z nazwami kolumn (`@Counters(Series: "FV", Period: 2026)`, nowy i dłuższy zapis) oraz
+klucz złożony wyłącznie przez `sql( … )` (tabele łączące nie miałyby okna rekordu).
+
+#### 104
+
+**[U] Okno dostaje wartości od otwierającego blokiem `as $nazwa { … }`; parametrów okna nie ma** (Michał,
+2026-12-20; zastępuje propozycję z pkt 34). Nawias po nazwie okna zawiera wyłącznie klucz rekordu, tak samo
+jak w `@Customers($id)`, więc:
+
+- okno bez bazy nie ma klucza i nawiasu: `open [Calculator];`
+- okno rekordu ma klucz: `open [InvoiceForm]($row.Id);`
+- wartości dla okna podaje blok, przy jednym i drugim:
+
+```
+open [SalesReport] as $r { $r.From = $start; $r.To = $end; }
+open [CustomerReport]($customerId) as $r { $r.From = $start; $r.To = $end; }
+```
+
+To ten sam zapis co `new [InvoiceForm] as $inv { … }` (pkt 101). W bloku `$r.Nazwa` to pole otwieranego okna;
+blok wykonuje się po wczytaniu rekordu, a przed pokazaniem okna **[P]**. „Parametr” jest więc zwykłym polem
+okna (niewidocznym, gdy użytkownik ma go nie widzieć, jak w pkt 96), a wartość domyślna to to, co okno wstawia
+samo. Blok można zapisać w jednym wierszu; po klamrze zamykającej średnik nie jest potrzebny. Przy `readonly`
+kolejność to `open [X](klucz) readonly as $w { … }`.
+
+Uwaga Michała: zapis jest rozwlekły, ale „w miarę się broni”; to w istocie drugi nawias z nazwanymi
+parametrami. Znane koszty: kompilator nie wymusi wartości obowiązkowej (okno sprawdza pole samo), a wpisanie
+wartości do pola związanego z kolumną oznacza rekord jako zmieniony zaraz po otwarciu. Odrzucone: parametry
+w wierszu `form` podawane w tym samym nawiasie co klucz (dwa znaczenia jednego nawiasu) albo po słowie `with`
+(drugi nawias obok pierwszego, dwa sposoby na to samo). Skutek dla pkt 79 (okno dla dowolnej tabeli, poza
+pierwszą wersją): zapis `form [Crud](t: table)` odpada razem z parametrami i będzie wymagał własnej decyzji;
+parser nie przyjmuje już parametrów okna ani typu `table`.
+
+#### 105
+
+**[U] Typ wiersza zapisuje się nazwą tabeli: `$c: @Customers`** (Michał, 2026-12-20; uściśla pkt 7). Dotyczy
+parametru i wyniku funkcji oraz `let` z typem. Taki parametr przyjmuje rekord okna (`$record`), wiersz siatki
+związanej z tabelą (`$row` z `detail [Lines] for @InvoiceLines`) i wiersz wzięty z bazy (`@Customers($id)`),
+więc jedna funkcja liczy i z tego, co na ekranie, i z tego, co zapisane:
+
+```
+function discount($c: @Customers): decimal { … }
+
+Pricing.discount($record);                    // okno klienta: wartości z ekranu
+Pricing.discount(@Customers([CustomerId]));   // okno faktury: wartości z bazy
+```
+
+Powód: przekazanie samego klucza każe funkcji pytać bazę, a tam nie ma jeszcze wartości właśnie
+edytowanych (nowy wiersz nie ma nawet klucza); bez typu wiersza zostawało wypisywanie kolumn w każdym
+wywołaniu. Parametr jest tylko do odczytu, jak każdy inny. Wiersz z `sql( … )` nadal nie ma nazwy typu
+i do funkcji przekazuje się jego kolumny.
+
+**Kierunek, bez decyzji** (pomysł Michała): typ zapisany nazwą z formularza, `$c: [CustomerForm]` (pola okna),
+`$r: [Invoices]` (wiersz siatki, także opartej na zapytaniu). Nazwy w oknie są płaskie (sform odrzuca tę samą
+nazwę w dwóch kontenerach), więc byłoby `$c.From`, nie `$c.Dates.From`. Do rozstrzygnięcia wtedy: funkcja
+przywiązana do jednego okna, wyjątek od pkt 84 (plik wspólny bez kontrolek) i zapis do takiego parametru.
+Podejmujemy, gdy przykład tego zażąda. Odrzucone: wiersz z wypisanymi kolumnami (to deklarowanie własnych
+typów, wbrew pkt 7) i typ wyłącznie `[X]` (funkcji nie dałoby się wywołać z rekordem z bazy).
+
+#### 106
+
+**[U] Funkcja w pliku okna zna kontrolki tego okna po nazwie** (Michał, 2026-12-20: „możesz”; dopowiedzenie
+pkt 75 i 84). Może czytać ich wartości i zmieniać właściwości tak samo jak blok zdarzenia:
+`function lockAll() { [Price].readonly = true; [Name].readonly = true; }`. Obowiązują te same ograniczenia co
+w bloku: atrybut musi być oddany skryptowi przez `var` (pkt 51), a właściwość z regułą nie przyjmuje polecenia
+(pkt 52). Zakaz kontrolek dotyczy tylko pliku wspólnego (pkt 84). Kontrolki nie da się przekazać jako
+argumentu, więc funkcja działa na kontrolkach wymienionych z nazwy.
+
+**Kierunek na przyszłość, bez decyzji** (Michał, 2026-12-20): funkcje ogólnego przeznaczenia, które „rozmawiają”
+z kontrolkami dowolnego formularza, np. przycisk na każdej stronie, który wszystkie grupy `tabbed` zmienia na
+`horizontal` albo wszystkim polom tekstowym nadaje tło. Kolorów skrypt dziś nie zna i na tym etapie to może
+być dobre. Co by to wymagało: pytanie otwarte 20a.
+
+#### 107
+
+**[U] Pętla po kontrolkach kontenera: `for $e in [Kontener].rodzaj { … }`** (Michał, 2026-12-20). Ten sam
+zapis co zawężenie zdarzenia do rodzaju (pkt 100); rodzaj to nazwa elementu sform:
+
+```
+on click in [Clear] {
+    for $field in [Inputs].number {
+        $field.value = null;
+    }
+}
+```
+
+W pętli nazwa ma właściwości tego rodzaju kontrolki ze słownika sform, tak jak nadawca zdarzenia (pkt 82).
+Kontenerem może być też okno: `for $e in [InvoiceForm].edit`. Powód: „to samo dla wielu kontrolek” bez wiersza
+na każdą, a pole dodane później do kontenera jest objęte bez zmiany skryptu. To także pierwszy klocek funkcji
+ogólnych z pkt 106 (pytanie otwarte 20a). **[P]** Pętla obejmuje kontrolki zagnieżdżone głębiej, jak
+`in [Kontener].*` w zdarzeniach; `for $c in [Kontener].*` przechodzi po wszystkich i daje tylko właściwości
+wspólne; wartość pola to właściwość `.value` (atrybut `value` w sform), a `[Net] = 1;` jest jej skrótem;
+zmiana właściwości w pętli podlega `var` (pkt 51) i regułom (pkt 52) jak każde przypisanie. Odrzucone na
+teraz: kontrolka jako parametr funkcji (wraca z funkcjami ogólnymi).
+
 ## Kolejność prac
 
 1. Szkice programów i wybór składni (`docs/sketches.md`), wspólnie z Michałem.

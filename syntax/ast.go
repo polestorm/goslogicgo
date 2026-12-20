@@ -39,18 +39,17 @@ type Source struct {
 	Var   *Name
 }
 
-// Param is a parameter of a function or of a window.
+// Param is a parameter of a function.
 type Param struct {
 	Name    Name
-	Type    Name
+	Type    Name // a simple type in lower case, or "@Table" for a row of a table
 	Default Expr // nil when the parameter has no default value
 }
 
-// FormDecl is the first line of a window file: form [Name](params) for source as $record;
+// FormDecl is the first line of a window file: form [Name] for source as $record;
 type FormDecl struct {
 	Pos    Pos
 	Name   Name
-	Params []Param
 	Source *Source // nil for a window without data
 	Record *Name   // the name given to the current record, or nil
 }
@@ -150,7 +149,8 @@ type IfStmt struct {
 	Else Stmt
 }
 
-// ForStmt is a loop over rows.
+// ForStmt is a loop over rows or over the controls of a container: for $e in [Box].edit, for $e in [Box].*
+// (the latter is a MemberExpr with the name "*").
 type ForStmt struct {
 	Pos  Pos
 	Var  Name
@@ -279,19 +279,22 @@ type SQLExpr struct {
 	Refs   []SQLRef
 }
 
-// OpenExpr opens a window on an existing record or without one.
+// OpenExpr opens a window on an existing record (Args holds its key) or without one. As and Body are set
+// together: the block gives values to the fields of the opened window before it is shown.
 type OpenExpr struct {
 	Pos      Pos
 	Window   Name
 	Args     []Expr
 	Readonly bool
+	As       *Name
+	Body     *Block
 }
 
-// NewExpr opens a window on a new record, optionally setting its first values in a block.
+// NewExpr opens a window on a new record. As and Body are set together: the block sets the first values.
 type NewExpr struct {
 	Pos    Pos
 	Window Name
-	Record *Name
+	As     *Name
 	Body   *Block
 }
 

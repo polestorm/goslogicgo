@@ -84,7 +84,7 @@ var keywords = map[string]bool{
 var Actions = []string{"save", "delete", "new", "cancel", "first", "prior", "next", "last"}
 
 // Types lists the type names of the language.
-var Types = []string{"text", "int", "decimal", "bool", "date", "datetime", "table"}
+var Types = []string{"text", "int", "decimal", "bool", "date", "datetime"}
 
 func isAction(word string) bool {
 	for _, a := range Actions {

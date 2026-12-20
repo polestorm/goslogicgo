@@ -8,7 +8,10 @@ rules {
     [Gross] = ([Net] ?? 0) + [Vat];
 }
 
+// Pętla po kontrolkach kontenera: każde pole liczbowe w [Inputs] dostaje pustą wartość.
+// Krócej niż wiersz na pole, a nowe pole dodane do [Inputs] wyczyści się bez zmiany skryptu.
 on click in [Clear] {
-    [Net]  = null;
-    [Rate] = null;
+    for $field in [Inputs].number {
+        $field.value = null;
+    }
 }

@@ -37,6 +37,12 @@ func TestErrors(t *testing.T) {
 		{"unknown type", "function f($a: number): int { return 1; }", "unknown-type"},
 		{"cond expr without else", window + "rules { [A] = if [B] { 1 }; }", "else-required"},
 		{"as without block", window + "on click in [B] { new [F] as $x; }", "as-needs-block"},
+		{"open as without block", window + "on click in [B] { open [F](1) as $x; }", "as-needs-block"},
+		{"window parameters are gone", "form [W]($a: int);", "unexpected"},
+		{"open with block", window + "on click in [B] { open [F](1, \"a\") readonly as $w { $w.A = 1; } let $r = open [G] as $w { $w.B = 2; }; }", ""},
+		{"row type", "function f($c: @Customers, $n: int): @Customers { return $c; }", ""},
+		{"loop over controls", window + "on click in [B] { for $e in [Box].edit { $e.value = null; } for $c in [Box].* { $c.enabled = false; } }", ""},
+		{"star outside a loop", window + "on click in [B] { [A] = [Box].*; }", "unexpected"},
 		{"sql verb", window + "on click in [B] { let $x = sql(drop table T); }", "sql-verb"},
 		{"sql not closed", window + "on click in [B] { let $x = sql(select 1; }", "unterminated"},
 		{"string not closed", window + "on click in [B] { fail \"abc; }\n", "unterminated unexpected"},
@@ -154,7 +160,7 @@ before save { if not [A].isSet or [B] == 1 and [C] ?? 2 > 1 { fail [A], "m"; } }
 	}
 	n := h.Body.Stmts[0].(*ExprStmt).X.(*NewExpr)
 	parts := n.Body.Stmts[0].(*AssignStmt).Value.(*StringLit).Parts
-	if n.Record.Text != "inv" || len(parts) != 3 || parts[0].Text != "x " || parts[1].Expr == nil || parts[2].Text != " y" {
+	if n.As.Text != "inv" || len(parts) != 3 || parts[0].Text != "x " || parts[1].Expr == nil || parts[2].Text != " y" {
 		t.Errorf("new: %+v %+v", n, parts)
 	}
 	if h := file.Decls[6].(*HandlerDecl); !h.In.All || !h.Body.Stmts[1].(*ExprStmt).X.(*OpenExpr).Readonly {

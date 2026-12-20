@@ -80,6 +80,9 @@ mniejsze od niczego, a rachunek z pustym daje puste. Wewnątrz `sql( … )` obow
 | Okna | `open [ProductForm](7);`, `open [ProductForm](7) readonly;`, `new [ProductForm];`, `close;`, `start [Main];` | dBase | U |
 | Nowy rekord z wartościami początkowymi | `new [InvoiceForm] as $inv { $inv.CustomerId = $record.Id; }` | własny | U |
 | Nadanie nazwy | `as $row`, `as $record`, `as $inv` | `as` w SQL | U |
+| Okno z wartościami od otwierającego | `open [SalesReport] as $r { $r.From = $start; }`, `open [CustomerReport]($id) as $r { … }` | własny | U |
+| Klucz złożony | `@Counters("FV", 2026)`, `open [CounterForm]("FV", 2026)` | własny | U |
+| Pętla po kontrolkach kontenera | `for $e in [Inputs].number { $e.value = null; }` | własny | U |
 | Wynik okna | `let $id = open [CustomerPicker];`, w oknie: `close $row.Id;` | wywołanie funkcji, `ModalResult` w Delphi | U |
 | Reguły | `rules { [Rate].visible = …; }`, dla wiersza: `rules in [Lines] as $row { $row.Value = …; }` | arkusz kalkulacyjny | U |
 | Pustość | `.isSet`, `.isEmpty` | własny | U |

@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form name="Calculator" caption="Kalkulator VAT">
-  <fields>
+  <fields name="Inputs">
     <number name="Net" label="Netto" decimals="2"/>
     <number name="Rate" label="Stawka VAT (%)" decimals="0"/>
+  </fields>
+  <fields>
     <number name="Vat" label="VAT" decimals="2" readonly="true"/>
     <number name="Gross" label="Brutto" decimals="2" readonly="true"/>
   </fields>

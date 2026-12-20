@@ -47,3 +47,9 @@ w całości (`docs/syntax.md`); poniżej zostały pytania o działanie i o proje
 18. **Rozszerzenia strony HTML** poza słownik sform: jak wiązanie zgłasza swoje nazwy i typy kompilatorowi.
 19. **Los mostu sform ↔ gopasgo** (ADR 0036 sform pkt 1–8): druga droga czy porzucony.
 20. **Drugi odbiorca:** czy język ma działać bez sform (skrypt wsadowy na samej bazie, zadanie okresowe).
+20a. **Funkcje ogólne działające na kontrolkach dowolnego formularza** (kierunek Michała, ADR 0001 pkt 106).
+     Wymaga: typu „okno” i „kontrolka” jako parametru, przez który wolno zmieniać właściwości (dziś parametry są
+     tylko do odczytu); przejścia po kontrolkach według rodzaju (`[Kontener].rodzaj`, pkt 100); zgody, żeby plik
+     wspólny dostawał kontrolki przez parametr, choć nie zna ich z nazwy (pkt 84); reguły dla atrybutów
+     nieoddanych przez `var` (pkt 51: funkcja ogólna działałaby tylko tam, gdzie plik formularza na to
+     pozwala); po stronie sform zmiany układu w biegu i ewentualnie wyglądu (kolory).
