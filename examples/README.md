@@ -13,16 +13,16 @@ syntax while the language is being designed, and later the material for learning
 | [`issues/`](issues/) | **runs with SQLite**: a register of nonconformities, a first exercise for a quality system: numbers from a counter inside the save transaction (`Numbering`), states changed by buttons, rules for what is visible, a list that waits for the record window and then recounts |
 | [`products/`](products/) | **runs with SQLite**: a lookup field filled from a foreign key (`ProductForm`), a rule that reads a column of the chosen record (`[CategoryId].Vat`), a list over a query with a join and a computed column, a total that is counted again when the record window closes |
 | [`login/`](login/) | **runs with SQLite**: signing in against password records in the database (`passwordVerify`), a message for the whole window when it fails, the next window when it succeeds, changing the password (`passwordHash`); test logins in [`login/README.md`](login/README.md) |
-| [`shop/`](shop/) | a record form read from and written to a table (`ProductForm`), browsing a large table with search, sorting and paging (`ProductsWindow`), editing a table in place (`CategoriesWindow`) |
-| [`orders/`](orders/) | master-detail: an order with its lines in one window (`OrderForm`), a calculated column, a default for a new record, saving both in one transaction; a list with a value computed by the database (`OrdersWindow`) |
-| [`invoices/`](invoices/) | a whole small application: a main window with a menu (`MainWindow`), lists and record forms, a master-detail invoice with rules (`InvoiceForm`), a window that returns a value (`CustomerForm`), files with shared functions (`Pricing`, `Numbering`), document numbering inside the save transaction, date arithmetic, the engine-neutral schema file |
+| [`shop/`](shop/) | **runs with SQLite**: a record form read from and written to a table (`ProductForm`), browsing a large table with search, sorting and paging (`ProductsWindow`), editing a table in place (`CategoriesWindow`) |
+| [`orders/`](orders/) | **runs with SQLite**: master-detail: an order with its lines in one window (`OrderForm`), a calculated column, a default for a new record, saving both in one transaction; a list with a value computed by the database (`OrdersWindow`) |
+| [`invoices/`](invoices/) | **runs with SQLite**: a whole small application: a main window with a menu (`MainWindow`), lists and record forms, a master-detail invoice with rules (`InvoiceForm`), a window that returns a value (`CustomerForm`), files with shared functions (`Pricing`, `Numbering`), document numbering inside the save transaction, date arithmetic, the engine-neutral schema file |
 
 Every example passes `slogic check DIR`: syntax, names against the schema and the form files, types and rules.
 
 ## Running an example
 
-`hello`, `calculator`, `contacts`, `holidays`, `issues`, `products` and `login` run in a browser. The others use parts the machine
-does not run yet (editing rows in a grid). The tool that serves them links a SQLite driver and is a
+All the examples run in a browser; `hello` and `calculator` need no database. The tool that serves the others links
+a SQLite driver and is a
 module of its own, `tools/demo`; it needs the local workspace described in [docs/testing.md](../docs/testing.md):
 
 ```

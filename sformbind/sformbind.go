@@ -47,6 +47,9 @@ func Read(name string, src []byte) (*form.Form, error) {
 		ctl.Set = literals(f, node, field.Element)
 		for _, col := range rows[field.Name] {
 			column := form.Control{Name: col.Name, Kind: col.Element}
+			for _, inner := range col.Columns {
+				column.Columns = append(column.Columns, form.Control{Name: inner.Name, Kind: inner.Element})
+			}
 			if node != nil {
 				for _, child := range node.Children {
 					if v, ok := child.Attr("field"); ok && v.Raw == col.Name {

@@ -153,6 +153,15 @@ func (m *Machine) Listens(window string) []Listen {
 				}
 			}
 		case *syntax.BindDecl:
+			// wiersze siatki, którą można zapisać, przechodzą przez maszynę: bufor detail albo baza
+			if ctl := u.Form.Control(d.Name.Text); ctl != nil && m.bindTable(d) != nil {
+				k, _ := u.Form.Kind(ctl.Kind)
+				for _, event := range []string{"newrow", "change", "post", "delete"} {
+					if form.Has(k.Events, event) {
+						add(ctl.Name, event)
+					}
+				}
+			}
 			// siatka z zapytaniem pokazuje nowe wiersze, gdy zmieni się pole użyte w zapytaniu (pkt 118)
 			if d.Source.SQL == nil {
 				continue
@@ -295,6 +304,9 @@ type Instance struct {
 	isNew   bool                        // rekordu nie ma jeszcze w bazie
 	grids   map[string]*syntax.BindDecl // siatki okna, nazwy małymi literami
 	shown   map[string]map[string]*row  // siatka → klucz → wiersz ostatnio pokazanej strony
+	details map[string]*detail          // bufory wierszy siatek detail
+	nextRow int                         // licznik kluczy tymczasowych nowych wierszy
+	editing map[string]*row             // siatka i klucz → wiersz po ostatnim zdarzeniu, do zatwierdzenia
 }
 
 type variable struct{ v any }
@@ -309,7 +321,7 @@ func (m *Machine) Open(window string, host Window) (*Instance, error) {
 	if u.Form == nil {
 		return nil, &Error{Code: ErrInternal, File: u.File, Msg: "the program was read without its form files"}
 	}
-	in := &Instance{m: m, unit: u, host: host, vars: map[string]*variable{}, grids: map[string]*syntax.BindDecl{}, shown: map[string]map[string]*row{}}
+	in := &Instance{m: m, unit: u, host: host, vars: map[string]*variable{}, grids: map[string]*syntax.BindDecl{}, shown: map[string]map[string]*row{}, details: map[string]*detail{}, editing: map[string]*row{}}
 	for _, d := range u.Tree.Decls {
 		switch d := d.(type) {
 		case *syntax.FormDecl:
@@ -424,8 +436,7 @@ func (x *exec) event(element, event string, args map[string]any) flow {
 			grid = element
 		}
 		_ = column
-		arg = x.gridRow(grid, args)
-		element = grid
+		return x.rowEvent(grid, event, args)
 	}
 	return x.handlers("on", event, element, arg)
 }

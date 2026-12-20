@@ -210,32 +210,89 @@ func (p *Program) Rows(w *sform.Window, grid string, q sform.Query) ([]sform.Row
 	if err != nil {
 		return nil, 0, userError(err)
 	}
-	types := p.Columns(in.Window(), grid)
 	out := make([]sform.Row, len(rows))
 	for i, r := range rows {
-		values := make(map[string]any, len(types))
-		lower := make(map[string]any, len(r.Values))
-		for name, v := range r.Values {
-			lower[strings.ToLower(name)] = v
-		}
-		for column, typ := range types {
-			v := lower[strings.ToLower(column)]
-			if typ == sform.TypeText && v != nil {
-				if _, isText := v.(string); !isText {
-					v = fmt.Sprint(v) // kolumna o nieznanym typie idzie do siatki jako tekst
-				}
-			}
-			if v, err = toSform(v); err != nil {
-				return nil, 0, err
-			}
-			if n, isInt := v.(int64); isInt && typ == sform.TypeDecimal {
-				v = sform.NewDecimal(n, 0)
-			}
-			values[column] = v
+		values, err := p.cells(in.Window(), grid, r.Values)
+		if err != nil {
+			return nil, 0, err
 		}
 		out[i] = sform.Row{Key: r.Key, Values: values}
 	}
 	return out, total, nil
+}
+
+// cells turns the values of a row into what the columns of the grid take: every column of the form, in the
+// type of its editor or the type Columns gives.
+func (p *Program) cells(formName, grid string, row map[string]any) (map[string]any, error) {
+	types := p.Columns(formName, grid)
+	lower := make(map[string]any, len(row))
+	for name, v := range row {
+		lower[strings.ToLower(name)] = v
+	}
+	values := make(map[string]any, len(types))
+	for column := range types {
+		v, err := p.cell(formName, grid, column, lower[strings.ToLower(column)])
+		if err != nil {
+			return nil, err
+		}
+		values[column] = v
+	}
+	return values, nil
+}
+
+// cell turns one value into what its column takes.
+func (p *Program) cell(formName, grid, column string, v any) (any, error) {
+	editor := ""
+	for name, e := range p.m.GridEditors(formName, grid) {
+		if strings.EqualFold(name, column) {
+			editor, column = e, name
+		}
+	}
+	typ := p.Columns(formName, grid)[column]
+	if editor == "column" && typ == sform.TypeText && v != nil {
+		if _, isText := v.(string); !isText {
+			v = fmt.Sprint(v) // kolumna o nieznanym typie idzie do siatki jako tekst
+		}
+	}
+	v, err := toSform(v)
+	if err != nil {
+		return nil, err
+	}
+	if n, isInt := v.(int64); isInt && (editor == "number" || editor == "column" && typ == sform.TypeDecimal) {
+		v = sform.NewDecimal(n, 0)
+	}
+	return v, nil
+}
+
+// form is the name of the form of the window.
+func (a *window) form() string {
+	if in := a.p.instance(a.w); in != nil {
+		return in.Window()
+	}
+	return ""
+}
+
+// SetRow replaces a row of a grid, its key included.
+func (a *window) SetRow(grid, key, newKey string, values map[string]any) error {
+	cells, err := a.p.cells(a.form(), grid, values)
+	if err != nil {
+		return err
+	}
+	for column := range cells {
+		if _, given := values[column]; !given {
+			delete(cells, column) // kolumna, której maszyna nie podała, zostaje pusta
+		}
+	}
+	return a.w.SetRow(grid, key, sform.Row{Key: newKey, Values: cells})
+}
+
+// SetCell changes one cell of a row of a grid.
+func (a *window) SetCell(grid, key, column string, value any) error {
+	v, err := a.p.cell(a.form(), grid, column, value)
+	if err != nil {
+		return err
+	}
+	return a.w.SetCell(grid, key, column, v)
 }
 
 func (p *Program) forget(w *sform.Window) {

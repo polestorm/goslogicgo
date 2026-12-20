@@ -276,7 +276,9 @@ before delete in [Lines] as $row { … }        // czynność siatki dostaje wie
 - `save` rusza tylko przy poprawnym formularzu, więc w `before save` pole `required` jest niepuste ([37](adr/0001-scope-and-language.md#37)).
 - `save` zapisuje tylko kolumny, których wartość różni się od wczytanej ([56](adr/0001-scope-and-language.md#56)). Pole opróżnione trafia do bazy
   jako `NULL`, gdy kolumna pozwala, inaczej jako `''`.
-- `save` okna z `detail` zapisuje rekord, potem wiersze z jego kluczem, w jednej transakcji ([46](adr/0001-scope-and-language.md#46)).
+- Wiersze siatki `detail` czekają w oknie do `save`: `save` zapisuje rekord, potem wiersze z jego kluczem, w jednej
+  transakcji, a „Anuluj” je porzuca. Siatka związana wprost z tabelą (`grid … for @Tabela`) zapisuje wiersz od razu
+  przy jego zatwierdzeniu ([46](adr/0001-scope-and-language.md#46), [144](adr/0001-scope-and-language.md#144)).
 - `save` nie zamyka okna.
 
 ## 11. Reguły

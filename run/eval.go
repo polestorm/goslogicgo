@@ -189,7 +189,7 @@ func (x *exec) stmt(s syntax.Stmt) flow {
 		return x.action(strings.ToLower(s.Action))
 	case *syntax.FillStmt:
 		x.pos = s.Pos
-		x.fail(ErrNotSupported, "this machine does not run fill yet")
+		x.fill(s)
 	}
 	return flowNext
 }
@@ -234,6 +234,15 @@ func (x *exec) items(in syntax.Expr) []any {
 			x.pos = e.Pos
 			var out []any
 			for _, r := range x.selectRows(sel) {
+				out = append(out, r)
+			}
+			return out
+		}
+	}
+	if grid, ok := in.(*syntax.FormRef); ok {
+		if rows, bound := x.gridRows(grid.Name.Text); bound {
+			var out []any
+			for _, r := range rows {
 				out = append(out, r)
 			}
 			return out
@@ -464,7 +473,12 @@ func (x *exec) member(e *syntax.MemberExpr) any {
 			return !empty(x.get(c, "value"))
 		case "isempty":
 			return empty(x.get(c, "value"))
-		case "old", "changed", "count":
+		case "count":
+			if rows, bound := x.gridRows(c.name); bound {
+				return int64(len(rows))
+			}
+			x.fail(ErrNotSupported, "this machine does not give .%s yet", e.Name.Text)
+		case "old", "changed":
 			x.fail(ErrNotSupported, "this machine does not give .%s yet", e.Name.Text)
 		}
 		if ctl := x.in.unit.Form.Control(c.name); ctl != nil {

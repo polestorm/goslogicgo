@@ -74,4 +74,7 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   HMAC-SHA-256 from the standard library; ADR 0001, 143). The program that runs the script gives the random
   bytes for the salt (`Options.Random`). The `login` example uses them and can change a password.
 - 2026-12-20: function `md5(text)`, for reading old databases only.
-
+- 2026-12-20: the machine edits the rows of a grid (ADR 0001, 144): a `detail` grid keeps its rows in the
+  window until `save` writes them with the record in one transaction; a grid bound to a table writes a row
+  when it is posted. Row rules, `on change in [Grid] as $row`, `fill`, a lookup column, `[Grid].count` and
+  `for $row in [Grid]`. The examples `shop`, `orders` and `invoices` run in a browser.

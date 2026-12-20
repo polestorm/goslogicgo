@@ -1,0 +1,13 @@
+insert into "Customers" ("Name", "City") values ('Alfa Sp. z o.o.', 'Warszawa');
+insert into "Customers" ("Name", "City") values ('Beta Handel', 'Kraków');
+insert into "Customers" ("Name", "City") values ('Gamma Serwis', 'Poznań');
+insert into "Products" ("Code", "Name", "Price") values ('KAB-01', 'Kabel USB-C 1 m', 19.90);
+insert into "Products" ("Code", "Name", "Price") values ('MYS-02', 'Mysz bezprzewodowa', 89.00);
+insert into "Products" ("Code", "Name", "Price") values ('KLA-03', 'Klawiatura mechaniczna', 349.00);
+insert into "Products" ("Code", "Name", "Price") values ('MON-04', 'Monitor 27 cali', 1199.00);
+insert into "Products" ("Code", "Name", "Price") values ('SLU-05', 'Słuchawki nauszne', 259.00);
+insert into "Orders" ("Number", "OrderDate", "CustomerId", "Notes") values ('ZAM/2026/001', '2026-12-01', 1, 'Dostawa do biura');
+insert into "Orders" ("Number", "OrderDate", "CustomerId") values ('ZAM/2026/002', '2026-12-15', 2);
+insert into "OrderLines" ("OrderId", "ProductId", "Quantity", "Price") values (1, 1, 10, 19.90);
+insert into "OrderLines" ("OrderId", "ProductId", "Quantity", "Price") values (1, 4, 2, 1199.00);
+insert into "OrderLines" ("OrderId", "ProductId", "Quantity", "Price") values (2, 3, 1, 349.00);

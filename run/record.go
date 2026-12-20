@@ -260,6 +260,7 @@ func (x *exec) action(name string) flow {
 			in.remember()
 			x.show()
 		}
+		x.saveDetails()
 		return x.handlers("after", "save", "", nil)
 	case "delete":
 		if f := x.handlers("before", "delete", "", nil); f != flowNext {
@@ -422,6 +423,10 @@ func (in *Instance) Rows(grid string, q RowsQuery) (rows []GridRow, total int, e
 		return nil, 0, nil
 	}
 	x.pos = b.Pos
+	if buf := x.buffer(grid); buf != nil {
+		rows, total = x.detailPage(grid, buf, q)
+		return rows, total, nil
+	}
 	m := in.m
 	var inner string
 	var args []any
@@ -512,26 +517,12 @@ func (in *Instance) Rows(grid string, q RowsQuery) (rows []GridRow, total int, e
 	shown := map[string]*row{}
 	for i, r := range found {
 		key := fmt.Sprintf("#%d", q.Offset+i)
-		if table != nil && len(table.PrimaryKey) > 0 {
-			var parts []string
-			for _, c := range table.PrimaryKey {
-				v, ok := r.get(c.Name.Text)
-				if !ok {
-					parts = nil
-					break
-				}
-				parts = append(parts, text(v))
-			}
-			if parts != nil {
-				key = strings.Join(parts, "\x1f")
-			}
+		if k := pkKey(table, r); k != "" {
+			key = k
 		}
+		x.rowRules(grid, r)
 		shown[key] = r
-		values := make(map[string]any, len(r.names))
-		for _, name := range r.names {
-			values[name] = r.vals[strings.ToLower(name)]
-		}
-		rows = append(rows, GridRow{Key: key, Values: values})
+		rows = append(rows, GridRow{Key: key, Values: x.cells(grid, copyRow(r))})
 	}
 	in.shown[strings.ToLower(grid)] = shown
 	return rows, total, nil
@@ -593,6 +584,20 @@ func (m *Machine) GridColumns(window, grid string) []string {
 	var out []string
 	for _, c := range ctl.Columns {
 		out = append(out, c.Name)
+	}
+	return out
+}
+
+// GridEditors gives the element of each column of a grid by the name the form spells: "column" for a plain
+// column, the element of its editor otherwise.
+func (m *Machine) GridEditors(window, grid string) map[string]string {
+	out := map[string]string{}
+	if u := m.window(window); u != nil && u.Form != nil {
+		if ctl := u.Form.Control(grid); ctl != nil {
+			for _, c := range ctl.Columns {
+				out[c.Name] = c.Kind
+			}
+		}
 	}
 	return out
 }
@@ -721,6 +726,15 @@ func (m *Machine) finder(u *check.Unit, in *Instance, name string) (*schema.Tabl
 	}
 	if ctl := u.Form.Control(name); ctl != nil {
 		return in.lookupTable(ctl.Name), columns(ctl)
+	}
+	if grid, column, ok := strings.Cut(name, "."); ok {
+		if ctl := u.Form.Control(grid); ctl != nil {
+			for i := range ctl.Columns {
+				if strings.EqualFold(ctl.Columns[i].Name, column) {
+					return m.columnLookup(u, grid, column), columns(&ctl.Columns[i])
+				}
+			}
+		}
 	}
 	for i := range u.Form.Controls {
 		if ctl := &u.Form.Controls[i]; strings.EqualFold(ctl.Set["source"], name) {

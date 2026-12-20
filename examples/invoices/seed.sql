@@ -1,0 +1,13 @@
+insert into "Customers" ("Name", "TaxId", "City", "PayDays") values ('Alfa Sp. z o.o.', '5210000001', 'Warszawa', 14);
+insert into "Customers" ("Name", "TaxId", "City", "PayDays") values ('Beta Handel', '6760000002', 'Kraków', 30);
+insert into "Customers" ("Name", "TaxId", "City", "PayDays") values ('Gamma Serwis', '7790000003', 'Poznań', 7);
+insert into "Products" ("Code", "Name", "Price", "VatRate") values ('KAB-01', 'Kabel USB-C 1 m', 19.90, 23);
+insert into "Products" ("Code", "Name", "Price", "VatRate") values ('MYS-02', 'Mysz bezprzewodowa', 89.00, 23);
+insert into "Products" ("Code", "Name", "Price", "VatRate") values ('KSI-03', 'Podręcznik użytkownika', 40.00, 5);
+insert into "Products" ("Code", "Name", "Price", "VatRate") values ('MON-04', 'Monitor 27 cali', 1199.00, 23);
+insert into "Counters" ("Series", "Period", "Value") values ('FV', 2026, 2);
+insert into "Invoices" ("Number", "IssueDate", "CustomerId", "PayDays", "DueDate", "PaidDate") values ('FV/2026/1', '2026-12-01', 1, 14, '2026-12-15', '2026-12-10');
+insert into "Invoices" ("Number", "IssueDate", "CustomerId", "PayDays", "DueDate") values ('FV/2026/2', '2026-12-10', 2, 30, '2027-01-09');
+insert into "InvoiceLines" ("InvoiceId", "ProductId", "Quantity", "Price", "VatRate") values (1, 4, 1, 1199.00, 23);
+insert into "InvoiceLines" ("InvoiceId", "ProductId", "Quantity", "Price", "VatRate") values (2, 1, 5, 19.90, 23);
+insert into "InvoiceLines" ("InvoiceId", "ProductId", "Quantity", "Price", "VatRate") values (2, 3, 2, 40.00, 5);

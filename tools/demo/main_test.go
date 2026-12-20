@@ -3,6 +3,7 @@ package main
 import (
 	"database/sql"
 	"errors"
+	"fmt"
 	"os"
 	"strings"
 	"testing"
@@ -33,6 +34,10 @@ type window struct {
 	opened []*window
 	// next mówi, co zrobić z oknem otwartym z czekaniem, zanim „użytkownik” je zamknie
 	next func(w *window)
+	// wiersze siatek: co maszyna wpisała przez SetRow i SetCell, według klucza wiersza
+	cells     map[string]map[string]any
+	rows      []string
+	refreshed []string
 }
 
 func (w *window) Get(control, property string) (any, error) {
@@ -49,7 +54,25 @@ func (w *window) Close(value any) error {
 	return nil
 }
 
-func (w *window) Refresh(string) error { return nil }
+func (w *window) Refresh(grid string) error {
+	w.refreshed = append(w.refreshed, grid)
+	return nil
+}
+
+// SetRow i SetCell zapamiętują, co maszyna wpisała w wiersz siatki.
+func (w *window) SetRow(grid, key, newKey string, values map[string]any) error {
+	w.rows = append(w.rows, fmt.Sprintf("%s %q->%q", grid, key, newKey))
+	w.cells[newKey] = values
+	return nil
+}
+
+func (w *window) SetCell(grid, key, column string, value any) error {
+	if w.cells[key] == nil {
+		w.cells[key] = map[string]any{}
+	}
+	w.cells[key][column] = value
+	return nil
+}
 
 func (w *window) Open(name string, arg []any, prepare func(run.Window) error, wait bool) (any, error) {
 	var key any
@@ -72,7 +95,7 @@ func (w *window) Open(name string, arg []any, prepare func(run.Window) error, wa
 }
 
 func (a *app) open(name string, arg any) (*window, error) {
-	w := &window{a: a, props: map[string]any{}}
+	w := &window{a: a, props: map[string]any{}, cells: map[string]map[string]any{}}
 	in, err := a.m.Open(name, w)
 	if err != nil {
 		return nil, err
@@ -568,5 +591,188 @@ func TestEmptyStoredValues(t *testing.T) {
 	w.must("Change", "click", nil)
 	if got := a.scalar(row); got != "text:|null|null" {
 		t.Errorf("update with empty fields: %v", got)
+	}
+}
+
+// dec czyta liczbę dziesiętną w teście.
+func dec(s string) run.Decimal {
+	d, ok := run.ParseDecimal(s)
+	if !ok {
+		panic("not a number: " + s)
+	}
+	return d
+}
+
+// product to wartość kolumny wyboru, jaką okno przysyła w wierszu.
+func product(id int64) run.Lookup {
+	return run.Lookup{Key: fmt.Sprint(id), Values: map[string]any{"Code": "x"}} // okno oddaje klucz i pokazywane pola
+}
+
+// TestOrders: zamówienie z pozycjami. Wiersze siatki detail czekają w oknie i idą do bazy przy save, razem
+// z rekordem, w jednej transakcji; reguła wiersza liczy kolumnę, której nie ma w bazie; zmiana towaru
+// podpowiada cenę; anulowanie nie zostawia śladu.
+// REQ: RUN-024, RUN-025, RUN-026
+func TestOrders(t *testing.T) {
+	a := load(t, "orders")
+	list, err := a.open("OrdersWindow", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, total, err := list.in.Rows("Orders", run.RowsQuery{Limit: 50, Sort: []run.Sort{{Column: "Number"}}})
+	if err != nil || total != 2 || fmt.Sprint(rows[0].Values["Total"]) != "2597" {
+		t.Fatalf("orders: %d %v %v", total, rows, err)
+	}
+	// istniejące zamówienie: pozycje z bazy, kolumna liczona, towar jako zapis wskazanego rekordu
+	list.next = func(w *window) {
+		lines, n, err := w.in.Rows("Lines", run.RowsQuery{Sort: []run.Sort{{Column: "Price", Desc: true}}})
+		if err != nil || n != 2 || fmt.Sprint(lines[0].Values["Value"]) != "2398" || fmt.Sprint(lines[1].Values["Value"]) != "199" {
+			t.Fatalf("lines: %d %v %v", n, lines, err)
+		}
+		if chosen, ok := lines[0].Values["ProductId"].(run.Lookup); !ok || chosen.Key != "4" || chosen.Values["Code"] != "MON-04" {
+			t.Errorf("the product of a line: %#v", lines[0].Values["ProductId"])
+		}
+		// zmiana ilości: reguła liczy wartość, a maszyna wpisuje ją w komórkę
+		key := lines[0].Key
+		w.must("Lines", "change", map[string]any{"row": key, "values": map[string]any{"ProductId": product(4), "Quantity": dec("3"), "Price": dec("1199"), "Value": dec("2398")}})
+		if fmt.Sprint(w.cells[key]["Value"]) != "3597" {
+			t.Errorf("the computed cell: %v", w.cells[key])
+		}
+		w.must("Lines", "post", map[string]any{"row": key, "values": map[string]any{"ProductId": product(4), "Quantity": dec("3"), "Price": dec("1199"), "Value": dec("3597")}})
+		// nowy wiersz: klucz tymczasowy, towar podpowiada cenę
+		w.must("Lines", "newrow", map[string]any{"row": "", "values": map[string]any{"ProductId": nil, "Quantity": dec("0"), "Price": dec("0"), "Value": dec("0")}})
+		if len(w.rows) != 1 || w.rows[0] != `Lines ""->"new/1"` {
+			t.Fatalf("the new row: %v", w.rows)
+		}
+		w.must("Lines", "change", map[string]any{"row": "new/1", "values": map[string]any{"ProductId": product(5), "Quantity": dec("2"), "Price": dec("0"), "Value": dec("0")}})
+		if fmt.Sprint(w.cells["new/1"]["Price"]) != "259" || fmt.Sprint(w.cells["new/1"]["Value"]) != "518" {
+			t.Errorf("the suggested price: %v", w.cells["new/1"])
+		}
+		w.must("Lines", "post", map[string]any{"row": "new/1", "values": map[string]any{"ProductId": product(5), "Quantity": dec("2"), "Price": dec("259"), "Value": dec("518")}})
+		// usunięcie drugiej pozycji z bazy
+		w.must("Lines", "delete", map[string]any{"row": lines[1].Key, "values": lines[1].Values})
+		if _, n, _ = w.in.Rows("Lines", run.RowsQuery{}); n != 2 {
+			t.Errorf("rows in the window: %d", n)
+		}
+		// do zapisu baza nie widzi niczego
+		if got := a.scalar(`select count(*) || '|' || sum("Quantity") from "OrderLines" where "OrderId" = 1`); got != "2|12" {
+			t.Errorf("before save: %v", got)
+		}
+		w.must("Save", "action", save)
+		if !w.closed {
+			t.Error("after save the window closes")
+		}
+	}
+	list.must("Orders", "open", map[string]any{"row": rows[0].Key})
+	if got := a.scalar(`select group_concat("ProductId" || ':' || "Quantity" || ':' || "Price", ' ') from (select * from "OrderLines" where "OrderId" = 1 order by "ProductId")`); got != "4:3:1199 5:2:259" {
+		t.Errorf("after save: %v", got)
+	}
+	// nowe zamówienie: bez pozycji odmowa, pozycje dostają klucz nowego rekordu
+	list.next = func(w *window) {
+		w.props["number.value"], w.props["customerid.value"] = "ZAM/2026/003", run.Lookup{Key: "3"}
+		var user *run.UserError
+		if refused := w.in.Handle("Save", "action", save); !errors.As(refused, &user) || !strings.Contains(user.Text, "pozycj") {
+			t.Fatalf("an order without lines: %v", refused)
+		}
+		w.must("Lines", "newrow", map[string]any{"row": "", "values": map[string]any{}})
+		key := w.rows[len(w.rows)-1]
+		key = key[strings.LastIndex(key, `->"`)+3 : len(key)-1]
+		w.must("Lines", "post", map[string]any{"row": key, "values": map[string]any{"ProductId": product(2), "Quantity": dec("4"), "Price": dec("89"), "Value": dec("356")}})
+		w.must("Save", "action", save)
+	}
+	list.must("New", "click", nil)
+	if got := a.scalar(`select o."Number" || '|' || l."ProductId" || '|' || l."Quantity" from "OrderLines" l join "Orders" o on o."Id" = l."OrderId" where o."CustomerId" = 3`); got != "ZAM/2026/003|2|4" {
+		t.Errorf("the new order: %v", got)
+	}
+	// anulowanie: zmiany wierszy przepadają
+	list.next = func(w *window) {
+		lines, _, _ := w.in.Rows("Lines", run.RowsQuery{})
+		w.must("Lines", "delete", map[string]any{"row": lines[0].Key, "values": lines[0].Values})
+		w.must("Cancel", "action", map[string]any{"action": "cancel"})
+	}
+	list.must("Orders", "open", map[string]any{"row": rows[1].Key})
+	if got := a.scalar(`select count(*) from "OrderLines" where "OrderId" = 2`); got != int64(1) {
+		t.Errorf("after cancel: %v", got)
+	}
+}
+
+// TestInvoices: reguła wiersza woła funkcję z innego pliku, fill przepisuje cenę i stawkę z towaru, numer
+// faktury powstaje przy zapisie w tej samej transakcji co pozycje, a fail w before save cofa wszystko.
+// REQ: RUN-024, RUN-025, RUN-026
+func TestInvoices(t *testing.T) {
+	a := load(t, "invoices")
+	w, err := a.open("InvoiceForm", []any{int64(2)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines, n, err := w.in.Rows("Lines", run.RowsQuery{})
+	if err != nil || n != 2 || fmt.Sprint(lines[0].Values["Net"], lines[0].Values["Gross"], lines[1].Values["Gross"]) != "99.5 122.39 84" {
+		t.Fatalf("lines: %d %v %v", n, lines, err)
+	}
+	// nowa faktura: fill bierze cenę i stawkę z towaru, reguły liczą netto i brutto
+	w, err = a.open("InvoiceForm", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.props["customerid.value"], w.props["paydays.value"] = run.Lookup{Key: "3"}, int64(7)
+	empty := map[string]any{"ProductId": nil, "Quantity": dec("0"), "Price": dec("0"), "VatRate": dec("0"), "Net": dec("0"), "Gross": dec("0")}
+	w.must("Lines", "newrow", map[string]any{"row": "", "values": empty})
+	w.must("Lines", "change", map[string]any{"row": "new/1", "values": map[string]any{"ProductId": product(3), "Quantity": dec("3"), "Price": dec("0"), "VatRate": dec("0"), "Net": dec("0"), "Gross": dec("0")}})
+	if got := fmt.Sprint(w.cells["new/1"]["Price"], w.cells["new/1"]["VatRate"], w.cells["new/1"]["Net"], w.cells["new/1"]["Gross"]); got != "40 5 120 126" {
+		t.Fatalf("the filled row: %v", got)
+	}
+	w.must("Lines", "post", map[string]any{"row": "new/1", "values": map[string]any{"ProductId": product(3), "Quantity": dec("3"), "Price": dec("40"), "VatRate": dec("5"), "Net": dec("120"), "Gross": dec("126")}})
+	// odmowa w before save: licznik numeracji i pozycje nie zostają w bazie
+	w.props["paiddate.value"] = time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	var user *run.UserError
+	if refused := w.in.Handle("Save", "action", save); !errors.As(refused, &user) || user.Control != "PaidDate" {
+		t.Fatalf("paid before issued: %v", refused)
+	}
+	if got := a.scalar(`select (select "Value" from "Counters") || '|' || (select count(*) from "InvoiceLines")`); got != "2|3" {
+		t.Errorf("after a refused save: %v", got)
+	}
+	w.props["paiddate.value"] = nil
+	w.must("Save", "action", save)
+	if got := a.scalar(`select i."Number" || '|' || i."DueDate" || '|' || l."Quantity" || '|' || l."Price" || '|' || l."VatRate" from "Invoices" i join "InvoiceLines" l on l."InvoiceId" = i."Id" where i."CustomerId" = 3`); got != "FV/2026/3|2026-12-27|3|40|5" {
+		t.Errorf("the saved invoice: %v", got)
+	}
+}
+
+// TestShopCategories: siatka związana wprost z tabelą zapisuje wiersz od razu: nowy dostaje klucz z bazy,
+// zmiana idzie jako update, a before delete może odmówić.
+// REQ: RUN-027
+func TestShopCategories(t *testing.T) {
+	a := load(t, "shop")
+	w, err := a.open("CategoriesWindow", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, n, err := w.in.Rows("Categories", run.RowsQuery{Sort: []run.Sort{{Column: "Name"}}})
+	if err != nil || n != 3 || rows[0].Values["Name"] != "Akcesoria" {
+		t.Fatalf("categories: %d %v %v", n, rows, err)
+	}
+	w.must("Categories", "newrow", map[string]any{"row": "", "values": map[string]any{"Name": "", "Active": false}})
+	if w.cells["new/1"]["Active"] != true {
+		t.Errorf("the default of the schema in a new row: %v", w.cells["new/1"])
+	}
+	w.must("Categories", "post", map[string]any{"row": "new/1", "values": map[string]any{"Name": "Kable", "Active": true}})
+	if got := a.scalar(`select "Id" || '|' || "Active" from "Categories" where "Name" = 'Kable'`); got != "4|1" {
+		t.Errorf("the inserted row: %v", got)
+	}
+	if w.rows[len(w.rows)-1] != `Categories "new/1"->"4"` {
+		t.Errorf("the key the database gave: %v", w.rows)
+	}
+	// zmiana wiersza, który dopiero powstał, i wiersza z bazy
+	w.must("Categories", "post", map[string]any{"row": "4", "values": map[string]any{"Name": "Kable i przewody", "Active": true}})
+	w.must("Categories", "post", map[string]any{"row": rows[0].Key, "values": map[string]any{"Name": "Akcesoria", "Active": false}})
+	if got := a.scalar(`select group_concat("Name" || ':' || "Active", ' ') from (select * from "Categories" order by "Id")`); got != "Akcesoria:0 Monitory:1 Wyprzedaż:0 Kable i przewody:1" {
+		t.Errorf("after the changes: %v", got)
+	}
+	var user *run.UserError
+	if refused := w.in.Handle("Categories", "delete", map[string]any{"row": rows[0].Key, "values": rows[0].Values}); !errors.As(refused, &user) || !strings.Contains(user.Text, "2 towarów") {
+		t.Fatalf("a category in use: %v", refused)
+	}
+	w.must("Categories", "delete", map[string]any{"row": "4", "values": map[string]any{"Name": "Kable i przewody", "Active": true}})
+	if got := a.scalar(`select count(*) from "Categories"`); got != int64(3) {
+		t.Errorf("after the delete: %v", got)
 	}
 }
