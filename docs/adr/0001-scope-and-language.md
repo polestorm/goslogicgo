@@ -1561,9 +1561,12 @@ pozwala go dodać bez zmiany języka), zapis nieudanych prób logowania (`fail` 
 #### 144
 
 **[P] Edycja wierszy siatki w maszynie** (2026-12-20, po zgodzie Michała na „edycję wierszy w siatce”;
-szczegóły niżej to propozycja Claude’a do potwierdzenia). Dwa rodzaje siatek zapisują inaczej:
+szczegóły niżej to propozycja Claude’a, poza pierwszym punktem). Dwa rodzaje siatek zapisują inaczej:
 
-- **`detail`: wiersze czekają w oknie** do `save`, także przy rekordzie, który już jest w bazie (pkt 46
+- **[U] `detail`: wiersze czekają w oknie** (Michał, 2026-12-20: „ok, niech będzie A”; odrzucone: zapis
+  wiersza od razu przy istniejącym rekordzie, bo „Anuluj” nie cofałoby pozycji, a `before save` nie
+  broniłoby całości; wybór przy wiązaniu słowem w rodzaju `immediate` odłożony do pierwszej potrzeby)
+  do `save`, także przy rekordzie, który już jest w bazie (pkt 46
   mówił to tylko o nowym rekordzie). `save` zapisuje rekord, potem wiersze usunięte, zmienione i nowe
   z kluczem rekordu, w jednej transakcji; odmowa w `before save` albo błąd bazy cofa wszystko, a „Anuluj”
   porzuca zmiany wierszy razem ze zmianami pól. Jedna reguła dla obu przypadków i jeden moment zapisu.
