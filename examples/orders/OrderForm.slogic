@@ -3,7 +3,7 @@
 // Okno pokazuje jedno zamówienie; tabela [Lines] jego pozycje.
 // Powiązanie (OrderLines.OrderId = Orders.Id) kompilator bierze z klucza obcego w schemacie.
 // To samo jawnie, z nazwanym rekordem okna:
-//     form   [OrderForm] for @Orders ($order);
+//     form   [OrderForm] for @Orders as $order;
 //     detail [Lines]     for sql(select * from OrderLines where OrderId = $order.Id);
 form   [OrderForm] for @Orders;
 detail [Lines]     for @OrderLines;
@@ -16,7 +16,7 @@ after new {
 }
 
 // Wybór towaru podpowiada cenę; użytkownik może ją zmienić.
-on change in [Lines] ($row) {
+on change in [Lines] as $row {
     if $row.ProductId.isSet and $row.Price.isEmpty {
         // Wiersz o kluczu: w nawiasie stoi klucz, kolumnę klucza zna schemat.
         // To samo pełnym zapytaniem: sql(select Price from Products where Id = $row.ProductId)
@@ -28,7 +28,7 @@ on change in [Lines] ($row) {
 // Kolumna „Wartość” nie istnieje w bazie. To reguła dla każdego wiersza siatki: obowiązuje zawsze,
 // a program przelicza ją sam. Reguła może też czytać pola okna, np. przełącznik:
 //     $row.Value = if [PricesGross] { $row.Quantity * $row.Price * 1.23 } else { $row.Quantity * $row.Price };
-rules in [Lines] ($row) {
+rules in [Lines] as $row {
     $row.Value = $row.Quantity * $row.Price;
 }
 

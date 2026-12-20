@@ -8,6 +8,7 @@
   </fields>
   <buttons>
     <button name="Save" caption="Zapisz" default="true" type="save"/>
+    <button name="NewInvoice" caption="Wystaw fakturę"/>
     <button name="Delete" caption="Usuń" type="delete" confirm="Usunąć klienta?"/>
     <button name="Cancel" caption="Anuluj" cancel="true"/>
   </buttons>

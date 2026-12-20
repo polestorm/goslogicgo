@@ -1,7 +1,7 @@
 // Przypadek 1: formularz z bazy i do bazy.
 
 // Okno jednego towaru: pola o nazwach kolumn wiążą się same.
-// Otwarcie: open [ProductForm](7); open [ProductForm](new); open [ProductForm];
+// Otwarcie: open [ProductForm](7); new [ProductForm]; open [ProductForm];
 // Listę pola CategoryId daje klucz obcy ze schematu.
 form [ProductForm] for @Products;
 

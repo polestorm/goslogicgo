@@ -14,8 +14,8 @@ grid [Overdue] for sql(
 
 // Pozycja menu działa jak przycisk. Okna dołącza samo użycie nazwy.
 on click in [Invoices]   { open [InvoicesWindow]; }
-on click in [NewInvoice] { open [InvoiceForm](new); }
+on click in [NewInvoice] { new [InvoiceForm]; }
 on click in [Customers]  { open [CustomersWindow]; }
 on click in [Products]   { open [ProductsWindow]; }
 
-on open in [Overdue] ($row) { open [InvoiceForm]($row.Id); }
+on open in [Overdue] as $row { open [InvoiceForm]($row.Id); }

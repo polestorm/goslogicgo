@@ -52,10 +52,14 @@ Polecenia stoją tylko w blokach i w funkcjach (72).
 |---|---|---|
 | `[x]` | plik sform: okno, kontrolka, siatka (16, 49) | `[Price]`, `[Lines]`, `[OrderForm]` |
 | `@x` | baza: tabela (42) | `@Orders`, `@Products($id)` |
-| `$x` | skrypt: zmienna, parametr, argument bloku (93) | `$total`, `$row`, `$record` |
+| `$x` | skrypt: zmienna, parametr, nazwa nadana przez `as` (93, 101) | `$total`, `$row`, `$record` |
 
 Gołe nazwy to kod, nie dane: słowa języka, funkcje (`today()`, `gross(…)`, `Pricing.gross(…)`) oraz, wewnątrz
 `sql( … )`, tabele i kolumny.
+
+**Nazwę nadaje `as`** (101): rekordowi okna (`form [X] for @T as $record;`), wierszowi siatki albo nadawcy
+zdarzenia w nagłówku bloku (`on change in [Lines] as $row { … }`), nowemu rekordowi (`new [X] as $inv { … }`).
+Nawias okrągły zawiera zawsze wartości: argumenty funkcji, klucz w `open [X](…)` i w `@T(…)`, parametry okna.
 
 Po kropce nazwę pisze się bez znaku: `$row.Price`, `[Lines].count`. Gdy kolumna nazywa się jak słowo języka,
 słowo wygrywa, a kolumnę zapisuje się ze znakiem pochodzenia: `$row.@count` (baza), `$row.[count]`
@@ -114,7 +118,7 @@ let $limit: decimal = null;      // pusta, z jawnym typem
 | Wywołanie funkcji | `today()`, `gross($net, $rate)`, `Pricing.gross($net, $rate)` |
 | Wiersz o kluczu | `@Products($id).Price` (rozdział 12) |
 | Zapytanie | `sql(select …)` (rozdział 12) |
-| Otwarcie okna z wynikiem | `open [CustomerForm](new)` (rozdział 9) |
+| Otwarcie okna z wynikiem | `new [CustomerForm]` (rozdział 9) |
 
 Warunek musi być wartością logiczną: liczba, data ani napis nie stoją same w `if` (54). Przypisanie nie jest
 wyrażeniem.
@@ -169,11 +173,11 @@ form   [Calculator];                         // okno bez związku z bazą (79)
 ### Nazwa rekordu
 
 ```
-form [CustomerForm] for @Customers ($record);
+form [CustomerForm] for @Customers as $record;
 ```
 
-Nawias na końcu nadaje nazwę rekordowi, który okno pokazuje, tak jak `($row)` nazywa wiersz w nagłówku bloku
-(96). Jest nieobowiązkowy. `$record.Name` i `[Name]` to ta sama wartość; `$record` sięga także do kolumn,
+`as $record` nadaje nazwę rekordowi tabeli `@Customers`, który okno pokazuje (96, 101), jak `as` nadaje nazwę
+tabeli w SQL. Jest nieobowiązkowe. `$record.Name` i `[Name]` to ta sama wartość; `$record` sięga także do kolumn,
 których nie ma na formularzu (`$record.Id`). Druga droga do takiej kolumny to pole niewidoczne w pliku
 formularza (`<number name="Id" visible="false"/>`) i zwykłe `[Id]`.
 
@@ -186,16 +190,23 @@ wersją): `form [Crud]($t: table);`.
 ### Otwieranie i zamykanie
 
 ```
-open [ProductForm]($row.Id);                 // rekord o kluczu
-open [ProductForm](new);                     // nowy rekord
-open [CategoriesWindow];                     // okno bez wskazania rekordu
+open [ProductForm]($row.Id);                 // istniejący rekord: w nawiasie klucz
 open [ProductForm]($row.Id) readonly;        // tylko do odczytu
-let $id = open [CustomerForm](new);          // okno jako wyrażenie: czeka na zamknięcie i oddaje wynik
+open [CategoriesWindow];                     // okno bez wskazania rekordu
+new  [ProductForm];                          // nowy rekord
+new  [InvoiceForm] as $inv {                 // nowy rekord z wartościami początkowymi
+    $inv.CustomerId = $record.Id;
+}
+let $id = new [CustomerForm];                // okno jako wyrażenie: czeka na zamknięcie i oddaje wynik
 close;                                       // zamknięcie bez wyniku
 close $record.Id;                            // zamknięcie z wynikiem
 ```
 
-- Zapis otwarcia obowiązuje „z możliwością zmiany, gdyby zawiódł” (63).
+- `open` otwiera istniejący rekord albo okno bez rekordu; nawias zawiera klucz. `new` otwiera okno na nowym
+  rekordzie (63, 101).
+- `new [X] as $nazwa { … }` nazywa powstający rekord na czas bloku. Blok ustawia jego kolumny po `after new`
+  otwieranego okna, a przed pokazaniem okna. Do bazy zapisuje je dopiero `save` w tym oknie (101).
+- `new;` bez nazwy okna zaczyna nowy rekord w bieżącym oknie (36).
 - `readonly` blokuje pola i czynności zmieniające dane, bez żadnego wiersza w skrypcie okna (63).
 - Zamknięcie bez wartości (krzyżyk, Anuluj, samo `close;`) daje wynik pusty (76).
 - Wszystkie `close` okna oddają ten sam typ; z niego wynika typ wyniku okna (76) **(P)**.
@@ -206,8 +217,8 @@ close $record.Id;                            // zamknięcie z wynikiem
 
 ```
 on click in [Calculate] { … }                // zdarzenie kontrolki
-on open in [Products] ($row) { … }           // zdarzenie siatki dostaje wiersz
-on change in [Lines] ($row) { … }
+on open in [Products] as $row { … }           // zdarzenie siatki dostaje wiersz
+on change in [Lines] as $row { … }
 on show { … }                                // bez „in”: zdarzenie okna
 ```
 
@@ -216,13 +227,13 @@ on show { … }                                // bez „in”: zdarzenie okna
   i zgłasza takie zdarzenie.
 - **Zdarzenia zgłasza tylko interfejs.** Przypisanie z kodu (`[CustomerId] = $id;`) nie uruchamia `on change` (94).
 
-**Kontener** (81, 82): `on click in [Digits].* ($b) { … }` obsługuje wszystkie kontrolki wewnątrz `[Digits]`,
+**Kontener** (81, 82): `on click in [Digits].* as $b { … }` obsługuje wszystkie kontrolki wewnątrz `[Digits]`,
 na dowolnej głębokości, które to zdarzenie zgłaszają; sam kontener do nich nie należy. `$b` to kontrolka, która
 zgłosiła zdarzenie. Dostępne są właściwości wspólne wszystkim złapanym kontrolkom (`$b.caption`, `$b.name`)
 i porównanie `$b == [Clear]`.
 
 Zamiast gwiazdki może stać rodzaj kontrolki, czyli nazwa elementu sform (100):
-`on click in [Digits].button ($b) { … }`. Wszystkie złapane kontrolki są wtedy jednego rodzaju. Jest to
+`on click in [Digits].button as $b { … }`. Wszystkie złapane kontrolki są wtedy jednego rodzaju. Jest to
 potrzebne, bo `click`, `enter`, `exit` i `hover` zgłasza większość kontrolek (99), więc `[Digits].*` z `click`
 łapie także pola. Kontenery zgłaszają tylko `enter` i `exit`.
 
@@ -234,7 +245,7 @@ je kod albo przycisk z atrybutem `type` w pliku formularza (`<button type="save"
 ```
 before save { … }                            // przed czynnością; fail ją zatrzymuje
 after save  { close; }                       // po udanej czynności
-before delete in [Lines] ($row) { … }        // czynność siatki dostaje wiersz
+before delete in [Lines] as $row { … }        // czynność siatki dostaje wiersz
 ```
 
 - Czynność ma `before` i `after`; zdarzenie ma tylko `on` (41).
@@ -254,7 +265,7 @@ rules {
     [Lines].editable = [PaidDate].isEmpty;
 }
 
-rules in [Lines] ($row) {
+rules in [Lines] as $row {
     $row.Value = $row.Quantity * $row.Price;
 }
 ```
@@ -266,7 +277,7 @@ po otwarciu okna, po każdym zdarzeniu i czynności oraz przy odczycie.
   bloków może być kilka (52).
 - Reguła jest samym wyrażeniem: nie zapisuje, nie pyta, nie zgłasza błędu i **nie zawiera zapytania do bazy** (52).
 - Reguła może ustalać atrybut kontrolki albo wartość pola; pole z regułą na wartości musi być tylko do odczytu (58).
-- `rules in [Siatka] ($row)` to reguła dla każdego wiersza; tak powstaje kolumna liczona (77).
+- `rules in [Siatka] as $row` to reguła dla każdego wiersza; tak powstaje kolumna liczona (77).
 - Reguła może czytać pola okna i zmienne okna (77, 80).
 - Właściwość z regułą nie przyjmuje polecenia. Dwie reguły dla jednej właściwości i reguły zależne w kółko to
   błędy kompilacji (58).

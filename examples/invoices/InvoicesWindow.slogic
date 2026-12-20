@@ -16,5 +16,5 @@ grid [Invoices] for sql(
       and (i.PaidDate.isEmpty or not [OnlyUnpaid])
 );
 
-on click in [New]           { open [InvoiceForm](new); }
-on open in [Invoices] ($row) { open [InvoiceForm]($row.Id); }
+on click in [New]           { new [InvoiceForm]; }
+on open in [Invoices] as $row { open [InvoiceForm]($row.Id); }

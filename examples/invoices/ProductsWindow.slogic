@@ -4,11 +4,11 @@ form [ProductsWindow];
 
 grid [Products] for @Products;
 
-after new in [Products] ($row) {
+after new in [Products] as $row {
     $row.VatRate = 23;
 }
 
-before delete in [Products] ($row) {
+before delete in [Products] as $row {
     let $used = sql(select count(*) from InvoiceLines where ProductId = $row.Id);
     if $used > 0 {
         fail "Towar jest na {$used} pozycjach faktur i nie można go usunąć";

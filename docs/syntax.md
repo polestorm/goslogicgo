@@ -62,24 +62,26 @@ mniejsze od niczego, a rachunek z pustym daje puste. Wewnątrz `sql( … )` obow
 | Wiersz o kluczu | `@Products($row.ProductId).Price` | indeks tablicy | U |
 | Przepisanie po nazwach | `fill $row from sql(select Price, Unit …);`, `fill matching [Address] from @Customers([CustomerId]);` | własny | U |
 | Zmiana danych | `sql(update … );` jako osobna instrukcja | SQL | U |
-| Bieżący rekord okna | `form [CustomerForm] for @Customers ($record);`, potem `$record.Id` | nagłówek bloku z `($row)` | U |
+| Bieżący rekord okna | `form [CustomerForm] for @Customers as $record;`, potem `$record.Id` | `as` w SQL | U |
 | Wiązanie okna z tabelą | `form [OrderForm] for @Orders;` | własny | U |
 | Wiązanie tabeli podrzędnej | `detail [Lines] for @OrderLines;` | własny | U |
 | Wiązanie tabeli na ekranie | `grid [Products] for sql( … );` | własny | U |
 | Zdarzenie | `on click in [New] { … }` | Basic, JavaScript | U |
-| Zdarzenie dla kontrolek kontenera | `on click in [Digits].* ($b) { … }` | gwiazdka jak w SQL i w nazwach plików | U |
+| Zdarzenie dla kontrolek kontenera | `on click in [Digits].* as $b { … }` | gwiazdka jak w SQL i w nazwach plików | U |
 | Funkcja z pliku wspólnego | `Pricing.gross($net, $rate)` | Go (pakiet.funkcja), bez `import` | U |
 | Zmienna, parametr, argument bloku | `$id`, `$row.Price`; znak zawsze, w kodzie i w zapytaniu | PHP | U |
 | Pustość w zapytaniu | `sql(select … where LastName.isEmpty)` | własny (te same słowa co poza zapytaniem) | U |
 | Rachunek na datach | `addDays($d, 14)`, `addMonths`, `addYears`, `daysBetween($a, $b)` | własny, w kodzie i w zapytaniu | U |
-| Zdarzenie dla kontrolek jednego rodzaju | `on click in [Digits].button ($b) { … }` | selektor CSS | U |
+| Zdarzenie dla kontrolek jednego rodzaju | `on click in [Digits].button as $b { … }` | selektor CSS | U |
 | Nadawca zdarzenia | `$b.caption`, `if $b == [Clear] { … }` | własny (w Delphi `Sender` z rzutowaniem) | U |
 | Przechwycenie czynności | `before save { … }`, `after save { … }` | wyzwalacze SQL | U |
 | Czynności na danych | `save`, `delete`, `new`, `cancel`, `first`, `prior`, `next`, `last` | Delphi (`TDataSet`) | U |
 | Zatrzymanie z komunikatem | `fail [Price], "…";` | `raise` w Delphi | U |
-| Okna | `open [ProductForm](7);`, `open [ProductForm](new);`, `open [ProductForm](7) readonly;`, `close;`, `start [Main];` | dBase | U (do zmiany, gdyby zawiodło) |
+| Okna | `open [ProductForm](7);`, `open [ProductForm](7) readonly;`, `new [ProductForm];`, `close;`, `start [Main];` | dBase | U |
+| Nowy rekord z wartościami początkowymi | `new [InvoiceForm] as $inv { $inv.CustomerId = $record.Id; }` | własny | U |
+| Nadanie nazwy | `as $row`, `as $record`, `as $inv` | `as` w SQL | U |
 | Wynik okna | `let $id = open [CustomerPicker];`, w oknie: `close $row.Id;` | wywołanie funkcji, `ModalResult` w Delphi | U |
-| Reguły | `rules { [Rate].visible = …; }`, dla wiersza: `rules in [Lines] ($row) { $row.Value = …; }` | arkusz kalkulacyjny | U |
+| Reguły | `rules { [Rate].visible = …; }`, dla wiersza: `rules in [Lines] as $row { $row.Value = …; }` | arkusz kalkulacyjny | U |
 | Pustość | `.isSet`, `.isEmpty` | własny | U |
 | Wartość sprzed zmiany | `.old`, `.changed` | wyzwalacze SQL, Delphi | U |
 | Kolumna o nazwie słowa języka | `$row.@count` (z bazy), `$row.[count]` (z formularza); zwykle `$row.Price` | własny | U |

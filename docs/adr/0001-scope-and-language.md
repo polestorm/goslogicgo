@@ -733,6 +733,23 @@ coś jest jedynie poprawne, ale nie idealne”. Stąd osobny język, dopasowany 
      Odrzucone: `on click in button of [Digits]` (nowe słowo i drugi kształt nagłówka), brak zawężenia.
      Odłożone nadal: sprawdzenie rodzaju w kodzie (`if $b is button { … }`).
 
+101. **[U] Nazwę nadaje `as`; nowy rekord otwiera `new [Okno]`** (Michał, 2026-12-20; zmienia pkt 63, 64 i 96).
+     - **`as $nazwa` wszędzie, gdzie nadaje się nazwę:** `form [CustomerForm] for @Customers as $record;`
+       (nazwa rekordu tabeli, który okno pokazuje, jak alias tabeli w SQL), `on change in [Lines] as $row { … }`,
+       `rules in [Lines] as $row { … }`, `on click in [Digits].button as $b { … }`. Nawias okrągły zawiera
+       odtąd zawsze wartości: argumenty funkcji, klucz w `open [X](…)` i w `@T(…)`, parametry okna. Zastępuje
+       `($row)`, `($b)`, `($record)`. Powód (Michał): nawias z nazwą czytało się jak argument, a `open [X](k)`
+       i `new [X]($n)` miałyby zbyt podobny zapis przy różnym znaczeniu nawiasu; znaczący odstęp odrzucony.
+     - **`new [InvoiceForm];`** otwiera okno na nowym rekordzie i zastępuje `open [InvoiceForm](new);`, w którym
+       słowo języka stało w miejscu wartości. `open` zostaje dla istniejącego rekordu i okna bez rekordu.
+       `new;` bez nazwy okna to nadal nowy rekord w bieżącym oknie; `after new` otwieranego okna działa w obu
+       przypadkach. `let $id = new [CustomerForm];` oddaje wynik jak `open`.
+     - **Wartości początkowe:** `new [InvoiceForm] as $inv { $inv.CustomerId = $record.Id; }`. `$inv` to
+       rekord, który właśnie powstaje w otwieranym oknie; nazwa działa tylko w klamrach. Blok wykonuje się po
+       `after new` otwieranego okna i przed jego pokazaniem; wartości są w buforze okna, do bazy zapisuje je
+       dopiero `save` w tym oknie. Kompilator sprawdza kolumny i typy ze schematu. `as` bez bloku, wartość
+       zamiast nazwy i nazwa już zajęta to błędy. `open` nie ma bloku: istniejący rekord przychodzi z bazy.
+
 ## Kolejność prac
 
 1. Szkice programów i wybór składni (`docs/sketches.md`), wspólnie z Michałem.

@@ -4,5 +4,5 @@ form [CustomersWindow];
 
 grid [Customers] for @Customers;
 
-on click in [New]            { open [CustomerForm](new); }
-on open in [Customers] ($row) { open [CustomerForm]($row.Id); }
+on click in [New]            { new [CustomerForm]; }
+on open in [Customers] as $row { open [CustomerForm]($row.Id); }

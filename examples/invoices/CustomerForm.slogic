@@ -1,9 +1,9 @@
 // Okno klienta. Otwarte z okna faktury oddaje klucz zapisanego klienta.
 
-// ($record) nazywa bieżący rekord okna, jak ($row) nazywa wiersz siatki; potrzebne, gdy kod sięga po kolumnę,
+// as $record nazywa bieżący rekord okna, jak as $row nazywa wiersz siatki; potrzebne, gdy kod sięga po kolumnę,
 // której nie ma na formularzu (tutaj klucz). Druga droga: pole niewidoczne w pliku formularza,
 // <number name="Id" visible="false"/>, i wtedy zwykłe [Id].
-form [CustomerForm] for @Customers ($record);
+form [CustomerForm] for @Customers as $record;
 
 after new {
     [PayDays] = 14;
@@ -23,6 +23,15 @@ before delete {
     }
 }
 
-// Okno zamyka się z wartością: dostaje ją ten, kto napisał let $id = open [CustomerForm](new);
+// Faktura dla tego klienta: as $inv nazywa nowy rekord otwieranego okna na czas bloku. Wartości trafiają do
+// okna faktury przed jego pokazaniem, a do bazy dopiero po zapisie w tamtym oknie.
+on click in [NewInvoice] {
+    new [InvoiceForm] as $inv {
+        $inv.CustomerId = $record.Id;
+        $inv.PayDays    = [PayDays];
+    }
+}
+
+// Okno zamyka się z wartością: dostaje ją ten, kto napisał let $id = new [CustomerForm];
 after save   { close $record.Id; }
 after delete { close; }

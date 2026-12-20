@@ -14,7 +14,7 @@ rules {
 }
 
 // Kolumny „Netto” i „Brutto” nie istnieją w bazie. Pricing to plik z funkcjami wspólnymi.
-rules in [Lines] ($row) {
+rules in [Lines] as $row {
     $row.Net   = $row.Quantity * $row.Price;
     $row.Gross = Pricing.gross($row.Net, $row.VatRate);
 }
@@ -32,7 +32,7 @@ on change in [CustomerId] {
 
 // Nowego klienta zakłada się bez wychodzenia z faktury: okno oddaje jego klucz.
 on click in [NewCustomer] {
-    let $id = open [CustomerForm](new);
+    let $id = new [CustomerForm];
     if $id.isSet {
         // Przypisanie z kodu nie zgłasza change (zdarzenia zgłasza tylko użytkownik), więc termin ustawiamy tutaj.
         [CustomerId] = $id;
@@ -41,7 +41,7 @@ on click in [NewCustomer] {
 }
 
 // Towar podpowiada cenę i stawkę VAT.
-on change in [Lines] ($row) {
+on change in [Lines] as $row {
     if $row.ProductId.isSet and $row.Price.isEmpty {
         fill $row from sql(select Price, VatRate from Products where Id = $row.ProductId);
     }
