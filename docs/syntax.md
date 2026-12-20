@@ -97,7 +97,7 @@ detail [Lines]     for @OrderLines;
 
 rules {
     [Rate].visible = [Currency] != "PLN";
-    [TaxId].label  = if [Kind] == "company" { "NIP" } else { "PESEL" };
+    [TaxId].caption = if [Kind] == "company" { "NIP" } else { "PESEL" };
 }
 
 on click in [Recalculate] {

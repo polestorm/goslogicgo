@@ -2,14 +2,14 @@
 <form name="ProductsWindow" caption="Towary">
   <row>
     <edit name="Search" placeholder="Szukaj kodu lub nazwy" grow="true" update="typing"/>
-    <check name="OnlyAvailable" label="Tylko dostępne" value="true"/>
+    <check name="OnlyAvailable" caption="Tylko dostępne" value="true"/>
   </row>
   <grid name="Products" sortable="true" filterable="true" pagesize="50">
-    <column field="Code" label="Kod" sorted="asc"/>
-    <column field="Name" label="Nazwa" grow="true"/>
-    <column field="Category" label="Kategoria"/>
-    <column field="Price" label="Cena" type="number" format="money"/>
-    <column field="Stock" label="Stan" type="number" format="quantity"/>
+    <column field="Code" caption="Kod" sorted="asc"/>
+    <column field="Name" caption="Nazwa" grow="true"/>
+    <column field="Category" caption="Kategoria"/>
+    <column field="Price" caption="Cena" type="number" format="money"/>
+    <column field="Stock" caption="Stan" type="number" format="quantity"/>
   </grid>
   <buttons>
     <button name="New" caption="Nowy towar"/>

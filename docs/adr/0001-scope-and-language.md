@@ -1150,6 +1150,21 @@ ani nie skasuje całej tabeli. Kto chce wszystkich wierszy, pisze to wprost: `de
 Jedyna własna reguła slogic w tym miejscu; poza nią zapytanie znaczy to, co w bazie. Odrzucone: czysty SQL
 (pomyłka wychodzi dopiero na danych).
 
+#### 110
+
+**Nowy układ sform wdrożony** (wiadomość sesji SFORM, 2026-12-20; gosformgo `805fdb6`, ADR 0046 sform;
+informacja, nie decyzja slogic). Zapowiedź z pkt 108 weszła w życie: `label` nie istnieje (wszędzie
+`caption`), zniknęły `<fields>`, `<panels>`, `<tabs>`, `<tab>`; `<row>` zostaje. Kontenery to `form`, `group`,
+`row`, `buttons` i `split`. Nowe atrybuty: `layout="auto|vertical|horizontal|tabbed"` na `<form>` i `<group>`
+(wolno go oddać skryptowi przez `var`), `fixed`, `captions="beside|above"`, `<group as="family|area">`.
+Zdarzenia, dziedziczenie `enabled` i `readonly` oraz niepowtarzalność nazw bez zmian. Formularze w `examples/`
+przeniesione tego samego dnia: `label` → `caption`, `<fields>` bez nazwy usunięte (pola stoją pod sobą jak
+dotąd), `<fields name="Inputs">` → `<group as="area" name="Inputs">`. Dwa formularze miały
+`<fields columns="2">`; dwie kolumny zapisuje się teraz jako `<group as="area" layout="horizontal">` z dwoma
+`<group as="area">` w środku, każdy z połową pól (wybór Michała; zapis podała sesja SFORM). Sam
+`layout="horizontal"` z polami bez wewnętrznych obszarów dwóch kolumn nie daje. Plików `.slogic` zmiana nie dotknęła; w dokumentach właściwość
+`.label` stała się `.caption`.
+
 ## Kolejność prac
 
 1. Szkice programów i wybór składni (`docs/sketches.md`), wspólnie z Michałem.

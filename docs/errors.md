@@ -1,9 +1,8 @@
 # Error codes
 
 Every problem is reported with a stable code, an English message and the place in the file (`line:col`, counted
-in characters). A code never changes its meaning, so a program may translate messages by code. There are three groups:
-`syntax.` for slogic source files, `sql.` for the contents of `sql( … )` and `schema.` for the schema file. Later
-stages (names and types) will add their own.
+in characters). A code never changes its meaning, so a program may translate messages by code. The groups are `syntax.` for slogic source files, `sql.` for the contents of `sql( … )`, `schema.` for the schema
+file, and `program.` and `name.` for the check of a whole program directory. The type check will add its own.
 
 ## Source files
 
@@ -58,3 +57,21 @@ Reported by package `schema`. A schema file can also give `syntax.bad-char`, `sy
 | `schema.unknown-reference` | `references` a table or column that the file does not have. |
 | `schema.auto` | `auto` on a column that is not an `int` column forming the whole primary key. |
 | `schema.decimal` | `decimal` without its precision, or with a scale larger than the precision. |
+
+## Program directory
+
+Reported by package `check` (`slogic check DIR`), together with the errors of every file in the directory.
+
+| Code | Meaning |
+|---|---|
+| `program.start-required` | The directory has several windows and `app.slogic` does not name the first one with `start [Window];`. |
+| `program.unknown-window` | `start`, `open`, `new` or `form` names a window whose `.sform.xml` file does not exist. |
+| `program.no-database` | A table or a query is used, but `app.slogic` has no `database …;`. Reported once for a file. |
+| `program.schema-file` | The schema file named in `app.slogic` cannot be read. |
+| `program.file-name` | `form [Name]` stands in a file with another name. |
+| `name.unknown-table` | A table the schema does not have, or a table or alias the query does not have. |
+| `name.unknown-column` | A column that no table of the query has, a column of `insert` or `update` that its table does not have, or a number of values that does not match the columns of `insert`. |
+| `name.ambiguous-column` | A column without its table that several tables of the query have. |
+| `name.key-count` | `@Table(…)` or `open [Window](…)` with a number of values other than the columns of the primary key, on a table without a primary key, or on a window that shows no record. |
+| `name.unknown-function` | A function, or a file of shared functions, that does not exist. |
+| `name.arg-count` | A function called with the wrong number of values. |

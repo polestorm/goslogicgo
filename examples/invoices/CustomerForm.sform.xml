@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form name="CustomerForm" caption="Klient">
-  <fields>
-    <edit name="Name" label="Nazwa" required="true" maxlength="200"/>
-    <edit name="TaxId" label="NIP" maxlength="10"/>
-    <edit name="City" label="Miasto" maxlength="100"/>
-    <number name="PayDays" label="Termin płatności (dni)" required="true" min="0"/>
-  </fields>
+    <edit name="Name" caption="Nazwa" required="true" maxlength="200"/>
+    <edit name="TaxId" caption="NIP" maxlength="10"/>
+    <edit name="City" caption="Miasto" maxlength="100"/>
+    <number name="PayDays" caption="Termin płatności (dni)" required="true" min="0"/>
   <buttons>
     <button name="Save" caption="Zapisz" default="true" type="save"/>
     <button name="NewInvoice" caption="Wystaw fakturę"/>

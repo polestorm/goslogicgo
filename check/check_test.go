@@ -1,0 +1,206 @@
+package check
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"testing/fstest"
+)
+
+// TestExamples: każdy program z examples/ przechodzi sprawdzenie bez uwag.
+// REQ: NAME-001
+func TestExamples(t *testing.T) {
+	dirs, _ := filepath.Glob("../examples/*")
+	n := 0
+	for _, d := range dirs {
+		if info, err := os.Stat(d); err != nil || !info.IsDir() {
+			continue
+		}
+		n++
+		problems, err := Program(os.DirFS(d), Options{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, p := range problems {
+			t.Errorf("%s%s", d, p)
+		}
+	}
+	if n < 4 {
+		t.Fatalf("only %d examples found", n)
+	}
+}
+
+const testSchema = `schema for sqlite;
+create table Customers (Id int primary key auto, Name text not null, City text);
+create table Orders (Id int primary key auto, CustomerId int references Customers, Total decimal(12,2), Name text);
+create table Counters (Series text, Period int, Value int not null, primary key (Series, Period));
+create table Log (Line text);
+`
+
+// testProgram buduje katalog programu: okno Main z podanym kodem, okno OrderForm na tabeli Orders, okno Report bez
+// tabeli, plik wspólny Pricing i schemat.
+func testProgram(code string) fstest.MapFS {
+	file := func(s string) *fstest.MapFile { return &fstest.MapFile{Data: []byte(s)} }
+	return fstest.MapFS{
+		"app.slogic":            file("database \"x.db\" schema \"schema.sql\";\nstart [Main];\n"),
+		"schema.sql":            file(testSchema),
+		"Main.sform.xml":        file("<form/>"),
+		"Main.slogic":           file("form [Main];\nfunction local($a: int, $b: int = 2): int { return $a; }\non click in [B] {\n" + code + "\n}\n"),
+		"OrderForm.sform.xml":   file("<form/>"),
+		"OrderForm.slogic":      file("form [OrderForm] for @Orders as $record;\n"),
+		"CounterForm.sform.xml": file("<form/>"),
+		"CounterForm.slogic":    file("form [CounterForm] for @Counters;\n"),
+		"Report.sform.xml":      file("<form/>"),
+		"Bare.sform.xml":        file("<form/>"),
+		"Report.slogic":         file("form [Report];\n"),
+		"Pricing.slogic":        file("function gross($net: decimal, $rate: decimal): decimal { return $net; }\n"),
+	}
+}
+
+func run(t *testing.T, fsys fstest.MapFS) string {
+	t.Helper()
+	problems, err := Program(fsys, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out []string
+	for _, p := range problems {
+		out = append(out, p.File+" "+p.Code)
+	}
+	return strings.Join(out, "; ")
+}
+
+// TestNames: nazwy z bazy, okna i funkcje, których nie ma, dają błąd ze stałym kodem; poprawne przechodzą.
+// REQ: NAME-002, NAME-003, NAME-004, NAME-005
+func TestNames(t *testing.T) {
+	cases := []struct{ name, code, want string }{
+		{"correct", `let $c = @Customers(1); let $k = @Counters("FV", 2026);
+			let $n = sql(select count(*) from Orders o join Customers c on c.Id = o.CustomerId where c.City = [City] and o.Total > 0);
+			let $m = sql(select o.Name as Label, (select max(Total) from Orders x where x.CustomerId = c.Id) Top
+				from Customers c left join Orders o on o.CustomerId = c.Id group by Label having Top > 1 order by Label, Top);
+			sql(insert into Log (Line) values ('x')); sql(insert into Log values ($c.Name));
+			sql(update Orders set Total = Total + 1 where Id = 1); sql(delete from Log where true);
+			open [OrderForm](1); open [CounterForm]("FV", 2026); open [Report]; open [Bare]; new [OrderForm];
+			open [Report] as $r { $r.From = today(); }
+			let $g = Pricing.gross(1, 2) + local(1) + local(1, 2) + round(1.5, 1);`, ""},
+		{"unknown table in code", `let $c = @Clients(1);`, "name.unknown-table"},
+		{"unknown table in query", `let $n = sql(select count(*) from Clients where Id = 1);`, "name.unknown-table"},
+		{"unknown column", `let $n = sql(select Surname from Customers);`, "name.unknown-column"},
+		{"unknown qualified column", `let $n = sql(select c.Total from Customers c);`, "name.unknown-column"},
+		{"unknown alias", `let $n = sql(select x.Name from Customers c);`, "name.unknown-table"},
+		{"table name hidden by alias", `let $n = sql(select Customers.Name from Customers c);`, "name.unknown-table"},
+		{"ambiguous column", `let $n = sql(select Name from Orders o join Customers c on c.Id = o.CustomerId);`, "name.ambiguous-column"},
+		{"ambiguous Id in join", `let $n = sql(select c.Name from Orders o join Customers c on Id = o.CustomerId);`, "name.ambiguous-column"},
+		{"alias is not a column in where", `let $n = sql(select Name as Label from Customers where Label = 'x');`, "name.unknown-column"},
+		{"outer column in subquery", `let $n = sql(select Name from Customers c where Id in (select CustomerId from Orders where Total > 0 and City = 'x'));`, ""},
+		{"insert column", `sql(insert into Log (Text) values ('x'));`, "name.unknown-column"},
+		{"insert value count", `sql(insert into Log (Line) values ('x', 'y'));`, "name.unknown-column"},
+		{"insert without columns", `sql(insert into Customers values (1, 'x'));`, "name.unknown-column"},
+		{"update column", `sql(update Orders set Sum = 1 where Id = 1);`, "name.unknown-column"},
+		{"delete column", `sql(delete from Log where Id = 1);`, "name.unknown-column"},
+		{"one error for an unknown table", `let $n = sql(select a, b from Clients where c = 1);`, "name.unknown-table"},
+		{"key count", `let $c = @Customers(1, 2);`, "name.key-count"},
+		{"composite key count", `let $k = @Counters("FV");`, "name.key-count"},
+		{"no primary key", `let $l = @Log(1);`, "name.key-count"},
+		{"open key count", `open [CounterForm](1);`, "name.key-count"},
+		{"open key on a window without a table", `open [Report](1);`, "name.key-count"},
+		{"open key on a window without a script", `open [Bare](1);`, "name.key-count"},
+		{"unknown window", `open [Missing];`, "program.unknown-window"},
+		{"unknown window in new", `new [Missing];`, "program.unknown-window"},
+		{"unknown function", `let $x = missing(1);`, "name.unknown-function"},
+		{"sql-only function in code", `let $x = count(1);`, "name.unknown-function"},
+		{"unknown shared file", `let $x = Tax.rate();`, "name.unknown-function"},
+		{"unknown shared function", `let $x = Pricing.net(1);`, "name.unknown-function"},
+		{"window file is not a shared file", `let $x = Report.total();`, "name.unknown-function"},
+		{"argument count", `let $x = Pricing.gross(1);`, "name.arg-count"},
+		{"local argument count", `let $x = local();`, "name.arg-count"},
+		{"builtin argument count", `let $x = round(1, 2, 3);`, "name.arg-count"},
+		{"row type", `let $c: @Clients = null;`, "name.unknown-table"},
+		{"value inside a query", `let $n = sql(select Name from Customers where Id = missing(1));`, "sql.unknown-function"},
+		{"script value inside a query", `let $n = sql(select Name from Customers where Id = @Clients(1).Id);`, "sql.unexpected"},
+	}
+	for _, c := range cases {
+		want := c.want
+		if want != "" {
+			want = "Main.slogic " + want
+		}
+		if got := run(t, testProgram(c.code)); got != want {
+			t.Errorf("%s: got %q, want %q", c.name, got, want)
+		}
+	}
+}
+
+// TestProgramRules: reguły katalogu programu z ADR 0001 pkt 102.
+// REQ: NAME-006
+func TestProgramRules(t *testing.T) {
+	file := func(s string) *fstest.MapFile { return &fstest.MapFile{Data: []byte(s)} }
+	cases := []struct {
+		name string
+		fsys fstest.MapFS
+		want string
+	}{
+		{"one window, no app file", fstest.MapFS{
+			"Calc.sform.xml": file("<form/>"), "Calc.slogic": file("form [Calc];\nrules { [A] = round([B], 2); }\n"),
+		}, ""},
+		{"two windows, no app file", fstest.MapFS{
+			"A.sform.xml": file("<form/>"), "B.sform.xml": file("<form/>"), "A.slogic": file("form [A];\n"),
+		}, "app.slogic program.start-required"},
+		{"two windows, app file without start", fstest.MapFS{
+			"A.sform.xml": file("<form/>"), "B.sform.xml": file("<form/>"),
+			"app.slogic": file("database \"x\" schema \"schema.sql\";\n"), "schema.sql": file("schema for sqlite;\n"),
+		}, "app.slogic program.start-required"},
+		{"start names a missing window", fstest.MapFS{
+			"A.sform.xml": file("<form/>"), "B.sform.xml": file("<form/>"), "app.slogic": file("start [C];\n"),
+		}, "app.slogic program.unknown-window"},
+		{"table without a database", fstest.MapFS{
+			"A.sform.xml": file("<form/>"),
+			"A.slogic":    file("form [A] for @T;\non show { let $n = sql(select 1); let $m = sql(select 2); }\n"),
+		}, "A.slogic program.no-database"},
+		{"schema file missing", fstest.MapFS{
+			"A.sform.xml": file("<form/>"), "A.slogic": file("form [A] for @T;\n"),
+			"app.slogic": file("database \"x\" schema \"missing.sql\";\n"),
+		}, "app.slogic program.schema-file"},
+		{"schema file with an error", fstest.MapFS{
+			"A.sform.xml": file("<form/>"), "A.slogic": file("form [A] for @T;\n"),
+			"app.slogic": file("database \"x\" schema \"schema.sql\";\n"),
+			"schema.sql": file("schema for sqlite;\ncreate table T (Id float);\n"),
+		}, "schema.sql schema.unknown-type"},
+		{"form name differs from the file", fstest.MapFS{
+			"A.sform.xml": file("<form/>"), "A.slogic": file("form [B];\n"),
+		}, "A.slogic program.file-name"},
+		{"window script without a form file", fstest.MapFS{
+			"A.slogic": file("form [A];\n"),
+		}, "A.slogic program.unknown-window"},
+		{"syntax errors are reported too", fstest.MapFS{
+			"A.sform.xml": file("<form/>"), "A.slogic": file("form [A];\non show { let x = 1; }\n"),
+		}, "A.slogic syntax.dollar"},
+	}
+	for _, c := range cases {
+		if got := run(t, c.fsys); got != c.want {
+			t.Errorf("%s: got %q, want %q", c.name, got, c.want)
+		}
+	}
+}
+
+// TestLimitAndOrder: błędy jednego pliku są ułożone według miejsca i ograniczone limitem; dwa przebiegi dają to
+// samo.
+// REQ: NAME-007, DET-001
+func TestLimitAndOrder(t *testing.T) {
+	code := strings.Repeat("let $a = @Clients(1);\n", 30)
+	problems, _ := Program(testProgram(code), Options{MaxErrors: 5})
+	if len(problems) != 6 || problems[5].Code != "syntax.too-many-errors" {
+		t.Fatalf("%d problems: %v", len(problems), problems)
+	}
+	for i := 1; i < 5; i++ {
+		if problems[i].Pos.Offset <= problems[i-1].Pos.Offset {
+			t.Errorf("problems are not ordered: %v", problems)
+		}
+	}
+	again, _ := Program(testProgram(code), Options{MaxErrors: 5})
+	for i := range problems {
+		if problems[i].String() != again[i].String() {
+			t.Fatalf("two runs differ at %d", i)
+		}
+	}
+}

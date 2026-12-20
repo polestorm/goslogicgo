@@ -1,0 +1,15 @@
+# Nazwy i katalog programu
+
+Źródło: [docs/spec.md](../docs/spec.md) rozdziały 2, 9 i 12 oraz decyzje 45, 83, 85, 102, 103, 104 w ADR 0001.
+
+Status: przyjęte
+
+| Id | Wymaganie |
+|---|---|
+| NAME-001 | Każdy program z `examples/` przechodzi sprawdzenie katalogu bez uwag. |
+| NAME-002 | Tabela, której nie ma w schemacie (`@Tabela`, typ `@Tabela`, tabela w zapytaniu), daje `name.unknown-table`; tak samo tabela albo alias, którego zapytanie nie ma. Brak tabeli daje jeden błąd, bez osobnych błędów dla jej kolumn. |
+| NAME-003 | Kolumna, której nie ma żadna tabela zapytania, daje `name.unknown-column`; kolumna bez tabeli obecna w kilku tabelach daje `name.ambiguous-column`. Podzapytanie widzi tabele zapytania, w którym stoi; nazwa nadana przez `as` jest widoczna w `group by`, `having` i `order by`. Kolumny i liczba wartości w `insert` oraz kolumny w `update` należą do tabeli polecenia. |
+| NAME-004 | `@Tabela(…)` i `open [Okno](…)` dostają tyle wartości, ile kolumn ma klucz główny (pkt 103); okno bez rekordu tabeli nie przyjmuje klucza (pkt 104). |
+| NAME-005 | Okno bez pliku `.sform.xml`, funkcja albo plik wspólny, których nie ma, i wywołanie ze złą liczbą wartości dają błąd ze stałym kodem. |
+| NAME-006 | Reguły katalogu programu z pkt 102: `start` wymagane przy więcej niż jednym oknie, `database` wymagane przy pierwszym użyciu tabeli albo zapytania; do tego nieczytelny plik schematu i nazwa w `form` inna niż nazwa pliku. Błędy składni plików i schematu są zgłaszane razem z resztą. |
+| NAME-007 | Błędy jednego pliku są ułożone według miejsca i ograniczone limitem jak w parserze. |

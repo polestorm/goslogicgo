@@ -11,6 +11,7 @@ syntax while the language is being designed, and later the material for learning
 | [`orders/`](orders/) | master-detail: an order with its lines in one window (`OrderForm`), a calculated column, a default for a new record, saving both in one transaction; a list with a value computed by the database (`OrdersWindow`) |
 | [`invoices/`](invoices/) | a whole small application: a main window with a menu (`MainWindow`), lists and record forms, a master-detail invoice with rules (`InvoiceForm`), a window that returns a value (`CustomerForm`), files with shared functions (`Pricing`, `Numbering`), document numbering inside the save transaction, date arithmetic, the engine-neutral schema file |
 
-The `.slogic` files pass `slogic check`, which checks the syntax only: names and types are not checked yet.
+Every example passes `slogic check DIR`: syntax, tables and columns against the schema, windows and functions.
+Names of form controls and types are not checked yet.
 The form files pass `sform check`.
 Comments inside the files are in Polish for now.

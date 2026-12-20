@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form name="CategoriesWindow" caption="Kategorie">
   <grid name="Categories" editable="true" insertable="true" deletable="true" sortable="true" confirmdelete="Usunąć kategorię?">
-    <column field="Name" label="Nazwa" sorted="asc" grow="true"/>
-    <column field="Active" label="Aktywna"/>
+    <column field="Name" caption="Nazwa" sorted="asc" grow="true"/>
+    <column field="Active" caption="Aktywna"/>
   </grid>
   <buttons>
     <button name="CloseForm" caption="Zamknij" cancel="true" result="closed"/>

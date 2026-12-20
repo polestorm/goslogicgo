@@ -1,0 +1,295 @@
+package check
+
+import (
+	"strings"
+
+	"github.com/polestorm/goslogicgo/schema"
+	"github.com/polestorm/goslogicgo/syntax"
+)
+
+// fileCheck przechodzi drzewo jednego pliku.
+type fileCheck struct {
+	p          *program
+	f          *sourceFile
+	noDatabase bool // brak bazy już zgłoszony w tym pliku
+}
+
+func (c *fileCheck) report(pos syntax.Pos, code, format string, args ...any) {
+	c.p.report(c.f.name, pos, code, format, args...)
+}
+
+func (c *fileCheck) run() {
+	for _, d := range c.f.tree.Decls {
+		switch d := d.(type) {
+		case *syntax.FormDecl:
+			base := c.f.name[:len(c.f.name)-len(".slogic")]
+			if !strings.EqualFold(d.Name.Text, base) {
+				c.report(d.Name.Pos, ErrFileName, "the file %s must start with form [%s]", c.f.name, base)
+			} else {
+				c.window(d.Name)
+			}
+			if d.Source != nil {
+				c.source(*d.Source)
+			}
+		case *syntax.BindDecl:
+			c.source(d.Source)
+		case *syntax.LetStmt:
+			c.stmt(d)
+		case *syntax.FuncDecl:
+			for _, param := range d.Params {
+				c.typ(param.Type)
+				c.expr(param.Default)
+			}
+			if d.Result != nil {
+				c.typ(*d.Result)
+			}
+			c.block(d.Body)
+		case *syntax.RulesDecl:
+			for _, r := range d.Rules {
+				c.stmt(r)
+			}
+		case *syntax.HandlerDecl:
+			c.block(d.Body)
+		case *syntax.StartDecl:
+			c.window(d.Window)
+		}
+	}
+}
+
+// window sprawdza, że okno ma plik formularza.
+func (c *fileCheck) window(name syntax.Name) bool {
+	if _, ok := c.p.windows[strings.ToLower(name.Text)]; ok {
+		return true
+	}
+	c.report(name.Pos, ErrUnknownWindow, "there is no window %s: the file %s.sform.xml does not exist", name.Text, name.Text)
+	return false
+}
+
+// database mówi, czy program ma schemat; jego brak zgłasza raz na plik (ADR 0001 pkt 102).
+func (c *fileCheck) database(pos syntax.Pos) bool {
+	if c.p.schema != nil {
+		return true
+	}
+	if !c.p.hasDatabase && !c.noDatabase {
+		c.noDatabase = true
+		c.report(pos, ErrNoDatabase,
+			"the program has no database; name it in app.slogic: database \"file\" schema \"schema.sql\";")
+	}
+	return false
+}
+
+func (c *fileCheck) table(name syntax.Name) *schema.Table {
+	if !c.database(name.Pos) {
+		return nil
+	}
+	t := c.p.schema.Table(name.Text)
+	if t == nil {
+		c.report(name.Pos, ErrUnknownTable, "the schema has no table %s", name.Text)
+	}
+	return t
+}
+
+func (c *fileCheck) typ(name syntax.Name) {
+	if strings.HasPrefix(name.Text, "@") {
+		c.table(syntax.Name{Text: name.Text[1:], Pos: name.Pos})
+	}
+}
+
+func (c *fileCheck) source(s syntax.Source) {
+	if s.Table != nil {
+		c.table(*s.Table)
+	}
+	if s.SQL != nil {
+		c.expr(s.SQL)
+	}
+}
+
+func (c *fileCheck) block(b *syntax.Block) {
+	if b == nil {
+		return
+	}
+	for _, s := range b.Stmts {
+		c.stmt(s)
+	}
+}
+
+func (c *fileCheck) stmt(s syntax.Stmt) {
+	switch s := s.(type) {
+	case *syntax.Block:
+		c.block(s)
+	case *syntax.LetStmt:
+		if s.Type != nil {
+			c.typ(*s.Type)
+		}
+		c.expr(s.Value)
+	case *syntax.AssignStmt:
+		c.expr(s.Target)
+		c.expr(s.Value)
+	case *syntax.IfStmt:
+		c.expr(s.Cond)
+		c.block(s.Then)
+		if s.Else != nil {
+			c.stmt(s.Else)
+		}
+	case *syntax.ForStmt:
+		c.expr(s.In)
+		c.block(s.Body)
+	case *syntax.WhileStmt:
+		c.expr(s.Cond)
+		c.block(s.Body)
+	case *syntax.ReturnStmt:
+		c.expr(s.Value)
+	case *syntax.FailStmt:
+		c.expr(s.Field)
+		c.expr(s.Message)
+	case *syntax.CloseStmt:
+		c.expr(s.Value)
+	case *syntax.FillStmt:
+		c.expr(s.Target)
+		c.expr(s.Source)
+	case *syntax.ExprStmt:
+		c.expr(s.X)
+	}
+}
+
+func (c *fileCheck) exprs(list []syntax.Expr) {
+	for _, x := range list {
+		c.expr(x)
+	}
+}
+
+func (c *fileCheck) expr(x syntax.Expr) {
+	switch x := x.(type) {
+	case *syntax.StringLit:
+		if x == nil {
+			return
+		}
+		for _, part := range x.Parts {
+			c.expr(part.Expr)
+		}
+	case *syntax.TableRef:
+		c.exprs(x.Key)
+		if t := c.table(x.Name); t != nil && x.Key != nil {
+			c.keyCount(x.Name.Pos, "@"+t.Name.Text, t, len(x.Key))
+		}
+	case *syntax.CallExpr:
+		c.exprs(x.Args)
+		c.call(x)
+	case *syntax.SQLExpr:
+		if x.Query != nil && c.database(x.Pos) {
+			(&queryCheck{c: c}).query(x.Query, nil)
+		}
+		for _, ref := range sqlValues(x.Query) {
+			c.expr(ref)
+		}
+	case *syntax.OpenExpr:
+		c.exprs(x.Args)
+		c.block(x.Body)
+		if c.window(x.Window) {
+			c.openKey(x)
+		}
+	case *syntax.NewExpr:
+		c.block(x.Body)
+		c.window(x.Window)
+	case *syntax.CondExpr:
+		c.expr(x.Cond)
+		c.expr(x.Then)
+		c.expr(x.Else)
+	case *syntax.UnaryExpr:
+		c.expr(x.X)
+	case *syntax.BinaryExpr:
+		c.expr(x.X)
+		c.expr(x.Y)
+	case *syntax.MemberExpr:
+		c.expr(x.X)
+	case *syntax.IndexExpr:
+		c.expr(x.X)
+		c.expr(x.Index)
+	case *syntax.ParenExpr:
+		c.expr(x.X)
+	}
+}
+
+func (c *fileCheck) keyCount(pos syntax.Pos, what string, t *schema.Table, n int) {
+	switch {
+	case len(t.PrimaryKey) == 0:
+		c.report(pos, ErrKeyCount, "table %s has no primary key, so %s(…) cannot name a row", t.Name.Text, what)
+	case len(t.PrimaryKey) != n:
+		var cols []string
+		for _, col := range t.PrimaryKey {
+			cols = append(cols, col.Name.Text)
+		}
+		c.report(pos, ErrKeyCount, "%s(…) takes the key of %s (%s): %d %s, found %d", what, t.Name.Text,
+			strings.Join(cols, ", "), len(cols), plural(len(cols), "value"), n)
+	}
+}
+
+func plural(n int, word string) string {
+	if n == 1 {
+		return word
+	}
+	return word + "s"
+}
+
+// openKey sprawdza nawias po open: zawiera klucz rekordu okna i nic więcej (ADR 0001 pkt 103 i 104).
+func (c *fileCheck) openKey(x *syntax.OpenExpr) {
+	if len(x.Args) == 0 {
+		return
+	}
+	var form *syntax.FormDecl
+	if f := c.p.files[strings.ToLower(x.Window.Text)]; f != nil {
+		form = f.form()
+	}
+	if form == nil || form.Source == nil || form.Source.Table == nil {
+		c.report(x.Window.Pos, ErrKeyCount,
+			"window %s shows no record of a table, so open [%s] takes no key; values for the window go in a block: as $w { … }",
+			x.Window.Text, x.Window.Text)
+		return
+	}
+	if c.p.schema == nil {
+		return
+	}
+	if t := c.p.schema.Table(form.Source.Table.Text); t != nil {
+		c.keyCount(x.Window.Pos, "open ["+x.Window.Text+"]", t, len(x.Args))
+	}
+}
+
+// call sprawdza, że funkcja istnieje i dostaje właściwą liczbę wartości.
+func (c *fileCheck) call(x *syntax.CallExpr) {
+	name := strings.ToLower(x.Name.Text)
+	var fn *syntax.FuncDecl
+	switch {
+	case x.File != nil:
+		file := c.p.files[strings.ToLower(x.File.Text)]
+		if file == nil || file.tree.Kind != syntax.SharedFile {
+			c.report(x.File.Pos, ErrUnknownFunction, "there is no file of shared functions %s.slogic", x.File.Text)
+			return
+		}
+		if fn = file.funcs[name]; fn == nil {
+			c.report(x.Name.Pos, ErrUnknownFunction, "%s has no function %s", file.name, x.Name.Text)
+			return
+		}
+	case c.f.funcs[name] != nil:
+		fn = c.f.funcs[name]
+	default:
+		builtin, ok := codeFunction(name)
+		if !ok {
+			c.report(x.Name.Pos, ErrUnknownFunction, "there is no function %s", x.Name.Text)
+			return
+		}
+		if n := len(x.Args); n < builtin.MinArgs || builtin.MaxArgs >= 0 && n > builtin.MaxArgs {
+			c.report(x.Name.Pos, ErrArgCount, "%s is called with %d %s", x.Name.Text, n, plural(n, "value"))
+		}
+		return
+	}
+	min := 0
+	for _, param := range fn.Params {
+		if param.Default == nil {
+			min++
+		}
+	}
+	if n := len(x.Args); n < min || n > len(fn.Params) {
+		c.report(x.Name.Pos, ErrArgCount, "%s takes %d %s, found %d", x.Name.Text, len(fn.Params),
+			plural(len(fn.Params), "value"), n)
+	}
+}

@@ -4,11 +4,12 @@ Język skryptowy logiki formularzy sform. Projekt rodziny go*go, przeznaczony do
 wspólne z `~/.claude/CLAUDE.md` (nie powtarzamy ich tutaj).
 
 - Stan: język zaprojektowany, jest parser skryptu razem z zapytaniami (pakiet `syntax`), parser pliku schematu
-  (pakiet `schema`) i polecenie `slogic check`; nazw i typów nic jeszcze nie sprawdza, nic się nie wykonuje. Plan: `docs/roadmap.md`. Język opisuje `docs/spec.md` (z odnośnikami
+  (pakiet `schema`), sprawdzenie katalogu programu ze schematem (pakiet `check`: tabele, kolumny, klucze, okna,
+  funkcje) i polecenie `slogic check`; nazw kontrolek i typów nic jeszcze nie sprawdza, nic się nie wykonuje. Plan: `docs/roadmap.md`. Język opisuje `docs/spec.md` (z odnośnikami
   do decyzji w `docs/adr/0001`), kryteria gotowości `docs/adr/0002`, przegląd zapisu `docs/syntax.md`. Przykłady:
   `examples/` (największy to `invoices/`); składnię oceniamy na nich i poprawiamy je po każdej decyzji, a
   `TestExamples` pilnuje, żeby się czytały. `docs/sketches.md` to starsze szkice sprzed tych decyzji.
-- Nowy kod błędu dopisujemy w `syntax/errors.go` albo `schema/schema.go` i w `docs/errors.md` (pilnuje tego test).
+- Nowy kod błędu dopisujemy w `syntax/errors.go`, `schema/schema.go` albo `check/check.go` i w `docs/errors.md` (pilnuje tego test).
 - Sesja: „SLOGIC” (wcześniej „XFORM”).
 - Przykłady gromadzimy w `examples/` (decyzja właściciela z 2026-12-18): posłużą do nauki języka. Każdy przykład
   to osobny katalog z wpisem w `examples/README.md`; nowy zapis składni pokazujemy na przykładzie.

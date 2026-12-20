@@ -12,3 +12,7 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   `.isEmpty` and `.isSet` on columns, the fixed list of functions); constructs outside the scope are reported by
   name. New package `schema` reads the schema file. `slogic check` accepts `.sql` files. Names of tables and
   columns are not checked against the schema yet.
+- 2026-12-20: new package `check` and `slogic check DIR`: a program directory is checked as a whole. Tables and
+  columns of queries, `@Table`, the number of key values, windows, functions and the rules for `app.slogic` are
+  compared with the schema file and the files of the directory. The example forms follow the new sform layout
+  (`caption` instead of `label`, groups instead of `<fields>`).

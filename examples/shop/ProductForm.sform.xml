@@ -1,17 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form name="ProductForm" caption="Towar">
-  <fields>
-    <edit name="Code" label="Kod" required="true" maxlength="20"/>
-    <edit name="Name" label="Nazwa" required="true" maxlength="200"/>
-    <lookup name="CategoryId" label="Kategoria" required="true">
-      <column field="Name" label="Nazwa"/>
-    </lookup>
-    <number name="Price" label="Cena" decimals="2" required="true" min="0"/>
-    <!-- var oddaje skryptowi wskazany atrybut; wszystko inne zapisane w pliku jest stałe. -->
-    <number name="Stock" label="Stan" decimals="3" var="readonly"/>
-    <date name="Withdrawn" label="Wycofany od"/>
-    <edit name="Notes" label="Uwagi" lines="4"/>
-  </fields>
+  <edit name="Code" caption="Kod" required="true" maxlength="20"/>
+  <edit name="Name" caption="Nazwa" required="true" maxlength="200"/>
+  <lookup name="CategoryId" caption="Kategoria" required="true">
+    <column field="Name" caption="Nazwa"/>
+  </lookup>
+  <number name="Price" caption="Cena" decimals="2" required="true" min="0"/>
+  <!-- var oddaje skryptowi wskazany atrybut; wszystko inne zapisane w pliku jest stałe. -->
+  <number name="Stock" caption="Stan" decimals="3" var="readonly"/>
+  <date name="Withdrawn" caption="Wycofany od"/>
+  <edit name="Notes" caption="Uwagi" lines="4"/>
   <buttons>
     <!-- type nazywa czynność standardową, jak type="submit" w HTML.
          Wersja bez tego atrybutu: onclick="SaveClick" tutaj i on SaveClick { save; } w skrypcie. -->

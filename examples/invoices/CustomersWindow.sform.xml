@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form name="CustomersWindow" caption="Klienci">
   <grid name="Customers" sortable="true" filterable="true" pagesize="50">
-    <column field="Name" label="Nazwa" sorted="asc" grow="true"/>
-    <column field="TaxId" label="NIP"/>
-    <column field="City" label="Miasto"/>
-    <column field="PayDays" label="Termin (dni)" type="number"/>
+    <column field="Name" caption="Nazwa" sorted="asc" grow="true"/>
+    <column field="TaxId" caption="NIP"/>
+    <column field="City" caption="Miasto"/>
+    <column field="PayDays" caption="Termin (dni)" type="number"/>
   </grid>
   <buttons>
     <button name="New" caption="Nowy klient"/>

@@ -8,21 +8,22 @@ misspelt control name or an unhandled empty field is a compile error. Pure Go, n
 ## Usage
 
 ```
-go run ./cmd/slogic check examples/invoices/*.slogic examples/invoices/schema.sql
+go run ./cmd/slogic check examples/invoices
 ```
 
-`slogic check [-max-errors N] FILE...` prints every problem as `file:line:col: code: message`. In Go the same
-check is `syntax.Parse(src, syntax.Options{})`, which returns the syntax tree and the list of errors.
+`slogic check [-max-errors N] FILE|DIR...` prints every problem as `file:line:col: code: message`. A directory is
+checked as a whole program; a single `.slogic` or `.sql` file is checked for its syntax only. In Go these are
+`check.Program`, `syntax.Parse` and `schema.Parse`.
 
 ## Status
 
 Early: the language is designed and the parser reads it, nothing runs yet.
 
-- Package `syntax` reads `.slogic` files, including the contents of `sql( … )`, and reports errors with stable
-  codes ([docs/errors.md](docs/errors.md)). Package `schema` reads the schema file. All files under `examples/`
-  parse.
-- Not there yet: checking names and types against the form file and the database schema, translating queries to
-  the SQL of each engine, and running a program. The plan is in [docs/roadmap.md](docs/roadmap.md).
+- Package `syntax` reads `.slogic` files, including the contents of `sql( … )`; package `schema` reads the schema
+  file; package `check` compares a whole program directory with its schema: tables, columns, keys, windows and
+  functions. Errors have stable codes ([docs/errors.md](docs/errors.md)). All programs under `examples/` pass.
+- Not there yet: names of form controls and types, translating queries to the SQL of each engine, and running a
+  program. The plan is in [docs/roadmap.md](docs/roadmap.md).
 - No release and no fuzzing campaign yet; see [docs/test-log.md](docs/test-log.md).
 
 ## Documentation

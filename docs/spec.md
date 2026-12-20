@@ -141,7 +141,7 @@ Właściwości pola i kolumny:
 | `.isEmpty`, `.isSet` | pustość ([54](adr/0001-scope-and-language.md#54)) |
 | `.old` | wartość ostatnio wczytana z bazy albo ostatnio w niej zapisana; w nowym rekordzie pusta ([57](adr/0001-scope-and-language.md#57)) |
 | `.changed` | to samo co `x != x.old`; zmiana z a na b i z powrotem na a nie jest zmianą ([57](adr/0001-scope-and-language.md#57)) |
-| atrybuty sform | `.visible`, `.readonly`, `.enabled`, `.label`, `.caption`, `.editable` i pozostałe z pliku formularza ([50](adr/0001-scope-and-language.md#50)) |
+| atrybuty sform | `.visible`, `.readonly`, `.enabled`, `.caption`, `.editable` i pozostałe z pliku formularza ([50](adr/0001-scope-and-language.md#50)) |
 | `[Siatka].count` | liczba wierszy siatki |
 
 ## 8. Instrukcje
