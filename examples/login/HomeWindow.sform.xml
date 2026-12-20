@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form name="HomeWindow" caption="Witaj">
+  <appbar>
+    <user/>
+    <themes/>
+    <close/>
+  </appbar>
   <edit name="FullName" caption="Zalogowano jako" readonly="true"/>
   <edit name="Role" caption="Rola" readonly="true"/>
   <date name="LastLogin" caption="Logowanie" as="datetime" readonly="true"/>

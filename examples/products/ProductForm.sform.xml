@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form name="ProductForm" caption="Produkt">
+  <!-- Pasek aplikacji bez zamykania: okno rekordu zamyka się własnymi przyciskami. -->
+  <appbar>
+    <user/>
+    <themes/>
+  </appbar>
   <edit name="Code" caption="Kod" required="true" maxlength="20"/>
   <edit name="Name" caption="Nazwa" required="true"/>
   <!-- Pole nazywa się jak kolumna z kluczem obcym, więc listę kategorii daje baza. -->

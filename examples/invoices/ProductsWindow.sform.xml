@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form name="ProductsWindow" caption="Towary">
+  <appbar>
+    <user/>
+    <themes/>
+    <close/>
+  </appbar>
   <grid name="Products" editable="true" insertable="true" deletable="true" sortable="true" confirmdelete="Usunąć towar?">
     <column field="Code" caption="Kod" sorted="asc" required="true" type="edit" maxlength="20"/>
     <column field="Name" caption="Nazwa" grow="true" required="true"/>

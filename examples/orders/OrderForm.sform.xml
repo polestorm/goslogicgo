@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form name="OrderForm" caption="Zamówienie">
+  <!-- Pasek aplikacji bez zamykania: okno rekordu zamyka się własnymi przyciskami. -->
+  <appbar>
+    <user/>
+    <themes/>
+  </appbar>
   <!-- Dwie kolumny pól: rząd dwóch obszarów. Tab schodzi w dół pierwszej kolumny, potem drugiej. -->
   <group as="area" layout="horizontal">
     <group as="area">
