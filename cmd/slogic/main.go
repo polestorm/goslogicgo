@@ -1,0 +1,45 @@
+// Command slogic checks slogic source files.
+//
+//	slogic check [-max-errors N] FILE...
+//
+// It prints every problem as file:line:col: code: message and exits with 1 when any file has one.
+package main
+
+import (
+	"flag"
+	"fmt"
+	"os"
+
+	"github.com/polestorm/goslogicgo/syntax"
+)
+
+func main() {
+	if len(os.Args) < 2 || os.Args[1] != "check" {
+		fmt.Fprintln(os.Stderr, "usage: slogic check [-max-errors N] FILE...")
+		os.Exit(2)
+	}
+	flags := flag.NewFlagSet("check", flag.ExitOnError)
+	maxErrors := flags.Int("max-errors", syntax.DefaultMaxErrors, "errors reported for one file")
+	flags.Parse(os.Args[2:])
+	if flags.NArg() == 0 {
+		fmt.Fprintln(os.Stderr, "usage: slogic check [-max-errors N] FILE...")
+		os.Exit(2)
+	}
+	failed := false
+	for _, name := range flags.Args() {
+		src, err := os.ReadFile(name)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			failed = true
+			continue
+		}
+		_, errs := syntax.Parse(src, syntax.Options{MaxErrors: *maxErrors})
+		for _, e := range errs {
+			fmt.Printf("%s:%v\n", name, e)
+		}
+		failed = failed || len(errs) > 0
+	}
+	if failed {
+		os.Exit(1)
+	}
+}

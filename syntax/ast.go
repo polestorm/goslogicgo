@@ -1,0 +1,357 @@
+package syntax
+
+// FileKind says what a source file is.
+type FileKind int
+
+// File kinds.
+const (
+	WindowFile FileKind = iota // starts with form [Name] …;
+	SharedFile                 // holds functions only
+	AppFile                    // names the database and the start window
+)
+
+// File is the syntax tree of one source file.
+type File struct {
+	Kind  FileKind
+	Decls []Decl
+}
+
+// Name is a name with its place in the file: a form control, a window, a table, a variable or a function.
+type Name struct {
+	Text string
+	Pos  Pos
+}
+
+// Decl is a top-level part of a file.
+type Decl interface{ declNode() }
+
+// Stmt is a command inside a block.
+type Stmt interface{ stmtNode() }
+
+// Expr is an expression.
+type Expr interface{ exprNode() }
+
+// Source is the data a window, a detail grid or a grid is bound to: a table, a query or a table parameter.
+// Exactly one field is set.
+type Source struct {
+	Table *Name
+	SQL   *SQLExpr
+	Var   *Name
+}
+
+// Param is a parameter of a function or of a window.
+type Param struct {
+	Name    Name
+	Type    Name
+	Default Expr // nil when the parameter has no default value
+}
+
+// FormDecl is the first line of a window file: form [Name](params) for source as $record;
+type FormDecl struct {
+	Pos    Pos
+	Name   Name
+	Params []Param
+	Source *Source // nil for a window without data
+	Record *Name   // the name given to the current record, or nil
+}
+
+// BindDecl binds a grid to its data: detail [Lines] for @OrderLines; or grid [Products] for sql( … );
+type BindDecl struct {
+	Pos    Pos
+	Detail bool // true for detail, false for grid
+	Name   Name
+	Source Source
+	By     *Name // detail … by Column
+	Of     *Name // detail … of [Grid]
+}
+
+// FuncDecl is a function written by the author.
+type FuncDecl struct {
+	Pos    Pos
+	Name   Name
+	Params []Param
+	Result *Name // the result type, or nil
+	Body   *Block
+}
+
+// RulesDecl is a rules block, for the window or for every row of a grid.
+type RulesDecl struct {
+	Pos   Pos
+	In    *Name // the grid of a row rule, or nil
+	Row   *Name // the name given to the row, or nil
+	Rules []*AssignStmt
+}
+
+// Target says which controls a handler listens to.
+type Target struct {
+	Name Name
+	All  bool  // [Box].*: every control inside the container
+	Kind *Name // [Box].button: controls of one kind inside the container
+}
+
+// HandlerDecl is an event handler (on) or an interception of a data action (before, after).
+type HandlerDecl struct {
+	Pos   Pos
+	When  string  // "on", "before" or "after"
+	Event Name    // the event or the action
+	In    *Target // nil when the handler belongs to the window
+	Arg   *Name   // the name given to the row or to the sender, or nil
+	Body  *Block
+}
+
+// DatabaseDecl names the database of a program: database "file" schema "file";
+type DatabaseDecl struct {
+	Pos    Pos
+	Path   *StringLit
+	Schema *StringLit
+}
+
+// StartDecl names the window a program starts with.
+type StartDecl struct {
+	Pos    Pos
+	Window Name
+}
+
+func (*FormDecl) declNode()     {}
+func (*BindDecl) declNode()     {}
+func (*FuncDecl) declNode()     {}
+func (*RulesDecl) declNode()    {}
+func (*HandlerDecl) declNode()  {}
+func (*DatabaseDecl) declNode() {}
+func (*StartDecl) declNode()    {}
+func (*LetStmt) declNode()      {}
+
+// Block is a list of commands in braces.
+type Block struct {
+	Pos   Pos
+	Stmts []Stmt
+}
+
+// LetStmt introduces a variable. At the top level of a window file it is a variable of the window.
+type LetStmt struct {
+	Pos   Pos
+	Name  Name
+	Type  *Name // the declared type, or nil
+	Value Expr
+}
+
+// AssignStmt gives a value to a variable, a field or a property.
+type AssignStmt struct {
+	Pos    Pos
+	Target Expr
+	Value  Expr
+}
+
+// IfStmt is a condition. Else is nil, a *Block or another *IfStmt.
+type IfStmt struct {
+	Pos  Pos
+	Cond Expr
+	Then *Block
+	Else Stmt
+}
+
+// ForStmt is a loop over rows.
+type ForStmt struct {
+	Pos  Pos
+	Var  Name
+	In   Expr
+	Body *Block
+}
+
+// WhileStmt is a loop with a condition.
+type WhileStmt struct {
+	Pos  Pos
+	Cond Expr
+	Body *Block
+}
+
+// ReturnStmt ends a function. Value is nil in a function without a result.
+type ReturnStmt struct {
+	Pos   Pos
+	Value Expr
+}
+
+// FailStmt stops the run with a message, optionally shown at a field.
+type FailStmt struct {
+	Pos     Pos
+	Field   Expr // nil when the message belongs to the window
+	Message Expr
+}
+
+// CloseStmt closes the window, optionally with a result.
+type CloseStmt struct {
+	Pos   Pos
+	Value Expr
+}
+
+// ActionStmt runs a data action of the current window: save; delete; new; …
+type ActionStmt struct {
+	Pos    Pos
+	Action string
+}
+
+// FillStmt copies values by name: fill $row from sql( … ); fill matching [Address] from @Customers($id);
+type FillStmt struct {
+	Pos      Pos
+	Matching bool
+	Target   Expr
+	Source   Expr
+}
+
+// ExprStmt is a call, open, new or a data-changing sql( … ) used as a command.
+type ExprStmt struct {
+	Pos Pos
+	X   Expr
+}
+
+func (*Block) stmtNode()      {}
+func (*LetStmt) stmtNode()    {}
+func (*AssignStmt) stmtNode() {}
+func (*IfStmt) stmtNode()     {}
+func (*ForStmt) stmtNode()    {}
+func (*WhileStmt) stmtNode()  {}
+func (*ReturnStmt) stmtNode() {}
+func (*FailStmt) stmtNode()   {}
+func (*CloseStmt) stmtNode()  {}
+func (*ActionStmt) stmtNode() {}
+func (*FillStmt) stmtNode()   {}
+func (*ExprStmt) stmtNode()   {}
+
+// NumberLit is a number as written. Decimal is true when it has a fraction part.
+type NumberLit struct {
+	Pos     Pos
+	Text    string
+	Decimal bool
+}
+
+// StringPart is a piece of a text: literal characters or an inserted expression.
+type StringPart struct {
+	Text string
+	Expr Expr // nil for literal characters
+}
+
+// StringLit is a text in double quotes, with its insertions.
+type StringLit struct {
+	Pos   Pos
+	Parts []StringPart
+}
+
+// BoolLit is true or false.
+type BoolLit struct {
+	Pos   Pos
+	Value bool
+}
+
+// NullLit is the empty value.
+type NullLit struct{ Pos Pos }
+
+// VarRef is a variable: $total.
+type VarRef struct{ Name Name }
+
+// FormRef is a name from the form file: [Price].
+type FormRef struct{ Name Name }
+
+// TableRef is a table, or a row of it by key: @Products, @Products($id).
+type TableRef struct {
+	Name Name
+	Key  []Expr // nil when the table itself is meant
+}
+
+// CallExpr is a function call: gross($net), Pricing.gross($net).
+type CallExpr struct {
+	File *Name // the shared file, or nil for a function of this file or a built-in one
+	Name Name
+	Args []Expr
+}
+
+// SQLRef is a value from the script used inside a query.
+type SQLRef struct {
+	Name Name
+	Form bool // true for [Name], false for $name
+}
+
+// SQLExpr is a query. Its contents are kept as text and tokens; the SQL stage reads them.
+type SQLExpr struct {
+	Pos    Pos
+	Verb   string // select, insert, update or delete
+	Text   string // the source text between the parentheses
+	Tokens []Token
+	Refs   []SQLRef
+}
+
+// OpenExpr opens a window on an existing record or without one.
+type OpenExpr struct {
+	Pos      Pos
+	Window   Name
+	Args     []Expr
+	Readonly bool
+}
+
+// NewExpr opens a window on a new record, optionally setting its first values in a block.
+type NewExpr struct {
+	Pos    Pos
+	Window Name
+	Record *Name
+	Body   *Block
+}
+
+// CondExpr is a conditional expression: if c { x } else { y }.
+type CondExpr struct {
+	Pos  Pos
+	Cond Expr
+	Then Expr
+	Else Expr
+}
+
+// UnaryExpr is -x or not x.
+type UnaryExpr struct {
+	Pos Pos
+	Op  string
+	X   Expr
+}
+
+// BinaryExpr is x op y.
+type BinaryExpr struct {
+	Pos Pos
+	Op  string
+	X   Expr
+	Y   Expr
+}
+
+// MemberExpr is x.name. Origin is "@" or "[" when the name is written with the mark of its source, as in
+// $row.@count and $row.[count]; otherwise it is empty.
+type MemberExpr struct {
+	X      Expr
+	Name   Name
+	Origin string
+}
+
+// IndexExpr is x[i].
+type IndexExpr struct {
+	X     Expr
+	Index Expr
+}
+
+// ParenExpr is an expression in parentheses.
+type ParenExpr struct {
+	Pos Pos
+	X   Expr
+}
+
+func (*NumberLit) exprNode()  {}
+func (*StringLit) exprNode()  {}
+func (*BoolLit) exprNode()    {}
+func (*NullLit) exprNode()    {}
+func (*VarRef) exprNode()     {}
+func (*FormRef) exprNode()    {}
+func (*TableRef) exprNode()   {}
+func (*CallExpr) exprNode()   {}
+func (*SQLExpr) exprNode()    {}
+func (*OpenExpr) exprNode()   {}
+func (*NewExpr) exprNode()    {}
+func (*CondExpr) exprNode()   {}
+func (*UnaryExpr) exprNode()  {}
+func (*BinaryExpr) exprNode() {}
+func (*MemberExpr) exprNode() {}
+func (*IndexExpr) exprNode()  {}
+func (*ParenExpr) exprNode()  {}

@@ -23,7 +23,7 @@ Nawias `sql( … )` jest granicą między nimi widoczną na piśmie.
 
 | Plik | Zawartość |
 |---|---|
-| `app.slogic` | baza programu i okno startowe **(P)**: `database "shop.sqlite.db" schema "schema.sql";` `start [MainWindow];` |
+| `app.slogic` | baza programu i okno startowe: `database "shop.sqlite.db" schema "schema.sql";` `start [MainWindow];` (zapis wierszy to **(P)**); potrzebny tylko wtedy, gdy ma co powiedzieć ([102](adr/0001-scope-and-language.md#102)) |
 | `Nazwa.sform.xml` | wygląd okna (format sform); logiki w nim nie ma |
 | `Nazwa.slogic` | logika okna `Nazwa`; zaczyna się instrukcją `form [Nazwa] …;` ([35](adr/0001-scope-and-language.md#35)) |
 | `Nazwa.slogic` bez okna | plik wspólny: same funkcje ([83](adr/0001-scope-and-language.md#83), [84](adr/0001-scope-and-language.md#84)) |
@@ -32,6 +32,14 @@ Nawias `sql( … )` jest granicą między nimi widoczną na piśmie.
 Okno i plik wspólny dołącza się przez samo użycie nazwy: `open [ProductForm];`, `Pricing.gross(…)`. Słów
 `uses`, `import`, `include` nie ma ([78](adr/0001-scope-and-language.md#78), [83](adr/0001-scope-and-language.md#83)). Plik odszukuje się bez względu na wielkość liter; dwa pliki
 różniące się tylko nią to błąd ([67](adr/0001-scope-and-language.md#67)).
+
+Kiedy `app.slogic` jest potrzebny ([102](adr/0001-scope-and-language.md#102)):
+
+- `start [Nazwa];` jest obowiązkowe, gdy katalog ma więcej niż jeden plik `.sform.xml`. Przy jednym oknie to ono
+  jest startowe. Kompilator nigdy nie wybiera okna sam.
+- `database …;` jest obowiązkowe, gdy któryś plik używa `@` albo `sql( … )`.
+
+Najmniejszy program to dwa pliki: `Calculator.sform.xml` i `Calculator.slogic`.
 
 Plik okna składa się z deklaracji (wiązania, zmienne okna, funkcje) i bloków (`rules`, `on`, `before`, `after`).
 Polecenia stoją tylko w blokach i w funkcjach ([72](adr/0001-scope-and-language.md#72)).

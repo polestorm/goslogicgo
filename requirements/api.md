@@ -1,0 +1,11 @@
+# Repozytorium i API
+
+Status: przyjęte
+
+| Id | Wymaganie |
+|---|---|
+| API-001 | Każde przyjęte wymaganie ma test, a każde odwołanie `REQ:` wskazuje istniejące wymaganie. |
+| API-002 | Katalog główny ma najwyżej `LICENSE`, `NOTICE`, `README.md`, `go.mod`; szkielet `docs/` i `requirements/` jest na miejscu. |
+| API-003 | Każdy `go.mod` ma `go 1.26`; CI testuje na `["1.26", "stable"]`. |
+| API-004 | Błąd ma stały kod, komunikat po angielsku oraz wiersz i kolumnę (w znakach). |
+| API-005 | Każdy kod błędu jest opisany w `docs/errors.md`, a każdy kod z tego pliku istnieje w kodzie. |

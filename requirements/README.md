@@ -1,0 +1,22 @@
+# Wymagania
+
+Każde wymaganie ma identyfikator `PREFIKS-nnn`. Testy odwołują się do nich przez `REQ: PREFIKS-nnn`; test
+`TestRequirementsCovered` (`internal/project`) sprawdza pokrycie w obie strony.
+
+| Prefiks | Plik | Zakres | Etap | Status |
+|---|---|---|---|---|
+| `SYN` | `syntax.md` | czytanie pliku `.slogic`: tokeny, drzewo składni, błędy składni | 1 | przyjęte |
+| `SAFE` | `safety.md` | zależności, importy, wrogie wejście | 0–1 | przyjęte |
+| `DET` | `determinism.md` | powtarzalność wyniku | 1 | przyjęte |
+| `API` | `api.md` | repozytorium, kody błędów | 0–1 | przyjęte |
+
+Wymagania następnych etapów (nazwy i typy, zapytania, wykonanie) dopisujemy na początku etapu, z kryteriów
+K1–K11 w [ADR 0002](../docs/adr/0002-readiness-criteria.md).
+
+## Szkic a wymaganie przyjęte
+
+Plik ma wiersz `Status: szkic`, `Status: przyjęte` albo `Status: wycofane` (dokładnie te słowa, nic więcej
+w wierszu); wiersz dotyczy tabel pod nim, do następnego takiego wiersza. `TestRequirementsCovered` wymaga testu
+tylko dla wymagań przyjętych, ale odwołanie `REQ:` do nieistniejącego identyfikatora jest błędem zawsze.
+Identyfikator raz przyjęty nie zmienia znaczenia; wymaganie wycofane przechodzi do tabeli `Status: wycofane`
+z dopiskiem, co je zastąpiło.

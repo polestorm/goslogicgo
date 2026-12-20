@@ -3,10 +3,12 @@
 Język skryptowy logiki formularzy sform. Projekt rodziny go*go, przeznaczony do publikacji: obowiązują reguły
 wspólne z `~/.claude/CLAUDE.md` (nie powtarzamy ich tutaj).
 
-- Stan: etap projektu języka, bez kodu. Język opisuje `docs/spec.md` (z odnośnikami do decyzji w `docs/adr/0001`),
-  kryteria gotowości `docs/adr/0002`, przegląd zapisu `docs/syntax.md`. Przykłady: `examples/` (największy to
-  `invoices/`); składnię oceniamy na nich i poprawiamy je po każdej decyzji. `docs/sketches.md` to starsze szkice
-  sprzed tych decyzji.
+- Stan: język zaprojektowany, jest parser (pakiet `syntax`, polecenie `slogic check`); nazw, typów i zapytań nic
+  jeszcze nie sprawdza, nic się nie wykonuje. Plan: `docs/roadmap.md`. Język opisuje `docs/spec.md` (z odnośnikami
+  do decyzji w `docs/adr/0001`), kryteria gotowości `docs/adr/0002`, przegląd zapisu `docs/syntax.md`. Przykłady:
+  `examples/` (największy to `invoices/`); składnię oceniamy na nich i poprawiamy je po każdej decyzji, a
+  `TestExamples` pilnuje, żeby się czytały. `docs/sketches.md` to starsze szkice sprzed tych decyzji.
+- Nowy kod błędu dopisujemy w `syntax/errors.go` i w `docs/errors.md` (pilnuje tego test).
 - Sesja: „SLOGIC” (wcześniej „XFORM”).
 - Przykłady gromadzimy w `examples/` (decyzja właściciela z 2026-12-18): posłużą do nauki języka. Każdy przykład
   to osobny katalog z wpisem w `examples/README.md`; nowy zapis składni pokazujemy na przykładzie.
@@ -17,4 +19,3 @@ wspólne z `~/.claude/CLAUDE.md` (nie powtarzamy ich tutaj).
 ## Odstępstwa od reguł wspólnych
 
 - Bez tabeli porównania z konkurencją (ADR 0002 pkt 1).
- Szkielet go*go (requirements, roadmap, test-log, CI) powstanie razem z pierwszym kodem.

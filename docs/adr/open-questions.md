@@ -23,6 +23,9 @@ w całości (`docs/syntax.md`); poniżej zostały pytania o działanie i o proje
 
 8. **Zachowanie funkcji dat na końcu miesiąca i dla `datetime`** (ADR 0001 pkt 91): potwierdzić propozycję.
 10. **Szczegóły pliku ze schematem** (ADR 0001 pkt 86 i 87): domyślne odwzorowanie sześciu typów w każdym silniku, co program porównuje z bazą przy starcie.
+10a. **Zapis pliku `app.slogic`** (ADR 0001 pkt 102): skąd program bierze adres i hasło bazy na serwerze (dla
+     SQLite wystarcza ścieżka), czy dialekt wynika z pliku schematu (`schema for …;`), czy z wiersza `database`,
+     i czy program może mieć więcej niż jedną bazę.
 12. **Osobny moduł `gosqlgo`** (pomysł Michała, 2026-12-19): parser SQL oraz narzędzie, które łączy się z bazą
     (PostgreSQL, SQLite, MySQL/MariaDB) i wypisuje jej strukturę jako SQL. Do ustalenia: jeden moduł czy dwa
     (parser nie potrzebuje zależności, połączenie z bazą wymaga sterowników spoza rodziny, czyli wyjątków

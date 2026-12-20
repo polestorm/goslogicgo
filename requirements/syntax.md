@@ -1,0 +1,15 @@
+# Składnia
+
+Źródło: [docs/spec.md](../docs/spec.md) i decyzje w [ADR 0001](../docs/adr/0001-scope-and-language.md).
+
+Status: przyjęte
+
+| Id | Wymaganie |
+|---|---|
+| SYN-001 | Każdy plik `.slogic` z `examples/` czyta się bez błędu. |
+| SYN-002 | Pomyłka w zapisie daje błąd ze stałym kodem, który nazywa jej rodzaj (np. zmienna bez `$`, tekst w apostrofach poza `sql( … )`, `let` bez wartości). |
+| SYN-003 | Jedna błędna instrukcja daje jeden błąd; czytanie rusza dalej od następnej instrukcji (ADR 0002 pkt 4). |
+| SYN-004 | Plik, który nie zaczyna się jak plik slogic (`form`, `function`, `database`, `start`), jest odrzucany jednym błędem, niezależnie od długości. |
+| SYN-005 | Na plik zgłaszamy najwyżej 20 błędów; liczbę da się zmienić przy wywołaniu; po limicie ostatni wpis mówi, że błędów jest więcej. |
+| SYN-006 | Drzewo składni oddaje wiązania okna, nazwy nadane przez `as`, pierwszeństwo działań, wstawki w napisach i zawartość `sql( … )` razem z wartościami wziętymi ze skryptu. |
+| SYN-007 | Wielkość liter w słowach języka nie ma znaczenia (ADR 0001 pkt 67). |

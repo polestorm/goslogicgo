@@ -1,0 +1,14 @@
+// Najmniejszy program: jedno okno, bez bazy. Katalog nie ma pliku app.slogic, bo nie ma w nim nic do
+// powiedzenia: okno jest jedno, więc jest startowe, a bazy program nie używa.
+
+form [Calculator];
+
+rules {
+    [Vat]   = round(([Net] ?? 0) * ([Rate] ?? 23) / 100, 2);
+    [Gross] = ([Net] ?? 0) + [Vat];
+}
+
+on click in [Clear] {
+    [Net]  = null;
+    [Rate] = null;
+}

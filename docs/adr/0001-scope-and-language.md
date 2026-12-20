@@ -1003,6 +1003,26 @@ Odłożone nadal: sprawdzenie rodzaju w kodzie (`if $b is button { … }`).
   sugeruje, że nazwa żyje po instrukcji), `new as $inv [InvoiceForm]` (`as` stałoby przed tym, co
   nazywa, inaczej niż wszędzie indziej i niż w SQL).
 
+#### 102
+
+**[U] Plik `app.slogic` jest potrzebny tylko wtedy, gdy ma co powiedzieć** (Michał, 2026-12-20). Dwie części:
+
+- **Okno startowe.** Gdy w katalogu programu jest jeden plik `.sform.xml`, to on jest oknem startowym
+  i `app.slogic` nie jest potrzebny. Gdy jest ich więcej, `start [Nazwa];` w `app.slogic` jest obowiązkowe,
+  a jego brak to błąd kompilacji. Kompilator nigdy nie wybiera okna sam („pierwszy z brzegu” odrzucone przez
+  Michała: tracimy powtarzalność). Gdy `app.slogic` jest, obowiązuje to, co w nim zapisano, także przy jednym
+  oknie. Liczą się pliki `.sform.xml`, nie `.slogic`, bo okno bez logiki też jest oknem.
+- **Baza.** `database …;` jest wymagane dopiero wtedy, gdy któryś plik używa `@` albo `sql( … )`; jego brak
+  daje błąd przy pierwszym takim użyciu. Program bez bazy (`form [Calculator];`) nie potrzebuje ani tego
+  wiersza, ani pliku schematu.
+
+Najmniejszy program to więc dwa pliki: `Calculator.sform.xml` i `Calculator.slogic` (`examples/calculator/`).
+Odrzucone: `app.slogic` zawsze obowiązkowy (plik z jednym wierszem, który nic nie wnosi) oraz brak tego pliku
+i podawanie bazy z oknem startowym przy uruchomieniu (informacja o bazie znika z repozytorium, wbrew pkt 85).
+Sam zapis wierszy `database "…" schema "…";` i `start […];` zostaje propozycją; otwarte są adres bazy na
+serwerze, dialekt podany w dwóch miejscach i program z więcej niż jedną bazą (pytania otwarte, 10a). Program
+bez okna pozostaje pytaniem otwartym 20.
+
 ## Kolejność prac
 
 1. Szkice programów i wybór składni (`docs/sketches.md`), wspólnie z Michałem.
