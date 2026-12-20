@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form name="InvoicesWindow" caption="Faktury">
+  <row>
+    <edit name="Search" placeholder="Szukaj numeru lub klienta" grow="true" update="typing"/>
+    <check name="OnlyUnpaid" label="Tylko niezapłacone"/>
+  </row>
+  <grid name="Invoices" sortable="true" filterable="true" pagesize="50">
+    <column field="Number" label="Numer"/>
+    <column field="IssueDate" label="Data" sorted="desc"/>
+    <column field="Customer" label="Klient" grow="true"/>
+    <column field="Gross" label="Brutto" type="number" format="money"/>
+    <column field="DueDate" label="Termin"/>
+    <column field="Status" label="Stan"/>
+  </grid>
+  <buttons>
+    <button name="New" caption="Nowa faktura"/>
+  </buttons>
+</form>

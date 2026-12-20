@@ -1,18 +1,20 @@
-/* Baza przykładu „Sklep”. Część wspólna SQL dla SQLite, MariaDB/MySQL i PostgreSQL. */
+/* Baza przykładu „Sklep”. Zapis neutralny wobec silnika (ADR 0001 pkt 86 i 87). */
+
+schema for sqlite;
 
 create table Categories (
-    Id     integer      primary key,
-    Name   varchar(100) not null unique,
-    Active boolean      not null default true
+    Id     int  primary key auto,
+    Name   text not null unique,
+    Active bool not null default true
 );
 
 create table Products (
-    Id         integer       primary key,
-    Code       varchar(20)   not null unique,
-    Name       varchar(200)  not null,
-    CategoryId integer       not null references Categories (Id),
+    Id         int           primary key auto,
+    Code       text          not null unique,
+    Name       text          not null,
+    CategoryId int           not null references Categories (Id),
     Price      decimal(12,2) not null,
-    Stock      decimal(12,3),
-    Withdrawn  date,
+    Stock      decimal(12,3) ,
+    Withdrawn  date          ,
     Notes      text
 );

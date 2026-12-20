@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form name="CustomerForm" caption="Klient">
+  <fields>
+    <edit name="Name" label="Nazwa" required="true" maxlength="200"/>
+    <edit name="TaxId" label="NIP" maxlength="10"/>
+    <edit name="City" label="Miasto" maxlength="100"/>
+    <number name="PayDays" label="Termin płatności (dni)" required="true" min="0"/>
+  </fields>
+  <buttons>
+    <button name="Save" caption="Zapisz" default="true" type="save"/>
+    <button name="Delete" caption="Usuń" type="delete" confirm="Usunąć klienta?"/>
+    <button name="Cancel" caption="Anuluj" cancel="true"/>
+  </buttons>
+</form>

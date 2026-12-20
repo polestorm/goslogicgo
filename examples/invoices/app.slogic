@@ -1,0 +1,5 @@
+// Program „Faktury”: okno główne z menu, kartoteki klientów i towarów, faktury z pozycjami.
+
+database "invoices.sqlite.db" schema "schema.sql";
+
+start [MainWindow];

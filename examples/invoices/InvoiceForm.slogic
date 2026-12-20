@@ -1,0 +1,72 @@
+// Faktura z pozycjami (master-detail). Powiązanie InvoiceLines.InvoiceId = Invoices.Id daje klucz obcy.
+
+form   [InvoiceForm] for @Invoices;
+detail [Lines]       for @InvoiceLines;
+
+// Reguły obowiązują zawsze; program przelicza je sam.
+rules {
+    [DueDate] = addDays([IssueDate], [PayDays]);
+
+    // Pozycji zapłaconej faktury nie można zmieniać.
+    [Lines].editable   = [PaidDate].isEmpty;
+    [Lines].insertable = [PaidDate].isEmpty;
+    [Lines].deletable  = [PaidDate].isEmpty;
+}
+
+// Kolumny „Netto” i „Brutto” nie istnieją w bazie. Pricing to plik z funkcjami wspólnymi.
+rules in [Lines] ($row) {
+    $row.Net   = $row.Quantity * $row.Price;
+    $row.Gross = Pricing.gross($row.Net, $row.VatRate);
+}
+
+after new {
+    [IssueDate] = today();
+}
+
+// Klient podpowiada swój termin płatności; na fakturze można go zmienić.
+on change in [CustomerId] {
+    if [CustomerId].isSet {
+        [PayDays] = @Customers([CustomerId]).PayDays;
+    }
+}
+
+// Nowego klienta zakłada się bez wychodzenia z faktury: okno oddaje jego klucz.
+on click in [NewCustomer] {
+    let $id = open [CustomerForm](new);
+    if $id.isSet {
+        // Przypisanie z kodu nie zgłasza change (zdarzenia zgłasza tylko użytkownik), więc termin ustawiamy tutaj.
+        [CustomerId] = $id;
+        [PayDays] = @Customers($id).PayDays;
+    }
+}
+
+// Towar podpowiada cenę i stawkę VAT.
+on change in [Lines] ($row) {
+    if $row.ProductId.isSet and $row.Price.isEmpty {
+        fill $row from sql(select Price, VatRate from Products where Id = $row.ProductId);
+    }
+}
+
+// Zapis faktury, pozycji i licznika numeracji to jedna transakcja: fail cofa wszystko.
+before save {
+    if [Lines].count == 0 {
+        fail "Faktura musi mieć przynajmniej jedną pozycję";
+    }
+    if [PaidDate].isSet and [PaidDate] < [IssueDate] {
+        fail [PaidDate], "Data zapłaty nie może być wcześniejsza niż data wystawienia";
+    }
+    // Numer powstaje dopiero przy pierwszym zapisie, więc porzucona faktura nie zostawia luki.
+    if [Number].isEmpty {
+        [Number] = Numbering.nextNumber("FV", year([IssueDate]));
+    }
+}
+
+// .old to wartość z bazy: liczy się, czy faktura była zapłacona, a nie co wpisano przed chwilą.
+before delete {
+    if [PaidDate].old.isSet {
+        fail "Zapłaconej faktury nie można usunąć";
+    }
+}
+
+after save   { close; }
+after delete { close; }

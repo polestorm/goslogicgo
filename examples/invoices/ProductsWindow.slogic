@@ -1,0 +1,16 @@
+// Towary edytuje się wprost w siatce: dodawanie, zmiana i usuwanie wierszy trafiają do bazy.
+
+form [ProductsWindow];
+
+grid [Products] for @Products;
+
+after new in [Products] ($row) {
+    $row.VatRate = 23;
+}
+
+before delete in [Products] ($row) {
+    let $used = sql(select count(*) from InvoiceLines where ProductId = $row.Id);
+    if $used > 0 {
+        fail "Towar jest na {$used} pozycjach faktur i nie można go usunąć";
+    }
+}

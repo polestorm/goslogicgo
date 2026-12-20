@@ -1,0 +1,27 @@
+// Okno klienta. Otwarte z okna faktury oddaje klucz zapisanego klienta.
+
+// ($record) nazywa bieżący rekord okna, jak ($row) nazywa wiersz siatki; potrzebne, gdy kod sięga po kolumnę,
+// której nie ma na formularzu (tutaj klucz).
+form [CustomerForm] for @Customers ($record);
+
+after new {
+    [PayDays] = 14;
+}
+
+before save {
+    // NIP jest nieobowiązkowy, ale podany musi mieć 10 cyfr.
+    if [TaxId].isSet and length([TaxId]) != 10 {
+        fail [TaxId], "NIP ma 10 cyfr";
+    }
+}
+
+before delete {
+    let $used = sql(select count(*) from Invoices where CustomerId = $record.Id);
+    if $used > 0 {
+        fail "Klient ma {$used} faktur i nie można go usunąć";
+    }
+}
+
+// Okno zamyka się z wartością: dostaje ją ten, kto napisał let $id = open [CustomerForm](new);
+after save   { close $record.Id; }
+after delete { close; }

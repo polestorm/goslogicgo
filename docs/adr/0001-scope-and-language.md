@@ -639,6 +639,53 @@ coś jest jedynie poprawne, ale nie idealne”. Stąd osobny język, dopasowany 
     nikt nie używa. Bez alternatywy; miarą jest krótka lista elementów własnych w `docs/syntax.md` (tabela 2)
     i to, czy przykłady w `examples/` czyta się bez nauki.
 
+92. **[U] `sql( … )` zostaje jawną granicą między dwoma silnikami** (Michał, 2026-12-20). slogic pracuje na
+    danych okna, baza na wielu wierszach naraz; nawias `sql( … )` pokazuje na piśmie, gdzie pracuje baza.
+    Własny parser służy do małych dodatków wewnątrz SQL (`.isEmpty`, `addDays`, `[Pole]`, `$zmienna`), nie do
+    zastępowania go. Odrzucone: składnia w stylu ORM zamiast zapytań (przy złączeniach i sumach wymaga funkcji
+    bezimiennych, zapisu obiektu i nawigacji po powiązaniach, czyli więcej nowej składni niż reszta języka,
+    a SQL czytelnik już zna); brak rozróżnienia z kompilatorem decydującym, co idzie do bazy (jak LINQ: nie
+    wszystko da się przetłumaczyć, a autor nie widzi, gdzie pracuje baza). Część w stylu ORM już jest:
+    `form … for @T`, `detail`, `grid … for @T`, `@T(klucz)`, `save`, `delete`. Kolejne skróty dodaje się
+    pojedynczo, gdy prosty przypadek powtarza się w przykładach (kandydat: liczenie wierszy przed usunięciem).
+93. **[U] Znak `$` stoi przed zmienną zawsze, w kodzie i w `sql( … )`** (Michał, 2026-12-20; zmienia pkt 17).
+    Dotyczy wszystkiego, co powstaje w skrypcie: zmiennych z `let` (`let $id = …;`), parametrów funkcji
+    (`function gross($net: decimal, $rate: decimal): decimal`), argumentów bloków (`($row)`, `($b)`). Pole po
+    kropce jest gołe (`$row.Price`), nazwy funkcji też. Trzy źródła mają trzy znaki: `[x]` formularz, `@x`
+    baza, `$x` skrypt; gołe zostają słowa języka, funkcje i kolumny wewnątrz zapytania. `@` zostaje, bo
+    `Customers($id)` bez znaku wygląda jak wywołanie funkcji. `let` zostaje: `$` mówi „to zmienna”, `let` mówi
+    „odtąd istnieje” (chroni przed literówką, ustala typ i zasięg). Powód: większy przykład
+    (`examples/invoices/`) pokazał, że zmienna `id` przy tabeli z kolumną `Id` to zwykły przypadek, a bez
+    znaku jedynym wyjściem było przemianowanie zmiennej; `$` daje jeden zapis w kodzie i w zapytaniu. Koszt:
+    gęstsze reguły wiersza (`$row.Net = $row.Quantity * $row.Price;`) i drugie odstępstwo od rodziny Go, Rust,
+    Swift (pkt 60). Wcześniejsze punkty tego ADR piszą zmienne bez znaku; obowiązuje zapis stąd. Odrzucone:
+    `$` obowiązkowy tylko w zapytaniu i opcjonalny poza nim (przyjęte i cofnięte tego samego dnia: ta sama
+    nazwa wyglądała różnie kilka wierszy od siebie, powstawały dwie szkoły i trzeba było pamiętać, gdzie znak
+    jest konieczny); `$` opcjonalny wszędzie (w zapytaniu goła dwuznaczna nazwa byłaby cichą pułapką);
+    dwukropek `:id` w zapytaniu; błąd przy kolizji.
+94. **[U] Zdarzenia zgłasza tylko interfejs, nie kod** (Michał, 2026-12-20: „są sklejone z kontrolkami”;
+    „jeśli się nie sprawdzi, będziemy poprawiać”). Przypisanie z kodu (`[CustomerId] = id;`) nie uruchamia
+    `on change in [CustomerId]`: zdarzenie znaczy, że użytkownik coś zrobił. Kod robi to, co napisano, bez
+    łańcuchów i pętli zdarzeń. To, co ma obowiązywać zawsze, należy do reguł (`rules`), które przeliczają się
+    po każdym uruchomieniu kodu; czynność wspólną dla zdarzenia i dla kodu wynosi się do funkcji. Odrzucone:
+    każda zmiana wartości zgłasza `change` (zdarzenia wywołują się nawzajem, jak `OnChange` po przypisaniu
+    w Delphi).
+
+95. **[U] Jedna lista funkcji, ta sama w kodzie i w `sql( … )`** (Michał, 2026-12-20). Funkcje z pkt 90 i 91
+    (`round`, `length`, `upper`, `lower`, `trim`, `replace`, `abs`, `coalesce`, funkcje dat) działają w obu
+    miejscach z tym samym wynikiem. Części daty to `year(d)`, `month(d)`, `day(d)`; standardowe
+    `extract(year from d)` zostaje w zapytaniu jako zapis równoważny. Zasada jak przy `.isEmpty` i `addDays`:
+    jedno słowo, jedno znaczenie po obu stronach granicy. Koszt: każda funkcja ma wykonanie w slogic i w każdym
+    silniku, a wyniki muszą się zgadzać (zaokrąglanie połówek, wielkość liter poza ASCII); sprawdzają to testy
+    porównujące. Odrzucone: dwie osobne listy.
+
+96. **[P] Bieżący rekord okna nazywa się w wierszu `form`: `form [CustomerForm] for @Customers ($record);`**
+    (propozycja Claude'a, 2026-12-20, czeka na potwierdzenie). Nazwę nadaje autor, jak `($row)` w nagłówku
+    bloku; fragment w nawiasie jest nieobowiązkowy i potrzebny tylko oknu, które sięga po kolumnę nieobecną na
+    formularzu, zwykle klucz (`close $record.Id;`). Miałoby to zastąpić zapis `Customers.Id` z pkt 43, który
+    zawodzi, gdy zapytanie dotyczy tabeli okna: w `select count(*) from Customers where TaxId = [TaxId] and
+    Id != Customers.Id` baza czyta `Customers.Id` jako kolumnę sprawdzanego wiersza, nie rekordu w oknie.
+
 ## Kolejność prac
 
 1. Szkice programów i wybór składni (`docs/sketches.md`), wspólnie z Michałem.

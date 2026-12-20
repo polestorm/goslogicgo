@@ -1,0 +1,20 @@
+// Lista faktur z wyszukiwaniem. Wartość brutto i stan liczy baza.
+
+form [InvoicesWindow];
+
+// Zapytanie przelicza się, gdy zmieni się [Search] albo [OnlyUnpaid].
+grid [Invoices] for sql(
+    select i.Id, i.Number, i.IssueDate, c.Name as Customer, i.DueDate,
+           (select sum(round(l.Quantity * l.Price * (1 + l.VatRate / 100), 2))
+              from InvoiceLines l where l.InvoiceId = i.Id) as Gross,
+           case when i.PaidDate.isSet          then 'zapłacona'
+                when i.DueDate < current_date  then 'po terminie'
+                else 'do zapłaty' end as Status
+    from Invoices i
+    join Customers c on c.Id = i.CustomerId
+    where (i.Number like '%' || [Search] || '%' or c.Name like '%' || [Search] || '%')
+      and (i.PaidDate.isEmpty or not [OnlyUnpaid])
+);
+
+on click in [New]           { open [InvoiceForm](new); }
+on open in [Invoices] ($row) { open [InvoiceForm]($row.Id); }

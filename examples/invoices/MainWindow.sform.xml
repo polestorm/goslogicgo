@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form name="MainWindow" caption="Faktury">
+  <menu>
+    <submenu caption="Faktury">
+      <menuitem name="Invoices" caption="Lista faktur"/>
+      <menuitem name="NewInvoice" caption="Nowa faktura" shortcut="Ctrl+I"/>
+    </submenu>
+    <submenu caption="Kartoteki">
+      <menuitem name="Customers" caption="Klienci"/>
+      <menuitem name="Products" caption="Towary"/>
+    </submenu>
+  </menu>
+  <grid name="Overdue" caption="Faktury po terminie" sortable="true">
+    <column field="Number" label="Numer"/>
+    <column field="Customer" label="Klient" grow="true"/>
+    <column field="DueDate" label="Termin" sorted="asc"/>
+    <column field="DaysLate" label="Dni po terminie" type="number"/>
+  </grid>
+</form>

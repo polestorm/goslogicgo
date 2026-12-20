@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form name="InvoiceForm" caption="Faktura">
+  <fields columns="2">
+    <edit name="Number" label="Numer" readonly="true" placeholder="nada się przy zapisie"/>
+    <date name="IssueDate" label="Data wystawienia" required="true"/>
+    <row label="Klient">
+      <lookup name="CustomerId" required="true" grow="true">
+        <column field="Name" label="Nazwa"/>
+        <column field="City" label="Miasto"/>
+      </lookup>
+      <button name="NewCustomer" caption="Nowy…"/>
+    </row>
+    <number name="PayDays" label="Termin płatności (dni)" required="true" min="0"/>
+    <date name="DueDate" label="Termin płatności" readonly="true"/>
+    <date name="PaidDate" label="Zapłacono dnia"/>
+    <edit name="Notes" label="Uwagi" lines="2"/>
+  </fields>
+
+  <!-- var oddaje skryptowi wskazane atrybuty: zapłaconej faktury nie da się zmieniać. -->
+  <grid name="Lines" caption="Pozycje" editable="true" insertable="true" deletable="true" var="editable insertable deletable">
+    <column field="ProductId" label="Towar" grow="true" required="true" type="lookup" source="Products">
+      <column field="Code" label="Kod"/>
+      <column field="Name" label="Nazwa"/>
+    </column>
+    <column field="Quantity" label="Ilość" type="number" format="quantity" required="true" min="0"/>
+    <column field="Price" label="Cena netto" type="number" format="money" required="true"/>
+    <column field="VatRate" label="VAT %" type="number" required="true"/>
+    <column field="Net" label="Netto" type="number" format="money" readonly="true" summary="sum"/>
+    <column field="Gross" label="Brutto" type="number" format="money" readonly="true" summary="sum"/>
+  </grid>
+
+  <buttons>
+    <button name="Save" caption="Zapisz" default="true" type="save"/>
+    <button name="Delete" caption="Usuń" type="delete" confirm="Usunąć fakturę?"/>
+    <button name="Cancel" caption="Anuluj" cancel="true"/>
+  </buttons>
+</form>

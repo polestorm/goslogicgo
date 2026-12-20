@@ -6,9 +6,9 @@ form [CategoriesWindow];
 grid [Categories] for @Categories;
 
 // Usuwanie jest czynnością standardową tabeli (ikona w wierszu); skrypt tylko ją przechwytuje.
-before delete in [Categories] (row) {
-    let used = sql(select count(*) from Products where CategoryId = row.Id);
-    if used > 0 {
-        fail "Kategoria ma {used} towarów i nie można jej usunąć";
+before delete in [Categories] ($row) {
+    let $used = sql(select count(*) from Products where CategoryId = $row.Id);
+    if $used > 0 {
+        fail "Kategoria ma {$used} towarów i nie można jej usunąć";
     }
 }

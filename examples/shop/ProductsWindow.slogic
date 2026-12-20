@@ -14,5 +14,5 @@ grid [Products] for sql(
 
 // Zdarzeń nie deklaruje plik formularza; obsługa wskazuje kontrolkę po nazwie.
 on click in [New]           { open [ProductForm](new); }
-on open in [Products] (row) { open [ProductForm](row.Id); }
+on open in [Products] ($row) { open [ProductForm]($row.Id); }
 on click in [Categories]    { open [CategoriesWindow]; }

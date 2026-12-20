@@ -14,20 +14,20 @@ after new {
 }
 
 // Wybór towaru podpowiada cenę; użytkownik może ją zmienić.
-on change in [Lines] (row) {
-    if row.ProductId.isSet and row.Price.isEmpty {
+on change in [Lines] ($row) {
+    if $row.ProductId.isSet and $row.Price.isEmpty {
         // Wiersz o kluczu: w nawiasie stoi klucz, kolumnę klucza zna schemat.
-        // To samo pełnym zapytaniem: sql(select Price from Products where Id = row.ProductId)
-        row.Price = @Products(row.ProductId).Price;
-        // Kilka pól naraz: fill row from sql(select Price, Unit from Products where Id = row.ProductId);
+        // To samo pełnym zapytaniem: sql(select Price from Products where Id = $row.ProductId)
+        $row.Price = @Products($row.ProductId).Price;
+        // Kilka pól naraz: fill $row from sql(select Price, Unit from Products where Id = $row.ProductId);
     }
 }
 
 // Kolumna „Wartość” nie istnieje w bazie. To reguła dla każdego wiersza siatki: obowiązuje zawsze,
 // a program przelicza ją sam. Reguła może też czytać pola okna, np. przełącznik:
-//     row.Value = if [PricesGross] { row.Quantity * row.Price * 1.23 } else { row.Quantity * row.Price };
-rules in [Lines] (row) {
-    row.Value = row.Quantity * row.Price;
+//     $row.Value = if [PricesGross] { $row.Quantity * $row.Price * 1.23 } else { $row.Quantity * $row.Price };
+rules in [Lines] ($row) {
+    $row.Value = $row.Quantity * $row.Price;
 }
 
 // Zapis zamówienia zapisuje też pozycje, w jednej transakcji: najpierw zamówienie, potem wiersze.

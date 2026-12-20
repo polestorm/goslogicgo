@@ -10,4 +10,4 @@ grid [Orders] for sql(
 );
 
 on click in [New]         { open [OrderForm](new); }
-on open in [Orders] (row) { open [OrderForm](row.Id); }
+on open in [Orders] ($row) { open [OrderForm]($row.Id); }

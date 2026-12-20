@@ -1,30 +1,32 @@
-/* Baza przykładu „Zamówienia” (master-detail). Część wspólna SQL dla SQLite, MariaDB/MySQL i PostgreSQL. */
+/* Baza przykładu „Zamówienia”. Zapis neutralny wobec silnika (ADR 0001 pkt 86 i 87). */
+
+schema for sqlite;
 
 create table Customers (
-    Id   integer      primary key,
-    Name varchar(200) not null,
-    City varchar(100)
+    Id   int  primary key auto,
+    Name text not null,
+    City text
 );
 
 create table Products (
-    Id    integer       primary key,
-    Code  varchar(20)   not null unique,
-    Name  varchar(200)  not null,
+    Id    int           primary key auto,
+    Code  text          not null unique,
+    Name  text          not null,
     Price decimal(12,2) not null
 );
 
 create table Orders (
-    Id         integer     primary key,
-    Number     varchar(20) not null unique,
-    OrderDate  date        not null,
-    CustomerId integer     not null references Customers (Id),
+    Id         int  primary key auto,
+    Number     text not null unique,
+    OrderDate  date not null,
+    CustomerId int  not null references Customers (Id),
     Notes      text
 );
 
 create table OrderLines (
-    Id        integer       primary key,
-    OrderId   integer       not null references Orders (Id),
-    ProductId integer       not null references Products (Id),
+    Id        int           primary key auto,
+    OrderId   int           not null references Orders (Id),
+    ProductId int           not null references Products (Id),
     Quantity  decimal(12,3) not null,
     Price     decimal(12,2) not null
 );
