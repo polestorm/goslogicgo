@@ -3,8 +3,14 @@
 
 form [Calculator];
 
+// Stawka zaczyna od 23 i widać ją w polu; pusta stawka liczy się jak zero, więc okno nie liczy niczego,
+// czego użytkownik nie widzi.
+on create {
+    [Rate] = 23;
+}
+
 rules {
-    [Vat]   = round(([Net] ?? 0) * ([Rate] ?? 23) / 100, 2);
+    [Vat]   = round(([Net] ?? 0) * ([Rate] ?? 0) / 100, 2);
     [Gross] = ([Net] ?? 0) + [Vat];
 }
 
