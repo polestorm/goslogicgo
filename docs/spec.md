@@ -83,8 +83,9 @@ Typy proste ([62](adr/0001-scope-and-language.md#62)): `text`, `int`, `decimal`,
 rekord okna, wiersz siatki związanej z tą tabelą oraz wiersz z bazy ([105](adr/0001-scope-and-language.md#105)); wiersz z `sql( … )` nazwy typu nie ma.
 Własnych typów autor nie deklaruje.
 
-Typy są ścisłe ([3](adr/0001-scope-and-language.md#3)): nie ma cichych zamian między tekstem a liczbą; `int` wchodzi do rachunku z `decimal` bez
-pytania ([61](adr/0001-scope-and-language.md#61)) **(P)**. Typy pól i kolumn kompilator bierze z pliku formularza i ze schematu bazy ([5](adr/0001-scope-and-language.md#5)).
+Typy są ścisłe ([3](adr/0001-scope-and-language.md#3)): nie ma cichych zamian między tekstem a liczbą. `int` użyty obok `decimal` staje się
+`decimal`; w drugą stronę trzeba napisać `round(…)` ([111](adr/0001-scope-and-language.md#111)). Wartość dziesiętna
+trafiająca do pola albo kolumny jest zaokrąglana do jego liczby miejsc ([114](adr/0001-scope-and-language.md#114)). Typy pól i kolumn kompilator bierze z pliku formularza i ze schematu bazy ([5](adr/0001-scope-and-language.md#5)).
 
 ### Pusta wartość
 
@@ -94,7 +95,7 @@ większe, ani mniejsze od niczego, a rachunek z pustym daje puste.**
 - `==` i `!=` zawsze dają prawdę albo fałsz: `puste == puste` to prawda.
 - `<`, `>`, `<=`, `>=` z pustą wartością dają fałsz.
 - `puste + 1` to puste.
-- Puste pole logiczne użyte jako warunek liczy się jak fałsz **(P)**.
+- Pusta wartość logiczna użyta jako warunek liczy się jak fałsz, więc `not puste` to prawda ([115](adr/0001-scope-and-language.md#115)).
 
 **Tekst** ([55](adr/0001-scope-and-language.md#55)): jest jeden pusty tekst. `NULL` i `''` z bazy są tym samym, a w łączeniu pusty tekst zachowuje
 się jak pusty napis.
@@ -176,11 +177,12 @@ form   [Calculator];                         // okno bez związku z bazą (79)
 
 - Pole formularza łączy się z kolumną tylko wtedy, gdy nazywa się tak samo; inną nazwę daje `as` w zapytaniu ([73](adr/0001-scope-and-language.md#73)).
 - Powiązanie `detail` z rekordem okna kompilator bierze z klucza obcego w schemacie ([48](adr/0001-scope-and-language.md#48)).
-- Listę pola wyboru (`<lookup>`) daje klucz obcy ze schematu; skrypt podaje tylko wyjątki ([31](adr/0001-scope-and-language.md#31)) **(P)**.
-- Siatka dopisuje do zapytania sortowanie, filtry kolumn i stronę. Zapytanie wiązania przelicza się, gdy zmieni
-  się pole, którego używa **(P)**.
+- Listę pola wyboru (`<lookup>`) daje klucz obcy ze schematu. Pole bez klucza obcego podaje tabelę w pliku
+  formularza: `source="Warehouses"`; sprzeczność między jednym a drugim to błąd ([117](adr/0001-scope-and-language.md#117)).
+- Siatka dopisuje do zapytania sortowanie, filtry kolumn i stronę. Zapytanie wiązania przelicza się samo, gdy
+  zmieni się pole, którego używa; polecenia odświeżenia nie ma ([118](adr/0001-scope-and-language.md#118)).
 - Siatka z zapytaniem jest edytowalna, gdy zapytanie czyta jedną tabelę i zwraca jej klucz główny; zapytanie ze
-  złączeniem daje siatkę tylko do odczytu ([46](adr/0001-scope-and-language.md#46)) **(P)**.
+  złączeniem daje siatkę tylko do odczytu, a `editable` na niej to błąd ([119](adr/0001-scope-and-language.md#119)).
 
 ### Nazwa rekordu
 
@@ -225,7 +227,7 @@ close $record.Id;                            // zamknięcie z wynikiem
 - `new;` bez nazwy okna zaczyna nowy rekord w bieżącym oknie ([36](adr/0001-scope-and-language.md#36)).
 - `readonly` blokuje pola i czynności zmieniające dane, bez żadnego wiersza w skrypcie okna ([63](adr/0001-scope-and-language.md#63)).
 - Zamknięcie bez wartości (krzyżyk, Anuluj, samo `close;`) daje wynik pusty ([76](adr/0001-scope-and-language.md#76)).
-- Wszystkie `close` okna oddają ten sam typ; z niego wynika typ wyniku okna ([76](adr/0001-scope-and-language.md#76)) **(P)**.
+- Wszystkie `close wartość;` okna oddają ten sam typ; z niego wynika typ wyniku okna ([116](adr/0001-scope-and-language.md#116)).
 
 ## 10. Zdarzenia i czynności
 
@@ -330,14 +332,14 @@ to błąd kompilacji z jej nazwą.
 `update` i `delete` bez `where` to błąd kompilacji; zmianę wszystkich wierszy zapisuje się wprost,
 `delete from Log where true` ([109](adr/0001-scope-and-language.md#109)).
 
-**Szczegóły, które przyjął parser (P)** i które czekają na potwierdzenie:
+**Szczegóły zapisu** ([124](adr/0001-scope-and-language.md#124)):
 
 - `join` bez słowa `inner` i `left outer join` są przyjmowane; tabele po `from` oddzielone przecinkiem nie.
 - `!=` znaczy to samo co `<>`; `==` jest błędem z podpowiedzią.
-- `select` może nie mieć `from` (`select 1`); `limit` nie ma `offset`.
-- `insert` wstawia jeden wiersz; lista kolumn może być pominięta.
+- `select` może nie mieć `from` (`select 1`); `limit` nie ma `offset`, bo stronicowanie robi siatka.
+- `insert` wstawia jeden wiersz i zawsze podaje listę kolumn: `insert into Log (Line) values ('x')`.
+- `exists (select …)` i `count(distinct x)` są przyjmowane.
 - `case` tylko w postaci `case when … then … end`, bez wartości po słowie `case`.
-- `count(distinct x)` jest przyjmowane, `exists` nie.
 - Pierwszeństwo działań: `or`, `and`, `not`, porównania z `like`, `in`, `between`, `is`, potem `||`, `+ -`,
   `* /`, minus jednoargumentowy.
 - Tekst stoi w apostrofach, a apostrof w tekście zapisuje się podwójnie. Nazw w cudzysłowach nie ma, więc tabela
@@ -436,12 +438,13 @@ Jedna lista, ta sama w kodzie i w `sql( … )`, z tym samym wynikiem ([90](adr/0
 |---|---|
 | Puste wartości | `coalesce(a, b)`, `nullif(a, b)` |
 | Tekst | `upper(t)`, `lower(t)`, `trim(t)`, `length(t)`, `replace(t, a, b)`; w zapytaniu także `substring(t from 1 for 3)` |
-| Liczby | `abs(n)`, `round(n, 2)` |
+| Liczby | `abs(n)`, `round(n, 2)`, `div(a, b)`, `mod(a, b)`; `/` zawsze daje liczbę dziesiętną ([112](adr/0001-scope-and-language.md#112)), z 10 miejscami po przecinku ([113](adr/0001-scope-and-language.md#113)) |
 | Daty | `today()`, `year(d)`, `month(d)`, `day(d)`, `addDays(d, n)`, `addMonths(d, n)`, `addYears(d, n)`, `daysBetween(a, b)` |
 | Tylko w zapytaniu | `current_date`, `current_timestamp`, `extract(year from d)`, `cast(x as typ)`, `count`, `sum`, `min`, `max`, `avg` |
 
-Zachowanie funkcji dat na końcu miesiąca jest jedno dla wszystkich silników: 31 stycznia plus miesiąc to ostatni
-dzień lutego ([91](adr/0001-scope-and-language.md#91)) **(P)**.
+Gdy dnia nie ma w docelowym miesiącu, `addMonths` i `addYears` dają jego ostatni dzień: 31 stycznia plus miesiąc
+to 28 albo 29 lutego. Dla `datetime` funkcje zmieniają tylko datę, a `daysBetween` liczy różnicę dat
+kalendarzowych ([120](adr/0001-scope-and-language.md#120)).
 
 ## 15. Co sprawdza kompilator
 
@@ -467,13 +470,16 @@ Plik, który nie zaczyna się jak slogic, odrzuca jednym komunikatem ([ADR 0002]
 - pisownia nazwy inna niż w deklaracji ([67](adr/0001-scope-and-language.md#67));
 - wartość, która może być pusta, w warunku `if` ([68](adr/0001-scope-and-language.md#68));
 - pusta zmienna tekstowa w porównaniu `=` wewnątrz zapytania ([88](adr/0001-scope-and-language.md#88));
-- nazwany przycisk bez obsługi, bez `type` i bez `result` ([39](adr/0001-scope-and-language.md#39)) **(P)**;
-- pole wymagane z regułą widoczności ([58](adr/0001-scope-and-language.md#58)) **(P)**.
+- nazwany przycisk bez obsługi (także zbiorczej), bez `type` i bez `result` ([121](adr/0001-scope-and-language.md#121)).
+
+Pole wymagane, które jest ukryte, wyłączone albo tylko do odczytu, nie wstrzymuje zapisu: formularz sprawdza
+tylko to, co użytkownik może teraz zmienić ([122](adr/0001-scope-and-language.md#122)).
 
 ## 16. Czego w języku nie ma
 
 Klas, wskaźników, własnych typów i rekordów, liczb zmiennoprzecinkowych, parametrów przez referencję, plików,
-konsoli, dynamicznego wykonywania kodu ([9](adr/0001-scope-and-language.md#9)) **(P)**. Bazy obsługiwane to SQLite, MariaDB/MySQL i PostgreSQL ([22](adr/0001-scope-and-language.md#22), [98](adr/0001-scope-and-language.md#98)).
+konsoli, dynamicznego wykonywania kodu, tablic i słowników, wyjątków (`try` / `catch`; jest tylko `fail`) ani
+zmiennych wspólnych dla kilku okien ([123](adr/0001-scope-and-language.md#123)). Bazy obsługiwane to SQLite, MariaDB/MySQL i PostgreSQL ([22](adr/0001-scope-and-language.md#22), [98](adr/0001-scope-and-language.md#98)).
 
 **Odłożone**, z wpisem w pytaniach otwartych albo w ADR: jawny blok transakcji; lista par pole i kolumna
 w wiązaniu; liczba wierszy zmienionych przez zapytanie; podpowiedź, którą użytkownik może nadpisać; słowo na stałą wspólną; listowanie tabel z katalogu; czytanie plików

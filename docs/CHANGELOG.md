@@ -16,3 +16,6 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   columns of queries, `@Table`, the number of key values, windows, functions and the rules for `app.slogic` are
   compared with the schema file and the files of the directory. The example forms follow the new sform layout
   (`caption` instead of `label`, groups instead of `<fields>`).
+- 2026-12-20: decisions 111 to 124 on numbers, empty values, windows, lookups, grids and queries. In `sql( … )`
+  `insert` must list its columns (`sql.columns-required`), `exists (select …)` is accepted, and `div` and `mod`
+  join the functions. The example grids leave out `source` on lookup columns (gosformgo `515555f`).

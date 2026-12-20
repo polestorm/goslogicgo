@@ -52,7 +52,7 @@ type OrderItem struct {
 	Desc bool
 }
 
-// InsertQuery is insert into Table (columns) values (values). Columns is nil when the list is not written.
+// InsertQuery is insert into Table (columns) values (values).
 type InsertQuery struct {
 	Pos     Pos
 	Table   Name
@@ -187,6 +187,12 @@ type SQLCast struct {
 // SQLSubquery is a select in parentheses used as a value.
 type SQLSubquery struct{ Query *SelectQuery }
 
+// SQLExists is exists (select …).
+type SQLExists struct {
+	Pos   Pos
+	Query *SelectQuery
+}
+
 // SQLParen is an expression in parentheses.
 type SQLParen struct {
 	Pos Pos
@@ -207,6 +213,7 @@ func (*SQLCase) sqlNode()     {}
 func (*SQLCall) sqlNode()     {}
 func (*SQLCast) sqlNode()     {}
 func (*SQLSubquery) sqlNode() {}
+func (*SQLExists) sqlNode()   {}
 func (*SQLParen) sqlNode()    {}
 
 // SQLFunction describes a function that may be called inside sql( … ).
@@ -221,7 +228,7 @@ var SQLFunctions = map[string]SQLFunction{
 	"coalesce": {2, -1, false}, "nullif": {2, 2, false},
 	"upper": {1, 1, false}, "lower": {1, 1, false}, "trim": {1, 1, false}, "length": {1, 1, false},
 	"substring": {2, 3, false}, "replace": {3, 3, false},
-	"abs": {1, 1, false}, "round": {1, 2, false},
+	"abs": {1, 1, false}, "round": {1, 2, false}, "div": {2, 2, false}, "mod": {2, 2, false},
 	"today": {0, 0, false}, "current_date": {0, 0, false}, "current_timestamp": {0, 0, false},
 	"year": {1, 1, false}, "month": {1, 1, false}, "day": {1, 1, false},
 	"adddays": {2, 2, false}, "addmonths": {2, 2, false}, "addyears": {2, 2, false},
@@ -237,7 +244,7 @@ var sqlOutOfScope = map[string]string{
 	"union": "union", "intersect": "intersect", "except": "except", "with": "with",
 	"over": "window functions", "window": "window functions",
 	"right": "right join", "full": "full join", "cross": "cross join", "natural": "natural join",
-	"using": "join … using", "exists": "exists", "offset": "offset", "escape": "like … escape",
+	"using": "join … using", "offset": "offset", "escape": "like … escape",
 	"all": "all", "any": "any", "some": "some", "returning": "returning", "nulls": "nulls first/last",
 	"create": "statements that change the schema", "drop": "statements that change the schema",
 	"alter": "statements that change the schema", "truncate": "statements that change the schema",
@@ -246,7 +253,7 @@ var sqlOutOfScope = map[string]string{
 func init() {
 	for _, w := range strings.Fields(`select from where and or not as join inner left outer on group by having
 		order asc desc limit insert into values update set delete case when then else end like in between is
-		null true false distinct`) {
+		null true false distinct exists`) {
 		sqlReserved[w] = true
 	}
 	for w := range sqlOutOfScope {
@@ -468,17 +475,19 @@ func (p *parser) parseInsert() *InsertQuery {
 	q := &InsertQuery{Pos: p.expectW("insert").Pos}
 	p.expectW("into")
 	q.Table = p.sqlName("a table name")
-	if p.at(LParen) {
-		p.advance()
-		for {
-			q.Columns = append(q.Columns, p.sqlName("a column name"))
-			if !p.at(Comma) {
-				break
-			}
-			p.advance()
-		}
-		p.expect(RParen)
+	if !p.at(LParen) {
+		// bez listy wartości zależałyby od kolejności kolumn w schemacie (ADR 0001 pkt 124)
+		p.fail(p.tok().Pos, ErrSQLColumnsRequired, "insert needs its columns: insert into %s (Column, …) values (…)", q.Table.Text)
 	}
+	p.advance()
+	for {
+		q.Columns = append(q.Columns, p.sqlName("a column name"))
+		if !p.at(Comma) {
+			break
+		}
+		p.advance()
+	}
+	p.expect(RParen)
 	if p.w("select") {
 		p.fail(p.tok().Pos, ErrSQLOutOfScope, "not supported in sql( … ): insert … select")
 	}
@@ -702,6 +711,17 @@ func (p *parser) parseSQLPrimary() SQLNode {
 			return &SQLLiteral{Pos: t.Pos, Kind: "bool", Text: t.Word}
 		case "case":
 			return p.parseSQLCase()
+		case "exists":
+			p.enter()
+			defer p.leave()
+			p.advance()
+			p.expect(LParen)
+			if !p.w("select") {
+				p.sqlUnexpected("\"select\"")
+			}
+			x := &SQLExists{Pos: t.Pos, Query: p.parseSelect()}
+			p.expect(RParen)
+			return x
 		case "cast":
 			if p.peekTok(1).Kind == LParen {
 				return p.parseSQLCast()

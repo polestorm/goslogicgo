@@ -1165,6 +1165,173 @@ dotąd), `<fields name="Inputs">` → `<group as="area" name="Inputs">`. Dwa for
 `layout="horizontal"` z polami bez wewnętrznych obszarów dwóch kolumn nie daje. Plików `.slogic` zmiana nie dotknęła; w dokumentach właściwość
 `.label` stała się `.caption`.
 
+#### 111
+
+**[U] Liczby: poszerzanie samo, zawężanie nigdy** (Michał, 2026-12-20; potwierdza propozycję z pkt 61).
+`int` użyty obok `decimal` staje się `decimal` (`[Net] * 2` daje `decimal`). W drugą stronę nic nie dzieje się
+samo: `let $count: int = [Net];` to błąd kompilacji, pisze się `round([Net])`, bo tylko autor wie, czy chce
+zaokrąglić. Tekst i liczba nigdy się nie mieszają: `"Razem: " + [Total]` to błąd, pisze się
+`"Razem: {[Total]}"`. Odrzucone: żadnych zamian (dopisek przy prawie każdym rachunku, który niczego nie
+chroni) i zamiany w obie strony (19,99 staje się 20 bez śladu w kodzie).
+
+#### 112
+
+**[U] `/` zawsze daje liczbę dziesiętną; dzielenie całkowite i reszta to funkcje `div` i `mod`** (Michał,
+2026-12-20). `7 / 2` to 3,5 w kodzie i w `sql( … )`; `div(7, 2)` to 3, `mod(7, 2)` to 1. Silniki liczą `/`
+różnie (PostgreSQL i SQLite dzielą liczby całkowite bez reszty, MySQL daje ułamek; z pamięci, do sprawdzenia
+przy implementacji), więc kompilator wyrównuje je do tej reguły (pkt 95). Wynika z pkt 111: nic nie ginie po
+cichu, więc `[Half] = [Count] / 2;` przy polu `int` jest błędem typu i pisze się `div([Count], 2)` albo
+`round(…)`. Odrzucone: `int / int` daje `int` jak w Go (gubi połówkę bez znaku w kodzie, a wynik zależy od
+typu pola, którego w wierszu nie widać) i zakaz `/` między liczbami całkowitymi. Do ustalenia: dokładność
+wyniku dzielenia i zachowanie `div` oraz `mod` dla liczb ujemnych.
+
+#### 113
+
+**[U] Wynik dzielenia ma 10 miejsc po przecinku** (Michał, 2026-12-20). Dodawanie, odejmowanie i mnożenie
+liczb dziesiętnych są dokładne; dzielenie jest jedynym działaniem, które trzeba uciąć, i ucina się zawsze tak
+samo: `1 / 3` to 0,3333333333 w kodzie i w każdej bazie. Ostatnia cyfra jest zaokrąglana „jak w szkole”:
+połówka w górę co do wartości bezwzględnej (0,5 → 1; −0,5 → −1). Wynik nie zależy od typów składników.
+Liczba 10 jest umowna (propozycja Claude'a, przyjęta). Kompilator wymusza regułę w każdym silniku, bo silniki
+ucinają różnie (z pamięci: MySQL dodaje 4 miejsca do dokładności dzielnej, PostgreSQL trzyma kilkanaście cyfr
+znaczących, SQLite liczy zmiennoprzecinkowo; do sprawdzenia przy implementacji). Odrzucone: dokładność
+z typów składników (`1 / 3` i `1.00 / 3` dawałyby różne wyniki) i dokładność podawana przy każdym dzieleniu
+(`1 + [VatRate] / 100` wymagałoby dopisku).
+
+#### 114
+
+**[U] Wartość dziesiętna jest zaokrąglana przy wejściu do pola albo kolumny** (Michał, 2026-12-20). Zmienne
+i wyrażenia trzymają pełną dokładność; zaokrąglenie następuje w jednym miejscu, gdy wartość trafia do pola
+formularza albo kolumny bazy, do tylu miejsc, ile ono ma, tą samą regułą co w pkt 113 (połówka w górę co do
+wartości bezwzględnej). `$row.Net = $row.Quantity * $row.Price;` przy ilości 1,255 i cenie 19,99 daje
+25,08745, a kolumna z dwoma miejscami dostaje 25,09. Tam, gdzie chwila zaokrąglenia ma znaczenie (suma
+zaokrąglonych pozycji a zaokrąglona suma), autor pisze `round(…, 2)` wprost. Różnica wobec pkt 111: tam
+zmieniałby się typ, tutaj typ zostaje, a pole ma swoją dokładność zapisu. Odrzucone: błąd kompilacji, gdy
+wynik może mieć więcej miejsc niż cel (parametr `decimal` nie niesie liczby miejsc, więc `round` byłby
+potrzebny prawie wszędzie) i błąd w czasie działania (program wywraca się dopiero na danych użytkownika).
+
+#### 115
+
+**[U] Pusta wartość logiczna użyta jako warunek liczy się jak fałsz** (Michał, 2026-12-20). Dotyczy pola
+wyboru, którego użytkownik nie tknął, i kolumny `bool` z `NULL`: `if [OnlyUnpaid] { … }` nie wchodzi, a
+`not [Locked]` przy pustym `[Locked]` daje prawdę. Zgodne z pkt 68 (porównanie z pustym daje fałsz). Puste
+i fałsz są w warunkach nieodróżnialne; kto potrzebuje różnicy, pyta `[Locked].isEmpty`. Odrzucone: błąd
+kompilacji, dopóki autor nie napisze `?? false` (dopisek przy każdym polu wyboru), i logika trójwartościowa
+jak w SQL (`not puste` nie byłoby ani prawdą, ani fałszem).
+
+#### 116
+
+**[U] Typ wyniku okna wynika z jego instrukcji `close`** (Michał, 2026-12-20; potwierdza propozycję z pkt 76).
+Wszystkie `close wartość;` w oknie muszą oddawać ten sam typ; inaczej jest błąd kompilacji w tym oknie.
+`close;` bez wartości, krzyżyk i Anuluj dają wartość pustą i z niczym się nie kłócą. Odrzucone: typ wyniku
+w wierszu `form` (powtarza to, co kompilator widzi w `close`) i wynik zawsze tekstowy (klucz rekordu
+przechodziłby przez tekst). Związek z `result="…"` na przycisku w sform zostaje pytaniem otwartym 2.
+
+#### 117
+
+**[U] Listę pola wyboru daje klucz obcy; `source` w formularzu jest wyjątkiem** (Michał, 2026-12-20; zastępuje
+propozycję z pkt 31). Pole `<lookup>` związane z kolumną, która ma w schemacie `references`, nie pisze nic:
+lista to wskazana tabela, a zapisywana wartość to jej klucz. Kolumny listy podaje plik formularza
+(`<column field="Name"/>`), a kompilator sprawdza, że tabela je ma. Pole bez klucza obcego (okno bez bazy,
+pole niezwiązane z kolumną) podaje tabelę atrybutem `source="Warehouses"`, tak jak dziś kolumna siatki. Gdy
+jest i klucz obcy, i `source`, a wskazują różne tabele, to błąd kompilacji. Zawężenie listy zostaje sprawą
+skryptu i osobną decyzją. Uwaga Michała: formularz i tak nosi nazwy z bazy (nazwy pól to nazwy kolumn,
+wpisane przez projektanta), więc powodem nie jest „czystość” pliku, tylko to, żeby tej samej informacji nie
+zapisywać dwa razy. Odrzucone: lista zawsze w skrypcie (`lookup [CustomerId] for @Customers;`, powtarza
+schemat) i `source` obowiązkowe w formularzu (druga kopia klucza obcego). Prośba do sform: `source`
+nieobowiązkowe na kolumnie siatki `type="lookup"` i dozwolone na polu `<lookup>` (pytanie otwarte 14).
+**Doprecyzowanie po odpowiedzi sesji SFORM (2026-12-20):** w sform `source` nazywa procedurę szukającą
+(`Contract.Finders`), nie tabelę, i na polu `<lookup>` jest już dozwolone (ADR 0013 sform pkt 8); sform
+sprawdza tylko, że to identyfikator. W slogic nazwę ze `source` rozumie środowisko uruchomieniowe: jest to
+tabela ze schematu, z której samo buduje szukanie. Kolumna siatki bez `source` wymaga zmiany reguły w sform
+(wpis w `Contract.Finders` z pustą nazwą, rozpoznawany po siatce i polu), którą Michał potwierdza w sesji
+SFORM, oraz wejścia dla programów spoza Go, którego jeszcze nie ma.
+**Stan po zmianie w sform** (gosformgo `515555f`, ADR 0013 sform pkt 10, potwierdzone tam przez Michała):
+kolumna `type="lookup"` bez `source` przechodzi `sform check`, a `Contract.Finders` ma dla niej wpis z pustą
+nazwą i kluczem `<Siatka>.<Pole>`. Przykłady slogic nie piszą już `source` na kolumnach, których listę daje
+klucz obcy. Szukanie w takiej kolumnie zacznie działać, gdy sform dostanie wejście dla programów spoza Go.
+
+#### 118
+
+**[U] Zapytanie wiązania przelicza się samo, gdy zmieni się pole, którego używa** (Michał, 2026-12-20).
+Kompilator widzi w zapytaniu siatki `[Search]` i `[OnlyUnpaid]`, więc zmiana któregoś z nich pobiera listę na
+nowo; autor nie pisze nic. Sortowanie, filtry kolumn i stronę dopisuje do zapytania sama siatka. To ta sama
+myśl co reguły (pkt 52): zależność zapisuje się raz. Jak często idzie zapytanie, zależy od pola
+(`update="typing"` w formularzu oznacza zapytanie po każdym znaku, bez niego po wyjściu z pola). Polecenia
+`refresh` nie ma; dopisujemy je, gdy pojawi się przypadek, którego samo przeliczanie nie obsłuży (pierwszy
+kandydat: lista po zamknięciu okna, w którym coś zapisano; pytanie otwarte 6a). Odrzucone: odświeżenie tylko
+na polecenie (wiersz na każde pole w warunku, a pominięty daje listę niezgodną z polami).
+
+#### 119
+
+**[U] Siatka z zapytaniem jest edytowalna tylko wtedy, gdy zapytanie czyta jedną tabelę i zwraca jej klucz
+główny** (Michał, 2026-12-20; potwierdza propozycję z pkt 46). Zapytanie ze złączeniem daje siatkę tylko do
+odczytu, a `editable`, `insertable` albo `deletable` w formularzu na takiej siatce to błąd kompilacji, więc
+nie ma siatki, która wygląda na edytowalną, a nie zapisuje. Przy dodawaniu wiersza kolumna obowiązkowa bez
+wartości domyślnej musi być w wyniku zapytania albo dostać wartość z równości w `where`
+(`where CategoryId = [Category]` nadaje ją nowemu wierszowi); kompilator to sprawdza. Odrzucone: siatka
+z zapytaniem zawsze tylko do odczytu (zawężona lista jednej tabeli traci edycję bez powodu) i edycja kolumn
+tabeli głównej w złączeniu (trudna reguła, a część kolumn nie daje się kliknąć bez widocznej przyczyny).
+
+#### 120
+
+**[U] `addMonths` i `addYears` dają ostatni dzień miesiąca, gdy dnia nie ma** (Michał, 2026-12-20; potwierdza
+propozycję z pkt 91). 31 stycznia plus miesiąc to 28 lutego (29 w roku przestępnym), 29 lutego plus rok to
+28 lutego. Wynik nie wychodzi poza miesiąc, o który proszono. Działanie nie jest odwracalne (31 stycznia plus
+miesiąc minus miesiąc to 28 stycznia). `addDays` dodaje dni kalendarzowe i zawsze trafia w istniejącą datę.
+Dla `datetime` funkcje zmieniają tylko datę, a godzina zostaje: `addMonths(2027-01-31 14:30, 1)` to
+2027-02-28 14:30; `daysBetween` dla `datetime` liczy różnicę dat kalendarzowych, nie pełnych dób. Reguła jest
+jedna dla kodu i trzech silników (pkt 95). Odrzucone: przelanie na następny miesiąc (31 stycznia plus miesiąc
+to 3 marca) i błąd, gdy dzień nie istnieje.
+
+#### 121
+
+**[U] Ostrzeżenie o przycisku, który nic nie robi** (Michał, 2026-12-20; potwierdza propozycję z pkt 39).
+Nazwany przycisk bez `type`, bez `result` i bez obsługi `click` w skrypcie daje ostrzeżenie, nie błąd:
+kompilacja idzie dalej, więc okno z narysowanym, a jeszcze nieoprogramowanym przyciskiem da się uruchomić.
+Blok zbiorczy też jest obsługą: przycisk złapany przez `on click in [Toolbar].button` albo `[Toolbar].*` nie
+daje ostrzeżenia. Odrzucone: błąd (nie da się uruchomić niedokończonego okna) i brak uwagi (martwy przycisk
+wychodzi dopiero przy klikaniu).
+
+#### 122
+
+**[U] Ostrzeżenie o polu wymaganym z regułą widoczności** (Michał, 2026-12-20; potwierdza propozycję
+z pkt 58). Pole z `required` w formularzu i regułą na `visible` w skrypcie daje ostrzeżenie: ukryte pole może
+zablokować zapis komunikatem o czymś, czego nie widać. Poprawny zapis uzależnia wymagalność od tego samego
+warunku (`[TaxId].required = [Kind] == "company";`); gdy `required` też ma regułę, ostrzeżenia nie ma.
+Kompilator nie rozstrzyga tego na pewno, bo zależy to od danych, dlatego nie jest to błąd. Ostrzeżenie
+straci sens, jeśli sform pomija przy zapisie pola ukryte (pytanie otwarte 15, zadane sesji SFORM
+2026-12-20); wtedy je usuwamy. Odrzucone: błąd (odrzucałby działające okna) i brak uwagi.
+
+**Wycofane tego samego dnia** po odpowiedzi sesji SFORM: ukryte pole wymagane nie wstrzymuje zapisu. sform
+sprawdza wyłącznie kontrolki, które użytkownik może teraz zmienić (cały łańcuch kontenerów widoczny, `visible`,
+`enabled`, nie `readonly`); przeglądarka nie sprawdza nic. Ostrzeżenia więc nie ma. Skutek dla autora: pole
+wymagane ukryte regułą po prostu przestaje być wymagane, bez dodatkowej reguły na `required`. Pole na
+nieotwartej karcie albo w zwiniętej grupie jest sprawdzane (sform otwiera kartę i stawia tam kursor).
+
+#### 123
+
+**[U] Czego w języku nie ma** (Michał, 2026-12-20; potwierdza propozycję z pkt 9 i trzy dopiski): klas,
+wskaźników, własnych typów i rekordów, liczb zmiennoprzecinkowych, parametrów przez referencję, plików,
+konsoli, dynamicznego wykonywania kodu (kod z napisu), modułów z sekcjami, zbiorów i podzakresów; a także
+**tablic i słowników** (jedyną listą są wiersze zapytania albo siatki), **wyjątków** (`try` / `catch`; jest
+tylko `fail`, które kończy uruchomienie i cofa transakcję) i **zmiennych wspólnych dla kilku okien** (okna
+wymieniają wartości blokiem `as $w { … }` i przez `close wartość;`). Każdą pozycję można dodać osobną
+decyzją, gdy przykład jej zażąda; usunąć coś z języka byłoby dużo trudniej. Uwaga Michała: tablice, choćby
+jednowymiarowe, pewnie się przydadzą; zależy to od tego, jak bardzo slogic będzie służył do budowania
+aplikacji i ile trzeba będzie robić lokalnie, poza bazą. Do MVP nie są potrzebne (pytanie otwarte 20b).
+
+#### 124
+
+**[U] Szczegóły zapisu zapytań** (Michał, 2026-12-20; uzupełnia pkt 74). Przyjmowane: `join` bez słowa
+`inner` i `left outer join`; `!=` jako `<>`; `select` bez `from`; `count(distinct x)`; `exists (select …)`
+(wszystkie trzy silniki je obsługują, a „klienci, którzy mają choć jedną fakturę” to zwykła potrzeba).
+Odrzucane z nazwą: `insert` z kilkoma wierszami naraz, `limit` z `offset` (stronicowanie robi siatka),
+`case x when …` z wartością po `case`, lista tabel po `from` oddzielona przecinkiem. `==` w zapytaniu to
+błąd z podpowiedzią. Nazw w cudzysłowach nie ma, więc tabela ani kolumna nie może nazywać się jak słowo SQL.
+**`insert` zawsze podaje listę kolumn** (`sql.columns-required`): bez niej wartości zależałyby od kolejności
+kolumn w schemacie i dodanie kolumny w środku tabeli przesunęłoby je po cichu; ta sama myśl co obowiązkowe
+`where` (pkt 109).
+
 ## Kolejność prac
 
 1. Szkice programów i wybór składni (`docs/sketches.md`), wspólnie z Michałem.

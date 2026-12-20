@@ -15,9 +15,9 @@
     </group>
   </group>
 
-  <!-- source na kolumnie z type="lookup" jest dziś w sform wymagane; slogic bierze listę z klucza obcego. -->
+  <!-- Kolumna wyboru nie podaje źródła listy: daje je klucz obcy ProductId w schemacie. -->
   <grid name="Lines" caption="Pozycje" editable="true" insertable="true" deletable="true">
-    <column field="ProductId" caption="Towar" grow="true" required="true" type="lookup" source="Products">
+    <column field="ProductId" caption="Towar" grow="true" required="true" type="lookup">
       <column field="Code" caption="Kod"/>
       <column field="Name" caption="Nazwa"/>
     </column>

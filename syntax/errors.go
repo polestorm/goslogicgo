@@ -41,6 +41,7 @@ const (
 	ErrSQLOutOfScope      = "sql.out-of-scope"     // a construct of SQL that slogic does not support
 	ErrSQLUnknownFunction = "sql.unknown-function" // a function outside the fixed list
 	ErrSQLWhereRequired   = "sql.where-required"   // update or delete without where
+	ErrSQLColumnsRequired = "sql.columns-required" // insert without its list of columns
 )
 
 // Error is one problem found in a source file.

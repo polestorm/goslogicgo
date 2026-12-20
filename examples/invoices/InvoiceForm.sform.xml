@@ -23,7 +23,7 @@
 
   <!-- var oddaje skryptowi wskazane atrybuty: zapłaconej faktury nie da się zmieniać. -->
   <grid name="Lines" caption="Pozycje" editable="true" insertable="true" deletable="true" var="editable insertable deletable">
-    <column field="ProductId" caption="Towar" grow="true" required="true" type="lookup" source="Products">
+    <column field="ProductId" caption="Towar" grow="true" required="true" type="lookup">
       <column field="Code" caption="Kod"/>
       <column field="Name" caption="Nazwa"/>
     </column>

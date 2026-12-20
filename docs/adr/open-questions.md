@@ -17,19 +17,17 @@ w całości (`docs/syntax.md`); poniżej zostały pytania o działanie i o proje
 5. **Jawny blok transakcji** (`transaction { … }`, ADR 0001 pkt 72): co robi `fail` w bloku i po nim, czy blok
    w pętli zatwierdza się przy każdym obrocie; projektować na konkretnym przypadku.
 6. **Liczba wierszy zmienionych** przez `sql(update …)` (ADR 0001 pkt 70).
+6a. **Odświeżenie listy po zmianie danych gdzie indziej** (ADR 0001 pkt 118): lista faktur po zamknięciu okna
+    faktury, w którym coś zapisano. Czy siatka pobiera dane sama po powrocie do okna, czy potrzebne jest
+    polecenie `refresh [Siatka];`.
 7. **Jawna lista par pole i kolumna w wiązaniu** (ADR 0001 pkt 73, odłożone).
 
 ## Baza
 
-8. **Zachowanie funkcji dat na końcu miesiąca i dla `datetime`** (ADR 0001 pkt 91): potwierdzić propozycję.
 10. **Szczegóły pliku ze schematem** (ADR 0001 pkt 86 i 87): domyślne odwzorowanie sześciu typów w każdym silniku, co program porównuje z bazą przy starcie.
     Parser schematu (2026-12-20) przyjął kilka szczegółów jako propozycje, opisane w `docs/spec.md` rozdział 13:
     równoważne nazwy typów, obowiązkową precyzję `decimal`, listę ograniczeń przyjmowanych i odrzucanych
     (m.in. brak `on delete`, `check`, indeksów). Do potwierdzenia.
-10b. **Szczegóły zapytań przyjęte przez parser** (`docs/spec.md` rozdział 12, lista „(P)”): m.in. `insert` bez listy kolumn, brak `offset` i `exists`. Do potwierdzenia.
-10a. **Zapis pliku `app.slogic`** (ADR 0001 pkt 102): skąd program bierze adres i hasło bazy na serwerze (dla
-     SQLite wystarcza ścieżka), czy dialekt wynika z pliku schematu (`schema for …;`), czy z wiersza `database`,
-     i czy program może mieć więcej niż jedną bazę.
 12. **Osobny moduł `gosqlgo`** (pomysł Michała, 2026-12-19): parser SQL oraz narzędzie, które łączy się z bazą
     (PostgreSQL, SQLite, MySQL/MariaDB) i wypisuje jej strukturę jako SQL. Do ustalenia: jeden moduł czy dwa
     (parser nie potrzebuje zależności, połączenie z bazą wymaga sterowników spoza rodziny, czyli wyjątków
@@ -39,8 +37,8 @@ w całości (`docs/syntax.md`); poniżej zostały pytania o działanie i o proje
 
 13. **Plik sform z `onclick="Nazwa"`** (pisany dla programu w Go) użyty ze slogic: czy skrypt obsługuje wtedy
     `on Nazwa { … }`, czy kompilator każe atrybut usunąć (ADR 0001 pkt 38).
-14. **`source` na kolumnie `type="lookup"`** jest w sform wymagane, a w slogic zbędne, bo listę daje klucz obcy.
-15. **Pole `required` niewidoczne:** czy sform wstrzymuje wtedy `save`.
+14. **Szukanie w kolumnie wyboru bez `source`** (ADR 0001 pkt 117): sform przyjmuje już taką kolumnę (`515555f`);
+    działać zacznie z wejściem dla programów spoza Go (ta sama sprawa co pkt 17).
 16. **Okno otwarte do odczytu** (`open … readonly`, ADR 0001 pkt 63): zablokowanie całego okna z zewnątrz.
 16a. **Siatka bez kolumn wypisanych w pliku** (kolumny ze schematu, ADR 0001 pkt 79) i **menu głównego okna
      widoczne przy otwartych oknach** (pkt 78).
@@ -57,3 +55,5 @@ w całości (`docs/syntax.md`); poniżej zostały pytania o działanie i o proje
      wspólny dostawał kontrolki przez parametr, choć nie zna ich z nazwy (pkt 84); reguły dla atrybutów
      nieoddanych przez `var` (pkt 51: funkcja ogólna działałaby tylko tam, gdzie plik formularza na to
      pozwala); po stronie sform zmiany układu w biegu i ewentualnie wyglądu (kolory).
+20b. **Tablice jednowymiarowe** (uwaga Michała, ADR 0001 pkt 123): pewnie się przydadzą, gdy slogic będzie robił
+     więcej lokalnie, poza bazą. Nie do MVP; wracamy, gdy przykład ich zażąda.

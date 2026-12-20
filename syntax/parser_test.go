@@ -271,14 +271,14 @@ func TestSQLScope(t *testing.T) {
 		"select (select max(Price) from Products p where p.CategoryId = c.Id) as Top from Categories c",
 		"select case when a > 1 then 'x' when a < 0 then 'y' else 'it''s' end from T",
 		"select coalesce(a, b, 0), nullif(a, 0), upper(n), lower(n), trim(n), length(n), replace(n, 'a', 'b') from T",
-		"select substring(n from 1 for 3), substring(n from 2), abs(a), round(a), round(a, 2), -a + 1 * (b - 2) / 3 from T",
+		"select substring(n from 1 for 3), substring(n from 2), abs(a), round(a), round(a, 2), div(a, 2), mod(a, 2), -a + 1 * (b - 2) / 3 from T",
 		"select current_date, current_timestamp, today(), year(d), month(d), day(d), extract(year from d) from T",
 		"select addDays(d, 30), addMonths(d, 1), addYears(d, 1), daysBetween(d, current_date) from T",
 		"select cast(a as text), cast(b as decimal(12,2)), count(distinct a), sum(a), min(a), max(a), avg(a) from T",
 		"select First, Last, Next, Open, Close, Form, Value, Number from T where New = true and Save = false",
 		"select a || ' ' || b from T where a || b = 'x'",
 		"insert into Counters (Series, Period, Value) values ($series, $period, 1)",
-		"insert into T values (1, 'a', null)",
+		"select Name from Customers c where exists (select 1 from Orders o where o.CustomerId = c.Id) and not exists (select 1 from Log)",
 		"update Counters set Value = $current + 1, Series = upper(Series) where Series = $series",
 		"update T set a = 1 where true",
 		"delete from T where Id = [Id]",
@@ -291,7 +291,7 @@ func TestSQLScope(t *testing.T) {
 }
 
 // TestSQLErrors: konstrukcja spoza zakresu daje błąd z jej nazwą, a pomyłka w zapytaniu jeden błąd.
-// REQ: SQL-002, SQL-003, SQL-005
+// REQ: SQL-002, SQL-003, SQL-005, SQL-006
 func TestSQLErrors(t *testing.T) {
 	cases := []struct{ sql, code, text string }{
 		{"select a from T union select a from U", "sql.out-of-scope", "union"},
@@ -305,7 +305,8 @@ func TestSQLErrors(t *testing.T) {
 		{"select a from T cross join U", "sql.out-of-scope", "cross join"},
 		{"select a from T, U", "sql.out-of-scope", "list of tables"},
 		{"select a from T join U using (Id)", "sql.out-of-scope", "using"},
-		{"select a from T where exists (select 1 from U)", "sql.out-of-scope", "exists"},
+		{"insert into T values (1, 2)", "sql.columns-required", "insert into T (Column"},
+		{"select a from T where exists (1)", "sql.unexpected", "select"},
 		{"select a from T limit 10 offset 5", "sql.out-of-scope", "offset"},
 		{"select a from T limit 5, 10", "sql.out-of-scope", "offset"},
 		{"select case a when 1 then 2 end from T", "sql.out-of-scope", "case with a value"},

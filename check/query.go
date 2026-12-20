@@ -39,11 +39,7 @@ func (q *queryCheck) query(query syntax.Query, parent *scope) {
 		for _, col := range query.Columns {
 			q.own(t, col)
 		}
-		if t != nil && query.Columns == nil && len(query.Values) != len(t.Columns) {
-			q.c.report(query.Table.Pos, ErrUnknownColumn, "table %s has %d columns, but %d values are given",
-				t.Name.Text, len(t.Columns), len(query.Values))
-		}
-		if query.Columns != nil && len(query.Values) != len(query.Columns) {
+		if len(query.Values) != len(query.Columns) {
 			q.c.report(query.Table.Pos, ErrUnknownColumn, "%d columns are named, but %d values are given",
 				len(query.Columns), len(query.Values))
 		}
@@ -199,6 +195,8 @@ func (q *queryCheck) node(n syntax.SQLNode, s *scope, aliases bool) {
 		q.node(n.X, s, aliases)
 	case *syntax.SQLSubquery:
 		q.sel(n.Query, s)
+	case *syntax.SQLExists:
+		q.sel(n.Query, s)
 	case *syntax.SQLParen:
 		q.node(n.X, s, aliases)
 	}
@@ -249,6 +247,8 @@ func sqlValues(query syntax.Query) []syntax.Expr {
 		case *syntax.SQLCast:
 			node(n.X)
 		case *syntax.SQLSubquery:
+			sel(n.Query)
+		case *syntax.SQLExists:
 			sel(n.Query)
 		case *syntax.SQLParen:
 			node(n.X)

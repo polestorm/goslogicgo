@@ -11,3 +11,4 @@ Status: przyjęte
 | SQL-003 | Pomyłka w zapytaniu daje jeden błąd z miejscem w pliku; funkcja spoza listy daje `sql.unknown-function`. |
 | SQL-004 | Drzewo zapytania oddaje pierwszeństwo działań, tabele z aliasami, wartości wzięte ze skryptu (`$x`, `$row.Kolumna`, `[Pole]`) i dodatki własne. |
 | SQL-005 | `update` i `delete` bez `where` dają błąd `sql.where-required`; `where true` jest przyjmowane (pkt 109). |
+| SQL-006 | `insert` bez listy kolumn daje błąd `sql.columns-required`; `exists (select …)` jest przyjmowane (pkt 124). |

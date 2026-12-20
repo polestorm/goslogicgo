@@ -36,9 +36,10 @@ Reported for the contents of `sql( … )`. A query with an error gives one error
 | Code | Meaning |
 |---|---|
 | `sql.unexpected` | A token other than the one the query grammar needs, a function called with the wrong number of values, `==`, a text in double quotes or a table written with `@`. |
-| `sql.out-of-scope` | A construct of SQL that slogic does not support; the message names it (`union`, `with`, window functions, `right join`, `exists`, `offset`, `insert … select` and others). |
+| `sql.out-of-scope` | A construct of SQL that slogic does not support; the message names it (`union`, `with`, window functions, `right join`, `offset`, `insert … select` and others). |
 | `sql.unknown-function` | A function outside the fixed list of functions of a query. |
 | `sql.where-required` | `update` or `delete` without `where`. Every row is written out: `where true`. |
+| `sql.columns-required` | `insert` without its list of columns. |
 
 ## Schema file
 
