@@ -54,4 +54,12 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 - 2026-12-20: lookup fields. In a script the field is the key of the chosen record, the window shows the
   record; the list comes from the table the foreign key of the column names. `[Field].Column` reads a column
   of the chosen record. New example that runs: `products`. An empty date field is empty for the script.
+- 2026-12-20: function `sha256(text)` in scripts (a proposal, see open question 20d). New examples that run:
+  `hello` and `login`.
+- 2026-12-20: seven decisions after the running examples (ADR 0001, 134–140). An `open` or `new` statement
+  waits for the window to close. An empty text field written straight into a query is the empty text and an
+  empty check is false. A rule may read the database. New functions `date(year, month, day)` and
+  `weekday(d)`. Computed columns of a query get their type from the check of the program. `like` ignores the
+  case of letters in every alphabet (`ILIKE` on PostgreSQL, `sqldb.Like` to register on SQLite). A language
+  word used as a function name gets a message that says so.
 

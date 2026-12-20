@@ -119,7 +119,7 @@ var save = map[string]any{"action": "save"}
 
 // TestContacts: lista z wyszukiwaniem, nowy rekord z wartościami z „after new”, zapis, odmowa z „before save”,
 // edycja i usunięcie.
-// REQ: RUN-009, RUN-010, RUN-011
+// REQ: RUN-009, RUN-010, RUN-011, RUN-017
 func TestContacts(t *testing.T) {
 	a := load(t, "contacts")
 	list, err := a.open("CustomersWindow", nil)
@@ -160,7 +160,7 @@ func TestContacts(t *testing.T) {
 		t.Errorf("saved row: %v", got)
 	}
 	// edycja istniejącego przez zdarzenie open wiersza
-	list.props["search.value"] = nil
+	list.props["search.value"] = nil // puste pole szukania znaczy pusty tekst (pkt 135)
 	rows, _, _ = list.in.Rows("Customers", run.RowsQuery{Filters: []run.Filter{{Column: "Name", Op: "equals", Value: "Zeta"}}})
 	if len(rows) != 1 {
 		t.Fatalf("filter: %v", rows)
@@ -183,7 +183,7 @@ func TestContacts(t *testing.T) {
 }
 
 // TestHolidays: Wielkanoc i święta ruchome liczone w skrypcie, zapis w pętli, licznik dni roboczych.
-// REQ: RUN-009, RUN-012
+// REQ: RUN-009, RUN-012, RUN-019
 func TestHolidays(t *testing.T) {
 	a := load(t, "holidays")
 	w, err := a.open("HolidaysWindow", nil)
@@ -235,7 +235,7 @@ func TestHolidays(t *testing.T) {
 
 // TestIssues: numer z licznika w transakcji zapisu, reguły stanu, przejścia stanów przyciskami, okno,
 // na które lista czeka.
-// REQ: RUN-009, RUN-010, RUN-013
+// REQ: RUN-009, RUN-010, RUN-013, RUN-016, RUN-018
 func TestIssues(t *testing.T) {
 	a := load(t, "issues")
 	list, err := a.open("IssuesWindow", nil)
@@ -300,15 +300,14 @@ func TestIssues(t *testing.T) {
 
 // TestProducts: pole wyboru jest w skrypcie kluczem, w oknie rekordem; kolumna wskazanego rekordu w regule;
 // siatka na zapytaniu ze złączeniem i kolumną wyliczaną.
-// REQ: RUN-011, RUN-014
+// REQ: RUN-011, RUN-014, RUN-017, RUN-018, RUN-020
 func TestProducts(t *testing.T) {
 	a := load(t, "products")
 	list, err := a.open("ProductsWindow", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	// pole zaznaczenia w oknie ma zawsze wartość; puste dałoby w zapytaniu NULL
-	list.props["instock.value"], list.props["withwithdrawn.value"] = false, false
+	// puste pole szukania i nieustawione pola zaznaczenia nie zawężają listy (pkt 135)
 	if got := text(list.props["stockvalue.value"]); got != "3949.8" {
 		t.Errorf("stock value: %v", got)
 	}
@@ -321,7 +320,12 @@ func TestProducts(t *testing.T) {
 		if !ok || chosen.Values["Name"] != "Elektronika" || w.props["vat.value"] != int64(23) || text(w.props["gross.value"]) != "306.27" {
 			t.Errorf("loaded product: %v", w.props)
 		}
-		found, err := w.in.Find("CategoryId", "yw")
+		// wielkość liter nie ma znaczenia także dla polskich liter (pkt 139)
+		found, err := w.in.Find("CategoryId", "ż")
+		if len(found) != 2 {
+			t.Errorf("find ż: %v", found)
+		}
+		found, err = w.in.Find("CategoryId", "ŻYW")
 		if err != nil || len(found) != 1 || found[0].Values["Name"] != "Żywność" {
 			t.Fatalf("find: %v %v", found, err)
 		}
@@ -346,4 +350,43 @@ func text(v any) string {
 		return d.String()
 	}
 	return ""
+}
+
+// TestLogin: skrót sha256(sól + hasło) liczony w skrypcie i porównany z bazą; komunikat dla okna przy
+// błędzie, okno powitalne z rekordem użytkownika przy sukcesie.
+// REQ: RUN-015
+func TestLogin(t *testing.T) {
+	a := load(t, "login")
+	w, err := a.open("LoginWindow", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	try := func(login, password string) error {
+		w.props["login.value"], w.props["password.value"] = login, password
+		return w.in.Handle("SignIn", "click", nil)
+	}
+	var user *run.UserError
+	for _, c := range [][3]string{
+		{"nikt", "tajne123", "Nieprawidłowy login lub hasło"},
+		{"anna", "Tajne123", "Nieprawidłowy login lub hasło"},
+		{"anna", "", "Nieprawidłowy login lub hasło"},
+		{"tomasz", "dawne-haslo", "Konto jest wyłączone. Zgłoś się do administratora."},
+	} {
+		if err := try(c[0], c[1]); !errors.As(err, &user) || user.Text != c[2] || user.Control != "" {
+			t.Errorf("%s/%s: %v", c[0], c[1], err)
+		}
+	}
+	if len(w.opened) != 0 || a.scalar(`select count(*) from "Users" where "LastLogin" is not null`) != int64(0) {
+		t.Fatal("a refused login opened a window or left a trace")
+	}
+	// login bez względu na wielkość liter i spacje; hasło z polskimi literami
+	if err := try(" Ewa ", "zażółć gęślą"); err != nil {
+		t.Fatal(err)
+	}
+	if len(w.opened) != 1 || w.opened[0].props["fullname.value"] != "Ewa Dąbrowska" || w.props["password.value"] != nil {
+		t.Errorf("after signing in: %v %v", w.opened, w.props)
+	}
+	if got := a.scalar(`select "Login" from "Users" where "LastLogin" is not null`); got != "ewa" {
+		t.Errorf("last login: %v", got)
+	}
 }

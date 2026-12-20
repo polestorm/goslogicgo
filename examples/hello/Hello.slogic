@@ -1,0 +1,8 @@
+// Najprostszy program: jedno okno i jedna reguła. Bez bazy, bez app.slogic, bez zdarzeń.
+// Reguła mówi, co ma być prawdą; przelicza się sama przy każdej zmianie pola [Name].
+
+form [Hello];
+
+rules {
+    [Greeting] = "Witaj, {[Name] ?? "świecie"}!";
+}

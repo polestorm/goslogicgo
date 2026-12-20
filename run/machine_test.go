@@ -166,6 +166,23 @@ func TestExpressions(t *testing.T) {
 // TestStatements: zmienne, pętle, warunki, pętla po kontrolkach, nadawca zdarzenia, zamknięcie okna.
 // REQ: RUN-004
 func TestStatements(t *testing.T) {
+	// date i weekday (pkt 137): 20 grudnia 2026 to niedziela, 29 lutego 2024 istnieje, 30 lutego nie
+	w0, err0 := click(t, `let $d = date(2026, 12, 20); [Out] = "{year($d)}-{month($d)}-{day($d)} {weekday($d)} {weekday(date(2026, 12, 21))} {day(date(2024, 2, 29))}";`)
+	if err0 != nil || w0.props["out.value"] != "2026-12-20 7 1 29" {
+		t.Errorf("date and weekday: %v %v", w0.props["out.value"], err0)
+	}
+	// sha256: wektory z FIPS 180-4 („abc” i pusty tekst) oraz tekst spoza ASCII w UTF-8
+	for in, want := range map[string]string{
+		`"abc"`:  "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+		`""`:     "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+		`"żółć"`: "",
+	} {
+		w, err := click(t, `[Out] = sha256(`+in+`);`)
+		got, _ := w.props["out.value"].(string)
+		if err != nil || len(got) != 64 || want != "" && got != want {
+			t.Errorf("sha256(%s): %v %v", in, got, err)
+		}
+	}
 	w, err := click(t, `let $n = 0; let $s = ""; while $n < 5 { $n = $n + 1; if mod($n, 2) == 0 { $s = "{$s}{$n}"; } else { let $n2 = $n * 10; $s = "{$s}[{$n2}]"; } } [Out] = $s;`)
 	if err != nil || w.props["out.value"] != "[10]2[30]4[50]" {
 		t.Errorf("while and if: %v %v", w.props["out.value"], err)
@@ -264,6 +281,8 @@ func TestErrors(t *testing.T) {
 		`[A] = round(1e30);`:                          "",
 		`[A] = round(99999999999999999999.5);`:        ErrOverflow,
 		`[Day] = addYears(today(), 9000);`:            ErrOverflow,
+		`[Day] = date(2026, 2, 30);`:                  ErrOverflow,
+		`[Day] = date(2026, 13, 1);`:                  ErrOverflow,
 		`first;`:                                      ErrInternal,
 	} {
 		if strings.Contains(body, "1e30") {

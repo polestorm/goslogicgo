@@ -1,12 +1,5 @@
 // Funkcje kalendarza. Plik wspólny: same funkcje, wołane z nazwą pliku, np. Calendar.easter(2026).
 
-// Data z roku, miesiąca i dnia. Język nie ma jeszcze takiej funkcji wbudowanej, więc data bazowa
-// przychodzi z zapytania, a resztę robią addYears, addMonths i addDays.
-function day($year: int, $month: int, $day: int): date {
-    let $base: date = sql(select cast('2000-01-01' as date));
-    return addDays(addMonths(addYears($base, $year - 2000), $month - 1), $day - 1);
-}
-
 // Niedziela wielkanocna, algorytm Meeusa, Jonesa i Butchera: same dzielenia całkowite i reszty.
 function easter($year: int): date {
     let $a = mod($year, 19);
@@ -22,7 +15,7 @@ function easter($year: int): date {
     let $l = mod(32 + 2 * $e + 2 * $i - $h - $k, 7);
     let $m = div($a + 11 * $h + 22 * $l, 451);
     let $n = $h + $l - 7 * $m + 114;
-    return day($year, div($n, 31), mod($n, 31) + 1);
+    return date($year, div($n, 31), mod($n, 31) + 1);
 }
 
 function add($day: date, $name: text, $movable: bool) {
@@ -32,18 +25,18 @@ function add($day: date, $name: text, $movable: bool) {
 // Święta jednego roku: najpierw usuwa stare wpisy tego roku, potem wpisuje stałe i ruchome.
 function generate($year: int) {
     sql(delete from Holidays where year(Day) = $year);
-    add(day($year, 1, 1), "Nowy Rok", false);
-    add(day($year, 1, 6), "Święto Trzech Króli", false);
-    add(day($year, 5, 1), "Święto Pracy", false);
-    add(day($year, 5, 3), "Święto Konstytucji 3 Maja", false);
-    add(day($year, 8, 15), "Wniebowzięcie NMP, Święto Wojska Polskiego", false);
-    add(day($year, 11, 1), "Wszystkich Świętych", false);
-    add(day($year, 11, 11), "Narodowe Święto Niepodległości", false);
+    add(date($year, 1, 1), "Nowy Rok", false);
+    add(date($year, 1, 6), "Święto Trzech Króli", false);
+    add(date($year, 5, 1), "Święto Pracy", false);
+    add(date($year, 5, 3), "Święto Konstytucji 3 Maja", false);
+    add(date($year, 8, 15), "Wniebowzięcie NMP, Święto Wojska Polskiego", false);
+    add(date($year, 11, 1), "Wszystkich Świętych", false);
+    add(date($year, 11, 11), "Narodowe Święto Niepodległości", false);
     if $year >= 2025 {
-        add(day($year, 12, 24), "Wigilia Bożego Narodzenia", false);
+        add(date($year, 12, 24), "Wigilia Bożego Narodzenia", false);
     }
-    add(day($year, 12, 25), "Boże Narodzenie (pierwszy dzień)", false);
-    add(day($year, 12, 26), "Boże Narodzenie (drugi dzień)", false);
+    add(date($year, 12, 25), "Boże Narodzenie (pierwszy dzień)", false);
+    add(date($year, 12, 26), "Boże Narodzenie (drugi dzień)", false);
     let $easter = easter($year);
     add($easter, "Wielkanoc", true);
     add(addDays($easter, 1), "Poniedziałek Wielkanocny", true);
@@ -59,17 +52,13 @@ function ensure($year: int) {
     }
 }
 
-// Dzień tygodnia: 0 to poniedziałek, 6 to niedziela. 1 stycznia 1900 był poniedziałkiem.
-function weekday($day: date): int {
-    return mod(daysBetween(day(1900, 1, 1), $day), 7);
-}
-
 // Dni robocze od $from do $to włącznie: bez sobót, niedziel i świąt z tabeli.
+// weekday daje 1 dla poniedziałku i 7 dla niedzieli.
 function workDays($from: date, $to: date): int {
     let $count = 0;
     let $day = $from;
     while $day <= $to {
-        if weekday($day) < 5 {
+        if weekday($day) <= 5 {
             let $holiday = sql(select count(*) from Holidays where Day = $day);
             if $holiday == 0 {
                 $count = $count + 1;

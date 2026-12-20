@@ -79,11 +79,11 @@ func TestNames(t *testing.T) {
 			let $n = sql(select count(*) from Orders o join Customers c on c.Id = o.CustomerId where c.City = [City] and o.Total > 0);
 			let $m = sql(select o.Name as Label, (select max(Total) from Orders x where x.CustomerId = c.Id) Top
 				from Customers c left join Orders o on o.CustomerId = c.Id group by Label having Top > 1 order by Label, Top);
+			open [OrderForm](1); open [CounterForm]("FV", 2026); open [Report]; open [Bare]; new [OrderForm];
+			open [Report] as $r { $r.From = today(); }
 			sql(insert into Log (Line) values ($c.Name));
 			let $e = sql(select Name from Customers c where exists (select 1 from Orders o where o.CustomerId = c.Id));
 			sql(update Orders set Total = Total + 1 where Id = 1); sql(delete from Log where true);
-			open [OrderForm](1); open [CounterForm]("FV", 2026); open [Report]; open [Bare]; new [OrderForm];
-			open [Report] as $r { $r.From = today(); }
 			let $g = Pricing.gross(1, 2) + local(1) + local(1, 2) + round(1.5, 1);`, ""},
 		{"unknown table in code", `let $c = @Clients(1);`, "name.unknown-table"},
 		{"unknown table in query", `let $n = sql(select count(*) from Clients where Id = 1);`, "name.unknown-table"},

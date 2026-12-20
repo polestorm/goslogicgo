@@ -30,7 +30,7 @@ Early: the language is designed, a program is checked as a whole, and the smalle
   programs under `examples/` pass.
 - Programs run in a browser on SQLite: lists with search, record windows with save and delete, lookup fields, windows that
   open other windows and wait for their result, queries inside one transaction for an event. The examples
-  `calculator`, `contacts`, `holidays`, `issues` and `products` work ([examples/README.md](examples/README.md)). The
+  `hello`, `calculator`, `contacts`, `holidays`, `issues`, `products` and `login` work ([examples/README.md](examples/README.md)). The
   machine counts its steps, so a program stops at the same place on every machine.
 - Queries are written for SQLite, MySQL and PostgreSQL with every value as a parameter (package `sqltext`);
   only the SQLite text has been run on a database so far.

@@ -181,7 +181,11 @@ func (x *exec) params(text sqltext.Text) []any {
 	for i, p := range text.Params {
 		switch p.Kind {
 		case sqltext.ParamExpr:
-			args[i] = x.in.m.toDB(x.eval(p.Expr))
+			v := x.eval(p.Expr)
+			if v == nil && !p.Stored {
+				v = x.emptyField(p.Expr)
+			}
+			args[i] = x.in.m.toDB(v)
 		case sqltext.ParamText:
 			args[i] = p.Text
 		case sqltext.ParamToday, sqltext.ParamNow:
@@ -197,6 +201,34 @@ func (x *exec) params(text sqltext.Text) []any {
 		}
 	}
 	return args
+}
+
+// emptyField: puste pole tekstowe wchodzi do zapytania jako pusty tekst, a puste pole zaznaczenia jako fałsz
+// (pkt 135); każda inna pusta wartość zostaje pusta.
+func (x *exec) emptyField(e syntax.Expr) any {
+	for {
+		p, ok := e.(*syntax.ParenExpr)
+		if !ok {
+			break
+		}
+		e = p.X
+	}
+	ref, ok := e.(*syntax.FormRef)
+	if !ok || x.in.unit.Form == nil {
+		return nil
+	}
+	ctl := x.in.unit.Form.Control(ref.Name.Text)
+	if ctl == nil || x.in.lookupTable(ctl.Name) != nil {
+		return nil
+	}
+	k, _ := x.in.unit.Form.Kind(ctl.Kind)
+	switch kind := k.Types["value"]; {
+	case kind == "text" || kind == "" && strings.EqualFold(ctl.Kind, "edit"):
+		return ""
+	case kind == "bool" || kind == "" && strings.EqualFold(ctl.Kind, "check"):
+		return false
+	}
+	return nil
 }
 
 // kinds: typy kolumn wyniku select, tam gdzie wynikają ze schematu.
@@ -283,6 +315,12 @@ func (m *Machine) kinds(q *syntax.SelectQuery) map[string]schema.Kind {
 			}
 		}
 	}
+	// typy policzone przez sprawdzenie programu mają pierwszeństwo: znają także kolumny wyliczane (pkt 138)
+	for _, c := range m.prog.Columns[q] {
+		if c.Known && c.Name != "" {
+			out[strings.ToLower(c.Name)] = c.Kind
+		}
+	}
 	return out
 }
 
@@ -332,7 +370,13 @@ func (x *exec) sql(e *syntax.SQLExpr) any {
 		}
 		if len(rows[0].names) == 1 {
 			v := rows[0].vals[strings.ToLower(rows[0].names[0])]
-			// wartość wyliczona nie ma typu ze schematu; cast nazywa go wprost
+			// wartość wyliczona bez nazwy: typ zna sprawdzenie programu (pkt 138)
+			if cols := x.in.m.prog.Columns[q]; len(cols) == 1 && cols[0].Known && cols[0].Name == "" {
+				if d, isDecimal := v.(Decimal); isDecimal {
+					v = d.String()
+				}
+				return fromDB(v, cols[0].Kind, true)
+			}
 			if len(q.Items) == 1 {
 				if cast, ok := q.Items[0].Expr.(*syntax.SQLCast); ok {
 					if kind, known := castKinds[strings.ToLower(cast.Type.Text)]; known {

@@ -194,6 +194,7 @@ type typeCheck struct {
 	fn      *syntax.FuncDecl
 	closes  []typ
 	written bool                       // blok zmienił już dane (pkt 133)
+	inRule  bool                       // sprawdzana jest wartość reguły (pkt 136)
 	waited  map[syntax.Pos]bool        // zgłoszone już czekania na okno
 	rules   map[string]syntax.Pos      // właściwości ustalane regułami
 	reads   map[string]map[string]bool // reguła → właściwości, które czyta
@@ -653,10 +654,6 @@ func (t *typeCheck) stmt(s syntax.Stmt) {
 		t.expr(s.Source)
 	case *syntax.ExprStmt:
 		switch x := s.X.(type) {
-		case *syntax.OpenExpr:
-			t.open(x.Window, x.Args, x.As, x.Body)
-		case *syntax.NewExpr:
-			t.open(x.Window, nil, x.As, x.Body)
 		case *syntax.SQLExpr:
 			t.sqlValues(x)
 			if x.Verb != "" && x.Verb != "select" {

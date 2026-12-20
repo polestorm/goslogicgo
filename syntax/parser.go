@@ -425,6 +425,10 @@ func (p *parser) parseFunc() Decl {
 	d := &FuncDecl{Pos: p.advance().Pos}
 	t := p.tok()
 	if t.Kind != Ident {
+		// słowo języka jako nazwa funkcji: komunikat mówi wprost, co jest nie tak (pkt 140)
+		if keywords[strings.ToLower(t.Text)] {
+			p.fail(t.Pos, p.code, "%q is a word of the language and cannot be the name of a function; give the function another name", t.Text)
+		}
 		p.unexpected("a function name")
 	}
 	p.advance()

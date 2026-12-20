@@ -224,6 +224,12 @@ func fieldsRead(x syntax.Expr) []string {
 		switch x := x.(type) {
 		case *syntax.FormRef:
 			out = append(out, x.Name.Text)
+		case *syntax.SQLExpr:
+			for _, ref := range x.Refs {
+				if ref.Form {
+					out = append(out, ref.Name.Text)
+				}
+			}
 		case *syntax.MemberExpr:
 			walk(x.X)
 		case *syntax.ParenExpr:
@@ -452,6 +458,8 @@ func (in *Instance) settle() {
 			}
 		}
 	}()
+	// reguła może czytać bazę (pkt 136); poza zdarzeniem jej transakcja kończy się od razu
+	defer in.end(false)
 	(&exec{in: in, unit: in.unit, left: in.m.opts.MaxSteps}).rules()
 }
 

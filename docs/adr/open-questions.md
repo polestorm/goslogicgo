@@ -96,4 +96,24 @@ w całości (`docs/syntax.md`); poniżej zostały pytania o działanie i o proje
      bazy, więc liczniki pod listą wymagają funkcji wołanej ręcznie po każdej zmianie.     (6) wyszukiwanie w polu wyboru i `like` na SQLite nie zrównują wielkości polskich liter („ż” nie znajduje
      „Żywność”); (7) kolumna wyliczana w zapytaniu siatki ma typ tylko wtedy, gdy mówi go `cast`, `round` albo
      `count`, inaczej siatka pokazuje ją jak tekst.
+20d. **Skróty haseł** (2026-12-20, propozycja Claude'a do decyzji Michała). Stan: skrypt ma funkcję
+     `sha256(tekst)` (biblioteka standardowa Go, wynik sprawdzony wektorami FIPS 180-4), dopisaną jako
+     propozycja, żeby przykład `login` działał; baza trzyma sól i `sha256(sól + hasło)`. Plan:
+     (1) **bez MD5 i SHA-1**: oba są złamane jako skróty, a do haseł nie nadaje się żaden szybki skrót;
+     funkcję `md5` dopisujemy tylko wtedy, gdy trzeba czytać cudzą, starą bazę, i wtedy pod nazwą, która to
+     mówi; (2) **hasła przez funkcję celową, nie przez goły skrót**: `passwordHash(hasło): text` i
+     `passwordVerify(hasło, zapis): bool`, zapis w jednym polu `pbkdf2-sha256$iteracje$sól$skrót`
+     (PBKDF2-HMAC-SHA256 z RFC 8018 da się napisać na `crypto/hmac` i `crypto/sha256` bez zależności spoza
+     biblioteki standardowej; wektory z RFC 7914 §11); sól losuje funkcja, więc skrypt jej nie widzi, a
+     liczba iteracji w zapisie pozwala ją podnosić bez migracji; porównanie w stałym czasie
+     (`crypto/subtle`); (3) **losowość i koszt a determinizm maszyny**: `passwordHash` potrzebuje źródła
+     losowości podanego z zewnątrz jak `Today` (w testach stałe), a koszt PBKDF2 trzeba wliczyć w limit
+     kroków jako stałą; (4) **nieudane próby**: `fail` cofa transakcję zdarzenia, więc skrypt nie może dziś
+     zapisać nieudanej próby i odmówić w tym samym zdarzeniu; blokada konta po N próbach wymaga decyzji
+     (np. zapis, który przeżywa `fail`, albo licznik po stronie hosta); (5) `sha256` zostaje jako zwykła
+     funkcja do sum kontrolnych. Do rozstrzygnięcia też: `slogic check` nie zgłasza pola `<edit>` na
+     kolumnie `datetime` (błąd wychodzi dopiero przy otwarciu okna).
+     **Rozstrzygnięte 2026-12-20** (pkt 20c): siedem braków zamknęły decyzje 134–140 w ADR 0001. Zostają
+     do potwierdzenia dwa doprecyzowania Claude'a: wyjątek dla wartości zapisywanej wprost w kolumnie
+     (pkt 135) i brak zapisu dla okna, na które blok nie czeka (pkt 134).
 

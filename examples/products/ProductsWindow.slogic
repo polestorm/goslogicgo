@@ -7,23 +7,20 @@ grid [Products] for sql(
            round(p.Net * (100 + c.Vat) / 100, 2) as Gross, p.Stock
     from Products p
     join Categories c on c.Id = p.CategoryId
-    where (p.Code like '%' || coalesce([Search], '') || '%' or p.Name like '%' || coalesce([Search], '') || '%')
+    where (p.Code like '%' || [Search] || '%' or p.Name like '%' || [Search] || '%')
       and (p.Stock > 0 or not [InStock])
       and (p.Withdrawn is null or [WithWithdrawn])
 );
 
-function sum() {
-    [StockValue] = sql(select cast(coalesce(sum(Net * Stock), 0) as decimal) from Products where Withdrawn is null);
+// Reguła pyta bazę i przelicza się sama po każdym zdarzeniu, także po zamknięciu okna produktu.
+rules {
+    [StockValue] = sql(select coalesce(sum(Net * Stock), 0) from Products where Withdrawn is null);
 }
 
-on create { sum(); }
-
 on click in [New] {
-    let $id = new [ProductForm];
-    sum();
+    new [ProductForm];
 }
 
 on open in [Products] as $row {
-    let $id = open [ProductForm]($row.Id);
-    sum();
+    open [ProductForm]($row.Id);
 }

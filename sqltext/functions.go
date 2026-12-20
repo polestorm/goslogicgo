@@ -117,6 +117,26 @@ func (r *renderer) call(n *syntax.SQLCall) {
 		default:
 			seq("CAST(", 0, " + (", 1, ") * INTERVAL '1 "+unit+"' AS DATE)")
 		}
+	case "date":
+		// data z roku, miesiąca i dnia (pkt 137); dla dnia, którego nie ma, silniki odpowiadają różnie
+		switch d {
+		case SQLite:
+			seq("DATE(PRINTF('%04d-%02d-%02d', ", 0, ", ", 1, ", ", 2, "))")
+		case MySQL:
+			seq("STR_TO_DATE(CONCAT(", 0, ", '-', ", 1, ", '-', ", 2, "), '%Y-%m-%d')")
+		default:
+			seq("MAKE_DATE(", 0, ", ", 1, ", ", 2, ")")
+		}
+	case "weekday":
+		// dzień tygodnia według ISO 8601: 1 to poniedziałek, 7 to niedziela
+		switch d {
+		case SQLite:
+			seq("((CAST(STRFTIME('%w', ", 0, ") AS INTEGER) + 6) % 7 + 1)")
+		case MySQL:
+			seq("(WEEKDAY(", 0, ") + 1)")
+		default:
+			seq("CAST(EXTRACT(ISODOW FROM ", 0, ") AS INTEGER)")
+		}
 	case "daysbetween":
 		switch d {
 		case SQLite:

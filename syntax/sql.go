@@ -232,8 +232,8 @@ var SQLFunctions = map[string]SQLFunction{
 	"today": {0, 0, false}, "current_date": {0, 0, false}, "current_timestamp": {0, 0, false},
 	"year": {1, 1, false}, "month": {1, 1, false}, "day": {1, 1, false},
 	"adddays": {2, 2, false}, "addmonths": {2, 2, false}, "addyears": {2, 2, false},
-	"daysbetween": {2, 2, false},
-	"count":       {1, 1, true}, "sum": {1, 1, true}, "min": {1, 1, true}, "max": {1, 1, true}, "avg": {1, 1, true},
+	"daysbetween": {2, 2, false}, "date": {3, 3, false}, "weekday": {1, 1, false},
+	"count": {1, 1, true}, "sum": {1, 1, true}, "min": {1, 1, true}, "max": {1, 1, true}, "avg": {1, 1, true},
 }
 
 // sqlReserved to słowa, które w zapytaniu nie mogą być nazwą tabeli, kolumny ani aliasem.

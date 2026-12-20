@@ -312,7 +312,7 @@ func (t *typeCheck) builtin(x *syntax.CallExpr, args []typ) typ {
 	day := func(v typ) bool { return v.k == kDate || v.k == kDateTime }
 	plain := func(v typ) typ { v.ctl = nil; return v }
 	switch strings.ToLower(x.Name.Text) {
-	case "upper", "lower", "trim":
+	case "upper", "lower", "trim", "sha256":
 		need(0, "a text", text)
 		return typ{k: kText}
 	case "replace":
@@ -339,9 +339,14 @@ func (t *typeCheck) builtin(x *syntax.CallExpr, args []typ) typ {
 		return typ{k: kInt}
 	case "today":
 		return typ{k: kDate}
-	case "year", "month", "day":
+	case "year", "month", "day", "weekday":
 		need(0, "a date", day)
 		return typ{k: kInt}
+	case "date":
+		need(0, "a number", number)
+		need(1, "a number", number)
+		need(2, "a number", number)
+		return typ{k: kDate}
 	case "adddays", "addmonths", "addyears":
 		need(0, "a date", day)
 		need(1, "a number", number)
@@ -387,6 +392,9 @@ func (t *typeCheck) call(x *syntax.CallExpr) typ {
 		t.waited[x.Name.Pos] = true
 		t.c.report(x.Name.Pos, ErrWriteBeforeWindow,
 			"the block has changed data and %s waits for a window; call it before changing data", fn.Name.Text)
+	}
+	if t.inRule && (eff.writes || eff.waits) {
+		t.report(x.Name.Pos, ErrRuleQuery, "a rule cannot call %s: the function changes the database or opens a window", fn.Name.Text)
 	}
 	if eff.writes {
 		t.written = true
@@ -489,7 +497,37 @@ func (t *typeCheck) selectColumns(q *syntax.SelectQuery) ([]column, bool) {
 			}
 		}
 	}
+	if !open {
+		if t.c.p.columns == nil {
+			t.c.p.columns = map[*syntax.SelectQuery][]Column{}
+		}
+		out := make([]Column, len(cols))
+		for i, c := range cols {
+			out[i].Name = c.name
+			out[i].Kind, out[i].Known = schemaKind(c.t)
+		}
+		t.c.p.columns[q] = out
+	}
 	return cols, open
+}
+
+// schemaKind: typ kolumny wyniku jako typ schematu; fałsz, gdy sprawdzenie go nie zna.
+func schemaKind(v typ) (schema.Kind, bool) {
+	switch v.k {
+	case kText:
+		return schema.Text, true
+	case kInt:
+		return schema.Int, true
+	case kDecimal, kNumber:
+		return schema.Decimal, true
+	case kBool:
+		return schema.Bool, true
+	case kDate:
+		return schema.Date, true
+	case kDateTime:
+		return schema.DateTime, true
+	}
+	return 0, false
 }
 
 var castTypes = map[string]string{
@@ -567,7 +605,9 @@ func (t *typeCheck) sqlNode(sources []sqlSource, n syntax.SQLNode) typ {
 			first = node(n.Args[0])
 		}
 		switch n.Func {
-		case "count", "length", "year", "month", "day", "daysbetween", "div", "mod":
+		case "date":
+			return typ{k: kDate}
+		case "count", "length", "year", "month", "day", "weekday", "daysbetween", "div", "mod":
 			return typ{k: kInt}
 		case "avg":
 			return typ{k: kDecimal}

@@ -21,3 +21,9 @@ Status: przyjęte
 | RUN-012 | Funkcje pliku wspólnego mogą pytać bazę i ją zmieniać; rachunek na datach i liczbach całkowitych daje w przykładzie `holidays` poprawne daty Wielkanocy. |
 | RUN-013 | `new [Okno]` i `open [Okno](klucz)`: użyte jako wartość czekają na zamknięcie okna i oddają jego wynik, użyte jako polecenie nie czekają; blok `as $w { … }` ustawia pola otwieranego okna przed pokazaniem. |
 | RUN-014 | Pole wyboru: w skrypcie jest kluczem wskazanego rekordu, okno dostaje rekord z wartościami listy; listę daje tabela klucza obcego kolumny o nazwie pola; `[Pole].Kolumna` czyta kolumnę wskazanego rekordu, także w regule; wyszukiwanie po tekście w kolumnach tekstowych listy. |
+| RUN-015 | `sha256(tekst)` oddaje skrót SHA-256 tekstu w UTF-8 jako 64 małe cyfry szesnastkowe (wektory z FIPS 180-4); `fail` bez pola daje komunikat dla całego okna i cofa zmiany zdarzenia. |
+| RUN-016 | Polecenie `open [X](…);` i `new [X];` czeka na zamknięcie okna; kod po nim biegnie po powrocie (pkt 134). |
+| RUN-017 | Puste pole tekstowe wpisane w zapytaniu wprost jest pustym tekstem, puste pole zaznaczenia fałszem; wartość zapisywana wprost w kolumnie przez `insert` albo `update` zostaje pusta (pkt 135). |
+| RUN-018 | Reguła z zapytaniem przelicza się po każdym zdarzeniu okna, także po powrocie z okna, na które blok czekał (pkt 136). |
+| RUN-019 | `date(rok, miesiąc, dzień)` oddaje datę, a dla dnia, którego nie ma, zatrzymuje się z `run.overflow`; `weekday(d)` oddaje 1 dla poniedziałku i 7 dla niedzieli (pkt 137). |
+| RUN-020 | Kolumna wyliczana w zapytaniu wraca w typie, który wyprowadziło sprawdzenie programu (pkt 138). |

@@ -433,7 +433,7 @@ func (in *Instance) Rows(grid string, q RowsQuery) (rows []GridRow, total int, e
 		switch f.Op {
 		case "contains":
 			args[len(args)-1] = "%" + text(fromHost(f.Value)) + "%"
-			where += "CAST(" + m.quote(f.Column) + " AS " + map[sqltext.Dialect]string{sqltext.SQLite: "TEXT", sqltext.MySQL: "CHAR", sqltext.PostgreSQL: "TEXT"}[m.dialect] + ") LIKE " + m.hole(len(args))
+			where += "CAST(" + m.quote(f.Column) + " AS " + map[sqltext.Dialect]string{sqltext.SQLite: "TEXT", sqltext.MySQL: "CHAR", sqltext.PostgreSQL: "TEXT"}[m.dialect] + ") " + m.likeWord() + " " + m.hole(len(args))
 		default:
 			where += m.quote(f.Column) + " = " + m.hole(len(args))
 		}
@@ -636,7 +636,7 @@ func (in *Instance) Find(finder, typed string) (found []Lookup, err error) {
 	for _, name := range shown {
 		if c := t.Column(name); c != nil && c.Type.Kind == schema.Text {
 			args = append(args, "%"+typed+"%")
-			conds = append(conds, m.quote(c.Name.Text)+" LIKE "+m.hole(len(args)))
+			conds = append(conds, m.quote(c.Name.Text)+" "+m.likeWord()+" "+m.hole(len(args)))
 		}
 	}
 	query := "SELECT * FROM " + m.quote(t.Name.Text)
@@ -700,4 +700,12 @@ func (m *Machine) FinderKinds(window, finder string) map[string]schema.Kind {
 		}
 	}
 	return out
+}
+
+// likeWord: słowo dopasowania bez względu na wielkość liter w silniku programu (pkt 139).
+func (m *Machine) likeWord() string {
+	if m.dialect == sqltext.PostgreSQL {
+		return "ILIKE"
+	}
+	return "LIKE"
 }

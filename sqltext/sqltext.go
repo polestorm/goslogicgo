@@ -56,6 +56,10 @@ type Param struct {
 	Kind ParamKind
 	Expr syntax.Expr
 	Text string
+	// Stored is set for a value an insert or an update writes into a column as it is. Such a value stays
+	// empty when it is empty; anywhere else an empty text field counts as '' and an empty check as false
+	// (ADR 0001, decision 135).
+	Stored bool
 }
 
 // Text is a query ready for database/sql.
@@ -106,7 +110,7 @@ func Render(query syntax.Query, d Dialect, s *schema.Schema) (text Text, err err
 		r.w(") VALUES (")
 		for i, v := range q.Values {
 			r.sep(i)
-			r.node(v)
+			r.stored(v)
 		}
 		r.w(")")
 	case *syntax.UpdateQuery:
@@ -115,7 +119,7 @@ func Render(query syntax.Query, d Dialect, s *schema.Schema) (text Text, err err
 		for i, set := range q.Set {
 			r.sep(i)
 			r.w(r.ident(columnName(t, set.Column.Text)), " = ")
-			r.node(set.Value)
+			r.stored(set.Value)
 		}
 		r.w(" WHERE ")
 		r.node(q.Where)
@@ -129,6 +133,14 @@ func Render(query syntax.Query, d Dialect, s *schema.Schema) (text Text, err err
 	return Text{SQL: r.b.String(), Params: r.params}, nil
 }
 
+// stored pisze wartość, którą insert albo update zapisuje w kolumnie: sama wartość skryptu zostaje pusta,
+// gdy jest pusta; w wyrażeniu obowiązuje już reguła z pkt 135.
+func (r *renderer) stored(n syntax.SQLNode) {
+	_, r.storing = n.(*syntax.SQLValue)
+	r.node(n)
+	r.storing = false
+}
+
 // source to tabela widoczna w zapytaniu pod nazwą albo aliasem.
 type source struct {
 	name  string // nazwa, pod którą zapytanie ją widzi, w pisowni z deklaracji
@@ -136,6 +148,7 @@ type source struct {
 }
 
 type renderer struct {
+	storing bool // pisana jest wartość zapisywana wprost w kolumnie
 	d       Dialect
 	schema  *schema.Schema
 	b       strings.Builder
@@ -337,7 +350,7 @@ func (r *renderer) node(n syntax.SQLNode) {
 		}
 		r.w(r.ident(name))
 	case *syntax.SQLValue:
-		r.param(Param{Kind: ParamExpr, Expr: n.Expr})
+		r.param(Param{Kind: ParamExpr, Expr: n.Expr, Stored: r.storing})
 	case *syntax.SQLLiteral:
 		r.literal(n)
 	case *syntax.SQLParen:
@@ -396,7 +409,13 @@ func (r *renderer) node(n syntax.SQLNode) {
 		if n.Not {
 			r.w(" NOT")
 		}
-		r.w(" LIKE ")
+		// like nie patrzy na wielkość liter (pkt 139): PostgreSQL ma na to ILIKE, MySQL robi tak przy
+		// domyślnym porównywaniu, a SQLite potrzebuje funkcji like od programu (sqldb.Like)
+		if r.d == PostgreSQL {
+			r.w(" ILIKE ")
+		} else {
+			r.w(" LIKE ")
+		}
 		r.node(n.Pattern)
 		r.w(")")
 	case *syntax.SQLCase:

@@ -86,6 +86,13 @@ func TestGolden(t *testing.T) {
 			"", "",
 		},
 		{
+			// date i weekday (pkt 137); like bez względu na wielkość liter (pkt 139)
+			`select date(2026, $a, 1), weekday(Day) from Orders join Customers on Customers.Id = CustomerId where Name like $a`,
+			`SELECT DATE(PRINTF('%04d-%02d-%02d', 2026, ?, 1)), ((CAST(STRFTIME('%w', "Day") AS INTEGER) + 6) % 7 + 1) FROM "Orders" JOIN "Customers" ON ("Customers"."Id" = "CustomerId") WHERE ("Name" LIKE ?)`,
+			"SELECT STR_TO_DATE(CONCAT(2026, '-', ?, '-', 1), '%Y-%m-%d'), (WEEKDAY(`Day`) + 1) FROM `Orders` JOIN `Customers` ON (`Customers`.`Id` = `CustomerId`) WHERE (`Name` LIKE ?)",
+			`SELECT MAKE_DATE(2026, $1, 1), CAST(EXTRACT(ISODOW FROM "Day") AS INTEGER) FROM "Orders" JOIN "Customers" ON ("Customers"."Id" = "CustomerId") WHERE ("Name" ILIKE $2)`,
+		},
+		{
 			`select case when Qty > 1 then 'many' else 'one' end, cast(Total as int), cast(Qty as decimal(10,2)), coalesce(Total, 0) from Orders`,
 			`SELECT CASE WHEN ("Qty" > 1) THEN ? ELSE ? END, CAST("Total" AS INTEGER), CAST("Qty" AS NUMERIC(10,2)), COALESCE("Total", 0) FROM "Orders"`,
 			"", "",
@@ -161,5 +168,26 @@ func TestNoSplicedValues(t *testing.T) {
 	}
 	if _, err := Render(nil, SQLite, nil); err == nil {
 		t.Error("Render(nil) gave no error")
+	}
+}
+
+// Wartość zapisywana wprost w kolumnie jest oznaczona, żeby puste pole zostało puste (pkt 135).
+// REQ: SQLT-004
+func TestStoredValues(t *testing.T) {
+	for query, want := range map[string][]bool{
+		`insert into Orders (Id, Qty) values ($a, $a + 1)`:   {true, false},
+		`update Orders set Qty = $a where Id = $a`:           {true, false},
+		`update Orders set Qty = coalesce($a, 0) where true`: {false},
+		`select Id from Orders where Qty = $a`:               {false},
+	} {
+		var got []bool
+		for _, p := range render(t, query, SQLite).Params {
+			if p.Kind == ParamExpr {
+				got = append(got, p.Stored)
+			}
+		}
+		if fmt.Sprint(got) != fmt.Sprint(want) {
+			t.Errorf("%s: stored %v, want %v", query, got, want)
+		}
 	}
 }

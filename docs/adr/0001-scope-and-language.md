@@ -1444,6 +1444,64 @@ dlatego odrzucono ciche zatwierdzenie pierwszej części bloku przy otwarciu okn
 `fail` po powrocie cofałby tylko połowę). Odrzucone też: transakcja trwająca do końca bloku (blokady na czas
 pracy użytkownika). Jawny blok `transaction { … }` pozostaje odłożony (pkt 72); ta decyzja go nie zamyka.
 
+#### 134
+
+**[U] Polecenie `open [X](…);` i `new [X];` czeka na zamknięcie okna**, tak samo jak użyte jako wartość
+(Michał, 2026-12-20: „1.A”). Kod po poleceniu biegnie dopiero po powrocie, więc przeliczenie po zamknięciu
+okna nie wymaga już zapisu `let $id = open …;`. Skutek: reguła z pkt 133 obejmuje teraz każde otwarcie okna,
+więc blok, który zmienił dane, nie może potem otworzyć okna. Zmienia to zdanie pkt 133 „zwykłe `open [X];`
+bez użycia wyniku nie czeka”. Okno niezależne, na które blok nie czeka, nie ma na razie zapisu; gdy będzie
+potrzebne, dostanie osobne słowo (propozycja: `show [X](…)`). Odrzucone: ostrzeżenie o kodzie po `open;` i
+jawne słowo `wait`.
+
+#### 135
+
+**[U] Puste pole tekstowe wchodzi do zapytania jako pusty tekst, a puste pole zaznaczenia jako fałsz**
+(Michał, 2026-12-20: „2.A – rozumiem, że to ciche rzutowanie null na ""; zgoda”). `'%' || [Search] || '%'`
+przy pustym polu znajduje wszystko, a `not [OnlyActive]` przy nieustawionym polu jest prawdą, bez
+`coalesce`. Reguła dotyczy pola wpisanego w zapytaniu wprost (`[Pole]`); pusta liczba, data, pole wyboru i
+zmienna zostają `NULL`. **Wyjątek (doprecyzowanie Claude'a, do potwierdzenia):** wartość, którą `insert`
+albo `update` zapisuje wprost w kolumnie (`values ([Notes])`, `set Notes = [Notes]`), zostaje pusta, żeby
+puste pole nie zamieniało w bazie `NULL` na pusty tekst. Odrzucone: zostawić `NULL` jak w SQL; osobny
+operator łączenia tekstu.
+
+#### 136
+
+**[U] Reguła może czytać bazę** (Michał, 2026-12-20: „3.A”): `[Open] = sql(select count(*) from …);` i
+`@Tabela(klucz).Kolumna` są w regule dozwolone. Reguły przeliczają się po każdym zdarzeniu okna, także po
+powrocie z okna, na które blok czekał, oraz po zmianie pola użytego w zapytaniu reguły. Reguła nadal nie
+może zmieniać bazy (`insert`, `update`, `delete`), otwierać okna ani wołać funkcji, która to robi
+(`rule.query`). Zmienia pkt 58 w części „reguła nie pyta bazy”.
+
+#### 137
+
+**[U] Funkcje `date(rok, miesiąc, dzień)` i `weekday(d)`** w kodzie i w zapytaniu (Michał, 2026-12-20:
+„4.A”). `weekday` liczy według ISO 8601: 1 to poniedziałek, 7 to niedziela. W kodzie dzień, którego nie ma
+w kalendarzu (`date(2026, 2, 30)`), to błąd `run.overflow`; w zapytaniu silniki odpowiadają różnie (SQLite
+przesuwa na 2 marca, MySQL daje `NULL`, PostgreSQL błąd), więc składanie daty z niesprawdzonych liczb robi
+się w kodzie.
+
+#### 138
+
+**[U] Typ kolumny wyniku zapytania wyprowadza sprawdzenie programu** tak jak typ wyrażenia w kodzie, a
+maszyna z niego korzysta (Michał, 2026-12-20: „5.A”). Kolumna wyliczana w zapytaniu siatki ma więc typ
+liczby albo daty bez `cast`; gdy typu nie da się ustalić (np. `case` z gałęziami różnych typów), kolumna
+zostaje tekstem i `cast` mówi typ wprost.
+
+#### 139
+
+**[U] `like` nie patrzy na wielkość liter w żadnym alfabecie** (Michał, 2026-12-20: „6.A”): „ż” znajduje
+„Żywność”. PostgreSQL dostaje `ILIKE`; MySQL robi tak przy domyślnym porównywaniu; SQLite zrównuje sam tylko
+litery a–z, więc program, który uruchamia slogic na SQLite, rejestruje u sterownika funkcję `like` z pakietu
+`sqldb` (`sqldb.Like`). Moduł nie łączy sterownika (ADR 0002 pkt 2), dlatego rejestracja należy do programu
+uruchamiającego; `tools/demo` ją robi. To samo dotyczy wyszukiwania w polu wyboru i filtra siatki.
+
+#### 140
+
+**[U] Słowa języka zostają zastrzeżone jako nazwy funkcji, z komunikatem, który to mówi** (Michał,
+2026-12-20: „niech będzie A”): „"next" is a word of the language and cannot be the name of a function”.
+Odrzucone: słowa czynności dozwolone po kropce pliku (`Numbering.next`).
+
 ## Kolejność prac
 
 1. Szkice programów i wybór składni (`docs/sketches.md`), wspólnie z Michałem.

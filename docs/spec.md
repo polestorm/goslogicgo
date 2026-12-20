@@ -448,7 +448,8 @@ Jedna lista, ta sama w kodzie i w `sql( … )`, z tym samym wynikiem ([90](adr/0
 | Puste wartości | `coalesce(a, b)`, `nullif(a, b)` |
 | Tekst | `upper(t)`, `lower(t)`, `trim(t)`, `length(t)`, `replace(t, a, b)`; w zapytaniu także `substring(t from 1 for 3)` |
 | Liczby | `abs(n)`, `round(n, 2)`, `div(a, b)`, `mod(a, b)`; `/` zawsze daje liczbę dziesiętną ([112](adr/0001-scope-and-language.md#112)), z 10 miejscami po przecinku ([113](adr/0001-scope-and-language.md#113)) |
-| Daty | `today()`, `year(d)`, `month(d)`, `day(d)`, `addDays(d, n)`, `addMonths(d, n)`, `addYears(d, n)`, `daysBetween(a, b)` |
+| Daty | `today()`, `date(rok, miesiąc, dzień)`, `weekday(d)` (1 = poniedziałek, 7 = niedziela; [137](adr/0001-scope-and-language.md#137)), `year(d)`, `month(d)`, `day(d)`, `addDays(d, n)`, `addMonths(d, n)`, `addYears(d, n)`, `daysBetween(a, b)` |
+| Tylko w kodzie | `sha256(t)`: skrót SHA-256 tekstu w UTF-8, 64 małe cyfry szesnastkowe (propozycja, [pytanie 20d](adr/open-questions.md)) |
 | Tylko w zapytaniu | `current_date`, `current_timestamp`, `extract(year from d)`, `cast(x as typ)`, `count`, `sum`, `min`, `max`, `avg` |
 
 Gdy dnia nie ma w docelowym miesiącu, `addMonths` i `addYears` dają jego ostatni dzień: 31 stycznia plus miesiąc
@@ -469,7 +470,7 @@ kalendarzowych ([120](adr/0001-scope-and-language.md#120)).
 - konstrukcja SQL spoza zakresu;
 - `fill` bez `matching` z `*` albo z kolumną bez pola;
 - właściwość nadawcy, której nie ma któraś ze złapanych kontrolek;
-- zmiana danych przed otwarciem okna, na którego wynik blok czeka ([133](adr/0001-scope-and-language.md#133));
+- zmiana danych przed otwarciem okna: `open` i `new` zawsze czekają na jego zamknięcie ([133](adr/0001-scope-and-language.md#133), [134](adr/0001-scope-and-language.md#134));
 - `let` bez wartości początkowej; druga deklaracja tej samej nazwy.
 
 Kompilator zgłasza najwyżej 20 błędów na plik (limit można zmienić przy kompilacji), po jednym na instrukcję.
@@ -494,3 +495,13 @@ zmiennych wspólnych dla kilku okien ([123](adr/0001-scope-and-language.md#123))
 **Odłożone**, z wpisem w pytaniach otwartych albo w ADR: jawny blok transakcji; lista par pole i kolumna
 w wiązaniu; liczba wierszy zmienionych przez zapytanie; podpowiedź, którą użytkownik może nadpisać; słowo na stałą wspólną; listowanie tabel z katalogu; czytanie plików
 SQL w dialektach; limity kroków i pamięci na jedno uruchomienie ([12](adr/0001-scope-and-language.md#12)).
+
+## Rozstrzygnięcia z 2026-12-20 po działających przykładach
+
+- Polecenie `open [X](…);` czeka na zamknięcie okna; kod po nim biegnie po powrocie ([134](adr/0001-scope-and-language.md#134)).
+- Puste pole tekstowe wpisane w zapytaniu wprost jest pustym tekstem, puste pole zaznaczenia fałszem; wartość
+  zapisywana wprost w kolumnie zostaje pusta ([135](adr/0001-scope-and-language.md#135)).
+- Reguła może czytać bazę; nie może jej zmieniać ani otwierać okna ([136](adr/0001-scope-and-language.md#136)).
+- Kolumna wyliczana w zapytaniu ma typ wyprowadzony ze schematu i zapytania ([138](adr/0001-scope-and-language.md#138)).
+- `like` nie patrzy na wielkość liter w żadnym alfabecie ([139](adr/0001-scope-and-language.md#139)).
+- Słowo języka nie może być nazwą funkcji ([140](adr/0001-scope-and-language.md#140)).

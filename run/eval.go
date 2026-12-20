@@ -175,15 +175,8 @@ func (x *exec) stmt(s syntax.Stmt) flow {
 		panic(stopped{e})
 	case *syntax.ExprStmt:
 		x.pos = s.Pos
-		// okno otwarte poleceniem, bez użycia wyniku, nie zatrzymuje bloku
-		switch e := s.X.(type) {
-		case *syntax.OpenExpr:
-			x.open(e.Window, e.Args, false, e.As, e.Body, false)
-		case *syntax.NewExpr:
-			x.open(e.Window, nil, true, e.As, e.Body, false)
-		default:
-			x.eval(s.X)
-		}
+		// polecenie open albo new czeka na zamknięcie okna tak samo jak użyte jako wartość (pkt 134)
+		x.eval(s.X)
 	case *syntax.ActionStmt:
 		x.pos = s.Pos
 		return x.action(strings.ToLower(s.Action))

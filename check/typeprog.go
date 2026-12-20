@@ -136,10 +136,6 @@ func (p *program) effects(file *sourceFile, fn *syntax.FuncDecl) effect {
 			expr(s.Source)
 		case *syntax.ExprStmt:
 			switch x := s.X.(type) {
-			case *syntax.OpenExpr:
-				block(x.Body) // samo open [X]; nie czeka
-			case *syntax.NewExpr:
-				block(x.Body)
 			case *syntax.SQLExpr:
 				if x.Verb != "" && x.Verb != "select" {
 					e.writes = true
@@ -233,6 +229,13 @@ func ruleReads(x syntax.Expr, grid, row string, out map[string]bool) {
 		}
 	case *syntax.FormRef:
 		out["["+strings.ToLower(x.Name.Text)+"].value"] = true
+	case *syntax.SQLExpr:
+		// pola użyte w zapytaniu reguły to też jej zależności
+		for _, ref := range x.Refs {
+			if ref.Form {
+				out["["+strings.ToLower(ref.Name.Text)+"].value"] = true
+			}
+		}
 	case *syntax.MemberExpr:
 		word := strings.ToLower(x.Name.Text)
 		switch inner := x.X.(type) {
@@ -280,9 +283,10 @@ func hasQuery(x syntax.Expr) (syntax.Pos, bool) {
 		}
 		switch x := x.(type) {
 		case *syntax.SQLExpr:
-			pos, found = x.Pos, true
-		case *syntax.TableRef:
-			pos, found = x.Name.Pos, true
+			// reguła może czytać bazę (pkt 136); zmieniać jej nie może
+			if x.Verb != "" && x.Verb != "select" {
+				pos, found = x.Pos, true
+			}
 		case *syntax.OpenExpr:
 			pos, found = x.Pos, true
 		case *syntax.NewExpr:
@@ -364,10 +368,12 @@ func (t *typeCheck) collectRules() {
 // rule sprawdza jedną regułę: typ wartości i brak zapytania.
 func (t *typeCheck) rule(d *syntax.RulesDecl, r *syntax.AssignStmt) {
 	to, what := t.target(r.Target)
+	t.inRule = true
 	t.assign(exprPos(r.Value), to, t.value(r.Value), what)
+	t.inRule = false
 	t.readonlyTarget(d, r)
 	if pos, found := hasQuery(r.Value); found {
-		t.report(pos, ErrRuleQuery, "a rule cannot ask the database or open a window; read the value in a block and keep it in a variable of the window")
+		t.report(pos, ErrRuleQuery, "a rule can read the database, and cannot change it or open a window")
 	}
 }
 

@@ -102,6 +102,16 @@ type Loaded struct {
 	Units  []*Unit        // the source files in the order of their names
 	Schema *schema.Schema // nil for a program without a database
 	Start  string         // the name of the start window in lower case, or empty
+	// Columns gives the columns of the result of every select of the program whose types the check worked
+	// out, in the order of the query. A column without a name of its own, such as count(*), has an empty Name.
+	Columns map[*syntax.SelectQuery][]Column
+}
+
+// Column is one column of the result of a select.
+type Column struct {
+	Name  string
+	Kind  schema.Kind
+	Known bool // false when the type does not follow from the schema and the query
 }
 
 // Unit returns the window or the shared file of that name, whatever the case of its letters, or nil.
@@ -201,7 +211,7 @@ func Load(dir fs.FS, opts Options) (*Loaded, []Problem, error) {
 		}
 		return out[i].Warning && out[i].Msg < out[j].Msg
 	})
-	loaded := &Loaded{Schema: p.schema}
+	loaded := &Loaded{Schema: p.schema, Columns: p.columns}
 	windows := 0
 	for _, f := range p.order {
 		u := &Unit{File: f.name, Name: strings.TrimSuffix(f.name, f.name[len(f.name)-len(".slogic"):]), Tree: f.tree, Funcs: f.funcs}
@@ -255,9 +265,10 @@ type program struct {
 
 	forms       map[string]*form.Form // nazwa okna małymi literami; nil, gdy formularzy nie czytamy
 	schema      *schema.Schema
-	effectOf    map[*syntax.FuncDecl]effect // skutki funkcji (pkt 133)
-	results     map[string]typ              // okno małymi literami → typ wyniku
-	hasDatabase bool                        // app.slogic ma wiersz database
+	effectOf    map[*syntax.FuncDecl]effect      // skutki funkcji (pkt 133)
+	results     map[string]typ                   // okno małymi literami → typ wyniku
+	hasDatabase bool                             // app.slogic ma wiersz database
+	columns     map[*syntax.SelectQuery][]Column // typy kolumn wyniku każdego select (pkt 138)
 }
 
 // warn zapisuje ostrzeżenie; to samo zgłasza raz.
@@ -329,6 +340,10 @@ func literal(s *syntax.StringLit) string {
 // codeFunctions to funkcje wbudowane dostępne w kodzie: lista zapytań bez funkcji zbiorczych i bez zapisów
 // istniejących tylko w SQL (docs/spec.md, rozdział 14).
 func codeFunction(name string) (syntax.SQLFunction, bool) {
+	// sha256 istnieje tylko w kodzie: baza nie liczy skrótów tak samo na każdym silniku
+	if name == "sha256" {
+		return syntax.SQLFunction{MinArgs: 1, MaxArgs: 1}, true
+	}
 	fn, ok := syntax.SQLFunctions[name]
 	if !ok || fn.Aggregate || name == "substring" || name == "current_date" || name == "current_timestamp" {
 		return fn, false

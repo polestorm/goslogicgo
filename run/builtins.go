@@ -1,6 +1,8 @@
 package run
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"math"
 	"strings"
 	"time"
@@ -70,6 +72,10 @@ func (x *exec) builtin(e *syntax.CallExpr, args []any) any {
 		return strings.ToLower(str(0))
 	case "trim":
 		return strings.TrimSpace(str(0))
+	case "sha256":
+		// skrót SHA-256 tekstu w UTF-8, 64 małe cyfry szesnastkowe (FIPS 180-4)
+		sum := sha256.Sum256([]byte(str(0)))
+		return hex.EncodeToString(sum[:])
 	case "length":
 		return int64(utf8.RuneCountInString(str(0)))
 	case "replace":
@@ -124,6 +130,20 @@ func (x *exec) builtin(e *syntax.CallExpr, args []any) any {
 			return a / b // ku zeru, jak w silnikach baz
 		}
 		return a % b
+	case "date":
+		// data z roku, miesiąca i dnia; dzień, którego nie ma w kalendarzu, to błąd, nie przesunięcie
+		y, mo, d := whole(0), whole(1), whole(2)
+		if y < 1 || y > 9999 || mo < 1 || mo > 12 || d < 1 || d > 31 {
+			x.fail(ErrOverflow, "there is no date %d-%d-%d", y, mo, d)
+		}
+		out := time.Date(int(y), time.Month(mo), int(d), 0, 0, 0, 0, time.UTC)
+		if out.Day() != int(d) {
+			x.fail(ErrOverflow, "there is no date %d-%d-%d", y, mo, d)
+		}
+		return out
+	case "weekday":
+		// ISO 8601: 1 to poniedziałek, 7 to niedziela
+		return int64((int(day(0).Weekday())+6)%7 + 1)
 	case "year":
 		return int64(day(0).Year())
 	case "month":

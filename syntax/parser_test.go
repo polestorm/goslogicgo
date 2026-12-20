@@ -400,3 +400,11 @@ func TestSQLHostile(t *testing.T) {
 		}
 	}
 }
+
+// REQ: SYN-009
+func TestLanguageWordAsFunctionName(t *testing.T) {
+	_, errs := Parse([]byte("function Next($a: int): int { return $a; }"), Options{})
+	if len(errs) != 1 || !strings.Contains(errs[0].Msg, `"Next" is a word of the language`) {
+		t.Errorf("got %v", errs)
+	}
+}

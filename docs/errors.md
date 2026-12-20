@@ -96,7 +96,7 @@ Reported by package `check` (`slogic check DIR`), together with the errors of ev
 | `rule.duplicate` | Two rules for one property. |
 | `rule.assigned` | A command that sets a property a rule sets. |
 | `rule.cycle` | Rules that depend on each other in a circle; the message lists them. |
-| `rule.query` | A rule that asks the database or opens a window. |
+| `rule.query` | A rule that changes the database or opens a window, or calls a function that does. A rule may read the database. |
 | `run.write-before-window` | A block that has changed data and then waits for the result of a window. |
 | `grid.read-only` | The form lets the user change the rows of a grid, and its query joins tables or does not give the primary key. |
 | `rule.not-readonly` | A rule for the value of a field or column the user can change; the form file needs `readonly="true"`. |

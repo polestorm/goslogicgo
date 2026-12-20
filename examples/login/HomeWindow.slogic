@@ -1,0 +1,12 @@
+// Okno po zalogowaniu: rekord zalogowanego użytkownika i lista kont (bez soli i skrótów).
+
+form [HomeWindow] for @Users as $record;
+
+grid [Users] for sql(select Id, Login, FullName, Role, Active from Users);
+
+on create {
+    sql(update Users set LastLogin = current_timestamp where Id = $record.Id);
+    [LastLogin] = sql(select LastLogin from Users where Id = $record.Id);
+}
+
+on click in [SignOut] { close; }

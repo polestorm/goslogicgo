@@ -9,6 +9,7 @@ package main
 
 import (
 	"database/sql"
+	"database/sql/driver"
 	"flag"
 	"fmt"
 	"net/http"
@@ -22,8 +23,26 @@ import (
 	"github.com/polestorm/goslogicgo/sformbind"
 	"github.com/polestorm/goslogicgo/sqldb"
 	"github.com/polestorm/goslogicgo/syntax"
-	_ "modernc.org/sqlite"
+	"modernc.org/sqlite"
 )
+
+// LIKE w SQLite zrównuje wielkość tylko liter a–z; własna funkcja like robi to dla każdego alfabetu,
+// więc „ż” znajduje „Żywność” (ADR 0001 pkt 139).
+func init() {
+	sqlite.MustRegisterDeterministicScalarFunction("like", 2, func(_ *sqlite.FunctionContext, args []driver.Value) (driver.Value, error) {
+		if args[0] == nil || args[1] == nil {
+			return nil, nil
+		}
+		return sqldb.Like(fmt.Sprint(textOf(args[0])), fmt.Sprint(textOf(args[1]))), nil
+	})
+}
+
+func textOf(v driver.Value) any {
+	if b, ok := v.([]byte); ok {
+		return string(b)
+	}
+	return v
+}
 
 func main() {
 	addr := flag.String("addr", "127.0.0.1:8770", "address to listen on")
