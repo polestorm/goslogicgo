@@ -42,10 +42,13 @@ w całości (`docs/syntax.md`); poniżej zostały pytania o działanie i o proje
 16. **Okno otwarte do odczytu** (`open … readonly`, ADR 0001 pkt 63): zablokowanie całego okna z zewnątrz.
 16a. **Siatka bez kolumn wypisanych w pliku** (kolumny ze schematu, ADR 0001 pkt 79) i **menu głównego okna
      widoczne przy otwartych oknach** (pkt 78).
-17. **Wejście dla programu, który nie jest strukturą Go,** i czynności na wierszach siatki dla skryptu.
-
-## Projekt
-
+17. **Druga droga wiązania w sform dla programu, który nie jest strukturą Go** (wariant B: slogic interpretuje,
+    wynika z ADR 0002 K7). Sesja SFORM zadała 16 pytań, odpowiedzi wysłane 2026-12-20; API zaproponuje w swoim
+    ADR. Uzgodnione wstępnie: jeden obiekt programu, jedno wejście (okno, element, zdarzenie, argumenty),
+    sform trzyma stan kontrolek, slogic czyta i pisze go przez okno; `before`/`after` robi slogic wokół własnego
+    `save`; okno modalne blokuje wywołanie; wiersze siatki daje slogic. Prośby slogic: osobny rodzaj błędu dla
+    `fail`, sprawdzenie pól na żądanie, otwarcie okna w dwóch krokach (utwórz, potem pokaż), zmiana komórek
+    wiersza w zdarzeniu. Do Michała w sesji SFORM: kto trzyma wartości pól i typ wyniku okna.
 18. **Rozszerzenia strony HTML** poza słownik sform: jak wiązanie zgłasza swoje nazwy i typy kompilatorowi.
 19. **Los mostu sform ↔ gopasgo** (ADR 0036 sform pkt 1–8): druga droga czy porzucony.
 20. **Drugi odbiorca:** czy język ma działać bez sform (skrypt wsadowy na samej bazie, zadanie okresowe).

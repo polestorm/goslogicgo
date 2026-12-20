@@ -469,6 +469,7 @@ kalendarzowych ([120](adr/0001-scope-and-language.md#120)).
 - konstrukcja SQL spoza zakresu;
 - `fill` bez `matching` z `*` albo z kolumną bez pola;
 - właściwość nadawcy, której nie ma któraś ze złapanych kontrolek;
+- zmiana danych przed otwarciem okna, na którego wynik blok czeka ([133](adr/0001-scope-and-language.md#133));
 - `let` bez wartości początkowej; druga deklaracja tej samej nazwy.
 
 Kompilator zgłasza najwyżej 20 błędów na plik (limit można zmienić przy kompilacji), po jednym na instrukcję.

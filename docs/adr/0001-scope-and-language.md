@@ -1430,6 +1430,20 @@ wartości; kompilator sprawdza jedno i drugie. Odrzucone: typ wyniku z `return` 
 dla innych plików, więc nie powinien zmieniać się przez poprawkę w treści; inaczej niż okno w pkt 116) i typ
 obowiązkowy ze słowem na „nic”.
 
+#### 133
+
+**[U] Zmiana danych przed otwarciem okna, na którego wynik blok czeka, to błąd kompilacji** (Michał,
+2026-12-20: „ok, dziś B”, czyli rozstrzygnięcie na teraz). Blok, który napisał `sql(insert …)`, `update`,
+`delete` albo wywołał `save`, nie może potem napisać `let $id = new [X];` ani `let $x = open [X];`: czekałby
+na użytkownika z otwartą transakcją, a w SQLite okno nie mogłoby nic zapisać. Blok może czytać, otworzyć okno
+i dopiero potem zmieniać dane. Zwykłe `open [X];` bez użycia wyniku nie czeka i nie podlega regule. Reguła
+z pkt 72 („jedno uruchomienie to jedna transakcja; `fail` znaczy, że nic się nie stało”) zostaje bez wyjątku.
+Kompilator liczy to także przez wywołania funkcji, ostrożnie: pętla, która zmienia dane i czeka na okno, też
+jest błędem. Uwaga Michała: transakcja niejawna każe programiście znać regułę, której nie widać w kodzie;
+dlatego odrzucono ciche zatwierdzenie pierwszej części bloku przy otwarciu okna (drugie ukryte zdanie,
+`fail` po powrocie cofałby tylko połowę). Odrzucone też: transakcja trwająca do końca bloku (blokady na czas
+pracy użytkownika). Jawny blok `transaction { … }` pozostaje odłożony (pkt 72); ta decyzja go nie zamyka.
+
 ## Kolejność prac
 
 1. Szkice programów i wybór składni (`docs/sketches.md`), wspólnie z Michałem.
