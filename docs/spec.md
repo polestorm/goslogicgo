@@ -449,7 +449,7 @@ Jedna lista, ta sama w kodzie i w `sql( … )`, z tym samym wynikiem ([90](adr/0
 | Tekst | `upper(t)`, `lower(t)`, `trim(t)`, `length(t)`, `replace(t, a, b)`; w zapytaniu także `substring(t from 1 for 3)` |
 | Liczby | `abs(n)`, `round(n, 2)`, `div(a, b)`, `mod(a, b)`; `/` zawsze daje liczbę dziesiętną ([112](adr/0001-scope-and-language.md#112)), z 10 miejscami po przecinku ([113](adr/0001-scope-and-language.md#113)) |
 | Daty | `today()`, `date(rok, miesiąc, dzień)`, `weekday(d)` (1 = poniedziałek, 7 = niedziela; [137](adr/0001-scope-and-language.md#137)), `year(d)`, `month(d)`, `day(d)`, `addDays(d, n)`, `addMonths(d, n)`, `addYears(d, n)`, `daysBetween(a, b)` |
-| Tylko w kodzie | `sha256(t)`: skrót SHA-256 tekstu w UTF-8, 64 małe cyfry szesnastkowe (propozycja, [pytanie 20d](adr/open-questions.md)) |
+| Tylko w kodzie | `passwordHash(hasło)`: zapis hasła do kolumny; `passwordVerify(hasło, zapis)`: tak albo nie ([143](adr/0001-scope-and-language.md#143)); `sha256(t)`: skrót SHA-256 tekstu w UTF-8, 64 małe cyfry szesnastkowe, do sum kontrolnych i starych baz; `md5(t)`: skrót MD5, 32 cyfry, wyłącznie do czytania starych baz |
 | Tylko w zapytaniu | `current_date`, `current_timestamp`, `extract(year from d)`, `cast(x as typ)`, `count`, `sum`, `min`, `max`, `avg` |
 
 Gdy dnia nie ma w docelowym miesiącu, `addMonths` i `addYears` dają jego ostatni dzień: 31 stycznia plus miesiąc
@@ -500,7 +500,7 @@ SQL w dialektach; limity kroków i pamięci na jedno uruchomienie ([12](adr/0001
 
 - Polecenie `open [X](…);` czeka na zamknięcie okna; kod po nim biegnie po powrocie ([134](adr/0001-scope-and-language.md#134)).
 - Puste pole tekstowe wpisane w zapytaniu wprost jest pustym tekstem, puste pole zaznaczenia fałszem; wartość
-  zapisywana wprost w kolumnie zostaje pusta ([135](adr/0001-scope-and-language.md#135)).
+  zapisywana wprost w kolumnie trafia do bazy jak przy `save` (`NULL`, a w tekście `not null` pusty tekst) ([135](adr/0001-scope-and-language.md#135)).
 - Reguła może czytać bazę; nie może jej zmieniać ani otwierać okna ([136](adr/0001-scope-and-language.md#136)).
 - Kolumna wyliczana w zapytaniu ma typ wyprowadzony ze schematu i zapytania ([138](adr/0001-scope-and-language.md#138)).
 - `like` nie patrzy na wielkość liter w żadnym alfabecie ([139](adr/0001-scope-and-language.md#139)).

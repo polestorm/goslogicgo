@@ -1,4 +1,4 @@
-/* Baza przykładu „Logowanie”: użytkownicy z solonym skrótem hasła. Hasła nie ma w bazie. */
+/* Baza przykładu „Logowanie”: użytkownicy z zapisem hasła. Hasła nie ma w bazie. */
 
 schema for sqlite;
 
@@ -7,8 +7,7 @@ create table Users (
     Login     text     not null unique,
     FullName  text     not null,
     Role      text     not null,
-    Salt      text     not null,
-    Hash      text     not null,
+    Password  text     not null,
     Active    bool     not null default true,
     LastLogin datetime
 );

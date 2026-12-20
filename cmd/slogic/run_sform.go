@@ -3,6 +3,7 @@
 package main
 
 import (
+	"crypto/rand"
 	"flag"
 	"fmt"
 	"net/http"
@@ -39,7 +40,7 @@ func runProgram(args []string) int {
 		return 1
 	}
 	// zegar czyta polecenie, nie maszyna: maszyna dostaje datę z zewnątrz
-	m := run.New(loaded, run.Options{Today: time.Now})
+	m := run.New(loaded, run.Options{Today: time.Now, Random: rand.Read})
 	app, err := sformbind.App(dir, loaded, m, *lang)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)

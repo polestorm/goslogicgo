@@ -312,7 +312,11 @@ func (t *typeCheck) builtin(x *syntax.CallExpr, args []typ) typ {
 	day := func(v typ) bool { return v.k == kDate || v.k == kDateTime }
 	plain := func(v typ) typ { v.ctl = nil; return v }
 	switch strings.ToLower(x.Name.Text) {
-	case "upper", "lower", "trim", "sha256":
+	case "passwordverify":
+		need(0, "a text", text)
+		need(1, "a text", text)
+		return typ{k: kBool}
+	case "upper", "lower", "trim", "sha256", "md5", "passwordhash":
 		need(0, "a text", text)
 		return typ{k: kText}
 	case "replace":

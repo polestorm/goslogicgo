@@ -1,16 +1,16 @@
-// Logowanie. W bazie jest sól i skrót sha256(sól + hasło); skrypt liczy to samo z wpisanego hasła i porównuje.
+// Logowanie. W bazie jest zapis hasła zrobiony przez passwordHash; passwordVerify sprawdza z nim wpisane hasło.
 
 form [LoginWindow];
 
 on click in [SignIn] {
-    let $user = sql(select Id, Salt, Hash, Active from Users where Login = lower(trim([Login])));
+    let $user = sql(select Id, Password, Active from Users where Login = lower(trim([Login])));
 
     // Ten sam komunikat dla nieznanego loginu i dla złego hasła: okno nie zdradza, które konta istnieją.
     // fail bez pola pokazuje komunikat dla całego okna.
     if $user.isEmpty {
         fail "Nieprawidłowy login lub hasło";
     }
-    if sha256("{$user.Salt}{[Password]}") != $user.Hash {
+    if not passwordVerify([Password], $user.Password) {
         fail "Nieprawidłowy login lub hasło";
     }
     if not $user.Active {

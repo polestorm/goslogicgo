@@ -1,4 +1,4 @@
-// Okno po zalogowaniu: rekord zalogowanego użytkownika i lista kont (bez soli i skrótów).
+// Okno po zalogowaniu: rekord zalogowanego użytkownika i lista kont (bez zapisów haseł).
 
 form [HomeWindow] for @Users as $record;
 
@@ -10,3 +10,17 @@ on create {
 }
 
 on click in [SignOut] { close; }
+
+// Zmiana hasła: passwordHash losuje sól i oddaje zapis, który trafia do bazy; samo hasło nie jest zapisywane.
+on click in [ChangePassword] {
+    if length([NewPassword] ?? "") < 8 {
+        fail [NewPassword], "Hasło ma mieć co najmniej 8 znaków";
+    }
+    if [NewPassword] != [RepeatPassword] {
+        fail [RepeatPassword], "Hasła się różnią";
+    }
+    let $hash = passwordHash([NewPassword]);
+    sql(update Users set Password = $hash where Id = $record.Id);
+    [NewPassword]    = null;
+    [RepeatPassword] = null;
+}

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form name="NotesWindow" caption="Notes">
+  <edit name="Title" caption="Title"/>
+  <edit name="Body" caption="Body"/>
+  <check name="Done" caption="Done"/>
+  <number name="Found" caption="Found" decimals="0" readonly="true"/>
+  <button name="Add" caption="Add"/>
+  <button name="Change" caption="Change"/>
+  <button name="Count" caption="Count"/>
+</form>

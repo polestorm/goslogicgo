@@ -190,4 +190,12 @@ func TestStoredValues(t *testing.T) {
 			t.Errorf("%s: stored %v, want %v", query, got, want)
 		}
 	}
+	// kolumna tekstowa not null: pusta wartość zapisywana wprost to pusty tekst, jak przy save
+	var empty []bool
+	for _, p := range render(t, `insert into Customers (Name, City) values ($a, $a)`, SQLite).Params {
+		empty = append(empty, p.EmptyText)
+	}
+	if fmt.Sprint(empty) != "[true false]" {
+		t.Errorf("empty text: %v", empty)
+	}
 }

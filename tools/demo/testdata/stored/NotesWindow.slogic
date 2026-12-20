@@ -1,0 +1,15 @@
+// Program testowy: puste pola zapisywane wprost przez insert i update oraz użyte w warunku (pkt 135).
+
+form [NotesWindow];
+
+on click in [Add] {
+    sql(insert into Notes (Title, Body, Done) values ([Title], [Body], [Done]));
+}
+
+on click in [Change] {
+    sql(update Notes set Title = [Title], Body = [Body] where true);
+}
+
+on click in [Count] {
+    [Found] = sql(select count(*) from Notes where Title = [Title] and not [Done]);
+}

@@ -83,7 +83,12 @@ func (a *app) open(name string, arg any) (*window, error) {
 
 func load(t *testing.T, example string) *app {
 	t.Helper()
-	dir := "../../examples/" + example
+	return loadDir(t, "../../examples/"+example, example)
+}
+
+// loadDir czyta program z katalogu; example to nazwa bazy w pamięci.
+func loadDir(t *testing.T, dir, example string) *app {
+	t.Helper()
 	loaded, problems, err := check.Load(os.DirFS(dir), check.Options{Forms: sformbind.Read})
 	if err != nil || len(problems) != 0 {
 		t.Fatal(err, problems)
@@ -99,7 +104,14 @@ func load(t *testing.T, example string) *app {
 	}
 	today := func() time.Time { return time.Date(2026, 12, 20, 10, 0, 0, 0, time.UTC) }
 	a := &app{t: t, db: db}
-	a.m = run.New(loaded, run.Options{Today: today, Database: counting{sqldb.New(db), &a.queries}})
+	// sól w testach jest stała: maszyna sama niczego nie losuje
+	random := func(b []byte) (int, error) {
+		for i := range b {
+			b[i] = byte(i * 7)
+		}
+		return len(b), nil
+	}
+	a.m = run.New(loaded, run.Options{Today: today, Random: random, Database: counting{sqldb.New(db), &a.queries}})
 	return a
 }
 
@@ -377,9 +389,9 @@ func text(v any) string {
 	return ""
 }
 
-// TestLogin: skrót sha256(sól + hasło) liczony w skrypcie i porównany z bazą; komunikat dla okna przy
-// błędzie, okno powitalne z rekordem użytkownika przy sukcesie.
-// REQ: RUN-015
+// TestLogin: passwordVerify sprawdza hasło z zapisem w bazie; komunikat dla okna przy błędzie, okno
+// powitalne przy sukcesie; zmiana hasła zapisuje nowy zapis z passwordHash i stare hasło przestaje działać.
+// REQ: RUN-015, RUN-023
 func TestLogin(t *testing.T) {
 	a := load(t, "login")
 	w, err := a.open("LoginWindow", nil)
@@ -404,15 +416,42 @@ func TestLogin(t *testing.T) {
 	if len(w.opened) != 0 || a.scalar(`select count(*) from "Users" where "LastLogin" is not null`) != int64(0) {
 		t.Fatal("a refused login opened a window or left a trace")
 	}
-	// login bez względu na wielkość liter i spacje; hasło z polskimi literami
+	// login bez względu na wielkość liter i spacje; hasło z polskimi literami; w oknie powitalnym zmiana hasła
+	w.next = func(home *window) {
+		if home.props["fullname.value"] != "Ewa Dąbrowska" {
+			t.Errorf("home window: %v", home.props)
+		}
+		home.props["newpassword.value"], home.props["repeatpassword.value"] = "krótkie", "krótkie"
+		if err := home.in.Handle("ChangePassword", "click", nil); !errors.As(err, &user) || user.Control != "NewPassword" {
+			t.Errorf("short password: %v", err)
+		}
+		home.props["newpassword.value"], home.props["repeatpassword.value"] = "nowe-hasło-2027", "nowe-haslo-2027"
+		if err := home.in.Handle("ChangePassword", "click", nil); !errors.As(err, &user) || user.Control != "RepeatPassword" {
+			t.Errorf("different passwords: %v", err)
+		}
+		home.props["repeatpassword.value"] = "nowe-hasło-2027"
+		home.must("ChangePassword", "click", nil)
+		home.must("SignOut", "click", nil)
+	}
 	if err := try(" Ewa ", "zażółć gęślą"); err != nil {
 		t.Fatal(err)
 	}
-	if len(w.opened) != 1 || w.opened[0].props["fullname.value"] != "Ewa Dąbrowska" || w.props["password.value"] != nil {
+	if len(w.opened) != 1 || w.props["password.value"] != nil {
 		t.Errorf("after signing in: %v %v", w.opened, w.props)
 	}
 	if got := a.scalar(`select "Login" from "Users" where "LastLogin" is not null`); got != "ewa" {
 		t.Errorf("last login: %v", got)
+	}
+	stored, _ := a.scalar(`select "Password" from "Users" where "Login" = 'ewa'`).(string)
+	if !strings.HasPrefix(stored, "pbkdf2-sha256$600000$") || strings.Contains(stored, "nowe") {
+		t.Errorf("stored password: %v", stored)
+	}
+	w.next = func(home *window) { home.must("SignOut", "click", nil) }
+	if err := try("ewa", "zażółć gęślą"); !errors.As(err, &user) {
+		t.Errorf("the old password still works: %v", err)
+	}
+	if err := try("ewa", "nowe-hasło-2027"); err != nil {
+		t.Errorf("the new password: %v", err)
 	}
 }
 
@@ -501,5 +540,33 @@ func TestOverwriteControl(t *testing.T) {
 	}
 	if _, err := a.open("CustomerForm", []any{int64(2)}); !errors.As(err, &user) || user.Code != run.ErrRecordGone {
 		t.Errorf("opening a deleted record: %v", err)
+	}
+}
+
+// TestEmptyStoredValues: puste pole zapisywane wprost przez insert albo update trafia do bazy tak samo jak
+// przy save: jako null, a w kolumnie tekstowej not null jako pusty tekst; w warunku puste pole tekstowe jest
+// pustym tekstem, a puste zaznaczenie fałszem (pkt 135).
+// REQ: RUN-017
+func TestEmptyStoredValues(t *testing.T) {
+	a := loadDir(t, "testdata/stored", "stored")
+	w, err := a.open("NotesWindow", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	row := `select typeof("Title") || ':' || "Title" || '|' || typeof("Body") || '|' || typeof("Done") from "Notes"`
+	w.must("Add", "click", nil)
+	if got := a.scalar(row); got != "text:|null|null" {
+		t.Errorf("insert of empty fields: %v", got)
+	}
+	w.must("Count", "click", nil)
+	if w.props["found.value"] != int64(1) {
+		t.Errorf("empty fields in a condition: %v", w.props["found.value"])
+	}
+	w.props["title.value"], w.props["body.value"] = "a", "b"
+	w.must("Change", "click", nil)
+	w.props["title.value"], w.props["body.value"] = nil, nil
+	w.must("Change", "click", nil)
+	if got := a.scalar(row); got != "text:|null|null" {
+		t.Errorf("update with empty fields: %v", got)
 	}
 }

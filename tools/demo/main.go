@@ -8,6 +8,7 @@
 package main
 
 import (
+	"crypto/rand"
 	"database/sql"
 	"database/sql/driver"
 	"flag"
@@ -71,7 +72,7 @@ func serve(dir, addr string) error {
 	if failed {
 		return fmt.Errorf("the program in %s has errors", dir)
 	}
-	opts := run.Options{Today: time.Now}
+	opts := run.Options{Today: time.Now, Random: rand.Read}
 	if loaded.Schema != nil {
 		if loaded.Schema.Dialect != "sqlite" {
 			return fmt.Errorf("demo runs SQLite programs, and the schema is for %s", loaded.Schema.Dialect)

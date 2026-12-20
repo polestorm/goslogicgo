@@ -355,9 +355,12 @@ func literal(s *syntax.StringLit) string {
 // codeFunctions to funkcje wbudowane dostępne w kodzie: lista zapytań bez funkcji zbiorczych i bez zapisów
 // istniejących tylko w SQL (docs/spec.md, rozdział 14).
 func codeFunction(name string) (syntax.SQLFunction, bool) {
-	// sha256 istnieje tylko w kodzie: baza nie liczy skrótów tak samo na każdym silniku
-	if name == "sha256" {
+	// skróty istnieją tylko w kodzie: baza nie liczy ich tak samo na każdym silniku
+	switch name {
+	case "sha256", "md5", "passwordhash":
 		return syntax.SQLFunction{MinArgs: 1, MaxArgs: 1}, true
+	case "passwordverify":
+		return syntax.SQLFunction{MinArgs: 2, MaxArgs: 2}, true
 	}
 	fn, ok := syntax.SQLFunctions[name]
 	if !ok || fn.Aggregate || name == "substring" || name == "current_date" || name == "current_timestamp" {

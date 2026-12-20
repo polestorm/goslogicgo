@@ -60,6 +60,9 @@ type Param struct {
 	// empty when it is empty; anywhere else an empty text field counts as '' and an empty check as false
 	// (ADR 0001, decision 135).
 	Stored bool
+	// EmptyText is set for a stored value whose column is a text that cannot be null: an empty value is
+	// written there as '' and not as null, the same way save writes a record.
+	EmptyText bool
 }
 
 // Text is a query ready for database/sql.
@@ -110,7 +113,11 @@ func Render(query syntax.Query, d Dialect, s *schema.Schema) (text Text, err err
 		r.w(") VALUES (")
 		for i, v := range q.Values {
 			r.sep(i)
-			r.stored(v)
+			var name string
+			if i < len(q.Columns) {
+				name = q.Columns[i].Text
+			}
+			r.stored(v, t, name)
 		}
 		r.w(")")
 	case *syntax.UpdateQuery:
@@ -119,7 +126,7 @@ func Render(query syntax.Query, d Dialect, s *schema.Schema) (text Text, err err
 		for i, set := range q.Set {
 			r.sep(i)
 			r.w(r.ident(columnName(t, set.Column.Text)), " = ")
-			r.stored(set.Value)
+			r.stored(set.Value, t, set.Column.Text)
 		}
 		r.w(" WHERE ")
 		r.node(q.Where)
@@ -135,10 +142,16 @@ func Render(query syntax.Query, d Dialect, s *schema.Schema) (text Text, err err
 
 // stored pisze wartość, którą insert albo update zapisuje w kolumnie: sama wartość skryptu zostaje pusta,
 // gdy jest pusta; w wyrażeniu obowiązuje już reguła z pkt 135.
-func (r *renderer) stored(n syntax.SQLNode) {
+func (r *renderer) stored(n syntax.SQLNode, t *schema.Table, column string) {
 	_, r.storing = n.(*syntax.SQLValue)
+	r.emptyText = false
+	if t != nil {
+		if c := t.Column(column); c != nil {
+			r.emptyText = c.NotNull && c.Type.Kind == schema.Text
+		}
+	}
 	r.node(n)
-	r.storing = false
+	r.storing, r.emptyText = false, false
 }
 
 // source to tabela widoczna w zapytaniu pod nazwą albo aliasem.
@@ -148,13 +161,14 @@ type source struct {
 }
 
 type renderer struct {
-	storing bool // pisana jest wartość zapisywana wprost w kolumnie
-	d       Dialect
-	schema  *schema.Schema
-	b       strings.Builder
-	params  []Param
-	sources []source // tabele bieżącego zapytania i zapytań zewnętrznych
-	aliases []string // aliasy kolumn w pisowni z deklaracji
+	storing   bool // pisana jest wartość zapisywana wprost w kolumnie
+	emptyText bool // jej kolumna to tekst not null
+	d         Dialect
+	schema    *schema.Schema
+	b         strings.Builder
+	params    []Param
+	sources   []source // tabele bieżącego zapytania i zapytań zewnętrznych
+	aliases   []string // aliasy kolumn w pisowni z deklaracji
 }
 
 func (r *renderer) fail(format string, args ...any) {
@@ -350,7 +364,7 @@ func (r *renderer) node(n syntax.SQLNode) {
 		}
 		r.w(r.ident(name))
 	case *syntax.SQLValue:
-		r.param(Param{Kind: ParamExpr, Expr: n.Expr, Stored: r.storing})
+		r.param(Param{Kind: ParamExpr, Expr: n.Expr, Stored: r.storing, EmptyText: r.storing && r.emptyText})
 	case *syntax.SQLLiteral:
 		r.literal(n)
 	case *syntax.SQLParen:

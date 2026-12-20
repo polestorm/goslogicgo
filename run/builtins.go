@@ -1,6 +1,7 @@
 package run
 
 import (
+	"crypto/md5"
 	"crypto/sha256"
 	"encoding/hex"
 	"math"
@@ -39,6 +40,15 @@ func (x *exec) builtin(e *syntax.CallExpr, args []any) any {
 		}
 		y, m, d := x.in.m.opts.Today().Date()
 		return time.Date(y, m, d, 0, 0, 0, 0, time.UTC)
+	case "passwordverify":
+		// odpowiedź jest zawsze tak albo nie: puste hasło i pusty zapis nie pasują do niczego
+		password, _ := arg(0).(string)
+		stored, _ := arg(1).(string)
+		if password == "" || stored == "" {
+			return false
+		}
+		x.spend(passwordSteps)
+		return verifyPassword(password, stored)
 	}
 	for _, a := range args {
 		if a == nil {
@@ -72,6 +82,28 @@ func (x *exec) builtin(e *syntax.CallExpr, args []any) any {
 		return strings.ToLower(str(0))
 	case "trim":
 		return strings.TrimSpace(str(0))
+	case "passwordhash":
+		// puste hasło nie ma zapisu: pusta wartość daje pustą
+		if str(0) == "" {
+			return nil
+		}
+		if x.in.m.opts.Random == nil {
+			x.fail(ErrHost, "the machine was given no source of random bytes for passwordHash")
+		}
+		x.spend(passwordSteps)
+		salt := make([]byte, passwordSaltBytes)
+		if _, err := x.in.m.opts.Random(salt); err != nil {
+			x.fail(ErrHost, "random bytes for passwordHash: %v", err)
+		}
+		out, err := hashPassword(str(0), salt, passwordIterations)
+		if err != nil {
+			x.fail(ErrInternal, "passwordHash: %v", err)
+		}
+		return out
+	case "md5":
+		// skrót MD5 tekstu w UTF-8, 32 małe cyfry szesnastkowe (RFC 1321); tylko do czytania starych baz
+		sum := md5.Sum([]byte(str(0)))
+		return hex.EncodeToString(sum[:])
 	case "sha256":
 		// skrót SHA-256 tekstu w UTF-8, 64 małe cyfry szesnastkowe (FIPS 180-4)
 		sum := sha256.Sum256([]byte(str(0)))

@@ -127,4 +127,7 @@ w całości (`docs/syntax.md`); poniżej zostały pytania o działanie i o proje
      `every` przy regule, która czyta bazę; reguły zależne liczą się same, a `every` przy regule bez
      zapytania jest błędem. Ważniejsza od świeżości widoku jest kontrola nadpisania przy `save` (dziś
      wygrywa ostatni zapis); ta sprawa idzie pierwsza.
+     Wyjątek z pkt 135 potwierdzony 2026-12-20 w postaci zrównanej z `save` (opis w pkt 135).
+     **Rozstrzygnięte 2026-12-20** (pkt 20d): decyzja 143 w ADR 0001. Zostaje otwarte: zapis nieudanych prób
+     logowania mimo `fail` oraz `slogic check` dla pola `<edit>` na kolumnie `datetime`.
 

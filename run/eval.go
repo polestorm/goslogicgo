@@ -61,6 +61,13 @@ func (x *exec) step() {
 	}
 }
 
+// spend odlicza z limitu zdarzenia koszt działania droższego niż jeden krok.
+func (x *exec) spend(steps int) {
+	if x.left -= steps; x.left < 0 {
+		x.fail(ErrLimit, "the event took more than %d steps", x.in.m.opts.MaxSteps)
+	}
+}
+
 func (x *exec) lookup(name string) *variable {
 	key := strings.ToLower(name)
 	for i := len(x.scopes) - 1; i >= 0; i-- {

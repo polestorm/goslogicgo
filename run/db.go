@@ -184,7 +184,10 @@ func (x *exec) params(text sqltext.Text) []any {
 		switch p.Kind {
 		case sqltext.ParamExpr:
 			v := x.eval(p.Expr)
-			if v == nil && !p.Stored {
+			switch {
+			case v == nil && p.EmptyText:
+				v = "" // pusty tekst w kolumnie not null idzie do bazy jako '', tak jak przy save (pkt 135)
+			case v == nil && !p.Stored:
 				v = x.emptyField(p.Expr)
 			}
 			args[i] = x.in.m.toDB(v)

@@ -1460,9 +1460,14 @@ jawne słowo `wait`.
 (Michał, 2026-12-20: „2.A – rozumiem, że to ciche rzutowanie null na ""; zgoda”). `'%' || [Search] || '%'`
 przy pustym polu znajduje wszystko, a `not [OnlyActive]` przy nieustawionym polu jest prawdą, bez
 `coalesce`. Reguła dotyczy pola wpisanego w zapytaniu wprost (`[Pole]`); pusta liczba, data, pole wyboru i
-zmienna zostają `NULL`. **Wyjątek (doprecyzowanie Claude'a, do potwierdzenia):** wartość, którą `insert`
-albo `update` zapisuje wprost w kolumnie (`values ([Notes])`, `set Notes = [Notes]`), zostaje pusta, żeby
-puste pole nie zamieniało w bazie `NULL` na pusty tekst. Odrzucone: zostawić `NULL` jak w SQL; osobny
+zmienna zostają `NULL`. **Wyjątek [U]** (Michał, 2026-12-20: „zgoda” na wyjątek
+zrównany z `save`): wartość, którą `insert` albo `update` zapisuje wprost w kolumnie (`values ([Notes])`,
+`set Notes = [Notes]`), trafia do bazy tak samo jak przy `save`: pusta zostaje `NULL`, a w kolumnie
+tekstowej `not null` staje się pustym tekstem. Dotyczy każdej wartości zapisywanej wprost, także zmiennej.
+Powody: jedna postać pustego w kolumnie bez względu na drogę zapisu; kolumny `unique` z wartością
+opcjonalną i tekstowe klucze obce przyjmują wiele `NULL`, a odrzuciłyby drugi pusty tekst; decyzja 135
+dotyczyła czytania (wyszukiwarki, filtry), nie danych w bazie.
+Odrzucone: zostawić `NULL` jak w SQL; osobny
 operator łączenia tekstu.
 
 #### 136
@@ -1532,6 +1537,26 @@ tekst po angielsku i stały kod; wiązanie z sform podaje je w języku programu.
 Po odmowie użytkownik dostaje sam komunikat (Michał, 2026-12-20: „zgoda, sam komunikat”): zamyka okno
 i otwiera rekord ponownie. Odrzucone na teraz: przycisk „Wczytaj ponownie” w komunikacie i scalanie pól
 (zapis złożyłby rekord, którego reguły i `before save` nie widziały w całości).
+
+#### 143
+
+**[U] Funkcje `passwordHash(hasło)` i `passwordVerify(hasło, zapis)`; `sha256` zostaje** (Michał, 2026-12-20:
+„zgoda, dodajemy passwordHash i passwordVerify, nie usuwamy istniejących funkcji”, bo stare bazy uruchamiane
+razem z danymi mogą mieć hasła w skrótach SHA-256, MD5 i podobnych). `passwordHash` oddaje jeden tekst do
+zapisania w kolumnie: `pbkdf2-sha256$600000$sól$klucz` (PBKDF2 z HMAC-SHA-256 według RFC 8018, sól 16
+bajtów, klucz 32 bajty, sól i klucz w base64 bez dopełnienia). Sól losuje funkcja, więc skrypt jej nie widzi,
+a liczba iteracji jest w zapisie i można ją podnieść bez zmiany starych zapisów. `passwordVerify` odpowiada
+zawsze tak albo nie, porównuje w stałym czasie, a zapisu w nieznanej postaci nie uznaje. Puste hasło nie ma
+zapisu (`passwordHash` oddaje wtedy pustą wartość) i nie pasuje do żadnego. Zależności: żadnych spoza
+biblioteki standardowej (`crypto/pbkdf2` od Go 1.24, `crypto/sha256`, `crypto/subtle`). Maszyna niczego nie
+losuje sama: bajty soli podaje program uruchamiający (`Options.Random`), tak jak datę dla `today()`. Jedno
+liczenie kosztuje 10 000 kroków limitu zdarzenia. Funkcje istnieją tylko w kodzie, nie w zapytaniu.
+`md5(tekst)` dopisane tego samego dnia (Michał: „dodaj md5 jeśli to nie wymaga kolejnych zależności”;
+`crypto/md5` z biblioteki standardowej, wektory z RFC 1321): służy wyłącznie do czytania starych baz, nowych
+haseł nim nie zapisujemy. Odłożone: inne stare skróty (SHA-1 i podobne, gdy pojawi się baza, która ich
+wymaga), Argon2id (wymaga
+zależności spoza biblioteki standardowej albo własnej implementacji; nazwa algorytmu na początku zapisu
+pozwala go dodać bez zmiany języka), zapis nieudanych prób logowania (`fail` cofa transakcję zdarzenia).
 
 ## Kolejność prac
 

@@ -85,6 +85,9 @@ type Options struct {
 	Today func() time.Time
 	// Database is the database of the program; nil for a program that asks none.
 	Database Database
+	// Random fills the slice with random bytes, for the salt of passwordHash; crypto/rand.Read does. The
+	// machine draws nothing itself; without Random a program that calls passwordHash stops with an error.
+	Random func([]byte) (int, error)
 }
 
 // Machine runs the windows of one program.

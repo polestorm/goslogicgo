@@ -171,6 +171,15 @@ func TestStatements(t *testing.T) {
 	if err0 != nil || w0.props["out.value"] != "2026-12-20 7 1 29" {
 		t.Errorf("date and weekday: %v %v", w0.props["out.value"], err0)
 	}
+	// md5: wektory z RFC 1321 („abc” i „message digest”)
+	for in, want := range map[string]string{
+		`"abc"`:            "900150983cd24fb0d6963f7d28e17f72",
+		`"message digest"`: "f96b697d7cb7938d525a2f31aaf161d0",
+	} {
+		if w, err := click(t, `[Out] = md5(`+in+`);`); err != nil || w.props["out.value"] != want {
+			t.Errorf("md5(%s): %v %v", in, w.props["out.value"], err)
+		}
+	}
 	// sha256: wektory z FIPS 180-4 („abc” i pusty tekst) oraz tekst spoza ASCII w UTF-8
 	for in, want := range map[string]string{
 		`"abc"`:  "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",

@@ -1,0 +1,3 @@
+database "stored.db" schema "schema.sql";
+
+start [NotesWindow];

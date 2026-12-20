@@ -9,6 +9,11 @@
     <column field="Role" caption="Rola"/>
     <column field="Active" caption="Aktywne"/>
   </grid>
+  <group name="Change" caption="Zmiana hasła">
+    <edit name="NewPassword" caption="Nowe hasło" secret="true"/>
+    <edit name="RepeatPassword" caption="Powtórz hasło" secret="true"/>
+    <button name="ChangePassword" caption="Zmień hasło"/>
+  </group>
   <buttons>
     <button name="SignOut" caption="Wyloguj"/>
   </buttons>

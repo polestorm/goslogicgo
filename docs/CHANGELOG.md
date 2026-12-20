@@ -68,4 +68,10 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 - 2026-12-20: `save` and `delete` refuse when someone else changed the record since the window read it
   (ADR 0001, 142; codes `run.conflict` and `run.record-gone`). The machine's own messages for the user carry
   a code, and the form binding shows them in the language of the program.
+- 2026-12-20: a value an `insert` or `update` stores as it is reaches the database the way `save` writes it:
+  empty as null, and as the empty text in a text column that cannot be null (ADR 0001, 135).
+- 2026-12-20: functions `passwordHash(password)` and `passwordVerify(password, stored)` (PBKDF2 with
+  HMAC-SHA-256 from the standard library; ADR 0001, 143). The program that runs the script gives the random
+  bytes for the salt (`Options.Random`). The `login` example uses them and can change a password.
+- 2026-12-20: function `md5(text)`, for reading old databases only.
 
