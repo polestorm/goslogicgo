@@ -679,12 +679,25 @@ coś jest jedynie poprawne, ale nie idealne”. Stąd osobny język, dopasowany 
     silniku, a wyniki muszą się zgadzać (zaokrąglanie połówek, wielkość liter poza ASCII); sprawdzają to testy
     porównujące. Odrzucone: dwie osobne listy.
 
-96. **[P] Bieżący rekord okna nazywa się w wierszu `form`: `form [CustomerForm] for @Customers ($record);`**
-    (propozycja Claude'a, 2026-12-20, czeka na potwierdzenie). Nazwę nadaje autor, jak `($row)` w nagłówku
-    bloku; fragment w nawiasie jest nieobowiązkowy i potrzebny tylko oknu, które sięga po kolumnę nieobecną na
-    formularzu, zwykle klucz (`close $record.Id;`). Miałoby to zastąpić zapis `Customers.Id` z pkt 43, który
-    zawodzi, gdy zapytanie dotyczy tabeli okna: w `select count(*) from Customers where TaxId = [TaxId] and
-    Id != Customers.Id` baza czyta `Customers.Id` jako kolumnę sprawdzanego wiersza, nie rekordu w oknie.
+96. **[U] Bieżący rekord okna nazywa się w wierszu `form`: `form [CustomerForm] for @Customers ($record);`**
+    (Michał, 2026-12-20; zastępuje pkt 43). Nazwę nadaje autor, jak `($row)` w nagłówku bloku (może być
+    `($customer)`); fragment w nawiasie jest nieobowiązkowy i potrzebny tylko oknu, które sięga do rekordu
+    w kodzie. `$record` to wiązanie z rekordem, który okno pokazuje, nie kopia: `$record.Name` i `[Name]` to
+    ta sama wartość, ale `$record` sięga do każdej kolumny tabeli, także bez pola na formularzu (`close
+    $record.Id;`, `where CustomerId = $record.Id`). **[P]** Przez `$record` można też ustawić kolumnę bez pola
+    (`$record.ModifiedAt = today();`), zapisuje ją `save`. `$row` to wiersz, którego dotyczy blok (zmieniony,
+    usuwany, każdy po kolei w regule i w pętli), nie wiersz pod kursorem. Odrzucone: `Customers.Id` z pkt 43
+    (goła nazwa dla danej; w zapytaniu o tabelę okna, np. `select count(*) from Customers where … and Id !=
+    Customers.Id`, baza czyta ją jako kolumnę sprawdzanego wiersza); `@Customers.Price` na wzór `TDataSet`
+    z Delphi (tam nazwa oznaczała kursor, u nas `@Customers` oznacza tabelę: zawodzi, gdy tabela jest w oknie
+    dwa razy, gdy kod dotyczy wiersza innego niż ten pod kursorem i w oknie ogólnym; myli się
+    z `@Customers($id)`; `@` znaczyłoby raz bazę, raz okno).
+
+97. **[U] Wstawka w napisie zostaje w klamrach: `"Klient ma {$used} faktur"`** (Michał, 2026-12-20), mimo że
+    zmienna ma już znak `$`. Jedna reguła dla zmiennych, pól i działań (`{$current + 1}`, `{[Lines].count}`),
+    koniec wstawki jest zawsze widoczny (`"Masz {$used}."`), a `$` w zwykłym tekście nie wymaga oznaczania.
+    Odrzucone: `"Klient ma $used faktur"` jak w PHP (dwie postaci wstawki; nie wiadomo, czy kropka po nazwie
+    kończy zdanie, czy zaczyna pole).
 
 ## Kolejność prac
 

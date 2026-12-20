@@ -9,8 +9,6 @@ w całości (`docs/syntax.md`); poniżej zostały pytania o działanie i o proje
 1a. **Zawężenie `[Kontener].*` do rodzaju kontrolki,** gdy sform da `click` każdej kontrolce (ADR 0001 pkt 81
     i 82): `[Digits].button` przy wyborze; dalej ewentualnie `if b is button { … }` w kodzie.
 1b. **Listowanie tabel z katalogu schematu w kodzie** (ADR 0001 pkt 79, poza pierwszą wersją).
-1c. **Klucz bieżącego rekordu w kodzie** (luka z przykładu `examples/invoices/`, 2026-12-20): propozycja
-    w ADR 0001 pkt 96 (`form … for @Customers ($record);`) czeka na potwierdzenie; zastąpiłaby pkt 43.
 2. **`result="…"` na przycisku w sform a `close wartość;`** (ADR 0001 pkt 76): uzgodnić z sesją SFORM.
 3. **Podpowiedź z możliwością nadpisania** (pomysł Michała, 2026-12-18, „kiedyś”): reguła ustala wartość pola,
    dopóki użytkownik sam go nie edytował. Zapisy: `[Salary] = [Hours] * [Rate] unless edited;` albo wariant

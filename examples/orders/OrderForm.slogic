@@ -2,7 +2,9 @@
 
 // Okno pokazuje jedno zamówienie; tabela [Lines] jego pozycje.
 // Powiązanie (OrderLines.OrderId = Orders.Id) kompilator bierze z klucza obcego w schemacie.
-// To samo jawnie: detail [Lines] for sql(select * from OrderLines where OrderId = Orders.Id);
+// To samo jawnie, z nazwanym rekordem okna:
+//     form   [OrderForm] for @Orders ($order);
+//     detail [Lines]     for sql(select * from OrderLines where OrderId = $order.Id);
 form   [OrderForm] for @Orders;
 detail [Lines]     for @OrderLines;
 
