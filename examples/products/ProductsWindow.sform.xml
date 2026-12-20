@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form name="ProductsWindow" caption="Produkty">
+  <!-- Pasek aplikacji: nazwa programu, wybór stylu i zamknięcie. -->
+  <appbar>
+    <user/>
+    <themes/>
+    <close/>
+  </appbar>
   <edit name="Search" placeholder="Szukaj w kodzie lub nazwie" update="typing"/>
   <row>
     <check name="InStock" caption="Tylko dostępne"/>

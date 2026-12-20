@@ -87,3 +87,8 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 - 2026-12-20: with `-watch` a tool also starts its own new version when it was built again in the same
   place (not on Windows). Numbers and dates in grids use Encode Sans Condensed, served by the tools from
   `sformbind/fonts` (SIL Open Font License 1.1, see NOTICE).
+- 2026-12-20: the start window of every example has the application bar of the form library (`<appbar>`,
+  gosformgo 02bcb42): the name of the program, the choice of a style and closing. The name is the caption
+  of the start window until `app.slogic` has a way to give one.
+- 2026-12-20: `program "Name" version "1.0";` in `app.slogic` names the program and its version
+  (ADR 0001 point 145); the application bar shows them. New error code `program.name`.

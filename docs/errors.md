@@ -70,6 +70,7 @@ Reported by package `check` (`slogic check DIR`), together with the errors of ev
 | `program.unknown-window` | `start`, `open`, `new` or `form` names a window whose `.sform.xml` file does not exist. |
 | `program.no-database` | A table or a query is used, but `app.slogic` has no `database …;`. Reported once for a file. |
 | `program.schema-file` | The schema file named in `app.slogic` cannot be read. |
+| `program.name` | The name or the version in `program "…" version "…";` is empty or holds `{…}`, or the line stands twice. |
 | `program.file-name` | `form [Name]` stands in a file with another name. |
 | `program.form-file` | A form file that the form library does not accept; the message gives its reason. |
 | `name.unknown-table` | A table the schema does not have, or a table or alias the query does not have. |

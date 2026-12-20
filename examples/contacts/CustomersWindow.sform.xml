@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form name="CustomersWindow" caption="Kontrahenci">
+  <!-- Pasek aplikacji: nazwa programu, wybór stylu i zamknięcie. -->
+  <appbar>
+    <user/>
+    <themes/>
+    <close/>
+  </appbar>
   <row>
     <edit name="Search" placeholder="Szukaj nazwy lub miasta" grow="true" update="typing"/>
     <check name="OnlyActive" caption="Tylko aktywni" value="true"/>

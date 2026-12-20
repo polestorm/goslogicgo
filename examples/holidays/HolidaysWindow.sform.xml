@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form name="HolidaysWindow" caption="Kalendarz świąt">
+  <!-- Pasek aplikacji: nazwa programu, wybór stylu i zamknięcie. -->
+  <appbar>
+    <user/>
+    <themes/>
+    <close/>
+  </appbar>
   <row>
     <number name="Year" caption="Rok" decimals="0" min="1900" max="2200" required="true"/>
     <button name="Generate" caption="Wylicz święta roku"/>

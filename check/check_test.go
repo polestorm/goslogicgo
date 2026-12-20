@@ -152,6 +152,15 @@ func TestProgramRules(t *testing.T) {
 			"A.sform.xml": file("<form/>"), "B.sform.xml": file("<form/>"),
 			"app.slogic": file("database \"x\" schema \"schema.sql\";\n"), "schema.sql": file("schema for sqlite;\n"),
 		}, "app.slogic program.start-required"},
+		{"program name composed", fstest.MapFS{
+			"A.sform.xml": file("<form/>"), "app.slogic": file("program \"A {1}\";\n"),
+		}, "app.slogic program.name"},
+		{"program named twice", fstest.MapFS{
+			"A.sform.xml": file("<form/>"), "app.slogic": file("program \"A\";\nprogram \"B\" version \"2\";\n"),
+		}, "app.slogic program.name"},
+		{"program without a name", fstest.MapFS{
+			"A.sform.xml": file("<form/>"), "app.slogic": file("program \"\" version \"1\";\n"),
+		}, "app.slogic program.name"},
 		{"start names a missing window", fstest.MapFS{
 			"A.sform.xml": file("<form/>"), "B.sform.xml": file("<form/>"), "app.slogic": file("start [C];\n"),
 		}, "app.slogic program.unknown-window"},
@@ -204,5 +213,25 @@ func TestLimitAndOrder(t *testing.T) {
 		if problems[i].String() != again[i].String() {
 			t.Fatalf("two runs differ at %d", i)
 		}
+	}
+}
+
+// REQ: NAME-006
+func TestProgramName(t *testing.T) {
+	file := func(s string) *fstest.MapFile { return &fstest.MapFile{Data: []byte(s)} }
+	dir := fstest.MapFS{
+		"A.sform.xml": file("<form/>"),
+		"app.slogic":  file("program \"Faktury\" version \"1.0\";\n"),
+	}
+	loaded, errs, err := Load(dir, Options{})
+	if err != nil || len(errs) > 0 {
+		t.Fatal(err, errs)
+	}
+	if loaded.Name != "Faktury" || loaded.Version != "1.0" {
+		t.Errorf("name %q, version %q", loaded.Name, loaded.Version)
+	}
+	dir["app.slogic"] = file("program \"Faktury\";\n")
+	if loaded, errs, _ = Load(dir, Options{}); len(errs) > 0 || loaded.Name != "Faktury" || loaded.Version != "" {
+		t.Errorf("without a version: %q %q %v", loaded.Name, loaded.Version, errs)
 	}
 }

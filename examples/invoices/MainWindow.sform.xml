@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form name="MainWindow" caption="Faktury">
+  <!-- Pasek aplikacji: nazwa programu, wybór stylu i zamknięcie. -->
+  <appbar>
+    <user/>
+    <themes/>
+    <close/>
+  </appbar>
   <menu>
     <submenu caption="Faktury">
       <menuitem name="Invoices" caption="Lista faktur"/>

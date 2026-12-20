@@ -1586,6 +1586,23 @@ zostało usunięte tego samego dnia.
 Zostaje: reguła wiersza czytająca pole okna nie przelicza pokazanych wierszy po zmianie tego pola;
 `before`/`after save` dla wiersza; filtr kolumn w siatce `detail`.
 
+#### 145
+
+**[U] Nazwa i wersja programu w `app.slogic`** (decyzja Michała z 2026-12-20): `program "Faktury" version "1.0";`.
+
+- Wiersz jest nieobowiązkowy i stoi najwyżej raz; `version "…"` można pominąć.
+- Oba teksty są stałe: niepuste i bez `{…}`, bo plik programu nie ma danych, z których mógłby je złożyć
+  (`program.name`).
+- `program` i `version` nie są słowami kluczowymi; znaczą coś tylko na początku wiersza pliku programu, jak
+  `database` i `start` (pkt 125).
+- Pasek aplikacji sform (`<appbar>`, jego ADR 0052) pokazuje „Faktury 1.0 [af35]”: nazwę, wersję i cztery znaki
+  commitu, z którego zbudowano narzędzie. Bez tego wiersza nazwą jest tytuł okna startowego.
+- Wersję podbija autor programu; skrót commitu dotyczy narzędzia, nie skryptów, i nie mówi, która wersja
+  jest nowsza.
+
+Zostaje: styl domyślny i lista stylów (`App.Theme`, `App.Themes`), osoba na pasku (`App.User`), zakończenie
+programu po zamknięciu (`App.Quit`).
+
 ## Kolejność prac
 
 1. Szkice programów i wybór składni (`docs/sketches.md`), wspólnie z Michałem.

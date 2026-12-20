@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form name="Calculator" caption="Kalkulator VAT">
+  <!-- Pasek aplikacji: nazwa programu, wybór stylu i zamknięcie. -->
+  <appbar>
+    <user/>
+    <themes/>
+    <close/>
+  </appbar>
   <group as="area" name="Inputs">
     <number name="Net" caption="Netto" decimals="2"/>
     <number name="Rate" caption="Stawka VAT (%)" decimals="0"/>

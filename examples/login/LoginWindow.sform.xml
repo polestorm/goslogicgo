@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form name="LoginWindow" caption="Logowanie">
+  <!-- Pasek aplikacji: nazwa programu, wybór stylu i zamknięcie. -->
+  <appbar>
+    <user/>
+    <themes/>
+    <close/>
+  </appbar>
   <edit name="Login" caption="Login" required="true"/>
   <edit name="Password" caption="Hasło" secret="true" required="true"/>
   <buttons>

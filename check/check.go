@@ -24,6 +24,7 @@ const (
 	ErrUnknownWindow     = "program.unknown-window"  // a window without its .sform.xml file
 	ErrNoDatabase        = "program.no-database"     // a table or a query in a program without database …;
 	ErrSchemaFile        = "program.schema-file"     // the schema file named in app.slogic cannot be read
+	ErrProgramName       = "program.name"            // the name or version in app.slogic is empty, composed or repeated
 	ErrFileName          = "program.file-name"       // form [Name] in a file with another name
 	ErrFormFile          = "program.form-file"       // a form file that the form library does not accept
 	ErrUnknownTable      = "name.unknown-table"      // a table, or a table or alias of a query, that does not exist
@@ -102,6 +103,8 @@ type Loaded struct {
 	Units  []*Unit        // the source files in the order of their names
 	Schema *schema.Schema // nil for a program without a database
 	Start  string         // the name of the start window in lower case, or empty
+	// Name and Version are what app.slogic says about the program (program "…" version "…";), or empty.
+	Name, Version string
 	// Columns gives the columns of the result of every select of the program whose types the check worked
 	// out, in the order of the query. A column without a name of its own, such as count(*), has an empty Name.
 	Columns map[*syntax.SelectQuery][]Column
@@ -244,8 +247,11 @@ func Load(dir fs.FS, opts Options) (*Loaded, []Problem, error) {
 	}
 	for _, f := range p.order {
 		for _, d := range f.tree.Decls {
-			if start, ok := d.(*syntax.StartDecl); ok {
-				loaded.Start = strings.ToLower(start.Window.Text)
+			switch d := d.(type) {
+			case *syntax.StartDecl:
+				loaded.Start = strings.ToLower(d.Window.Text)
+			case *syntax.ProgramDecl:
+				loaded.Name, loaded.Version = literal(d.Name), literal(d.Version)
 			}
 		}
 	}
@@ -314,12 +320,23 @@ func (p *program) report(file string, pos syntax.Pos, code, format string, args 
 // readApp czyta app.slogic: bazę ze schematem i okno startowe, i pilnuje reguł z ADR 0001 pkt 102.
 func (p *program) readApp() {
 	app := p.files["app"]
-	hasStart := false
+	hasStart, hasProgram := false, false
 	if app != nil {
 		for _, d := range app.tree.Decls {
 			switch d := d.(type) {
 			case *syntax.StartDecl:
 				hasStart = true
+			case *syntax.ProgramDecl:
+				// nazwa i wersja to stałe teksty: program nie ma jeszcze danych, z których mógłby je złożyć
+				for _, text := range []*syntax.StringLit{d.Name, d.Version} {
+					if text != nil && literal(text) == "" {
+						p.report(app.name, text.Pos, ErrProgramName, "the name and the version of a program are plain texts, not empty and without {…}")
+					}
+				}
+				if hasProgram {
+					p.report(app.name, d.Pos, ErrProgramName, "the program file names the program once")
+				}
+				hasProgram = true
 			case *syntax.DatabaseDecl:
 				p.hasDatabase = true
 				path := literal(d.Schema)

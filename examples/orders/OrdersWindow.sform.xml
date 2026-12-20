@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form name="OrdersWindow" caption="Zamówienia">
+  <!-- Pasek aplikacji: nazwa programu, wybór stylu i zamknięcie. -->
+  <appbar>
+    <user/>
+    <themes/>
+    <close/>
+  </appbar>
   <grid name="Orders" sortable="true" filterable="true" pagesize="50">
     <column field="Number" caption="Numer"/>
     <column field="OrderDate" caption="Data" sorted="desc"/>

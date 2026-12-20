@@ -131,6 +131,13 @@ type StartDecl struct {
 	Window Name
 }
 
+// ProgramDecl names the program and, when it has one, its version: program "Invoices" version "1.0";
+type ProgramDecl struct {
+	Pos     Pos
+	Name    *StringLit
+	Version *StringLit // nil without a version
+}
+
 func (*FormDecl) declNode()     {}
 func (*BindDecl) declNode()     {}
 func (*FuncDecl) declNode()     {}
@@ -138,6 +145,7 @@ func (*RulesDecl) declNode()    {}
 func (*HandlerDecl) declNode()  {}
 func (*DatabaseDecl) declNode() {}
 func (*StartDecl) declNode()    {}
+func (*ProgramDecl) declNode()  {}
 func (*LetStmt) declNode()      {}
 
 // Block is a list of commands in braces.

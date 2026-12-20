@@ -30,7 +30,9 @@ func Parse(src []byte, opts Options) (*File, []*Error) {
 		file.Kind = WindowFile
 	case first.Kind == Keyword && first.Word == "function":
 		file.Kind = SharedFile
-	case first.Kind == Ident && (first.Word == "database" || first.Word == "start"):
+	case first.Kind == Ident && (first.Word == "database" || first.Word == "start"),
+		// "program P;" zaczyna też plik Pascala: nasz wiersz ma po słowie tekst w cudzysłowie
+		first.Kind == Ident && first.Word == "program" && len(toks) > 1 && toks[1].Kind == String:
 		file.Kind = AppFile
 	default:
 		return file, []*Error{{
@@ -225,13 +227,16 @@ func (p *parser) parseFile(file *File) {
 		_, isFunc := decl.(*FuncDecl)
 		_, isDatabase := decl.(*DatabaseDecl)
 		_, isStart := decl.(*StartDecl)
+		if _, isProgram := decl.(*ProgramDecl); isProgram {
+			isStart = true // ta sama reguła miejsca: tylko plik programu
+		}
 		switch {
 		case file.Kind == SharedFile && !isFunc:
 			p.report(pos, ErrMisplaced, "a file of shared functions holds functions only")
 		case file.Kind == AppFile && !isDatabase && !isStart:
-			p.report(pos, ErrMisplaced, "the program file holds only database and start")
+			p.report(pos, ErrMisplaced, "the program file holds only program, database and start")
 		case file.Kind == WindowFile && (isDatabase || isStart):
-			p.report(pos, ErrMisplaced, "database and start belong in the program file, not in a window file")
+			p.report(pos, ErrMisplaced, "program, database and start belong in the program file, not in a window file")
 		case isForm && hasForm:
 			p.report(pos, ErrMisplaced, "a window file has one form line, at its start")
 		}
@@ -265,6 +270,16 @@ func (p *parser) parseDecl() Decl {
 		}
 		p.advance()
 		d.Schema = p.parseStringLit(p.expect(String))
+		p.expect(Semicolon)
+		return d
+	}
+	if t.Kind == Ident && t.Word == "program" && p.peekTok(1).Kind == String {
+		p.advance()
+		d := &ProgramDecl{Pos: t.Pos, Name: p.parseStringLit(p.advance())}
+		if p.atWord("version") {
+			p.advance()
+			d.Version = p.parseStringLit(p.expect(String))
+		}
 		p.expect(Semicolon)
 		return d
 	}

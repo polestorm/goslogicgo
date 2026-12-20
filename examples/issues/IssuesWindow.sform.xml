@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form name="IssuesWindow" caption="Rejestr niezgodności">
+  <!-- Pasek aplikacji: nazwa programu, wybór stylu i zamknięcie. -->
+  <appbar>
+    <user/>
+    <themes/>
+    <close/>
+  </appbar>
   <edit name="Search" placeholder="Szukaj w numerze, tytule lub właścicielu" update="typing"/>
   <row>
     <check name="OnlyOpen" caption="Tylko niezamknięte" value="true"/>

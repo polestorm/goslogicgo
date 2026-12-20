@@ -1,5 +1,6 @@
 // Program „Logowanie”: okno logowania sprawdza hasło ze skrótem w bazie i otwiera okno powitalne.
 
+program "Logowanie" version "0.1";
 database "login.db" schema "schema.sql";
 
 start [LoginWindow];
