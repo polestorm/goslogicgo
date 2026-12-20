@@ -1502,6 +1502,19 @@ uruchamiającego; `tools/demo` ją robi. To samo dotyczy wyszukiwania w polu wyb
 2026-12-20: „niech będzie A”): „"next" is a word of the language and cannot be the name of a function”.
 Odrzucone: słowa czynności dozwolone po kropce pliku (`Numbering.next`).
 
+#### 141
+
+**[U] Reguła liczy się od nowa tylko wtedy, gdy mogło zmienić się to, co czyta** (Michał, 2026-12-20, na
+propozycję Claude'a: „Tak”). Powód: po pkt 136 reguła może pytać bazę, a liczenie wszystkich reguł po każdym
+zdarzeniu oznaczało zapytania przy każdym naciśnięciu klawisza w polu szukania. Sprawdzenie programu podaje
+maszynie, co każda reguła czyta. Maszyna ustawia reguły raz w porządku zależności (koło jest błędem, pkt 58),
+więc liczy je jednym przebiegiem, i dla każdej porównuje wartości czytanych właściwości z tymi, które reguła
+widziała ostatnio. Reguła czytająca bazę liczy się ponadto: przy otwarciu okna, po zdarzeniu, które zapisało
+coś do bazy, i po powrocie z okna, na które blok czekał. Reguła, która czyta zmienną, rekord okna albo woła
+funkcję programu, liczy się po każdym zdarzeniu (ostrożnie, do czasu analizy odczytów przez wywołania).
+Znane ograniczenie: zmiany w bazie zrobionej przez inną sesję reguła nie widzi do następnego własnego
+zapisu albo otwarcia okna; odświeżanie co jakiś czas to osobna sprawa (pytanie otwarte 20e).
+
 ## Kolejność prac
 
 1. Szkice programów i wybór składni (`docs/sketches.md`), wspólnie z Michałem.

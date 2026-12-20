@@ -19,6 +19,8 @@ type app struct {
 	t  *testing.T
 	m  *run.Machine
 	db *sql.DB
+	// queries: ile zapytań select maszyna wysłała
+	queries int
 }
 
 // window trzyma właściwości kontrolek jak biblioteka formularzy i otwiera kolejne okna tej samej maszyny.
@@ -96,7 +98,30 @@ func load(t *testing.T, example string) *app {
 		t.Fatal(err)
 	}
 	today := func() time.Time { return time.Date(2026, 12, 20, 10, 0, 0, 0, time.UTC) }
-	return &app{t: t, db: db, m: run.New(loaded, run.Options{Today: today, Database: sqldb.New(db)})}
+	a := &app{t: t, db: db}
+	a.m = run.New(loaded, run.Options{Today: today, Database: counting{sqldb.New(db), &a.queries}})
+	return a
+}
+
+// counting liczy zapytania, które maszyna wysyła do bazy.
+type counting struct {
+	run.Database
+	n *int
+}
+
+func (c counting) Begin() (run.Tx, error) {
+	tx, err := c.Database.Begin()
+	return countingTx{tx, c.n}, err
+}
+
+type countingTx struct {
+	run.Tx
+	n *int
+}
+
+func (t countingTx) Query(query string, args []any) ([]string, [][]any, error) {
+	*t.n++
+	return t.Tx.Query(query, args)
 }
 
 func (a *app) scalar(query string) any {
@@ -388,5 +413,35 @@ func TestLogin(t *testing.T) {
 	}
 	if got := a.scalar(`select "Login" from "Users" where "LastLogin" is not null`); got != "ewa" {
 		t.Errorf("last login: %v", got)
+	}
+}
+
+// TestRulesAskOnlyWhenDue: reguła z zapytaniem pyta bazę przy otwarciu okna, po zapisie i po zmianie pola
+// użytego w zapytaniu; zdarzenie, które jej nie dotyczy, nie wysyła żadnego zapytania.
+// REQ: RUN-021
+func TestRulesAskOnlyWhenDue(t *testing.T) {
+	a := load(t, "issues")
+	list, err := a.open("IssuesWindow", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a.queries != 2 {
+		t.Errorf("opening the window: %d queries, want one for each of the two rules", a.queries)
+	}
+	// wpisywanie w pole szukania nie dotyczy liczników
+	a.queries = 0
+	for _, typed := range []string{"r", "re", "rek"} {
+		list.props["search.value"] = typed
+		list.must("Search", "change", nil)
+	}
+	list.must("OnlyOpen", "change", nil)
+	if a.queries != 0 {
+		t.Errorf("typing in the search field: %d queries, want 0", a.queries)
+	}
+	// okno zgłoszenia zamknięte bez zapisu: liczniki liczą się raz, bo okno mogło coś zmienić
+	list.next = func(w *window) { w.must("Cancel", "click", nil) }
+	list.must("New", "click", nil)
+	if a.queries != 2 {
+		t.Errorf("after a window the block waited for: %d queries, want 2", a.queries)
 	}
 }

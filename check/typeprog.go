@@ -272,6 +272,71 @@ func ruleReads(x syntax.Expr, grid, row string, out map[string]bool) {
 	}
 }
 
+// ruleTraits: czy reguła czyta bazę i czy czyta coś, czego nie da się nazwać właściwością kontrolki
+// (zmienną, rekord okna, funkcję programu); taką regułę maszyna liczy po każdym zdarzeniu.
+func (t *typeCheck) ruleTraits(x syntax.Expr) (database, always bool) {
+	var walk func(x syntax.Expr)
+	walk = func(x syntax.Expr) {
+		switch x := x.(type) {
+		case nil, *syntax.FormRef:
+		case *syntax.StringLit:
+			if x != nil {
+				for _, part := range x.Parts {
+					if part.Expr != nil {
+						walk(part.Expr)
+					}
+				}
+			}
+		case *syntax.SQLExpr:
+			database = true
+			for _, ref := range x.Refs {
+				if !ref.Form {
+					always = true
+				}
+			}
+		case *syntax.TableRef:
+			database = true
+			for _, k := range x.Key {
+				walk(k)
+			}
+		case *syntax.CallExpr:
+			if _, fn := t.c.p.function(t.c.f, x); fn != nil {
+				always = true
+			}
+			for _, a := range x.Args {
+				walk(a)
+			}
+		case *syntax.CondExpr:
+			walk(x.Cond)
+			walk(x.Then)
+			walk(x.Else)
+		case *syntax.UnaryExpr:
+			walk(x.X)
+		case *syntax.BinaryExpr:
+			walk(x.X)
+			walk(x.Y)
+		case *syntax.ParenExpr:
+			walk(x.X)
+		case *syntax.MemberExpr:
+			walk(x.X)
+		case *syntax.IndexExpr:
+			walk(x.X)
+			walk(x.Index)
+		case *syntax.VarRef:
+			always = true
+		default:
+			// literały nie zależą od niczego; każdy inny, nieznany tu zapis liczymy ostrożnie
+			switch x.(type) {
+			case *syntax.NumberLit, *syntax.BoolLit, *syntax.NullLit:
+			default:
+				always = true
+			}
+		}
+	}
+	walk(x)
+	return database, always
+}
+
 // hasQuery: wyrażenie sięga do bazy albo otwiera okno; reguła tego nie może (pkt 52).
 func hasQuery(x syntax.Expr) (syntax.Pos, bool) {
 	var pos syntax.Pos
@@ -361,6 +426,18 @@ func (t *typeCheck) collectRules() {
 			reads := map[string]bool{}
 			ruleReads(r.Value, grid, row, reads)
 			t.reads[key] = reads
+			if rules.In == nil && !t.silent {
+				info := Rule{Target: key}
+				for read := range reads {
+					info.Reads = append(info.Reads, read)
+				}
+				sort.Strings(info.Reads)
+				info.Database, info.Always = t.ruleTraits(r.Value)
+				if t.c.p.rules == nil {
+					t.c.p.rules = map[*syntax.AssignStmt]Rule{}
+				}
+				t.c.p.rules[r] = info
+			}
 		}
 	}
 }

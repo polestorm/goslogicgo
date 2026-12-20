@@ -257,6 +257,7 @@ func (x *exec) set(c control, property string, v any) {
 			v = x.lookupValue(t, v)
 		}
 	}
+	x.in.touch(c.name)
 	if err := x.in.host.Set(c.name, property, v); err != nil {
 		panic(stopped{x.host(x.pos, err)})
 	}

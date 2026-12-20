@@ -27,3 +27,4 @@ Status: przyjęte
 | RUN-018 | Reguła z zapytaniem przelicza się po każdym zdarzeniu okna, także po powrocie z okna, na które blok czekał (pkt 136). |
 | RUN-019 | `date(rok, miesiąc, dzień)` oddaje datę, a dla dnia, którego nie ma, zatrzymuje się z `run.overflow`; `weekday(d)` oddaje 1 dla poniedziałku i 7 dla niedzieli (pkt 137). |
 | RUN-020 | Kolumna wyliczana w zapytaniu wraca w typie, który wyprowadziło sprawdzenie programu (pkt 138). |
+| RUN-021 | Reguła liczy się od nowa tylko wtedy, gdy mogło zmienić się to, co czyta: właściwość kontrolki ma inną wartość niż przy ostatnim przeliczeniu, a dla reguły czytającej bazę także po zapisie do bazy i po powrocie z okna, na które blok czekał. Reguły liczą się w porządku zależności, jednym przebiegiem. Reguła, która czyta zmienną, rekord okna albo woła funkcję programu, liczy się po każdym zdarzeniu. |

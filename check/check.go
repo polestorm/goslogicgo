@@ -105,6 +105,20 @@ type Loaded struct {
 	// Columns gives the columns of the result of every select of the program whose types the check worked
 	// out, in the order of the query. A column without a name of its own, such as count(*), has an empty Name.
 	Columns map[*syntax.SelectQuery][]Column
+	// Rules says what every rule of a window depends on, so that the machine counts a rule again only when
+	// something it reads may have changed.
+	Rules map[*syntax.AssignStmt]Rule
+}
+
+// Rule is what one rule of a window writes and reads. A property is written as "[control].property" in lower
+// case; the value of a field is "[control].value".
+type Rule struct {
+	Target   string
+	Reads    []string
+	Database bool // the rule reads the database
+	// Always is set when the check cannot name everything the rule reads: a variable, the record of the
+	// window, a function of the program. Such a rule is counted after every event.
+	Always bool
 }
 
 // Column is one column of the result of a select.
@@ -211,7 +225,7 @@ func Load(dir fs.FS, opts Options) (*Loaded, []Problem, error) {
 		}
 		return out[i].Warning && out[i].Msg < out[j].Msg
 	})
-	loaded := &Loaded{Schema: p.schema, Columns: p.columns}
+	loaded := &Loaded{Schema: p.schema, Columns: p.columns, Rules: p.rules}
 	windows := 0
 	for _, f := range p.order {
 		u := &Unit{File: f.name, Name: strings.TrimSuffix(f.name, f.name[len(f.name)-len(".slogic"):]), Tree: f.tree, Funcs: f.funcs}
@@ -269,6 +283,7 @@ type program struct {
 	results     map[string]typ                   // okno małymi literami → typ wyniku
 	hasDatabase bool                             // app.slogic ma wiersz database
 	columns     map[*syntax.SelectQuery][]Column // typy kolumn wyniku każdego select (pkt 138)
+	rules       map[*syntax.AssignStmt]Rule      // zależności reguł okien
 }
 
 // warn zapisuje ostrzeżenie; to samo zgłasza raz.

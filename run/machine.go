@@ -5,6 +5,7 @@ package run
 
 import (
 	"fmt"
+	"reflect"
 	"strings"
 	"sync"
 	"time"
@@ -264,12 +265,17 @@ func fieldsRead(x syntax.Expr) []string {
 
 // Instance is one open window: its variables and the window of the form library behind it.
 type Instance struct {
-	m      *Machine
-	unit   *check.Unit
-	host   Window
-	vars   map[string]*variable // zmienne okna, nazwy małymi literami
-	closed bool
-	mu     sync.Mutex // jedno zdarzenie okna naraz
+	ruleOrder []*rule         // reguły okna w porządku zależności
+	ordered   bool            // ruleOrder policzone
+	dirty     map[string]bool // kontrolki zmienione od ostatniego przeliczenia reguł
+	allDirty  bool            // wszystkie reguły do policzenia
+	dbDirty   bool            // baza mogła się zmienić: zapis albo powrót z okna, na które blok czekał
+	m         *Machine
+	unit      *check.Unit
+	host      Window
+	vars      map[string]*variable // zmienne okna, nazwy małymi literami
+	closed    bool
+	mu        sync.Mutex // jedno zdarzenie okna naraz
 
 	tx    Tx   // transakcja bieżącego zdarzenia albo nil
 	wrote bool // zdarzenie zmieniło dane
@@ -338,6 +344,9 @@ func (in *Instance) Handle(element, event string, args map[string]any) (err erro
 			}
 		}
 	}()
+	if in.unit.Form != nil && strings.EqualFold(element, in.unit.Form.Name) && strings.EqualFold(event, "create") {
+		in.allDirty = true
+	}
 	flow := x.event(element, strings.ToLower(event), args)
 	if flow != flowClose {
 		x.rules()
@@ -460,37 +469,156 @@ func (in *Instance) settle() {
 	}()
 	// reguła może czytać bazę (pkt 136); poza zdarzeniem jej transakcja kończy się od razu
 	defer in.end(false)
+	in.allDirty = true
 	(&exec{in: in, unit: in.unit, left: in.m.opts.MaxSteps}).rules()
 }
 
-// rules liczy reguły okna. Sprawdzanie odrzuca zależności w kółko, więc wystarczy powtarzać przebieg, aż nic
-// się nie zmieni; liczba przebiegów nie przekroczy liczby reguł.
-func (x *exec) rules() {
-	var rules []*syntax.AssignStmt
-	for _, d := range x.in.unit.Tree.Decls {
-		if r, ok := d.(*syntax.RulesDecl); ok && r.In == nil {
-			rules = append(rules, r.Rules...)
+// rule to jedna reguła okna z tym, od czego zależy.
+type rule struct {
+	stmt     *syntax.AssignStmt
+	target   string   // nazwa kontrolki, którą reguła ustawia, małymi literami
+	reads    []string // nazwy kontrolek, które czyta, małymi literami
+	inputs   []input  // właściwości, które czyta
+	seen     []any    // ich wartości przy ostatnim przeliczeniu
+	database bool     // czyta bazę
+	always   bool     // czyta coś, czego sprawdzenie nie umie nazwać
+	last     any
+	counted  bool
+}
+
+// input to właściwość kontrolki, którą reguła czyta.
+type input struct{ control, property string }
+
+// control wyjmuje nazwę kontrolki z zapisu "[nazwa].właściwość".
+func controlOf(key string) string {
+	if end := strings.Index(key, "]"); strings.HasPrefix(key, "[") && end > 0 {
+		return key[1:end]
+	}
+	return ""
+}
+
+// order ustawia reguły okna tak, żeby każda liczyła się po tych, których wynik czyta. Sprawdzanie odrzuca
+// zależności w kółko, więc taki porządek istnieje i jeden przebieg wystarcza.
+func (in *Instance) order() []*rule {
+	var all []*rule
+	for _, d := range in.unit.Tree.Decls {
+		decl, ok := d.(*syntax.RulesDecl)
+		if !ok || decl.In != nil {
+			continue
+		}
+		for _, stmt := range decl.Rules {
+			r := &rule{stmt: stmt, always: true}
+			if info, known := in.m.prog.Rules[stmt]; known {
+				r.target, r.database, r.always = controlOf(info.Target), info.Database, info.Always
+				for _, read := range info.Reads {
+					name := controlOf(read)
+					if name == "" {
+						r.always = true
+						continue
+					}
+					r.reads = append(r.reads, name)
+					property := read[strings.Index(read, "].")+2:]
+					// [Pole].Kolumna pola wyboru czyta rekord wskazany w polu, czyli bazę
+					if property != "value" && in.lookupTable(name) != nil {
+						r.database, property = true, "value"
+					}
+					r.inputs = append(r.inputs, input{name, property})
+				}
+			}
+			all = append(all, r)
 		}
 	}
-	if len(rules) == 0 {
-		return
-	}
-	x.scopes = []map[string]*variable{{}}
-	last := make([]any, len(rules))
-	for pass := 0; pass <= len(rules); pass++ {
-		changed := false
-		for i, r := range rules {
-			v := x.eval(r.Value)
-			if pass > 0 && same(last[i], v) {
+	var out []*rule
+	done := map[*rule]bool{}
+	for len(out) < len(all) {
+		progress := false
+		for _, r := range all {
+			if done[r] {
 				continue
 			}
-			last[i] = v
-			changed = true
-			x.assign(r.Target, v)
+			ready := true
+			for _, other := range all {
+				if other == r || done[other] || other.target == "" {
+					continue
+				}
+				for _, read := range r.reads {
+					if read == other.target {
+						ready = false
+					}
+				}
+			}
+			if ready {
+				done[r], progress = true, true
+				out = append(out, r)
+			}
 		}
-		if !changed {
+		if !progress {
+			// koło, którego sprawdzanie nie widziało: reszta w kolejności zapisu, liczona zawsze
+			for _, r := range all {
+				if !done[r] {
+					r.always = true
+					out = append(out, r)
+				}
+			}
 			break
 		}
 	}
+	return out
+}
+
+// touch zapisuje, że właściwość kontrolki się zmieniła: reguły, które ją czytają, policzą się od nowa.
+func (in *Instance) touch(control string) {
+	if in.dirty == nil {
+		in.dirty = map[string]bool{}
+	}
+	in.dirty[strings.ToLower(control)] = true
+}
+
+// rules liczy reguły okna, których wejście mogło się zmienić od poprzedniego przeliczenia: kontrolkę, którą
+// czytają, zmienił użytkownik, blok albo inna reguła; reguła czytająca bazę liczy się też po zapisie do bazy
+// i po powrocie z okna, na które blok czekał. Po otwarciu okna i po fail liczą się wszystkie.
+func (x *exec) rules() {
+	in := x.in
+	if !in.ordered {
+		in.ruleOrder, in.ordered = in.order(), true
+		in.allDirty = true
+	}
+	if len(in.ruleOrder) == 0 {
+		in.dirty, in.allDirty, in.dbDirty = nil, false, false
+		return
+	}
+	if in.wrote {
+		in.dbDirty = true
+	}
+	x.scopes = []map[string]*variable{{}}
+	for _, r := range in.ruleOrder {
+		// wejście reguły porównujemy z tym, co widziała ostatnio: zmianę pola przez użytkownika widać
+		// w oknie także wtedy, gdy okno nie przysłało o niej zdarzenia
+		now := make([]any, len(r.inputs))
+		due := in.allDirty || r.always || !r.counted || r.database && in.dbDirty
+		for i, in2 := range r.inputs {
+			v, err := in.host.Get(in2.control, in2.property)
+			if err != nil {
+				due = true
+				continue
+			}
+			now[i] = v
+			due = due || i >= len(r.seen) || !reflect.DeepEqual(r.seen[i], v)
+		}
+		r.seen = now
+		// cel ustawiony przez kogoś innego (np. wczytanie rekordu) trzeba ustawić ponownie
+		touched := r.target != "" && in.dirty[r.target]
+		if !due && !touched {
+			continue
+		}
+		v := x.eval(r.stmt.Value)
+		changed := !r.counted || !same(r.last, v)
+		r.last, r.counted = v, true
+		x.assign(r.stmt.Target, v)
+		if !changed && !touched && r.target != "" {
+			delete(in.dirty, r.target) // wartość ta sama: reguły dalej nie mają czego liczyć
+		}
+	}
 	x.scopes = nil
+	in.dirty, in.allDirty, in.dbDirty = nil, false, false
 }

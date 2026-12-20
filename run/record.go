@@ -285,6 +285,8 @@ func (x *exec) open(window syntax.Name, key []syntax.Expr, isNew bool, as *synta
 		return in.end(true)
 	}
 	result, err := in.host.Open(unit.Form.Name, arg, prepare, wait)
+	// okno, na które blok czekał, mogło zmienić dane: reguły czytające bazę policzą się od nowa
+	in.dbDirty = true
 	if err != nil {
 		if _, user := err.(*UserError); user {
 			panic(stopped{err})

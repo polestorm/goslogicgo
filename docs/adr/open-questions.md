@@ -116,4 +116,15 @@ w całości (`docs/syntax.md`); poniżej zostały pytania o działanie i o proje
      **Rozstrzygnięte 2026-12-20** (pkt 20c): siedem braków zamknęły decyzje 134–140 w ADR 0001. Zostają
      do potwierdzenia dwa doprecyzowania Claude'a: wyjątek dla wartości zapisywanej wprost w kolumnie
      (pkt 135) i brak zapisu dla okna, na które blok nie czeka (pkt 134).
+20e. **Odświeżanie reguł co jakiś czas** (2026-12-20, Michał: „dodać jakąś składnię pozwalającą odświeżać
+     pewne reguły również na bazie timera; nie wiem jeszcze jaka składnia”). Powód: po pkt 141 reguła
+     czytająca bazę nie widzi zmian innej sesji do własnego zapisu albo otwarcia okna. Propozycje zapisu
+     (Claude): (A) dopisek przy bloku reguł, `rules every 30s { … }`; (B) dopisek przy jednej regule,
+     `[Open] = sql(…) every 30s;`; (C) zdarzenie zegara i polecenie, `on timer 30s { refresh; }`. Do
+     rozstrzygnięcia razem: czy to samo odświeża siatki, najmniejszy odstęp, co się dzieje, gdy okno czeka
+     na inne okno. Wymaga zegara po stronie sform (dziś go nie ma dla programu; do uzgodnienia z SFORM).
+     **Odłożone 2026-12-20** (Michał: „zgoda, odkładamy zegar”). Gdy wróci, punktem wyjścia jest zapis B:
+     `every` przy regule, która czyta bazę; reguły zależne liczą się same, a `every` przy regule bez
+     zapytania jest błędem. Ważniejsza od świeżości widoku jest kontrola nadpisania przy `save` (dziś
+     wygrywa ostatni zapis); ta sprawa idzie pierwsza.
 

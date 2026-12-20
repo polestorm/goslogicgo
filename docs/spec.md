@@ -505,3 +505,4 @@ SQL w dialektach; limity kroków i pamięci na jedno uruchomienie ([12](adr/0001
 - Kolumna wyliczana w zapytaniu ma typ wyprowadzony ze schematu i zapytania ([138](adr/0001-scope-and-language.md#138)).
 - `like` nie patrzy na wielkość liter w żadnym alfabecie ([139](adr/0001-scope-and-language.md#139)).
 - Słowo języka nie może być nazwą funkcji ([140](adr/0001-scope-and-language.md#140)).
+- Reguła liczy się od nowa tylko wtedy, gdy mogło zmienić się to, co czyta ([141](adr/0001-scope-and-language.md#141)).

@@ -62,4 +62,7 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   `weekday(d)`. Computed columns of a query get their type from the check of the program. `like` ignores the
   case of letters in every alphabet (`ILIKE` on PostgreSQL, `sqldb.Like` to register on SQLite). A language
   word used as a function name gets a message that says so.
+- 2026-12-20: a rule is counted again only when something it reads may have changed (ADR 0001, 141): rules
+  run in the order of their dependencies, in one pass, and a rule that reads the database asks it only when
+  the window opens, after a write and after a window the block waited for.
 
