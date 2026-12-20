@@ -110,6 +110,7 @@ func serve(dir, addr string, watch, debug bool) error {
 		var w *sformbind.Watcher[http.Handler]
 		if w, err = sformbind.NewWatcher(fsys, build, func(line string) { fmt.Fprintln(os.Stderr, line) }); err == nil {
 			go w.Run(500 * time.Millisecond)
+			go restartOnRebuild()
 			handler = http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) { w.Current().ServeHTTP(rw, r) })
 		}
 	} else {
@@ -119,7 +120,7 @@ func serve(dir, addr string, watch, debug bool) error {
 		return err
 	}
 	fmt.Printf("http://%s/\n", addr)
-	return http.ListenAndServe(addr, handler)
+	return http.ListenAndServe(addr, withFonts(handler))
 }
 
 // open opens the database file of the program and creates its tables when the file is new.
@@ -173,4 +174,12 @@ func create(db *sql.DB, dir string, loaded *check.Loaded) error {
 		}
 	}
 	return nil
+}
+
+// withFonts serves the font files of the binding at /fonts/ and everything else from the application.
+func withFonts(app http.Handler) http.Handler {
+	mux := http.NewServeMux()
+	mux.Handle("/fonts/", http.FileServerFS(sformbind.Fonts))
+	mux.Handle("/", app)
+	return mux
 }

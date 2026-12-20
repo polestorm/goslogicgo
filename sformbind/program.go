@@ -488,6 +488,7 @@ func App(dir fs.FS, loaded *check.Loaded, m *run.Machine, lang string, debug ...
 		Language = lang
 	}
 	app := sform.NewApp(lang)
+	app.CSS = FiguresCSS
 	program := NewProgram(m)
 	if len(debug) > 0 && debug[0] != nil {
 		d := debug[0]

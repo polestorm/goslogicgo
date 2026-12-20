@@ -7,3 +7,11 @@ The main module has no dependencies. The demonstration tool in tools/demo is a m
 SQLite driver, which is not part of this product:
 
   modernc.org/sqlite (BSD 3-Clause License), https://gitlab.com/cznic/sqlite
+
+The binding with the form library (package sformbind) carries two font files, served to the browser for the
+numbers and dates in grids:
+
+  Encode Sans Condensed, Copyright 2020 The Encode Project Authors
+  (https://github.com/thundernixon/Encode-Sans), with Reserved Font Name "Encode Sans".
+  SIL Open Font License, Version 1.1: sformbind/fonts/OFL.txt. Files and their sources:
+  sformbind/fonts/SOURCES.tsv.

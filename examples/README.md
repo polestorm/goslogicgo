@@ -33,7 +33,8 @@ GOWORK=$PWD/../../.work/go.work go run -tags sform . ../../examples/contacts
 With `-watch` (before the directory, also in `slogic run`) the tool reads the program again when a script, a
 form or a SQL file changes: reload the page to see the change. A program with errors does not replace the
 running one, open windows lose what was typed, and a changed `schema.sql` does not change a database that
-already exists.
+already exists. In the same mode a tool that was built again in the same place starts its new version by
+itself, at the same address (not on Windows).
 
 With `-debug` the windows show a debugging log where their forms have a `<debug>` element: one line for every
 event with its arguments, and the files of the program when it starts. Without the flag the element takes no

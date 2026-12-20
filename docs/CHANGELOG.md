@@ -84,3 +84,6 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 - 2026-12-20: `slogic run -debug` and `demo -debug` show the debugging log (gosformgo `<debug>`, 356e641): one
   line for every event with its arguments, and the files of the program at the start. Every example form
   has a `<debug>` element, which shows nothing without the flag.
+- 2026-12-20: with `-watch` a tool also starts its own new version when it was built again in the same
+  place (not on Windows). Numbers and dates in grids use Encode Sans Condensed, served by the tools from
+  `sformbind/fonts` (SIL Open Font License 1.1, see NOTICE).

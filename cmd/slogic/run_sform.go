@@ -59,6 +59,7 @@ func runProgram(args []string) int {
 		var w *sformbind.Watcher[http.Handler]
 		if w, err = sformbind.NewWatcher(dir, build, func(line string) { fmt.Fprintln(os.Stderr, line) }); err == nil {
 			go w.Run(500 * time.Millisecond)
+			go restartOnRebuild()
 			handler = http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) { w.Current().ServeHTTP(rw, r) })
 		}
 	} else {
@@ -69,9 +70,17 @@ func runProgram(args []string) int {
 		return 1
 	}
 	fmt.Printf("http://%s/\n", *addr)
-	if err := http.ListenAndServe(*addr, handler); err != nil {
+	if err := http.ListenAndServe(*addr, withFonts(handler)); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}
 	return 0
+}
+
+// withFonts serves the font files of the binding at /fonts/ and everything else from the application.
+func withFonts(app http.Handler) http.Handler {
+	mux := http.NewServeMux()
+	mux.Handle("/fonts/", http.FileServerFS(sformbind.Fonts))
+	mux.Handle("/", app)
+	return mux
 }
