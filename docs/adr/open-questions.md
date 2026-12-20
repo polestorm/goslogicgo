@@ -30,10 +30,6 @@ w całości (`docs/syntax.md`); poniżej zostały pytania o działanie i o proje
     (parser nie potrzebuje zależności, połączenie z bazą wymaga sterowników spoza rodziny, czyli wyjątków
     od litery „I” opisanych w ADR i `NOTICE`), i czy parser zaczyna jako pakiet tego repozytorium.
 
-12a. **Lista obsługiwanych baz: DuckDB** (Michał, 2026-12-20, „w dogodnym momencie”). Do sprawdzenia: sterownik
-     (czy istnieje bez cgo; rodzina go*go nie używa cgo), przeznaczenie silnika (analiza i raporty czy także
-     zapis rekordów przez wielu użytkowników), odmiana SQL wobec wspólnego zakresu z pkt 74.
-
 ## Uzgodnienia z sform
 
 13. **Plik sform z `onclick="Nazwa"`** (pisany dla programu w Go) użyty ze slogic: czy skrypt obsługuje wtedy

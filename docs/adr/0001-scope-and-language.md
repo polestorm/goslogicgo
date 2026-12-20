@@ -692,12 +692,23 @@ coś jest jedynie poprawne, ale nie idealne”. Stąd osobny język, dopasowany 
     z Delphi (tam nazwa oznaczała kursor, u nas `@Customers` oznacza tabelę: zawodzi, gdy tabela jest w oknie
     dwa razy, gdy kod dotyczy wiersza innego niż ten pod kursorem i w oknie ogólnym; myli się
     z `@Customers($id)`; `@` znaczyłoby raz bazę, raz okno).
+    **Druga droga, równorzędna** (Michał, 2026-12-20: „już jest i nie wymaga niczego”): pole niewidoczne
+    w pliku formularza, `<number name="Id" visible="false"/>`, i wtedy zwykłe `[Id]`, jak ukryte pole
+    formularza w HTML (`sform check` taki plik przyjmuje; nie sprawdzono, czy wartość trafia do przeglądarki).
+    Pasuje, gdy okno często sięga do kolumny; `$record` pasuje, gdy nie chcemy ruszać pliku formularza albo
+    kolumna jest poufna. Odrzucone: `[Id]` dla kolumny, której w pliku formularza nie ma (łamie regułę
+    „`[x]` to element sform”, daje `[x]` bez właściwości kontrolki i osłabia wykrywanie literówek).
 
 97. **[U] Wstawka w napisie zostaje w klamrach: `"Klient ma {$used} faktur"`** (Michał, 2026-12-20), mimo że
     zmienna ma już znak `$`. Jedna reguła dla zmiennych, pól i działań (`{$current + 1}`, `{[Lines].count}`),
     koniec wstawki jest zawsze widoczny (`"Masz {$used}."`), a `$` w zwykłym tekście nie wymaga oznaczania.
     Odrzucone: `"Klient ma $used faktur"` jak w PHP (dwie postaci wstawki; nie wiadomo, czy kropka po nazwie
     kończy zdanie, czy zaczyna pole).
+
+98. **[U] DuckDB nie wchodzi na listę obsługiwanych baz** (Michał, 2026-12-20, „na razie”). Powody: silnik
+    służy do analizy i raportów, nie do zapisu rekordów przez wielu użytkowników, a jego sterownik dla Go
+    wymaga cgo, którego rodzina go*go nie używa (oba z wiedzy Claude'a, niesprawdzone). Lista zostaje:
+    SQLite, MariaDB/MySQL, PostgreSQL.
 
 ## Kolejność prac
 
