@@ -416,6 +416,9 @@ dzień lutego ([91](adr/0001-scope-and-language.md#91)) **(P)**.
 - właściwość nadawcy, której nie ma któraś ze złapanych kontrolek;
 - `let` bez wartości początkowej; druga deklaracja tej samej nazwy.
 
+Kompilator zgłasza najwyżej 20 błędów na plik (limit można zmienić przy kompilacji), po jednym na instrukcję.
+Plik, który nie zaczyna się jak slogic, odrzuca jednym komunikatem ([ADR 0002](adr/0002-readiness-criteria.md)).
+
 **Ostrzeżenia:**
 
 - pisownia nazwy inna niż w deklaracji ([67](adr/0001-scope-and-language.md#67));

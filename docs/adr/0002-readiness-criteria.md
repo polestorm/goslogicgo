@@ -15,7 +15,7 @@ i porównaniu wyników z bazami uruchamianymi jako czarne skrzynki.
 | # | Kryterium | Gdzie mierzone | ROADIE |
 |---|---|---|---|
 | K1 | Inwentarz języka: każda reguła specyfikacji ma wymaganie i test, w tym test odrzucenia; nic nie jest przyjmowane po cichu | `TestSpecInventory` | I |
-| K2 | Diagnostyka: każdy błąd i każde ostrzeżenie z rozdziału 15 specyfikacji ma stały kod, test z dokładnym miejscem w pliku i komunikat po angielsku; kompilator zgłasza wszystkie błędy pliku, nie tylko pierwszy | `TestDiagnostics` | R |
+| K2 | Diagnostyka: każdy błąd i każde ostrzeżenie z rozdziału 15 specyfikacji ma stały kod, test z dokładnym miejscem w pliku i komunikat po angielsku; kompilator zgłasza najwyżej 20 błędów na plik (limit do zmiany przy kompilacji), po jednym na instrukcję, a plik, który nie zaczyna się jak slogic, odrzuca jednym komunikatem | `TestDiagnostics`, `TestErrorLimit`, `TestForeignFile` | R |
 | K3 | Przykłady: wszystkie programy z `examples/` kompilują się bez błędów i bez ostrzeżeń; każdy ma scenariusz (zdarzenia → oczekiwany stan okna i bazy), który przechodzi | `TestExamples` | R |
 | K4 | Zgodność silników: każda konstrukcja SQL z zakresu i każda funkcja wbudowana daje ten sam wynik w slogic, SQLite, MariaDB i PostgreSQL; każda różnica jest opisana w `docs/differences.md` | `tools/compare` (osobny moduł, bazy jako czarne skrzynki) | R |
 | K5 | Każde wymaganie z `requirements/` ma test; publiczne API zgodne z zapisanym wzorcem | `TestRequirementsCovered`, `TestAPISnapshot` | R |
@@ -35,6 +35,14 @@ i porównaniu wyników z bazami uruchamianymi jako czarne skrzynki.
    porównujących leżą w osobnych modułach w `tools/`. Dzięki temu moduł główny zależy tylko od `gosformgo`.
 3. **[P] Zależność od `gosformgo`** dopiero od jego wydanego, podpisanego tagu; do tego czasu praca lokalna przez
    `go.work`, a K10 czeka na wydanie sform.
+
+4. **[U] Liczba zgłaszanych błędów jest ograniczona** (Michał, 2026-12-20, po pytaniu, co kompilator zrobi
+   z długim plikiem w Pascalu, C++ albo XML). Domyślnie najwyżej 20 błędów na plik, potem komunikat „za dużo
+   błędów, pokazano pierwsze 20”; limit można podać przy kompilacji (np. 2 albo 100). Po błędzie kompilator
+   pomija resztę instrukcji i wznawia od następnego średnika albo klamry, więc jeden błąd nie daje kaskady.
+   Plik, który nie zaczyna się od `form [Nazwa] …;` ani od deklaracji funkcji, dostaje jeden błąd „to nie
+   wygląda na plik slogic” i nie jest czytany dalej. Ostrzeżeń limit nie dotyczy. Czas kompilacji jest
+   ograniczony także dla bezsensownego wejścia (K7).
 
 ## Konsekwencje
 
