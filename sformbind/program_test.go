@@ -51,3 +51,22 @@ func TestCalculatorOpens(t *testing.T) {
 		}
 	}
 }
+
+// Komunikat maszyny dla użytkownika idzie w języku programu, z nazwami pól; komunikat z fail zostaje, jak jest.
+// REQ: RUN-022
+func TestUserText(t *testing.T) {
+	old := Language
+	defer func() { Language = old }()
+	Language = "pl"
+	conflict := &run.UserError{Code: run.ErrConflict, Text: "english", Detail: []string{"Miasto", "Rabat %"}}
+	if got := userText(conflict); got != "Ten rekord zmienił w międzyczasie ktoś inny. Otwórz go ponownie, żeby zobaczyć aktualne dane. Zmienione pola: Miasto, Rabat %." {
+		t.Error(got)
+	}
+	if got := userText(&run.UserError{Text: "Podaj NIP"}); got != "Podaj NIP" {
+		t.Error(got)
+	}
+	Language = "de"
+	if got := userText(conflict); got != "english" {
+		t.Error(got)
+	}
+}

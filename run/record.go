@@ -58,11 +58,48 @@ func (x *exec) load(key []any) flow {
 	}
 	r := x.byKey(in.table, key)
 	if r == nil {
-		panic(stopped{&UserError{Text: "Nie ma już tego rekordu."}})
+		panic(stopped{&UserError{Code: ErrRecordGone, Text: "the record is no longer there"}})
 	}
 	in.rec, in.isNew = r, false
+	in.remember()
 	x.show()
 	return flowNext
+}
+
+// remember zapamiętuje rekord taki, jaki przyszedł z bazy, do porównania przy zapisie (pkt 142).
+func (in *Instance) remember() {
+	in.loaded = make(map[string]any, len(in.rec.vals))
+	for name, v := range in.rec.vals {
+		in.loaded[name] = v
+	}
+}
+
+// unchanged sprawdza przed zapisem albo usunięciem, że rekordu nikt nie zmienił od wczytania: czyta go
+// ponownie w transakcji zdarzenia i porównuje kolumna po kolumnie (pkt 142). Oddaje fałsz, gdy rekordu już
+// nie ma; gdy się różni, zatrzymuje zdarzenie komunikatem z nazwami zmienionych pól.
+func (x *exec) unchanged() bool {
+	in := x.in
+	now := x.byKeyLocked(in.table, x.key(), true)
+	if now == nil {
+		return false
+	}
+	var changed []string
+	for _, c := range in.table.Columns {
+		name := strings.ToLower(c.Name.Text)
+		if same(in.loaded[name], now.vals[name]) {
+			continue
+		}
+		label := c.Name.Text
+		if ctl := in.field(c.Name.Text); ctl != nil && ctl.Set["caption"] != "" {
+			label = ctl.Set["caption"]
+		}
+		changed = append(changed, label)
+	}
+	if len(changed) > 0 {
+		panic(stopped{&UserError{Code: ErrConflict, Detail: changed,
+			Text: "someone else changed the record since it was opened: " + strings.Join(changed, ", ")}})
+	}
+	return true
 }
 
 // blank zaczyna nowy rekord i woła „after new”.
@@ -152,6 +189,9 @@ func (x *exec) action(name string) flow {
 		if f := x.handlers("before", "save", "", nil); f != flowNext {
 			return f
 		}
+		if !in.isNew && !x.unchanged() {
+			panic(stopped{&UserError{Code: ErrRecordGone, Text: "the record is no longer there"}})
+		}
 		var cols []*schema.Column
 		var args []any
 		for _, c := range in.table.Columns {
@@ -217,6 +257,7 @@ func (x *exec) action(name string) flow {
 		}
 		if r := x.byKey(in.table, key); r != nil {
 			in.rec, in.isNew = r, false
+			in.remember()
 			x.show()
 		}
 		return x.handlers("after", "save", "", nil)
@@ -224,7 +265,8 @@ func (x *exec) action(name string) flow {
 		if f := x.handlers("before", "delete", "", nil); f != flowNext {
 			return f
 		}
-		if !in.isNew {
+		// rekord, który ktoś już usunął, nie ma czego usuwać; zmieniony przez kogoś innego zatrzymuje
+		if !in.isNew && x.unchanged() {
 			var b strings.Builder
 			b.WriteString("DELETE FROM " + m.quote(in.table.Name.Text) + " WHERE ")
 			var args []any

@@ -14,6 +14,8 @@ import (
 const (
 	ErrNoDatabase = "run.no-database" // the program asks the database and the machine was given none
 	ErrDatabase   = "run.database"    // the database refused a query
+	ErrConflict   = "run.conflict"    // someone else changed the record since the window read it
+	ErrRecordGone = "run.record-gone" // the record the window was to show or save is no longer there
 )
 
 // Database is the database of a program. The machine opens one transaction for an event that asks the
@@ -431,7 +433,11 @@ func tableKinds(t *schema.Table) map[string]schema.Kind {
 }
 
 // byKey czyta jeden wiersz tabeli po kluczu głównym; nil, gdy go nie ma.
-func (x *exec) byKey(t *schema.Table, key []any) *row {
+func (x *exec) byKey(t *schema.Table, key []any) *row { return x.byKeyLocked(t, key, false) }
+
+// byKeyLocked czyta wiersz po kluczu; z lock wiersz zostaje zablokowany do końca transakcji tam, gdzie silnik
+// to umie (SQLite i tak puszcza zapisy po kolei).
+func (x *exec) byKeyLocked(t *schema.Table, key []any, lock bool) *row {
 	if len(key) != len(t.PrimaryKey) {
 		x.fail(ErrInternal, "table %s has a key of %d columns, and %d values were given", t.Name.Text, len(t.PrimaryKey), len(key))
 	}
@@ -445,6 +451,9 @@ func (x *exec) byKey(t *schema.Table, key []any) *row {
 		}
 		b.WriteString(m.quote(col.Name.Text) + " = " + m.hole(i+1))
 		args[i] = m.toDB(key[i])
+	}
+	if lock && m.dialect != sqltext.SQLite {
+		b.WriteString(" FOR UPDATE")
 	}
 	rows := x.queryRows(b.String(), args, tableKinds(t))
 	if len(rows) == 0 {

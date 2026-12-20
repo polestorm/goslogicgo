@@ -65,4 +65,7 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 - 2026-12-20: a rule is counted again only when something it reads may have changed (ADR 0001, 141): rules
   run in the order of their dependencies, in one pass, and a rule that reads the database asks it only when
   the window opens, after a write and after a window the block waited for.
+- 2026-12-20: `save` and `delete` refuse when someone else changed the record since the window read it
+  (ADR 0001, 142; codes `run.conflict` and `run.record-gone`). The machine's own messages for the user carry
+  a code, and the form binding shows them in the language of the program.
 

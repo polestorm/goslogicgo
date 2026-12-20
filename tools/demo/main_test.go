@@ -445,3 +445,61 @@ func TestRulesAskOnlyWhenDue(t *testing.T) {
 		t.Errorf("after a window the block waited for: %d queries, want 2", a.queries)
 	}
 }
+
+// TestOverwriteControl: zapis i usunięcie odmawiają, gdy ktoś inny zmienił rekord od jego wczytania;
+// komunikat nazywa zmienione pola, a w bazie zostaje cudza zmiana.
+// REQ: RUN-022
+func TestOverwriteControl(t *testing.T) {
+	a := load(t, "contacts")
+	open := func() *window {
+		w, err := a.open("CustomerForm", []any{int64(2)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return w
+	}
+	first, second, third := open(), open(), open()
+	first.props["city.value"] = "Wrocław"
+	first.must("Save", "action", save)
+
+	// drugie okno czytało rekord przed tą zmianą
+	second.props["discount.value"] = run.NewDecimal(99, 0)
+	var user *run.UserError
+	err := second.in.Handle("Save", "action", save)
+	if !errors.As(err, &user) || user.Code != run.ErrConflict || len(user.Detail) != 1 || user.Detail[0] != "Miasto" {
+		t.Fatalf("save over someone else's change: %v %+v", err, user)
+	}
+	if got := a.scalar(`select "City" || '|' || "Discount" from "Customers" where "Id" = 2`); got != "Wrocław|0" {
+		t.Errorf("the row after a refused save: %v", got)
+	}
+	if second.closed {
+		t.Error("the window closed after a refused save")
+	}
+	err = second.in.Handle("Delete", "action", map[string]any{"action": "delete"})
+	if !errors.As(err, &user) || user.Code != run.ErrConflict {
+		t.Errorf("delete over someone else's change: %v", err)
+	}
+	if got := a.scalar(`select count(*) from "Customers" where "Id" = 2`); got != int64(1) {
+		t.Errorf("the row was deleted: %v", got)
+	}
+
+	// okno otwarte po zmianie zapisuje bez przeszkód; potem rekord znika
+	fresh := open()
+	fresh.props["discount.value"] = run.NewDecimal(5, 0)
+	fresh.must("Save", "action", save)
+	gone := open()
+	gone.must("Delete", "action", map[string]any{"action": "delete"})
+
+	// trzecie okno ma rekord, którego już nie ma: zapis odmawia, usunięcie po prostu zamyka okno
+	err = third.in.Handle("Save", "action", save)
+	if !errors.As(err, &user) || user.Code != run.ErrRecordGone {
+		t.Errorf("save of a deleted record: %v", err)
+	}
+	third.must("Delete", "action", map[string]any{"action": "delete"})
+	if !third.closed {
+		t.Error("delete of a record that is gone leaves the window open")
+	}
+	if _, err := a.open("CustomerForm", []any{int64(2)}); !errors.As(err, &user) || user.Code != run.ErrRecordGone {
+		t.Errorf("opening a deleted record: %v", err)
+	}
+}

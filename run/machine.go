@@ -46,6 +46,11 @@ func (e *Error) Error() string {
 type UserError struct {
 	Text    string
 	Control string
+	// Code is set for a message of the machine itself, such as ErrConflict, so that the program that runs
+	// the script can show it in the user's language; a message of fail has no code. Detail then names what
+	// the message is about: for ErrConflict the fields someone else changed.
+	Code   string
+	Detail []string
 }
 
 func (e *UserError) Error() string { return e.Text }
@@ -265,6 +270,7 @@ func fieldsRead(x syntax.Expr) []string {
 
 // Instance is one open window: its variables and the window of the form library behind it.
 type Instance struct {
+	loaded    map[string]any  // rekord okna taki, jaki przyszedł z bazy (pkt 142)
 	ruleOrder []*rule         // reguły okna w porządku zależności
 	ordered   bool            // ruleOrder policzone
 	dirty     map[string]bool // kontrolki zmienione od ostatniego przeliczenia reguł

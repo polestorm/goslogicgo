@@ -78,9 +78,42 @@ func (p *Program) Handle(w *sform.Window, element, event string, args sform.Args
 func userError(err error) error {
 	var user *run.UserError
 	if errors.As(err, &user) {
-		return &sform.UserError{Text: user.Text, Element: user.Control}
+		return &sform.UserError{Text: userText(user), Element: user.Control}
 	}
 	return err
+}
+
+// Messages holds the texts of the machine's own messages for the user, by language and code. A text may end
+// with a colon: the names the message is about follow it. A program can add a language or change a text
+// before it starts.
+var Messages = map[string]map[string]string{
+	"pl": {
+		run.ErrConflict:   "Ten rekord zmienił w międzyczasie ktoś inny. Otwórz go ponownie, żeby zobaczyć aktualne dane. Zmienione pola:",
+		run.ErrRecordGone: "Tego rekordu już nie ma: ktoś go usunął.",
+	},
+	"en": {
+		run.ErrConflict:   "Someone else has changed this record in the meantime. Open it again to see the current data. Changed fields:",
+		run.ErrRecordGone: "This record is no longer there: someone deleted it.",
+	},
+}
+
+// Language chooses the language of the machine's messages; App sets it.
+var Language = "en"
+
+// userText gives the text of a message for the user: the script's own for fail, a translated one for a
+// message of the machine.
+func userText(user *run.UserError) string {
+	text, ok := Messages[Language][user.Code]
+	if !ok {
+		return user.Text
+	}
+	if strings.HasSuffix(text, ":") {
+		if len(user.Detail) == 0 {
+			return strings.TrimSuffix(text, ":") + "."
+		}
+		return text + " " + strings.Join(user.Detail, ", ") + "."
+	}
+	return text
 }
 
 // fromArgs turns the values of an event into values of the machine.
@@ -383,6 +416,9 @@ func App(dir fs.FS, loaded *check.Loaded, m *run.Machine, lang string) (*sform.A
 		} else {
 			forms = append(forms, f)
 		}
+	}
+	if _, known := Messages[lang]; known {
+		Language = lang
 	}
 	app := sform.NewApp(lang)
 	if err := app.AddProgram(NewProgram(m), forms...); err != nil {

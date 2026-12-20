@@ -1515,6 +1515,24 @@ funkcję programu, liczy się po każdym zdarzeniu (ostrożnie, do czasu analizy
 Znane ograniczenie: zmiany w bazie zrobionej przez inną sesję reguła nie widzi do następnego własnego
 zapisu albo otwarcia okna; odświeżanie co jakiś czas to osobna sprawa (pytanie otwarte 20e).
 
+#### 142
+
+**[U] `save` i `delete` sprawdzają, że rekordu nikt nie zmienił od wczytania: ponowny odczyt i porównanie
+w maszynie** (Michał, 2026-12-20: „zgoda, ponowny odczyt i porównanie w maszynie”). Do tej decyzji wygrywał
+ostatni zapis: druga osoba po cichu nadpisywała zmianę pierwszej, bo transakcja trwa jedno zdarzenie i między
+otwarciem okna a zapisem baza niczego nie trzyma. Teraz okno pamięta rekord taki, jaki przyszedł z bazy.
+Przed `UPDATE` i przed `DELETE`, w transakcji zdarzenia, maszyna czyta go ponownie po kluczu (na MySQL
+i PostgreSQL z `FOR UPDATE`) i porównuje kolumna po kolumnie na własnych typach. Różnica zatrzymuje zdarzenie
+komunikatem dla użytkownika z kodem `run.conflict` i nazwami zmienionych pól; nic nie zostaje zapisane.
+Rekord, którego już nie ma: `save` zatrzymuje się z `run.record-gone`, `delete` kończy się jak udane.
+Działa na każdej tabeli, bez zmian w schemacie; koszt to jedno zapytanie na zapis. Komunikaty maszyny mają
+tekst po angielsku i stały kod; wiązanie z sform podaje je w języku programu. Odrzucone: kolumna wersji
+(wymaga zmiany schematu, nie widzi zmian spoza slogic) i warunek na starych wartościach w `UPDATE`
+(porównuje baza, więc wracają ułamki binarne SQLite i `NULL`, a komunikat nie nazwie pola).
+Po odmowie użytkownik dostaje sam komunikat (Michał, 2026-12-20: „zgoda, sam komunikat”): zamyka okno
+i otwiera rekord ponownie. Odrzucone na teraz: przycisk „Wczytaj ponownie” w komunikacie i scalanie pól
+(zapis złożyłby rekord, którego reguły i `before save` nie widziały w całości).
+
 ## Kolejność prac
 
 1. Szkice programów i wybór składni (`docs/sketches.md`), wspólnie z Michałem.

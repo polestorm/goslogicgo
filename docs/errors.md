@@ -119,6 +119,8 @@ is a message for the user, shown as the script wrote it.
 | `run.not-supported` | A part of the language the machine does not run yet: editing the rows of a grid, `fill`, `first`/`prior`/`next`/`last`, loops over the rows of a grid. |
 | `run.no-database` | The program asks the database, and the machine was given none. |
 | `run.database` | The database refused a query or a transaction; the event's changes are rolled back. |
+| `run.conflict` | Someone else changed the record since the window read it; `save` or `delete` wrote nothing. A message for the user, with the changed fields. |
+| `run.record-gone` | The record the window was to show or save is no longer in the database. A message for the user. |
 | `run.internal` | A program that the check should have rejected. |
 
 ## Errors of writing a query
