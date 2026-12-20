@@ -327,6 +327,22 @@ z `and`, `or`, `not`, porównaniami, `like`, `in (…)`, `between`, `is null`; `
 `insert … select`, `right join`, `full join`, `replace`, polecenia zmieniające schemat. Konstrukcja spoza zakresu
 to błąd kompilacji z jej nazwą.
 
+`update` i `delete` bez `where` to błąd kompilacji; zmianę wszystkich wierszy zapisuje się wprost,
+`delete from Log where true` ([109](adr/0001-scope-and-language.md#109)).
+
+**Szczegóły, które przyjął parser (P)** i które czekają na potwierdzenie:
+
+- `join` bez słowa `inner` i `left outer join` są przyjmowane; tabele po `from` oddzielone przecinkiem nie.
+- `!=` znaczy to samo co `<>`; `==` jest błędem z podpowiedzią.
+- `select` może nie mieć `from` (`select 1`); `limit` nie ma `offset`.
+- `insert` wstawia jeden wiersz; lista kolumn może być pominięta.
+- `case` tylko w postaci `case when … then … end`, bez wartości po słowie `case`.
+- `count(distinct x)` jest przyjmowane, `exists` nie.
+- Pierwszeństwo działań: `or`, `and`, `not`, porównania z `like`, `in`, `between`, `is`, potem `||`, `+ -`,
+  `* /`, minus jednoargumentowy.
+- Tekst stoi w apostrofach, a apostrof w tekście zapisuje się podwójnie. Nazw w cudzysłowach nie ma, więc tabela
+  ani kolumna nie może nazywać się jak słowo SQL (`select`, `from`, `order` i podobne).
+
 **Dodatki własne wewnątrz zapytania:**
 
 - `Kolumna.isEmpty` i `Kolumna.isSet` ([88](adr/0001-scope-and-language.md#88)): „puste w dowolnej postaci”. Dla tekstu w kolumnie przyjmującej
@@ -382,6 +398,15 @@ create table Products (
 - `native …` stoi przy kolumnie, którą baza trzyma inaczej niż w domyślnym odwzorowaniu typu ([87](adr/0001-scope-and-language.md#87)).
 - **Baza własna:** plik jest źródłem prawdy, a narzędzie wypisuje z niego `create table` silnika. **Baza
   z zewnątrz:** plik powstaje z katalogu bazy, a tabel nie tworzymy ani nie zmieniamy ([86](adr/0001-scope-and-language.md#86)).
+- Ograniczenia kolumny: `primary key`, `auto`, `not null`, `unique`, `default wartość`, `references Tabela (Kolumna)`
+  (bez kolumny: klucz główny tamtej tabeli). Ograniczenia tabeli: `primary key (a, b)`, `unique (a, b)`,
+  `foreign key (a) references Tabela (b)`. Komentarze: `/* … */`, `//` i `--` do końca wiersza.
+- **(P)** Równoważne nazwy typów to `integer`, `boolean`, `numeric(p,s)`, `timestamp` i `varchar(n)` (tekst
+  z limitem długości). `decimal` wymaga precyzji: `decimal(12,2)`. Wartość domyślna to liczba, tekst
+  w apostrofach, `true`, `false`, `null`, `current_date` albo `current_timestamp`. `auto` stoi tylko na kolumnie
+  `int`, która jest całym kluczem głównym.
+- **(P)** Plik nie przyjmuje: `check`, `on delete` i `on update`, nazwanych ograniczeń (`constraint`), indeksów,
+  klucza obcego z kilku kolumn ani poleceń innych niż `create table`. Każde daje błąd z nazwą.
 - W SQLite własnej bazy `decimal` jest liczbą całkowitą w najmniejszych jednostkach; kompilator przelicza sam ([89](adr/0001-scope-and-language.md#89)).
 
 ## 14. Funkcje

@@ -36,6 +36,11 @@ const (
 	ErrNotStatement      = "syntax.not-statement"       // an expression whose value is not used
 	ErrBadTarget         = "syntax.bad-target"          // an assignment to something that cannot hold a value
 	ErrTooDeep           = "syntax.too-deep"            // nesting deeper than the limit
+
+	ErrSQLUnexpected      = "sql.unexpected"       // a token other than the one the query grammar needs
+	ErrSQLOutOfScope      = "sql.out-of-scope"     // a construct of SQL that slogic does not support
+	ErrSQLUnknownFunction = "sql.unknown-function" // a function outside the fixed list
+	ErrSQLWhereRequired   = "sql.where-required"   // update or delete without where
 )
 
 // Error is one problem found in a source file.

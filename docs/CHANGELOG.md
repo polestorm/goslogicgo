@@ -8,3 +8,7 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 - 2026-12-20: repository layout of the go*go family (requirements with the coverage test, CI) and package
   `syntax`: the lexer and the parser of slogic files, error codes in [docs/errors.md](errors.md), the command
   `slogic check`. The parser checks the shape of a file only: no names, no types, and `sql( … )` is kept as text.
+- 2026-12-20: the contents of `sql( … )` are parsed (select, insert, update, delete within the scope of decision 74,
+  `.isEmpty` and `.isSet` on columns, the fixed list of functions); constructs outside the scope are reported by
+  name. New package `schema` reads the schema file. `slogic check` accepts `.sql` files. Names of tables and
+  columns are not checked against the schema yet.

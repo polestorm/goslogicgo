@@ -6,6 +6,8 @@ Każde wymaganie ma identyfikator `PREFIKS-nnn`. Testy odwołują się do nich p
 | Prefiks | Plik | Zakres | Etap | Status |
 |---|---|---|---|---|
 | `SYN` | `syntax.md` | czytanie pliku `.slogic`: tokeny, drzewo składni, błędy składni | 1 | przyjęte |
+| `SQL` | `sql.md` | zawartość `sql( … )`: zakres, błędy, drzewo zapytania | 2 | przyjęte |
+| `SCH` | `schema.md` | plik schematu: zapis, model, błędy | 2 | przyjęte |
 | `SAFE` | `safety.md` | zależności, importy, wrogie wejście | 0–1 | przyjęte |
 | `DET` | `determinism.md` | powtarzalność wyniku | 1 | przyjęte |
 | `API` | `api.md` | repozytorium, kody błędów | 0–1 | przyjęte |

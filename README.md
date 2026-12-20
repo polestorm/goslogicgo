@@ -8,7 +8,7 @@ misspelt control name or an unhandled empty field is a compile error. Pure Go, n
 ## Usage
 
 ```
-go run ./cmd/slogic check examples/invoices/*.slogic
+go run ./cmd/slogic check examples/invoices/*.slogic examples/invoices/schema.sql
 ```
 
 `slogic check [-max-errors N] FILE...` prints every problem as `file:line:col: code: message`. In Go the same
@@ -18,10 +18,11 @@ check is `syntax.Parse(src, syntax.Options{})`, which returns the syntax tree an
 
 Early: the language is designed and the parser reads it, nothing runs yet.
 
-- Package `syntax` reads `.slogic` files and reports syntax errors with stable codes
-  ([docs/errors.md](docs/errors.md)). All files under `examples/` parse.
-- Not there yet: checking names and types against the form file and the database schema, reading the contents of
-  `sql( … )` beyond its first word, and running a program. The plan is in [docs/roadmap.md](docs/roadmap.md).
+- Package `syntax` reads `.slogic` files, including the contents of `sql( … )`, and reports errors with stable
+  codes ([docs/errors.md](docs/errors.md)). Package `schema` reads the schema file. All files under `examples/`
+  parse.
+- Not there yet: checking names and types against the form file and the database schema, translating queries to
+  the SQL of each engine, and running a program. The plan is in [docs/roadmap.md](docs/roadmap.md).
 - No release and no fuzzing campaign yet; see [docs/test-log.md](docs/test-log.md).
 
 ## Documentation

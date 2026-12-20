@@ -40,7 +40,7 @@ func Parse(src []byte, opts Options) (*File, []*Error) {
 		}}
 	}
 
-	p := &parser{toks: toks, errs: errs, full: full}
+	p := &parser{toks: toks, errs: errs, full: full, code: ErrUnexpected}
 	func() {
 		defer func() {
 			if r := recover(); r != nil {
@@ -73,6 +73,9 @@ type parser struct {
 	depth int
 
 	eofReported bool
+
+	code string // kod błędu „nie ten token”: inny w zapytaniu niż w kodzie
+	end  string // czym jest koniec tokenów, gdy parser czyta wycinek (zapytanie)
 }
 
 func (p *parser) tok() Token { return p.toks[p.i] }
@@ -115,6 +118,9 @@ func (p *parser) fail(pos Pos, code, format string, args ...any) {
 
 func (p *parser) unexpected(want string) {
 	t := p.tok()
+	if t.Kind == EOF && p.end != "" {
+		p.fail(t.Pos, p.code, "expected %s, found %s", want, p.end)
+	}
 	if t.Kind == EOF {
 		// urwany plik daje jeden błąd, nie po jednym na każdą niezamkniętą klamrę
 		if p.eofReported {
@@ -122,7 +128,7 @@ func (p *parser) unexpected(want string) {
 		}
 		p.eofReported = true
 	}
-	p.fail(t.Pos, ErrUnexpected, "expected %s, found %s", want, t.describe())
+	p.fail(t.Pos, p.code, "expected %s, found %s", want, t.describe())
 }
 
 func (p *parser) expect(k Kind) Token {
@@ -889,8 +895,6 @@ func (p *parser) parseCondExpr() Expr {
 	return x
 }
 
-var sqlVerbs = map[string]bool{"select": true, "insert": true, "update": true, "delete": true}
-
 // parseSQL zbiera zawartość sql( … ) bez jej rozumienia: tekst, tokeny i wartości ze skryptu. Sprawdza tylko
 // nawiasy i pierwsze słowo; resztę czyta osobny etap.
 func (p *parser) parseSQL() *SQLExpr {
@@ -923,17 +927,7 @@ func (p *parser) parseSQL() *SQLExpr {
 		x.Tokens = append(x.Tokens, t)
 		p.advance()
 	}
-	if len(x.Tokens) > 0 {
-		x.Verb = x.Tokens[0].Word
-	}
-	if !sqlVerbs[x.Verb] {
-		pos := kw.Pos
-		if len(x.Tokens) > 0 {
-			pos = x.Tokens[0].Pos
-		}
-		x.Verb = ""
-		p.report(pos, ErrSQLVerb, "sql( … ) starts with select, insert, update or delete")
-	}
+	p.parseQuery(x, kw.Pos)
 	return x
 }
 
@@ -1015,7 +1009,7 @@ func interpolationEnd(raw string, from int) int {
 func (p *parser) parseInterpolation(src string, start Pos) Expr {
 	p.enter()
 	defer p.leave()
-	sub := &parser{toks: newLexer(src, start, p.errs).all(), errs: p.errs, full: p.full, depth: p.depth}
+	sub := &parser{toks: newLexer(src, start, p.errs).all(), errs: p.errs, full: p.full, depth: p.depth, code: ErrUnexpected}
 	if sub.at(EOF) {
 		p.fail(start, ErrUnexpected, "expected a value between { and }")
 	}

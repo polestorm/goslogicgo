@@ -1123,6 +1123,33 @@ wspólne; wartość pola to właściwość `.value` (atrybut `value` w sform), a
 zmiana właściwości w pętli podlega `var` (pkt 51) i regułom (pkt 52) jak każde przypisanie. Odrzucone na
 teraz: kontrolka jako parametr funkcji (wraca z funkcjami ogólnymi).
 
+#### 108
+
+**Stan sform na 2026-12-20 i zapowiedziana zmiana układu** (wiadomość sesji SFORM; informacja, nie decyzja
+slogic). Od `a544c5a` format się nie zmienił. Potwierdzone i bez planów zmiany:
+
+- nazwa kontrolki i nazwanego kontenera jest niepowtarzalna w całym formularzu (wyjątek: kolumny w obrębie
+  swojej siatki), więc płaskie nazwy w slogic zostają;
+- `enabled` i `readonly` kontenera zamykają wszystko w środku, a własny stan kontrolek wraca po otwarciu;
+  `readonly` chroni wartości, nie działania (przyciski działają), `enabled="false"` wyłącza też przyciski;
+  ukryty kontener ukrywa całe wnętrze (ADR 0034 sform). `[Address].enabled = …;` w regułach wystarcza więc
+  do wyłączenia grupy pól.
+
+Plan sform (decyzje Michała z 2026-12-20, jeszcze bez ADR 0046 i kodu; sesja SFORM da znać przed commitem):
+`label` znika, wszędzie `caption`; znikają `<fields>`, `<panels>`, `<tabs>`, `<tab>`, a zastępuje je `<group>`
+z atrybutami `as="family|area"`, `layout="auto|vertical|horizontal|tabbed"`, `fixed`, `captions`; los `<row>`
+nierozstrzygnięty. Skutki dla slogic po wdrożeniu: przepisanie wszystkich plików `.sform.xml` w `examples/`
+(`<fields name="X">` → `<group as="area" name="X">`, `label` → `caption`), właściwość `.label` w specyfikacji
+staje się `.caption`, a rodzajem kontenera w `[Kontener].rodzaj` i w zdarzeniach zostaje `group`. Plików
+`.slogic` zmiana nie dotyka. `layout` może stać w `var`, co jest krokiem w stronę funkcji ogólnych z pkt 106.
+
+#### 109
+
+**[U] `update` i `delete` bez `where` to błąd kompilacji** (Michał, 2026-12-20). Zgubiony warunek nie zmieni
+ani nie skasuje całej tabeli. Kto chce wszystkich wierszy, pisze to wprost: `delete from Log where true`.
+Jedyna własna reguła slogic w tym miejscu; poza nią zapytanie znaczy to, co w bazie. Odrzucone: czysty SQL
+(pomyłka wychodzi dopiero na danych).
+
 ## Kolejność prac
 
 1. Szkice programów i wybór składni (`docs/sketches.md`), wspólnie z Michałem.

@@ -1,4 +1,4 @@
-// Command slogic checks slogic source files.
+// Command slogic checks slogic source files and schema files (a file whose name ends in .sql is a schema file).
 //
 //	slogic check [-max-errors N] FILE...
 //
@@ -9,7 +9,9 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"strings"
 
+	"github.com/polestorm/goslogicgo/schema"
 	"github.com/polestorm/goslogicgo/syntax"
 )
 
@@ -33,7 +35,12 @@ func main() {
 			failed = true
 			continue
 		}
-		_, errs := syntax.Parse(src, syntax.Options{MaxErrors: *maxErrors})
+		var errs []*syntax.Error
+		if strings.HasSuffix(strings.ToLower(name), ".sql") {
+			_, errs = schema.Parse(src, schema.Options{MaxErrors: *maxErrors})
+		} else {
+			_, errs = syntax.Parse(src, syntax.Options{MaxErrors: *maxErrors})
+		}
 		for _, e := range errs {
 			fmt.Printf("%s:%v\n", name, e)
 		}

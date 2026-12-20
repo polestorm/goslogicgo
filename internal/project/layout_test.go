@@ -152,17 +152,19 @@ func TestImports(t *testing.T) {
 // TestErrorCodesDocumented: kody błędów w kodzie i w docs/errors.md są te same.
 // REQ: API-005
 func TestErrorCodesDocumented(t *testing.T) {
-	code := regexp.MustCompile("\"(syntax\\.[a-z-]+)\"")
-	doc := regexp.MustCompile("`(syntax\\.[a-z-]+)`")
+	code := regexp.MustCompile("= \"((?:syntax|sql|schema)\\.[a-z-]+)\"")
+	doc := regexp.MustCompile("`((?:syntax|sql|schema)\\.[a-z-]+)`")
 	inCode, inDoc := map[string]bool{}, map[string]bool{}
-	for _, m := range code.FindAllStringSubmatch(readFile(t, "syntax/errors.go"), -1) {
-		inCode[m[1]] = true
+	for _, f := range []string{"syntax/errors.go", "schema/schema.go"} {
+		for _, m := range code.FindAllStringSubmatch(readFile(t, f), -1) {
+			inCode[m[1]] = true
+		}
 	}
 	for _, m := range doc.FindAllStringSubmatch(readFile(t, "docs/errors.md"), -1) {
 		inDoc[m[1]] = true
 	}
-	if len(inCode) == 0 {
-		t.Fatal("no error codes found in syntax/errors.go")
+	if len(inCode) < 30 {
+		t.Fatalf("only %d error codes found in the code", len(inCode))
 	}
 	for c := range inCode {
 		if !inDoc[c] {

@@ -23,6 +23,10 @@ w całości (`docs/syntax.md`); poniżej zostały pytania o działanie i o proje
 
 8. **Zachowanie funkcji dat na końcu miesiąca i dla `datetime`** (ADR 0001 pkt 91): potwierdzić propozycję.
 10. **Szczegóły pliku ze schematem** (ADR 0001 pkt 86 i 87): domyślne odwzorowanie sześciu typów w każdym silniku, co program porównuje z bazą przy starcie.
+    Parser schematu (2026-12-20) przyjął kilka szczegółów jako propozycje, opisane w `docs/spec.md` rozdział 13:
+    równoważne nazwy typów, obowiązkową precyzję `decimal`, listę ograniczeń przyjmowanych i odrzucanych
+    (m.in. brak `on delete`, `check`, indeksów). Do potwierdzenia.
+10b. **Szczegóły zapytań przyjęte przez parser** (`docs/spec.md` rozdział 12, lista „(P)”): m.in. `insert` bez listy kolumn, brak `offset` i `exists`. Do potwierdzenia.
 10a. **Zapis pliku `app.slogic`** (ADR 0001 pkt 102): skąd program bierze adres i hasło bazy na serwerze (dla
      SQLite wystarcza ścieżka), czy dialekt wynika z pliku schematu (`schema for …;`), czy z wiersza `database`,
      i czy program może mieć więcej niż jedną bazę.

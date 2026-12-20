@@ -1,8 +1,11 @@
 # Error codes
 
 Every problem is reported with a stable code, an English message and the place in the file (`line:col`, counted
-in characters). A code never changes its meaning, so a program may translate messages by code. The codes below are
-those of package `syntax`; later stages (names and types, queries) will add their own groups.
+in characters). A code never changes its meaning, so a program may translate messages by code. There are three groups:
+`syntax.` for slogic source files, `sql.` for the contents of `sql( … )` and `schema.` for the schema file. Later
+stages (names and types) will add their own.
+
+## Source files
 
 | Code | Meaning |
 |---|---|
@@ -26,3 +29,32 @@ those of package `syntax`; later stages (names and types, queries) will add thei
 | `syntax.not-statement` | An expression whose value is not used. |
 | `syntax.bad-target` | An assignment to something that cannot hold a value. |
 | `syntax.too-deep` | Nesting deeper than 100 levels, or more than 5000 operations in one chain. |
+
+## Queries
+
+Reported for the contents of `sql( … )`. A query with an error gives one error.
+
+| Code | Meaning |
+|---|---|
+| `sql.unexpected` | A token other than the one the query grammar needs, a function called with the wrong number of values, `==`, a text in double quotes or a table written with `@`. |
+| `sql.out-of-scope` | A construct of SQL that slogic does not support; the message names it (`union`, `with`, window functions, `right join`, `exists`, `offset`, `insert … select` and others). |
+| `sql.unknown-function` | A function outside the fixed list of functions of a query. |
+| `sql.where-required` | `update` or `delete` without `where`. Every row is written out: `where true`. |
+
+## Schema file
+
+Reported by package `schema`. A schema file can also give `syntax.bad-char`, `syntax.unterminated` and
+`syntax.too-many-errors`.
+
+| Code | Meaning |
+|---|---|
+| `schema.no-dialect` | The file does not start with `schema for sqlite;`, `schema for mysql;` or `schema for postgresql;`. |
+| `schema.unknown-dialect` | An engine other than those three. |
+| `schema.unexpected` | A token other than the one the grammar needs here. |
+| `schema.unsupported` | A statement other than `create table`, or a constraint the schema file does not have (`check`, `on delete`, an engine's own word for `auto`, and others). |
+| `schema.unknown-type` | A column type outside the list. |
+| `schema.duplicate` | A table or a column named twice (names are compared without regard to case). |
+| `schema.primary-key` | A second primary key, or a key or constraint naming a column the table does not have. |
+| `schema.unknown-reference` | `references` a table or column that the file does not have. |
+| `schema.auto` | `auto` on a column that is not an `int` column forming the whole primary key. |
+| `schema.decimal` | `decimal` without its precision, or with a scale larger than the precision. |

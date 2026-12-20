@@ -43,7 +43,7 @@ func TestErrors(t *testing.T) {
 		{"row type", "function f($c: @Customers, $n: int): @Customers { return $c; }", ""},
 		{"loop over controls", window + "on click in [B] { for $e in [Box].edit { $e.value = null; } for $c in [Box].* { $c.enabled = false; } }", ""},
 		{"star outside a loop", window + "on click in [B] { [A] = [Box].*; }", "unexpected"},
-		{"sql verb", window + "on click in [B] { let $x = sql(drop table T); }", "sql-verb"},
+		{"sql verb", window + "on click in [B] { let $x = sql(grant all); }", "sql-verb"},
 		{"sql not closed", window + "on click in [B] { let $x = sql(select 1; }", "unterminated"},
 		{"string not closed", window + "on click in [B] { fail \"abc; }\n", "unterminated unexpected"},
 		{"comment not closed", window + "/* abc", "unterminated"},
@@ -244,4 +244,152 @@ func FuzzParse(f *testing.F) {
 			}
 		}
 	})
+}
+
+func query(t *testing.T, sql string) (Query, []*Error) {
+	t.Helper()
+	file, errs := Parse([]byte(window+"on click in [B] { let $x = sql("+sql+"); }"), Options{})
+	if len(errs) > 0 {
+		return nil, errs
+	}
+	return file.Decls[1].(*HandlerDecl).Body.Stmts[0].(*LetStmt).Value.(*SQLExpr).Query, nil
+}
+
+// TestSQLScope: konstrukcje z zakresu (ADR 0001 pkt 74, 88, 90, 91, 95) czytają się bez błędu.
+// REQ: SQL-001
+func TestSQLScope(t *testing.T) {
+	for _, sql := range []string{
+		"select 1",
+		"select * from Products",
+		"select p.*, c.Name from Products p join Categories c on c.Id = p.CategoryId",
+		"select distinct City as Town, count(*) Total from Customers group by City having count(*) > 1 order by City desc, 2 limit 10",
+		"select a from T inner join U on U.Id = T.UId left join V on V.Id = T.VId left outer join W as w on w.Id = T.WId",
+		"select a from T where a = 1 and b <> 2 and c != 3 and d < 4 and e <= 5 and f > 6 and g >= 7 or not h = 8",
+		"select a from T where a like 'x%' and b not like '%y' and c in (1, 2, $v) and d not in (select Id from U)",
+		"select a from T where a between 1 and 5 and b not between $lo and [Hi] and c is null and d is not null",
+		"select a from T where a.isEmpty and t.b.isSet and [Search].isEmpty and $row.Name.isSet",
+		"select (select max(Price) from Products p where p.CategoryId = c.Id) as Top from Categories c",
+		"select case when a > 1 then 'x' when a < 0 then 'y' else 'it''s' end from T",
+		"select coalesce(a, b, 0), nullif(a, 0), upper(n), lower(n), trim(n), length(n), replace(n, 'a', 'b') from T",
+		"select substring(n from 1 for 3), substring(n from 2), abs(a), round(a), round(a, 2), -a + 1 * (b - 2) / 3 from T",
+		"select current_date, current_timestamp, today(), year(d), month(d), day(d), extract(year from d) from T",
+		"select addDays(d, 30), addMonths(d, 1), addYears(d, 1), daysBetween(d, current_date) from T",
+		"select cast(a as text), cast(b as decimal(12,2)), count(distinct a), sum(a), min(a), max(a), avg(a) from T",
+		"select First, Last, Next, Open, Close, Form, Value, Number from T where New = true and Save = false",
+		"select a || ' ' || b from T where a || b = 'x'",
+		"insert into Counters (Series, Period, Value) values ($series, $period, 1)",
+		"insert into T values (1, 'a', null)",
+		"update Counters set Value = $current + 1, Series = upper(Series) where Series = $series",
+		"update T set a = 1 where true",
+		"delete from T where Id = [Id]",
+		"delete from T where true",
+	} {
+		if _, errs := query(t, sql); len(errs) > 0 {
+			t.Errorf("%s\n  %v", sql, errs)
+		}
+	}
+}
+
+// TestSQLErrors: konstrukcja spoza zakresu daje błąd z jej nazwą, a pomyłka w zapytaniu jeden błąd.
+// REQ: SQL-002, SQL-003, SQL-005
+func TestSQLErrors(t *testing.T) {
+	cases := []struct{ sql, code, text string }{
+		{"select a from T union select a from U", "sql.out-of-scope", "union"},
+		{"select a from T intersect select a from U", "sql.out-of-scope", "intersect"},
+		{"select a from T except select a from U", "sql.out-of-scope", "except"},
+		{"with x as (select 1) select * from x", "sql.out-of-scope", "with"},
+		{"select sum(a) over (partition by b) from T", "sql.out-of-scope", "window functions"},
+		{"insert into T (a) select a from U", "sql.out-of-scope", "insert … select"},
+		{"select a from T right join U on U.Id = T.Id", "sql.out-of-scope", "right join"},
+		{"select a from T full join U on U.Id = T.Id", "sql.out-of-scope", "full join"},
+		{"select a from T cross join U", "sql.out-of-scope", "cross join"},
+		{"select a from T, U", "sql.out-of-scope", "list of tables"},
+		{"select a from T join U using (Id)", "sql.out-of-scope", "using"},
+		{"select a from T where exists (select 1 from U)", "sql.out-of-scope", "exists"},
+		{"select a from T limit 10 offset 5", "sql.out-of-scope", "offset"},
+		{"select a from T limit 5, 10", "sql.out-of-scope", "offset"},
+		{"select case a when 1 then 2 end from T", "sql.out-of-scope", "case with a value"},
+		{"insert into T (a) values (1), (2)", "sql.out-of-scope", "several rows"},
+		{"replace into T (a) values (1)", "sql.out-of-scope", "replace"},
+		{"drop table T", "sql.out-of-scope", "change the schema"},
+		{"select a from T where a like 'x' escape '!'", "sql.out-of-scope", "escape"},
+		{"select regexp_replace(a, 'x', 'y') from T", "sql.unknown-function", "regexp_replace"},
+		{"select round(a, 1, 2) from T", "sql.unexpected", "1 to 2 values"},
+		{"select nullif(a) from T", "sql.unexpected", "2 values"},
+		{"select a from T where a == 1", "sql.unexpected", "equality is written ="},
+		{"select a from T where a = \"x\"", "sql.unexpected", "single quotes"},
+		{"select a from @T", "sql.unexpected", "without @"},
+		{"select a from T where", "sql.unexpected", "the end of the query"},
+		{"select from T", "sql.unexpected", "expected a value"},
+		{"select a from T where a = 1 2", "sql.unexpected", "the end of the query"},
+		{"select a from T join U", "sql.unexpected", "\"on\""},
+		{"update T a = 1", "sql.unexpected", "\"set\""},
+		{"select cast(a as number) from T", "syntax.unknown-type", "cast"},
+		{"select t.a.b from T", "sql.unexpected", "operator"},
+		{"update T set a = 1", "sql.where-required", "update needs where"},
+		{"delete from T", "sql.where-required", "where true"},
+		{"", "syntax.sql-verb", "starts with"},
+	}
+	for _, c := range cases {
+		_, errs := query(t, c.sql)
+		if len(errs) != 1 || errs[0].Code != c.code || !strings.Contains(errs[0].Msg, c.text) {
+			t.Errorf("%s\n  got %v\n  want %s … %s", c.sql, errs, c.code, c.text)
+		}
+	}
+}
+
+// TestSQLTree: drzewo zapytania oddaje pierwszeństwo działań, wartości ze skryptu i dodatki własne.
+// REQ: SQL-004
+func TestSQLTree(t *testing.T) {
+	q, errs := query(t, `select i.Id, c.Name as Customer, extract(year from i.IssueDate) Y
+		from Invoices i join Customers c on c.Id = i.CustomerId
+		where i.PaidDate.isEmpty and not [OnlyUnpaid] or i.Total > $row.Limit + 1 * 2 and c.Name like '%' || [Search] || '%'`)
+	if errs != nil {
+		t.Fatal(errs)
+	}
+	s := q.(*SelectQuery)
+	if len(s.Items) != 3 || s.Items[1].Alias.Text != "Customer" || s.Items[2].Alias.Text != "Y" ||
+		s.Items[2].Expr.(*SQLCall).Func != "year" || s.From.Alias.Text != "i" || len(s.Joins) != 1 || s.Joins[0].Left {
+		t.Errorf("select: %+v", s)
+	}
+	or := s.Where.(*SQLBinary)
+	if or.Op != "or" {
+		t.Fatalf("where: %+v", or)
+	}
+	left := or.X.(*SQLBinary)
+	if e := left.X.(*SQLEmpty); left.Op != "and" || e.Set || e.Column.Table.Text != "i" || e.Column.Name.Text != "PaidDate" {
+		t.Errorf("isEmpty: %+v", left)
+	}
+	if v := left.Y.(*SQLUnary).X.(*SQLValue).Expr.(*FormRef); v.Name.Text != "OnlyUnpaid" {
+		t.Errorf("form value: %+v", v)
+	}
+	right := or.Y.(*SQLBinary)
+	gt := right.X.(*SQLBinary)
+	sum := gt.Y.(*SQLBinary)
+	if gt.Op != ">" || sum.Op != "+" || sum.Y.(*SQLBinary).Op != "*" ||
+		sum.X.(*SQLValue).Expr.(*MemberExpr).Name.Text != "Limit" {
+		t.Errorf("precedence: %+v", gt)
+	}
+	like := right.Y.(*SQLLike)
+	if cat := like.Pattern.(*SQLBinary); cat.Op != "||" || cat.Y.(*SQLLiteral).Text != "%" {
+		t.Errorf("like: %+v", like)
+	}
+}
+
+// TestSQLHostile: głęboko zagnieżdżone zapytanie kończy się błędem, nie wyczerpaniem stosu.
+// REQ: SAFE-003
+func TestSQLHostile(t *testing.T) {
+	for name, sql := range map[string]string{
+		"parens":     "select " + strings.Repeat("(", 50000) + "1" + strings.Repeat(")", 50000),
+		"subqueries": "select " + strings.Repeat("(select ", 50000) + "1" + strings.Repeat(")", 50000),
+		"not":        "select 1 from T where " + strings.Repeat("not ", 50000) + "a",
+		"minus":      "select " + strings.Repeat("-", 50000) + "1",
+		"case":       "select " + strings.Repeat("case when ", 50000) + "1",
+		"sum":        "select 1" + strings.Repeat(" + 1", 50000),
+		"or":         "select 1 from T where a" + strings.Repeat(" or a", 50000),
+	} {
+		if _, errs := query(t, sql); codes(errs) != "too-deep" {
+			t.Errorf("%s: got %.80s", name, codes(errs))
+		}
+	}
 }

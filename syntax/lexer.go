@@ -14,6 +14,8 @@ type lexer struct {
 	col  int
 	base int // przesunięcie wycinka w pliku
 	errs *errorList
+
+	sqlComments bool // „-- do końca wiersza” jest komentarzem (plik schematu)
 }
 
 func newLexer(src string, start Pos, errs *errorList) *lexer {
@@ -80,7 +82,7 @@ func (l *lexer) skipSpace() {
 		switch {
 		case r == ' ' || r == '\t' || r == '\n' || r == '\r' || r == '\uFEFF':
 			l.next()
-		case r == '/' && l.peekAt(1) == '/':
+		case r == '/' && l.peekAt(1) == '/', l.sqlComments && r == '-' && l.peekAt(1) == '-':
 			for r := l.peek(); r != '\n' && r != -1; r = l.peek() {
 				l.next()
 			}
@@ -321,4 +323,17 @@ func (l *lexer) scanSQLString(start Pos) (Token, bool) {
 			l.next()
 		}
 	}
+}
+
+// Tokens splits a text into tokens, ending with an EOF token. It is the reader the schema file shares with
+// slogic source files. With sqlComments, "--" starts a comment that runs to the end of the line.
+func Tokens(src []byte, sqlComments bool, maxErrors int) ([]Token, []*Error) {
+	if maxErrors <= 0 {
+		maxErrors = DefaultMaxErrors
+	}
+	errs := &errorList{max: maxErrors}
+	l := newLexer(string(src), Pos{Line: 1, Col: 1}, errs)
+	l.sqlComments = sqlComments
+	toks := l.all()
+	return toks, errs.errs
 }

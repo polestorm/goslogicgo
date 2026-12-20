@@ -270,13 +270,14 @@ type SQLRef struct {
 	Form bool // true for [Name], false for $name
 }
 
-// SQLExpr is a query. Its contents are kept as text and tokens; the SQL stage reads them.
+// SQLExpr is a query: sql( … ).
 type SQLExpr struct {
 	Pos    Pos
-	Verb   string // select, insert, update or delete
+	Verb   string // select, insert, update or delete; empty after an error
 	Text   string // the source text between the parentheses
 	Tokens []Token
 	Refs   []SQLRef
+	Query  Query // the parsed query; nil after an error
 }
 
 // OpenExpr opens a window on an existing record (Args holds its key) or without one. As and Body are set
