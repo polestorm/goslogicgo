@@ -297,3 +297,53 @@ func TestIssues(t *testing.T) {
 		t.Errorf("overdue after closing: %v", list.props["overduecount.value"])
 	}
 }
+
+// TestProducts: pole wyboru jest w skrypcie kluczem, w oknie rekordem; kolumna wskazanego rekordu w regule;
+// siatka na zapytaniu ze złączeniem i kolumną wyliczaną.
+// REQ: RUN-011, RUN-014
+func TestProducts(t *testing.T) {
+	a := load(t, "products")
+	list, err := a.open("ProductsWindow", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// pole zaznaczenia w oknie ma zawsze wartość; puste dałoby w zapytaniu NULL
+	list.props["instock.value"], list.props["withwithdrawn.value"] = false, false
+	if got := text(list.props["stockvalue.value"]); got != "3949.8" {
+		t.Errorf("stock value: %v", got)
+	}
+	rows, total, err := list.in.Rows("Products", run.RowsQuery{Sort: []run.Sort{{Column: "Gross", Desc: true}}})
+	if err != nil || total != 4 || rows[0].Values["Category"] != "Elektronika" || text(rows[0].Values["Gross"]) != "306.27" {
+		t.Fatalf("list: %d %v %v", total, rows, err)
+	}
+	list.next = func(w *window) {
+		chosen, ok := w.props["categoryid.value"].(run.Lookup)
+		if !ok || chosen.Values["Name"] != "Elektronika" || w.props["vat.value"] != int64(23) || text(w.props["gross.value"]) != "306.27" {
+			t.Errorf("loaded product: %v", w.props)
+		}
+		found, err := w.in.Find("CategoryId", "yw")
+		if err != nil || len(found) != 1 || found[0].Values["Name"] != "Żywność" {
+			t.Fatalf("find: %v %v", found, err)
+		}
+		if all, _ := w.in.Find("CategoryId", ""); len(all) != 4 || all[0].Values["Name"] != "Biuro" {
+			t.Errorf("find all: %v", all)
+		}
+		w.props["categoryid.value"] = found[0]
+		w.must("CategoryId", "change", nil)
+		if w.props["vat.value"] != int64(8) || text(w.props["gross.value"]) != "268.92" {
+			t.Errorf("after choosing a category: %v %v", w.props["vat.value"], w.props["gross.value"])
+		}
+		w.must("Save", "action", save)
+	}
+	list.must("Products", "open", map[string]any{"row": rows[0].Key})
+	if got := a.scalar(`select "CategoryId" from "Products" where "Code" = 'E-010'`); got != int64(3) {
+		t.Errorf("saved category: %v", got)
+	}
+}
+
+func text(v any) string {
+	if d, ok := v.(run.Decimal); ok {
+		return d.String()
+	}
+	return ""
+}

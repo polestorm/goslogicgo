@@ -248,10 +248,22 @@ func (x *exec) get(c control, property string) any {
 	if err != nil {
 		panic(stopped{x.host(x.pos, err)})
 	}
+	// pole wyboru jest w skrypcie kluczem wskazanego rekordu
+	if chosen, ok := v.(Lookup); ok {
+		if t := x.in.lookupTable(c.name); t != nil && len(t.PrimaryKey) == 1 {
+			return fromDB(chosen.Key, t.PrimaryKey[0].Type.Kind, true)
+		}
+		return chosen.Key
+	}
 	return fromHost(v)
 }
 
 func (x *exec) set(c control, property string, v any) {
+	if property == "value" {
+		if t := x.in.lookupTable(c.name); t != nil {
+			v = x.lookupValue(t, v)
+		}
+	}
 	if err := x.in.host.Set(c.name, property, v); err != nil {
 		panic(stopped{x.host(x.pos, err)})
 	}
@@ -266,6 +278,16 @@ func fromHost(v any) any {
 		}
 	case int:
 		return int64(v)
+	case time.Time:
+		// puste pole daty bywa oddawane jako data zerowa
+		if v.IsZero() {
+			return nil
+		}
+	case *time.Time:
+		if v == nil || v.IsZero() {
+			return nil
+		}
+		return *v
 	}
 	return v
 }
@@ -449,7 +471,19 @@ func (x *exec) member(e *syntax.MemberExpr) any {
 				return x.get(c, word)
 			}
 		}
-		x.fail(ErrNotSupported, "this machine does not read the record behind a field yet")
+		// kolumna rekordu wskazanego przez pole wyboru: [CustomerId].City
+		if t := x.in.lookupTable(c.name); t != nil && len(t.PrimaryKey) == 1 {
+			key := x.get(c, "value")
+			if key == nil {
+				return nil
+			}
+			if r := x.byKey(t, []any{key}); r != nil {
+				v, _ := r.get(e.Name.Text)
+				return v
+			}
+			return nil
+		}
+		x.fail(ErrNotSupported, "this machine cannot read .%s of [%s]", e.Name.Text, c.name)
 	}
 	if !e.Name.Quoted && (word == "isset" || word == "isempty") {
 		return empty(x.eval(e.X)) == (word == "isempty")

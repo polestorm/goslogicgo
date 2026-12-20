@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form name="ProductsWindow" caption="Produkty">
+  <edit name="Search" placeholder="Szukaj w kodzie lub nazwie" update="typing"/>
+  <row>
+    <check name="InStock" caption="Tylko dostępne"/>
+    <check name="WithWithdrawn" caption="Pokaż wycofane"/>
+  </row>
+  <grid name="Products" sortable="true" pagesize="20">
+    <column field="Code" caption="Kod" sorted="asc"/>
+    <column field="Name" caption="Nazwa" grow="true"/>
+    <column field="Category" caption="Kategoria"/>
+    <column field="Net" caption="Netto"/>
+    <column field="Gross" caption="Brutto"/>
+    <column field="Stock" caption="Stan"/>
+  </grid>
+  <row>
+    <number name="StockValue" caption="Wartość magazynu netto" decimals="2" readonly="true"/>
+  </row>
+  <buttons>
+    <button name="New" caption="Nowy produkt"/>
+  </buttons>
+</form>

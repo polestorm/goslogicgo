@@ -254,6 +254,24 @@ func (m *Machine) kinds(q *syntax.SelectQuery) map[string]schema.Kind {
 				}
 			}
 			if !ok {
+				// wartość wyliczona: typ mówi cast, round daje liczbę dziesiętną, count całkowitą
+				if item.Alias == nil {
+					continue
+				}
+				name := strings.ToLower(item.Alias.Text)
+				switch e := item.Expr.(type) {
+				case *syntax.SQLCast:
+					if kind, known := castKinds[strings.ToLower(e.Type.Text)]; known {
+						out[name] = kind
+					}
+				case *syntax.SQLCall:
+					switch strings.ToLower(e.Func) {
+					case "round":
+						out[name] = schema.Decimal
+					case "count":
+						out[name] = schema.Int
+					}
+				}
 				continue
 			}
 			if kind, found := find(c); found {
@@ -267,6 +285,9 @@ func (m *Machine) kinds(q *syntax.SelectQuery) map[string]schema.Kind {
 	}
 	return out
 }
+
+var castKinds = map[string]schema.Kind{"text": schema.Text, "int": schema.Int, "decimal": schema.Decimal,
+	"bool": schema.Bool, "date": schema.Date, "datetime": schema.DateTime}
 
 // selectRows wykonuje select i oddaje wiersze z wartościami maszyny.
 func (x *exec) selectRows(q *syntax.SelectQuery) []*row {
@@ -314,9 +335,7 @@ func (x *exec) sql(e *syntax.SQLExpr) any {
 			// wartość wyliczona nie ma typu ze schematu; cast nazywa go wprost
 			if len(q.Items) == 1 {
 				if cast, ok := q.Items[0].Expr.(*syntax.SQLCast); ok {
-					kinds := map[string]schema.Kind{"text": schema.Text, "int": schema.Int, "decimal": schema.Decimal,
-						"bool": schema.Bool, "date": schema.Date, "datetime": schema.DateTime}
-					if kind, known := kinds[strings.ToLower(cast.Type.Text)]; known {
+					if kind, known := castKinds[strings.ToLower(cast.Type.Text)]; known {
 						if d, isDecimal := v.(Decimal); isDecimal {
 							v = d.String()
 						}

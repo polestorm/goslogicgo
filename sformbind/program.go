@@ -231,6 +231,13 @@ func fromSform(v any) any {
 		return d
 	case int:
 		return int64(v)
+	case sform.Row:
+		return run.Lookup{Key: v.Key, Values: v.Values}
+	case *sform.Row:
+		if v == nil {
+			return nil
+		}
+		return run.Lookup{Key: v.Key, Values: v.Values}
 	}
 	return v
 }
@@ -276,21 +283,7 @@ func (a *window) Get(control, property string) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	switch v := v.(type) {
-	case sform.Decimal:
-		d, ok := run.ParseDecimal(v.String())
-		if !ok {
-			return nil, fmt.Errorf("the number %s of %s cannot be read", v, control)
-		}
-		return d, nil
-	case *sform.Decimal:
-		if v == nil {
-			return nil, nil
-		}
-		d, _ := run.ParseDecimal(v.String())
-		return d, nil
-	}
-	return v, nil
+	return fromSform(v), nil
 }
 
 func (a *window) Set(control, property string, value any) error {
@@ -315,8 +308,49 @@ func (a *window) Close(value any) error {
 	return nil
 }
 
+// Fields gives sform the types of the fields a lookup shows.
+func (p *Program) Fields(formName, finder string) map[string]sform.Type {
+	out := map[string]sform.Type{}
+	for name, kind := range p.m.FinderKinds(formName, finder) {
+		out[name] = sformTypes[kind]
+	}
+	return out
+}
+
+// Find gives sform the records a lookup offers for the typed text.
+func (p *Program) Find(w *sform.Window, finder, text string) ([]sform.Row, error) {
+	in := p.instance(w)
+	if in == nil {
+		return nil, nil
+	}
+	found, err := in.Find(finder, text)
+	if err != nil {
+		return nil, userError(err)
+	}
+	out := make([]sform.Row, len(found))
+	for i, f := range found {
+		v, err := toSform(f)
+		if err != nil {
+			return nil, err
+		}
+		out[i] = v.(sform.Row)
+	}
+	return out, nil
+}
+
 // toSform turns a value of the machine into a value sform takes.
 func toSform(value any) (any, error) {
+	if chosen, ok := value.(run.Lookup); ok {
+		row := sform.Row{Key: chosen.Key, Values: make(map[string]any, len(chosen.Values))}
+		for name, v := range chosen.Values {
+			cell, err := toSform(v)
+			if err != nil {
+				return nil, err
+			}
+			row.Values[name] = cell
+		}
+		return row, nil
+	}
 	if d, ok := value.(run.Decimal); ok {
 		out, err := sform.ParseDecimal(d.String())
 		if err != nil {

@@ -1,0 +1,29 @@
+// Lista towarów. Nazwę kategorii i cenę brutto liczy baza w zapytaniu siatki.
+
+form [ProductsWindow];
+
+grid [Products] for sql(
+    select p.Id, p.Code, p.Name, c.Name as Category, p.Net,
+           round(p.Net * (100 + c.Vat) / 100, 2) as Gross, p.Stock
+    from Products p
+    join Categories c on c.Id = p.CategoryId
+    where (p.Code like '%' || coalesce([Search], '') || '%' or p.Name like '%' || coalesce([Search], '') || '%')
+      and (p.Stock > 0 or not [InStock])
+      and (p.Withdrawn is null or [WithWithdrawn])
+);
+
+function sum() {
+    [StockValue] = sql(select cast(coalesce(sum(Net * Stock), 0) as decimal) from Products where Withdrawn is null);
+}
+
+on create { sum(); }
+
+on click in [New] {
+    let $id = new [ProductForm];
+    sum();
+}
+
+on open in [Products] as $row {
+    let $id = open [ProductForm]($row.Id);
+    sum();
+}

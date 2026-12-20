@@ -28,13 +28,13 @@ Early: the language is designed, a program is checked as a whole, and the smalle
   functions, and with the form files: controls, events and properties. It checks types, variables, rules and
   the results of functions and windows. Errors have stable codes ([docs/errors.md](docs/errors.md)). All
   programs under `examples/` pass.
-- Programs run in a browser on SQLite: lists with search, record windows with save and delete, windows that
+- Programs run in a browser on SQLite: lists with search, record windows with save and delete, lookup fields, windows that
   open other windows and wait for their result, queries inside one transaction for an event. The examples
-  `calculator`, `contacts`, `holidays` and `issues` work ([examples/README.md](examples/README.md)). The
+  `calculator`, `contacts`, `holidays`, `issues` and `products` work ([examples/README.md](examples/README.md)). The
   machine counts its steps, so a program stops at the same place on every machine.
 - Queries are written for SQLite, MySQL and PostgreSQL with every value as a parameter (package `sqltext`);
   only the SQLite text has been run on a database so far.
-- Not there yet: editing rows in a grid, lookup fields, MySQL and PostgreSQL on a live database.
+- Not there yet: editing rows in a grid, MySQL and PostgreSQL on a live database.
 - No release and no fuzzing campaign yet; see [docs/test-log.md](docs/test-log.md).
 
 ## Documentation

@@ -116,7 +116,7 @@ is a message for the user, shown as the script wrote it.
 | `run.divide-by-zero` | `/`, `div` or `mod` by zero. |
 | `run.overflow` | A whole number or a date that does not fit. |
 | `run.window` | The window refused to read or to set a property, or the machine was given no date for `today()`. |
-| `run.not-supported` | A part of the language the machine does not run yet: editing the rows of a grid, lookup fields, `fill`, `first`/`prior`/`next`/`last`, loops over the rows of a grid. |
+| `run.not-supported` | A part of the language the machine does not run yet: editing the rows of a grid, `fill`, `first`/`prior`/`next`/`last`, loops over the rows of a grid. |
 | `run.no-database` | The program asks the database, and the machine was given none. |
 | `run.database` | The database refused a query or a transaction; the event's changes are rolled back. |
 | `run.internal` | A program that the check should have rejected. |

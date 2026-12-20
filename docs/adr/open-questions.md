@@ -93,5 +93,7 @@ w całości (`docs/syntax.md`); poniżej zostały pytania o działanie i o proje
      (3) polecenie `open [Okno](…);` nie czeka, więc kod po nim biegnie przed zamknięciem okna; żeby
      przeliczyć coś po powrocie, trzeba napisać `let $id = open …;`; (4) słowa czynności (`next`, `first`, …)
      nie mogą być nazwą funkcji, a sform nie pozwala nazwać kontrolki `Action`; (5) reguła nie może pytać
-     bazy, więc liczniki pod listą wymagają funkcji wołanej ręcznie po każdej zmianie.
+     bazy, więc liczniki pod listą wymagają funkcji wołanej ręcznie po każdej zmianie.     (6) wyszukiwanie w polu wyboru i `like` na SQLite nie zrównują wielkości polskich liter („ż” nie znajduje
+     „Żywność”); (7) kolumna wyliczana w zapytaniu siatki ma typ tylko wtedy, gdy mówi go `cast`, `round` albo
+     `count`, inaczej siatka pokazuje ją jak tekst.
 

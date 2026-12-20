@@ -1,0 +1,5 @@
+// Program „Produkty”: lista towarów z nazwą kategorii i okno towaru z polem wyboru kategorii.
+
+database "products.db" schema "schema.sql";
+
+start [ProductsWindow];

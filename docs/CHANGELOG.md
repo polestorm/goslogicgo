@@ -51,4 +51,7 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   result of the window. Package `sqldb` connects the machine to `database/sql`; the module still links no
   driver. `tools/demo`, a module of its own with a SQLite driver, serves a program in a browser. New examples
   that run: `contacts`, `holidays`, `issues`.
+- 2026-12-20: lookup fields. In a script the field is the key of the chosen record, the window shows the
+  record; the list comes from the table the foreign key of the column names. `[Field].Column` reads a column
+  of the chosen record. New example that runs: `products`. An empty date field is empty for the script.
 

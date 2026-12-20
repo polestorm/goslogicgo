@@ -41,7 +41,7 @@ func (in *Instance) field(column string) *form.Control {
 	if ctl == nil {
 		return nil
 	}
-	if k, _ := in.unit.Form.Kind(ctl.Kind); !k.Value || k.Rows {
+	if k, _ := in.unit.Form.Kind(ctl.Kind); !k.Value {
 		return nil
 	}
 	return ctl
@@ -555,3 +555,149 @@ func (m *Machine) GridColumns(window, grid string) []string {
 
 // Window returns the name of the window of the instance, as its form spells it.
 func (in *Instance) Window() string { return in.unit.Form.Name }
+
+// Lookup is the value of a lookup field as it passes between the machine and the window: the key of the
+// chosen record as text and the values the list shows. Inside a script the field is just the key.
+type Lookup struct {
+	Key    string
+	Values map[string]any
+}
+
+// lookupTable: tabela, z której pole wyboru bierze listę: klucz obcy kolumny o nazwie pola albo atrybut
+// source w pliku formularza (pkt 117); nil, gdy kontrolka nie jest polem wyboru.
+func (in *Instance) lookupTable(name string) *schema.Table {
+	s := in.m.prog.Schema
+	ctl := in.unit.Form.Control(name)
+	if s == nil || ctl == nil {
+		return nil
+	}
+	if k, _ := in.unit.Form.Kind(ctl.Kind); !k.Value || !k.Rows {
+		return nil
+	}
+	if in.table != nil {
+		if c := in.table.Column(ctl.Name); c != nil && c.References != nil {
+			return s.Table(c.References.Table.Text)
+		}
+	}
+	if source := ctl.Set["source"]; source != "" {
+		return s.Table(source)
+	}
+	return nil
+}
+
+// lookupValue zamienia klucz na wartość pola wyboru z wartościami wskazanego rekordu.
+func (x *exec) lookupValue(t *schema.Table, key any) any {
+	if key == nil || len(t.PrimaryKey) != 1 {
+		return nil
+	}
+	r := x.byKey(t, []any{key})
+	if r == nil {
+		return nil
+	}
+	return lookupOf(t, r)
+}
+
+func lookupOf(t *schema.Table, r *row) Lookup {
+	out := Lookup{Values: map[string]any{}}
+	for _, c := range t.Columns {
+		v, _ := r.get(c.Name.Text)
+		out.Values[c.Name.Text] = v
+	}
+	if len(t.PrimaryKey) == 1 {
+		v, _ := r.get(t.PrimaryKey[0].Name.Text)
+		out.Key = text(v)
+	}
+	return out
+}
+
+// Find returns the records a lookup offers for the text the user typed; the empty text asks for the first
+// ones. The finder is the name of the lookup field, or the table its source names.
+func (in *Instance) Find(finder, typed string) (found []Lookup, err error) {
+	in.mu.Lock()
+	defer in.mu.Unlock()
+	x := &exec{in: in, unit: in.unit, left: in.m.opts.MaxSteps}
+	defer func() {
+		in.end(false)
+		if r := recover(); r != nil {
+			stop, ok := r.(stopped)
+			if !ok {
+				panic(r)
+			}
+			found, err = nil, stop.err
+		}
+	}()
+	t, shown := in.m.finder(in.unit, in, finder)
+	if t == nil || in.closed {
+		return nil, nil
+	}
+	m := in.m
+	var conds []string
+	var args []any
+	for _, name := range shown {
+		if c := t.Column(name); c != nil && c.Type.Kind == schema.Text {
+			args = append(args, "%"+typed+"%")
+			conds = append(conds, m.quote(c.Name.Text)+" LIKE "+m.hole(len(args)))
+		}
+	}
+	query := "SELECT * FROM " + m.quote(t.Name.Text)
+	if typed != "" && len(conds) > 0 {
+		query += " WHERE " + strings.Join(conds, " OR ")
+	} else {
+		args = nil
+	}
+	if len(shown) > 0 {
+		if c := t.Column(shown[0]); c != nil {
+			query += " ORDER BY " + m.quote(c.Name.Text)
+		}
+	}
+	query += " LIMIT 50"
+	for _, r := range x.queryRows(query, args, tableKinds(t)) {
+		found = append(found, lookupOf(t, r))
+	}
+	return found, nil
+}
+
+// finder: tabela i pokazywane kolumny pola wyboru albo źródła o tej nazwie.
+func (m *Machine) finder(u *check.Unit, in *Instance, name string) (*schema.Table, []string) {
+	if m.prog.Schema == nil || u == nil || u.Form == nil {
+		return nil, nil
+	}
+	columns := func(ctl *form.Control) []string {
+		var out []string
+		for _, c := range ctl.Columns {
+			out = append(out, c.Name)
+		}
+		return out
+	}
+	if in == nil {
+		in, _ = m.Open(u.Form.Name, nil)
+	}
+	if in == nil {
+		return nil, nil
+	}
+	if ctl := u.Form.Control(name); ctl != nil {
+		return in.lookupTable(ctl.Name), columns(ctl)
+	}
+	for i := range u.Form.Controls {
+		if ctl := &u.Form.Controls[i]; strings.EqualFold(ctl.Set["source"], name) {
+			return in.lookupTable(ctl.Name), columns(ctl)
+		}
+	}
+	return nil, nil
+}
+
+// FinderKinds gives the types of the fields a lookup shows, by name as the form spells them.
+func (m *Machine) FinderKinds(window, finder string) map[string]schema.Kind {
+	u := m.window(window)
+	t, shown := m.finder(u, nil, finder)
+	out := map[string]schema.Kind{}
+	if t == nil {
+		return out
+	}
+	for _, name := range shown {
+		if c := t.Column(name); c != nil {
+			out[name] = c.Type.Kind
+		}
+	}
+	return out
+}

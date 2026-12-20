@@ -10,6 +10,7 @@ syntax while the language is being designed, and later the material for learning
 | [`contacts/`](contacts/) | **runs with SQLite**: a list with search and a filter (`CustomersWindow`), a record window with defaults, checks before saving and deleting (`CustomerForm`) |
 | [`holidays/`](holidays/) | **runs with SQLite**: Polish public holidays of a year computed in the script, with Easter by whole-number arithmetic (`Calendar`), inserts in a loop, a counter of working days between two dates |
 | [`issues/`](issues/) | **runs with SQLite**: a register of nonconformities, a first exercise for a quality system: numbers from a counter inside the save transaction (`Numbering`), states changed by buttons, rules for what is visible, a list that waits for the record window and then recounts |
+| [`products/`](products/) | **runs with SQLite**: a lookup field filled from a foreign key (`ProductForm`), a rule that reads a column of the chosen record (`[CategoryId].Vat`), a list over a query with a join and a computed column, a total that is counted again when the record window closes |
 | [`shop/`](shop/) | a record form read from and written to a table (`ProductForm`), browsing a large table with search, sorting and paging (`ProductsWindow`), editing a table in place (`CategoriesWindow`) |
 | [`orders/`](orders/) | master-detail: an order with its lines in one window (`OrderForm`), a calculated column, a default for a new record, saving both in one transaction; a list with a value computed by the database (`OrdersWindow`) |
 | [`invoices/`](invoices/) | a whole small application: a main window with a menu (`MainWindow`), lists and record forms, a master-detail invoice with rules (`InvoiceForm`), a window that returns a value (`CustomerForm`), files with shared functions (`Pricing`, `Numbering`), document numbering inside the save transaction, date arithmetic, the engine-neutral schema file |
@@ -18,8 +19,8 @@ Every example passes `slogic check DIR`: syntax, names against the schema and th
 
 ## Running an example
 
-`calculator`, `contacts`, `holidays` and `issues` run in a browser. The others use parts the machine does not
-run yet (editing rows in a grid, lookup fields). The tool that serves them links a SQLite driver and is a
+`calculator`, `contacts`, `holidays`, `issues` and `products` run in a browser. The others use parts the machine
+does not run yet (editing rows in a grid). The tool that serves them links a SQLite driver and is a
 module of its own, `tools/demo`; it needs the local workspace described in [docs/testing.md](../docs/testing.md):
 
 ```

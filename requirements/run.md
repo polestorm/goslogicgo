@@ -20,4 +20,4 @@ Status: przyjęte
 | RUN-011 | Siatka związana z tabelą albo zapytaniem oddaje stronę wierszy posortowaną i przefiltrowaną według żądania oraz liczbę wszystkich wierszy; zdarzenie wiersza dostaje wiersz, także kolumny, których siatka nie pokazuje. |
 | RUN-012 | Funkcje pliku wspólnego mogą pytać bazę i ją zmieniać; rachunek na datach i liczbach całkowitych daje w przykładzie `holidays` poprawne daty Wielkanocy. |
 | RUN-013 | `new [Okno]` i `open [Okno](klucz)`: użyte jako wartość czekają na zamknięcie okna i oddają jego wynik, użyte jako polecenie nie czekają; blok `as $w { … }` ustawia pola otwieranego okna przed pokazaniem. |
-
+| RUN-014 | Pole wyboru: w skrypcie jest kluczem wskazanego rekordu, okno dostaje rekord z wartościami listy; listę daje tabela klucza obcego kolumny o nazwie pola; `[Pole].Kolumna` czyta kolumnę wskazanego rekordu, także w regule; wyszukiwanie po tekście w kolumnach tekstowych listy. |
