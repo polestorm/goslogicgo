@@ -11,7 +11,7 @@ Każde wymaganie ma identyfikator `PREFIKS-nnn`. Testy odwołują się do nich p
 | `NAME` | `names.md` | sprawdzenie katalogu programu: nazwy z bazy, okna, funkcje, reguły `app.slogic` | 2a | przyjęte |
 | `TYPE` | `types.md` | typy wyrażeń, zmienne, kolumny po kropce, wynik funkcji i okna, reguły, kolejność zmian i okien | 3b | przyjęte |
 | `WARN` | `warnings.md` | ostrzeżenia: uwagi, które nie zatrzymują budowania | 3c | przyjęte |
-| `RUN` | `run.md` | maszyna: rachunek, polecenia, reguły, błędy i limity; bez bazy i bez otwierania okien | 4a | przyjęte |
+| `RUN` | `run.md` | maszyna: rachunek, polecenia, reguły, błędy i limity, baza, rekord okna, siatki, otwieranie okien | 4a–4c | przyjęte |
 | `SQLT` | `sqltext.md` | tekst zapytania dla każdego silnika, wartości jako parametry | 4b | przyjęte |
 | `SAFE` | `safety.md` | zależności, importy, wrogie wejście | 0–1 | przyjęte |
 | `DET` | `determinism.md` | powtarzalność wyniku | 1 | przyjęte |

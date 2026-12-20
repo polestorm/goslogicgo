@@ -5,3 +5,5 @@
 /out/
 # lokalna przestrzeń robocza z gosformgo (docs/testing.md)
 /.work/
+# bazy przykładów tworzy narzędzie tools/demo
+/examples/*/*.db

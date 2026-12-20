@@ -1,0 +1,5 @@
+// Program „Kalendarz świąt”: święta wybranego roku liczone przez skrypt i licznik dni roboczych.
+
+database "holidays.db" schema "schema.sql";
+
+start [HolidaysWindow];

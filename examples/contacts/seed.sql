@@ -1,0 +1,5 @@
+insert into "Customers" ("Name", "TaxId", "City", "Email", "Discount", "Since", "Active", "Notes") values ('Alfa Sp. z o.o.', '5260001246', 'Warszawa', 'biuro@alfa.example', 5, '2021-03-15', 1, 'Stały odbiorca');
+insert into "Customers" ("Name", "TaxId", "City", "Email", "Discount", "Since", "Active", "Notes") values ('Beta Serwis', '7792433421', 'Poznań', 'kontakt@beta.example', 0, '2023-11-02', 1, NULL);
+insert into "Customers" ("Name", "TaxId", "City", "Email", "Discount", "Since", "Active", "Notes") values ('Gamma Handel', NULL, 'Łódź', NULL, 12.5, '2019-06-30', 1, 'Rabat wynegocjowany w 2024');
+insert into "Customers" ("Name", "TaxId", "City", "Email", "Discount", "Since", "Active", "Notes") values ('Delta Transport', '9542583988', 'Katowice', 'delta@delta.example', 0, '2018-01-10', 0, 'Nieaktywny od 2025');
+insert into "Customers" ("Name", "TaxId", "City", "Email", "Discount", "Since", "Active", "Notes") values ('Epsilon Studio', NULL, 'Gdańsk', 'hello@epsilon.example', 3, '2026-05-20', 1, NULL);

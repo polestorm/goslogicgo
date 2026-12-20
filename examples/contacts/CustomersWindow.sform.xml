@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form name="CustomersWindow" caption="Kontrahenci">
+  <row>
+    <edit name="Search" placeholder="Szukaj nazwy lub miasta" grow="true" update="typing"/>
+    <check name="OnlyActive" caption="Tylko aktywni" value="true"/>
+  </row>
+  <grid name="Customers" sortable="true" pagesize="20">
+    <column field="Name" caption="Nazwa" sorted="asc" grow="true"/>
+    <column field="City" caption="Miasto"/>
+    <column field="TaxId" caption="NIP"/>
+    <column field="Discount" caption="Rabat %" type="number"/>
+    <column field="Since" caption="Klient od"/>
+    <column field="Active" caption="Aktywny"/>
+  </grid>
+  <buttons>
+    <button name="New" caption="Nowy kontrahent"/>
+  </buttons>
+</form>

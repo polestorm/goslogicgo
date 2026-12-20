@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form name="IssuesWindow" caption="Rejestr niezgodności">
+  <edit name="Search" placeholder="Szukaj w numerze, tytule lub właścicielu" update="typing"/>
+  <row>
+    <check name="OnlyOpen" caption="Tylko niezamknięte" value="true"/>
+    <check name="OnlyOverdue" caption="Tylko po terminie"/>
+  </row>
+  <grid name="Issues" sortable="true" pagesize="20">
+    <column field="Number" caption="Numer" sorted="desc"/>
+    <column field="Title" caption="Tytuł" grow="true"/>
+    <column field="Status" caption="Stan"/>
+    <column field="Due" caption="Termin"/>
+    <column field="Owner" caption="Właściciel"/>
+  </grid>
+  <row>
+    <number name="OpenCount" caption="Niezamknięte" decimals="0" readonly="true"/>
+    <number name="OverdueCount" caption="Po terminie" decimals="0" readonly="true"/>
+  </row>
+  <buttons>
+    <button name="New" caption="Nowe zgłoszenie"/>
+  </buttons>
+</form>

@@ -7,11 +7,27 @@ syntax while the language is being designed, and later the material for learning
 | Example | Shows |
 |---|---|
 | [`calculator/`](calculator/) | the smallest program: one window, no database, no `app.slogic`; rules that recalculate fields |
+| [`contacts/`](contacts/) | **runs with SQLite**: a list with search and a filter (`CustomersWindow`), a record window with defaults, checks before saving and deleting (`CustomerForm`) |
+| [`holidays/`](holidays/) | **runs with SQLite**: Polish public holidays of a year computed in the script, with Easter by whole-number arithmetic (`Calendar`), inserts in a loop, a counter of working days between two dates |
+| [`issues/`](issues/) | **runs with SQLite**: a register of nonconformities, a first exercise for a quality system: numbers from a counter inside the save transaction (`Numbering`), states changed by buttons, rules for what is visible, a list that waits for the record window and then recounts |
 | [`shop/`](shop/) | a record form read from and written to a table (`ProductForm`), browsing a large table with search, sorting and paging (`ProductsWindow`), editing a table in place (`CategoriesWindow`) |
 | [`orders/`](orders/) | master-detail: an order with its lines in one window (`OrderForm`), a calculated column, a default for a new record, saving both in one transaction; a list with a value computed by the database (`OrdersWindow`) |
 | [`invoices/`](invoices/) | a whole small application: a main window with a menu (`MainWindow`), lists and record forms, a master-detail invoice with rules (`InvoiceForm`), a window that returns a value (`CustomerForm`), files with shared functions (`Pricing`, `Numbering`), document numbering inside the save transaction, date arithmetic, the engine-neutral schema file |
 
-Every example passes `slogic check DIR`: syntax, tables and columns against the schema, windows and functions.
-Names of form controls and types are not checked yet.
+Every example passes `slogic check DIR`: syntax, names against the schema and the form files, types and rules.
+
+## Running an example
+
+`calculator`, `contacts`, `holidays` and `issues` run in a browser. The others use parts the machine does not
+run yet (editing rows in a grid, lookup fields). The tool that serves them links a SQLite driver and is a
+module of its own, `tools/demo`; it needs the local workspace described in [docs/testing.md](../docs/testing.md):
+
+```
+cd tools/demo
+GOWORK=$PWD/../../.work/go.work go run -tags sform . ../../examples/contacts
+```
+
+The database file is created next to the program on the first run, from `schema.sql` and `seed.sql`; delete it
+to start again.
 The form files pass `sform check`.
 Comments inside the files are in Polish for now.

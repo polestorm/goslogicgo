@@ -15,3 +15,9 @@ Status: przyjęte
 | RUN-006 | `fail` daje komunikat dla użytkownika z nazwą pola albo bez niej; błąd wykonania ma stały kod `run.*`, plik i miejsce w źródle. |
 | RUN-007 | Limit kroków, głębokości wywołań, długości tekstu i liczby jest liczony, nie mierzony zegarem: ten sam program zatrzymuje się w tym samym miejscu w każdym przebiegu, a okno działa dalej (K7). Maszyna nie czyta zegara: datę dla `today()` dostaje z zewnątrz. |
 | RUN-008 | Przykład `calculator` działa jako program sform: okno otwiera się z wartościami policzonymi przez reguły. |
+| RUN-009 | Zapytania: `sql( … )` jako wartość (jedna kolumna daje wartość, kilka daje wiersz), `insert`, `update`, `delete`, pętla po wierszach zapytania, `@Tabela(klucz)`. Wartości wracają w typach kolumn ze schematu. Zdarzenie ma jedną transakcję: zatwierdzaną po udanym zdarzeniu, cofaną po `fail` i po błędzie. |
+| RUN-010 | Rekord okna (`form [X] for @T as $record`): wczytanie po kluczu, nowy rekord z blokiem `after new`, `$record.Kolumna` czytana z pola albo z rekordu, czynności `save` i `delete` z blokami `before` i `after`, klucz nadany przez bazę dostępny w `after save`. |
+| RUN-011 | Siatka związana z tabelą albo zapytaniem oddaje stronę wierszy posortowaną i przefiltrowaną według żądania oraz liczbę wszystkich wierszy; zdarzenie wiersza dostaje wiersz, także kolumny, których siatka nie pokazuje. |
+| RUN-012 | Funkcje pliku wspólnego mogą pytać bazę i ją zmieniać; rachunek na datach i liczbach całkowitych daje w przykładzie `holidays` poprawne daty Wielkanocy. |
+| RUN-013 | `new [Okno]` i `open [Okno](klucz)`: użyte jako wartość czekają na zamknięcie okna i oddają jego wynik, użyte jako polecenie nie czekają; blok `as $w { … }` ustawia pola otwieranego okna przed pokazaniem. |
+

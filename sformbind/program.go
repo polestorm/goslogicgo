@@ -13,6 +13,7 @@ import (
 	"github.com/polestorm/gosformgo/sform"
 	"github.com/polestorm/goslogicgo/check"
 	"github.com/polestorm/goslogicgo/run"
+	"github.com/polestorm/goslogicgo/schema"
 )
 
 // Program runs a slogic program as the program of sform forms: it passes every event to the machine and
@@ -42,6 +43,10 @@ func (p *Program) Listens(form string) []sform.Listen {
 
 // Handle runs one event in the machine. What fail says goes to the user as it is.
 func (p *Program) Handle(w *sform.Window, element, event string, args sform.Args) error {
+	if event == "destroy" {
+		p.forget(w)
+		return nil
+	}
 	p.mu.Lock()
 	in := p.open[w]
 	if in == nil {
@@ -50,19 +55,154 @@ func (p *Program) Handle(w *sform.Window, element, event string, args sform.Args
 			return fmt.Errorf("run.window: an event of a window the program did not open: %s %s", element, event)
 		}
 		var err error
-		if in, err = p.m.Open(element, &window{w: w, closed: func() { p.forget(w) }}); err != nil {
+		if in, err = p.m.Open(element, &window{w: w, p: p}); err != nil {
 			p.mu.Unlock()
 			return err
 		}
 		p.open[w] = in
 	}
 	p.mu.Unlock()
-	err := in.Handle(element, event, args)
+	err := in.Handle(element, event, fromArgs(args))
+	switch {
+	case in.Wrote():
+		p.refresh()
+	case event == "change":
+		for _, grid := range in.Grids() {
+			w.Refresh(grid) // zapytanie siatki mogło czytać zmienione pole (pkt 118)
+		}
+	}
+	return userError(err)
+}
+
+// userError passes what fail said to sform as a message for the user.
+func userError(err error) error {
 	var user *run.UserError
 	if errors.As(err, &user) {
-		return &sform.UserError{Text: user.Text}
+		return &sform.UserError{Text: user.Text, Element: user.Control}
 	}
 	return err
+}
+
+// fromArgs turns the values of an event into values of the machine.
+func fromArgs(args sform.Args) map[string]any {
+	out := make(map[string]any, len(args))
+	for k, v := range args {
+		if values, ok := v.(map[string]any); ok {
+			row := make(map[string]any, len(values))
+			for name, cell := range values {
+				row[name] = fromSform(cell)
+			}
+			v = row
+		} else if list, ok := v.([]any); ok {
+			key := make([]any, len(list))
+			for i, item := range list {
+				key[i] = fromSform(item)
+			}
+			v = key
+		} else {
+			v = fromSform(v)
+		}
+		out[k] = v
+	}
+	return out
+}
+
+// refresh makes every grid of every open window ask for its rows again, after an event changed data.
+func (p *Program) refresh() {
+	p.mu.Lock()
+	type shown struct {
+		w  *sform.Window
+		in *run.Instance
+	}
+	var all []shown
+	for w, in := range p.open {
+		all = append(all, shown{w, in})
+	}
+	p.mu.Unlock()
+	for _, s := range all {
+		for _, grid := range s.in.Grids() {
+			s.w.Refresh(grid)
+		}
+	}
+}
+
+// instance returns the machine's side of an open window.
+func (p *Program) instance(w *sform.Window) *run.Instance {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.open[w]
+}
+
+// Columns gives sform the types of the columns of a grid: from the schema where it knows them, text otherwise.
+func (p *Program) Columns(formName, grid string) map[string]sform.Type {
+	out := map[string]sform.Type{}
+	kinds := p.m.GridKinds(formName, grid)
+	for _, column := range p.m.GridColumns(formName, grid) {
+		out[column] = sform.TypeText
+		if kind, ok := kinds[strings.ToLower(column)]; ok {
+			out[column] = sformTypes[kind]
+		}
+	}
+	return out
+}
+
+var sformTypes = map[schema.Kind]sform.Type{
+	schema.Text: sform.TypeText, schema.Int: sform.TypeInt, schema.Decimal: sform.TypeDecimal,
+	schema.Bool: sform.TypeBool, schema.Date: sform.TypeDate, schema.DateTime: sform.TypeDateTime,
+}
+
+// Rows gives sform one page of the rows of a grid.
+func (p *Program) Rows(w *sform.Window, grid string, q sform.Query) ([]sform.Row, int, error) {
+	in := p.instance(w)
+	if in == nil {
+		return nil, 0, nil
+	}
+	query := run.RowsQuery{Offset: q.Offset, Limit: q.Limit}
+	for _, s := range q.Sort {
+		query.Sort = append(query.Sort, run.Sort{Column: s.Field, Desc: s.Desc})
+	}
+	for _, f := range q.Filters {
+		op := ""
+		switch f.Op {
+		case sform.FilterContains:
+			op = "contains"
+		case sform.FilterEquals:
+			op = "equals"
+		default:
+			continue // pozostałe rodzaje warunków jeszcze nie są obsługiwane
+		}
+		query.Filters = append(query.Filters, run.Filter{Column: f.Field, Op: op, Value: fromSform(f.Value)})
+	}
+	rows, total, err := in.Rows(grid, query)
+	if err != nil {
+		return nil, 0, userError(err)
+	}
+	types := p.Columns(in.Window(), grid)
+	out := make([]sform.Row, len(rows))
+	for i, r := range rows {
+		values := make(map[string]any, len(types))
+		lower := make(map[string]any, len(r.Values))
+		for name, v := range r.Values {
+			lower[strings.ToLower(name)] = v
+		}
+		for column, typ := range types {
+			v := lower[strings.ToLower(column)]
+			if typ == sform.TypeText && v != nil {
+				if _, isText := v.(string); !isText {
+					v = fmt.Sprint(v) // kolumna o nieznanym typie idzie do siatki jako tekst
+				}
+			}
+			if v, err = toSform(v); err != nil {
+				return nil, 0, err
+			}
+			if n, isInt := v.(int64); isInt && typ == sform.TypeDecimal {
+				v = sform.NewDecimal(n, 0)
+			}
+			values[column] = v
+		}
+		out[i] = sform.Row{Key: r.Key, Values: values}
+	}
+	return out, total, nil
 }
 
 func (p *Program) forget(w *sform.Window) {
@@ -73,8 +213,62 @@ func (p *Program) forget(w *sform.Window) {
 
 // window is a sform window as the machine sees it.
 type window struct {
-	w      *sform.Window
-	closed func()
+	w *sform.Window
+	p *Program
+}
+
+// fromSform turns a value sform gives into a value of the machine.
+func fromSform(v any) any {
+	switch v := v.(type) {
+	case sform.Decimal:
+		d, _ := run.ParseDecimal(v.String())
+		return d
+	case *sform.Decimal:
+		if v == nil {
+			return nil
+		}
+		d, _ := run.ParseDecimal(v.String())
+		return d
+	case int:
+		return int64(v)
+	}
+	return v
+}
+
+func (a *window) Refresh(grid string) error { return a.w.Refresh(grid) }
+
+// Open creates another window, lets the machine prepare it and shows it.
+func (a *window) Open(name string, arg []any, prepare func(run.Window) error, wait bool) (any, error) {
+	var key any
+	if arg != nil {
+		list := make([]any, len(arg))
+		for i, v := range arg {
+			var err error
+			if list[i], err = toSform(v); err != nil {
+				return nil, err
+			}
+		}
+		key = list
+	}
+	child, err := a.w.Create(name, key)
+	if err != nil {
+		return nil, err
+	}
+	if err := prepare(&window{w: child, p: a.p}); err != nil {
+		return nil, err
+	}
+	if in := a.p.instance(child); in != nil {
+		in.Settle()
+	}
+	if !wait {
+		return nil, child.Show()
+	}
+	result, err := child.ShowAndWait()
+	if err != nil {
+		return nil, err
+	}
+	a.p.refresh()
+	return fromSform(result), nil
 }
 
 func (a *window) Get(control, property string) (any, error) {
@@ -108,7 +302,7 @@ func (a *window) Set(control, property string, value any) error {
 }
 
 func (a *window) Close(value any) error {
-	defer a.closed()
+	defer a.p.forget(a.w)
 	if value == nil {
 		a.w.Close()
 		return nil

@@ -86,4 +86,12 @@ w całości (`docs/syntax.md`); poniżej zostały pytania o działanie i o proje
      SQLite, (b) trzymać kwoty w SQLite jako liczby całkowite w najmniejszej jednostce i przeliczać w `sqltext`,
      (c) rejestrować w połączeniu własne funkcje dziesiętne (wymaga sterownika, który na to pozwala).
      Dotyczy też pkt 113 (10 miejsc po przecinku) i 114.
+20c. **Braki języka, które wyszły przy działających przykładach** (2026-12-20, do decyzji Michała):
+     (1) nie ma funkcji, która składa datę z roku, miesiąca i dnia, ani dnia tygodnia; przykład `holidays`
+     obchodzi to funkcjami `Calendar.day` i `Calendar.weekday`; (2) pusty tekst w zapytaniu jest `NULL`, więc
+     `'%' || [Search] || '%'` przy pustym polu nie znajduje nic i trzeba pisać `coalesce([Search], '')`;
+     (3) polecenie `open [Okno](…);` nie czeka, więc kod po nim biegnie przed zamknięciem okna; żeby
+     przeliczyć coś po powrocie, trzeba napisać `let $id = open …;`; (4) słowa czynności (`next`, `first`, …)
+     nie mogą być nazwą funkcji, a sform nie pozwala nazwać kontrolki `Action`; (5) reguła nie może pytać
+     bazy, więc liczniki pod listą wymagają funkcji wołanej ręcznie po każdej zmianie.
 

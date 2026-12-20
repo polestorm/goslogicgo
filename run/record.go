@@ -1,0 +1,557 @@
+package run
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/polestorm/goslogicgo/check"
+	"github.com/polestorm/goslogicgo/form"
+	"github.com/polestorm/goslogicgo/schema"
+	"github.com/polestorm/goslogicgo/sqltext"
+	"github.com/polestorm/goslogicgo/syntax"
+)
+
+// record to wartość „rekord okna”: $record z wiersza form.
+type record struct{}
+
+// windowRef to inne okno, nazwane blokiem „as $w { … }”.
+type windowRef struct {
+	host Window
+	unit *check.Unit
+}
+
+// keyOf zamienia argument otwarcia okna na wartości klucza.
+func keyOf(arg any) []any {
+	switch a := arg.(type) {
+	case nil:
+		return nil
+	case []any:
+		out := make([]any, len(a))
+		for i, v := range a {
+			out[i] = fromHost(v)
+		}
+		return out
+	}
+	return []any{fromHost(arg)}
+}
+
+// field: kontrolka z wartością o nazwie kolumny albo nil.
+func (in *Instance) field(column string) *form.Control {
+	ctl := in.unit.Form.Control(column)
+	if ctl == nil {
+		return nil
+	}
+	if k, _ := in.unit.Form.Kind(ctl.Kind); !k.Value || k.Rows {
+		return nil
+	}
+	return ctl
+}
+
+// load ustawia rekord okna przy otwarciu: wczytany po kluczu albo nowy (pkt 129).
+func (x *exec) load(key []any) flow {
+	in := x.in
+	if in.table == nil {
+		return flowNext
+	}
+	if key == nil {
+		return x.blank()
+	}
+	r := x.byKey(in.table, key)
+	if r == nil {
+		panic(stopped{&UserError{Text: "Nie ma już tego rekordu."}})
+	}
+	in.rec, in.isNew = r, false
+	x.show()
+	return flowNext
+}
+
+// blank zaczyna nowy rekord i woła „after new”.
+func (x *exec) blank() flow {
+	in := x.in
+	in.rec, in.isNew = &row{vals: map[string]any{}}, true
+	for _, c := range in.table.Columns {
+		in.rec.names = append(in.rec.names, c.Name.Text)
+	}
+	x.show()
+	return x.handlers("after", "new", "", nil)
+}
+
+// show wpisuje wartości rekordu w pola okna.
+func (x *exec) show() {
+	in := x.in
+	for _, c := range in.table.Columns {
+		if ctl := in.field(c.Name.Text); ctl != nil {
+			x.set(control{ctl.Name}, "value", in.rec.vals[strings.ToLower(c.Name.Text)])
+		}
+	}
+}
+
+// recordGet czyta kolumnę rekordu okna: z pola, gdy kolumna je ma, inaczej z wartości rekordu (pkt 130).
+func (x *exec) recordGet(name string) any {
+	in := x.in
+	c := in.table.Column(name)
+	if c == nil {
+		x.fail(ErrInternal, "table %s has no column %s", in.table.Name.Text, name)
+	}
+	if ctl := in.field(c.Name.Text); ctl != nil {
+		return toColumn(x.get(control{ctl.Name}, "value"), c)
+	}
+	return in.rec.vals[strings.ToLower(c.Name.Text)]
+}
+
+func (x *exec) recordSet(name string, v any) {
+	in := x.in
+	c := in.table.Column(name)
+	if c == nil {
+		x.fail(ErrInternal, "table %s has no column %s", in.table.Name.Text, name)
+	}
+	if ctl := in.field(c.Name.Text); ctl != nil {
+		x.set(control{ctl.Name}, "value", v)
+		return
+	}
+	in.rec.vals[strings.ToLower(c.Name.Text)] = v
+}
+
+// toColumn dopasowuje wartość z pola do typu kolumny: pole liczbowe oddaje liczbę dziesiętną także dla
+// kolumny całkowitej.
+func toColumn(v any, c *schema.Column) any {
+	if d, ok := v.(Decimal); ok && c.Type.Kind == schema.Int {
+		if n, whole := d.Int64(); whole {
+			return n
+		}
+	}
+	if n, ok := v.(int64); ok && c.Type.Kind == schema.Decimal {
+		return NewDecimal(n, 0)
+	}
+	return v
+}
+
+// key: wartości klucza głównego rekordu okna.
+func (x *exec) key() []any {
+	in := x.in
+	out := make([]any, len(in.table.PrimaryKey))
+	for i, c := range in.table.PrimaryKey {
+		out[i] = in.rec.vals[strings.ToLower(c.Name.Text)]
+	}
+	return out
+}
+
+// action wykonuje czynność standardową z blokami before i after.
+func (x *exec) action(name string) flow {
+	in := x.in
+	if name == "cancel" {
+		x.result = nil
+		return flowClose
+	}
+	if in.table == nil {
+		x.fail(ErrInternal, "%s in a window without a record", name)
+	}
+	m := in.m
+	switch name {
+	case "save":
+		if f := x.handlers("before", "save", "", nil); f != flowNext {
+			return f
+		}
+		var cols []*schema.Column
+		var args []any
+		for _, c := range in.table.Columns {
+			v := x.recordGet(c.Name.Text)
+			if in.isNew && c.Auto && v == nil {
+				continue
+			}
+			if v == nil && c.NotNull && c.Type.Kind == schema.Text {
+				v = "" // pusty tekst w kolumnie not null idzie do bazy jako '' (spec, rozdz. 12)
+			}
+			if v == nil && in.isNew && c.Default != nil {
+				continue // baza wstawi wartość domyślną
+			}
+			cols = append(cols, c)
+			args = append(args, m.toDB(v))
+		}
+		var b strings.Builder
+		if in.isNew {
+			b.WriteString("INSERT INTO " + m.quote(in.table.Name.Text) + " (")
+			for i, c := range cols {
+				if i > 0 {
+					b.WriteString(", ")
+				}
+				b.WriteString(m.quote(c.Name.Text))
+			}
+			b.WriteString(") VALUES (")
+			for i := range cols {
+				if i > 0 {
+					b.WriteString(", ")
+				}
+				b.WriteString(m.hole(i + 1))
+			}
+			b.WriteString(")")
+		} else {
+			b.WriteString("UPDATE " + m.quote(in.table.Name.Text) + " SET ")
+			for i, c := range cols {
+				if i > 0 {
+					b.WriteString(", ")
+				}
+				b.WriteString(m.quote(c.Name.Text) + " = " + m.hole(i+1))
+			}
+			b.WriteString(" WHERE ")
+			for i, c := range in.table.PrimaryKey {
+				if i > 0 {
+					b.WriteString(" AND ")
+				}
+				b.WriteString(m.quote(c.Name.Text) + " = " + m.hole(len(cols)+i+1))
+				args = append(args, m.toDB(in.rec.vals[strings.ToLower(c.Name.Text)]))
+			}
+		}
+		id, err := x.tx().Exec(b.String(), args)
+		if err != nil {
+			x.fail(ErrDatabase, "%v", err)
+		}
+		in.wrote = true
+		// rekord po zapisie czytamy z bazy: klucz nadany przez bazę i wartości domyślne
+		key := make([]any, len(in.table.PrimaryKey))
+		for i, c := range in.table.PrimaryKey {
+			key[i] = x.recordGet(c.Name.Text)
+			if key[i] == nil && c.Auto {
+				key[i] = id
+			}
+		}
+		if r := x.byKey(in.table, key); r != nil {
+			in.rec, in.isNew = r, false
+			x.show()
+		}
+		return x.handlers("after", "save", "", nil)
+	case "delete":
+		if f := x.handlers("before", "delete", "", nil); f != flowNext {
+			return f
+		}
+		if !in.isNew {
+			var b strings.Builder
+			b.WriteString("DELETE FROM " + m.quote(in.table.Name.Text) + " WHERE ")
+			var args []any
+			for i, c := range in.table.PrimaryKey {
+				if i > 0 {
+					b.WriteString(" AND ")
+				}
+				b.WriteString(m.quote(c.Name.Text) + " = " + m.hole(i+1))
+				args = append(args, m.toDB(in.rec.vals[strings.ToLower(c.Name.Text)]))
+			}
+			if _, err := x.tx().Exec(b.String(), args); err != nil {
+				x.fail(ErrDatabase, "%v", err)
+			}
+			in.wrote = true
+		}
+		if f := x.handlers("after", "delete", "", nil); f != flowNext {
+			return f
+		}
+		x.result = nil
+		return flowClose // rekordu już nie ma, więc okno nie ma czego pokazywać
+	case "new":
+		return x.blank()
+	}
+	x.fail(ErrNotSupported, "this machine does not run %s yet", name)
+	return flowNext
+}
+
+// open otwiera inne okno programu; z wait czeka na jego wynik.
+func (x *exec) open(window syntax.Name, key []syntax.Expr, isNew bool, as *syntax.Name, body *syntax.Block, wait bool) any {
+	in := x.in
+	unit := in.m.window(window.Text)
+	if unit == nil {
+		x.fail(ErrInternal, "the program has no window %s", window.Text)
+	}
+	var arg []any
+	if !isNew && len(key) > 0 {
+		arg = make([]any, len(key))
+		for i, k := range key {
+			arg[i] = x.eval(k)
+		}
+	}
+	x.pos = window.Pos
+	// drugie okno ma własną transakcję, więc ta kończy się przed jego otwarciem; sprawdzanie nie pozwala
+	// zmienić danych przed oknem, na które blok czeka (pkt 133)
+	if err := in.end(true); err != nil {
+		x.fail(ErrDatabase, "%v", err)
+	}
+	prepare := func(child Window) error {
+		if body == nil || as == nil {
+			return nil
+		}
+		x.scopes = append(x.scopes, map[string]*variable{strings.ToLower(as.Text): {windowRef{child, unit}}})
+		f := x.block(body)
+		x.scopes = x.scopes[:len(x.scopes)-1]
+		if f != flowNext {
+			return fmt.Errorf("the block of %s ended with return or close", window.Text)
+		}
+		return in.end(true)
+	}
+	result, err := in.host.Open(unit.Form.Name, arg, prepare, wait)
+	if err != nil {
+		if _, user := err.(*UserError); user {
+			panic(stopped{err})
+		}
+		panic(stopped{x.host(window.Pos, err)})
+	}
+	return fromHost(result)
+}
+
+// tableRow czyta @Tabela(klucz).
+func (x *exec) tableRow(e *syntax.TableRef) any {
+	x.pos = e.Name.Pos
+	s := x.in.m.prog.Schema
+	if s == nil {
+		x.fail(ErrNoDatabase, "the program has no schema")
+	}
+	t := s.Table(e.Name.Text)
+	if t == nil || e.Key == nil {
+		x.fail(ErrInternal, "@%s without a key", e.Name.Text)
+	}
+	key := make([]any, len(e.Key))
+	for i, k := range e.Key {
+		key[i] = x.eval(k)
+	}
+	if r := x.byKey(t, key); r != nil {
+		return r
+	}
+	return nil
+}
+
+// gridRow: wiersz siatki, którego dotyczy zdarzenie.
+func (x *exec) gridRow(grid string, args map[string]any) any {
+	key, _ := args["row"].(string)
+	if r := x.in.shown[strings.ToLower(grid)][key]; r != nil {
+		return r
+	}
+	r := &row{vals: map[string]any{}}
+	if values, ok := args["values"].(map[string]any); ok {
+		for name, v := range values {
+			r.names = append(r.names, name)
+			r.vals[strings.ToLower(name)] = fromHost(v)
+		}
+	}
+	return r
+}
+
+// Sort is one key of the order a grid asks for.
+type Sort struct {
+	Column string
+	Desc   bool
+}
+
+// Filter is one condition a grid asks for: Op is "contains" or "equals".
+type Filter struct {
+	Column string
+	Op     string
+	Value  any
+}
+
+// RowsQuery is the page of rows a grid asks for. Limit 0 means all rows.
+type RowsQuery struct {
+	Offset, Limit int
+	Sort          []Sort
+	Filters       []Filter
+}
+
+// GridRow is one row of a grid: an opaque key and the values by column.
+type GridRow struct {
+	Key    string
+	Values map[string]any
+}
+
+// Rows returns one page of the rows of a grid the script binds to a table or to a query, and the number of
+// all rows.
+func (in *Instance) Rows(grid string, q RowsQuery) (rows []GridRow, total int, err error) {
+	in.mu.Lock()
+	defer in.mu.Unlock()
+	x := &exec{in: in, unit: in.unit, left: in.m.opts.MaxSteps}
+	defer func() {
+		in.end(false)
+		if r := recover(); r != nil {
+			stop, ok := r.(stopped)
+			if !ok {
+				panic(r)
+			}
+			rows, total, err = nil, 0, stop.err
+		}
+	}()
+	b := in.grids[strings.ToLower(grid)]
+	if b == nil || in.closed {
+		return nil, 0, nil
+	}
+	x.pos = b.Pos
+	m := in.m
+	var inner string
+	var args []any
+	var kinds map[string]schema.Kind
+	var table *schema.Table
+	switch {
+	case b.Source.Table != nil:
+		if m.prog.Schema != nil {
+			table = m.prog.Schema.Table(b.Source.Table.Text)
+		}
+		if table == nil {
+			x.fail(ErrNoDatabase, "the program has no table %s", b.Source.Table.Text)
+		}
+		kinds = tableKinds(table)
+		inner = "SELECT * FROM " + m.quote(table.Name.Text)
+		if b.Detail {
+			link := x.link(table, b)
+			if in.isNew || in.rec == nil {
+				return nil, 0, nil
+			}
+			inner += " WHERE " + m.quote(link.Name.Text) + " = " + m.hole(1)
+			args = append(args, m.toDB(x.key()[0]))
+		}
+	case b.Source.SQL != nil:
+		sel, ok := b.Source.SQL.Query.(*syntax.SelectQuery)
+		if !ok {
+			x.fail(ErrInternal, "a grid needs a select")
+		}
+		text, rerr := sqltext.Render(sel, m.dialect, m.prog.Schema)
+		if rerr != nil {
+			x.fail(ErrDatabase, "%v", rerr)
+		}
+		x.scopes = []map[string]*variable{{}}
+		inner, args, kinds = text.SQL, x.params(text), m.kinds(sel)
+		if sel.From != nil && len(sel.Joins) == 0 && m.prog.Schema != nil {
+			table = m.prog.Schema.Table(sel.From.Table.Text)
+		}
+	default:
+		x.fail(ErrNotSupported, "this machine does not fill a grid from a variable yet")
+	}
+	where := ""
+	for _, f := range q.Filters {
+		v := m.toDB(fromHost(f.Value))
+		if v == nil {
+			continue
+		}
+		if where == "" {
+			where = " WHERE "
+		} else {
+			where += " AND "
+		}
+		args = append(args, v)
+		switch f.Op {
+		case "contains":
+			args[len(args)-1] = "%" + text(fromHost(f.Value)) + "%"
+			where += "CAST(" + m.quote(f.Column) + " AS " + map[sqltext.Dialect]string{sqltext.SQLite: "TEXT", sqltext.MySQL: "CHAR", sqltext.PostgreSQL: "TEXT"}[m.dialect] + ") LIKE " + m.hole(len(args))
+		default:
+			where += m.quote(f.Column) + " = " + m.hole(len(args))
+		}
+	}
+	from := " FROM (" + inner + ") AS " + m.quote("q") + where
+	_, count, cerr := x.tx().Query("SELECT COUNT(*)"+from, args)
+	if cerr != nil {
+		x.fail(ErrDatabase, "%v", cerr)
+	}
+	if len(count) == 1 && len(count[0]) == 1 {
+		if n, ok := fromDB(count[0][0], schema.Int, true).(int64); ok {
+			total = int(n)
+		}
+	}
+	order := ""
+	for i, s := range q.Sort {
+		if i == 0 {
+			order = " ORDER BY "
+		} else {
+			order += ", "
+		}
+		order += m.quote(s.Column)
+		if s.Desc {
+			order += " DESC"
+		}
+	}
+	page := ""
+	if q.Limit > 0 {
+		page = fmt.Sprintf(" LIMIT %d OFFSET %d", q.Limit, max(q.Offset, 0))
+	}
+	found := x.queryRows("SELECT *"+from+order+page, args, kinds)
+	shown := map[string]*row{}
+	for i, r := range found {
+		key := fmt.Sprintf("#%d", q.Offset+i)
+		if table != nil && len(table.PrimaryKey) > 0 {
+			var parts []string
+			for _, c := range table.PrimaryKey {
+				v, ok := r.get(c.Name.Text)
+				if !ok {
+					parts = nil
+					break
+				}
+				parts = append(parts, text(v))
+			}
+			if parts != nil {
+				key = strings.Join(parts, "\x1f")
+			}
+		}
+		shown[key] = r
+		values := make(map[string]any, len(r.names))
+		for _, name := range r.names {
+			values[name] = r.vals[strings.ToLower(name)]
+		}
+		rows = append(rows, GridRow{Key: key, Values: values})
+	}
+	in.shown[strings.ToLower(grid)] = shown
+	return rows, total, nil
+}
+
+// link: kolumna tabeli siatki detail, która wskazuje rekord okna.
+func (x *exec) link(table *schema.Table, b *syntax.BindDecl) *schema.Column {
+	if b.By != nil {
+		if c := table.Column(b.By.Text); c != nil {
+			return c
+		}
+	}
+	if x.in.table != nil {
+		for _, c := range table.Columns {
+			if c.References != nil && strings.EqualFold(c.References.Table.Text, x.in.table.Name.Text) {
+				return c
+			}
+		}
+	}
+	x.fail(ErrInternal, "detail [%s] has no link to the record of the window", b.Name.Text)
+	return nil
+}
+
+// GridKinds gives the types of the columns of a grid the schema knows, by name in lower case.
+func (m *Machine) GridKinds(window, grid string) map[string]schema.Kind {
+	u := m.window(window)
+	if u == nil {
+		return nil
+	}
+	for _, d := range u.Tree.Decls {
+		b, ok := d.(*syntax.BindDecl)
+		if !ok || !strings.EqualFold(b.Name.Text, grid) {
+			continue
+		}
+		switch {
+		case b.Source.Table != nil && m.prog.Schema != nil:
+			if t := m.prog.Schema.Table(b.Source.Table.Text); t != nil {
+				return tableKinds(t)
+			}
+		case b.Source.SQL != nil:
+			if sel, ok := b.Source.SQL.Query.(*syntax.SelectQuery); ok {
+				return m.kinds(sel)
+			}
+		}
+	}
+	return nil
+}
+
+// GridColumns lists the columns the form gives a grid, as the form spells them.
+func (m *Machine) GridColumns(window, grid string) []string {
+	u := m.window(window)
+	if u == nil || u.Form == nil {
+		return nil
+	}
+	ctl := u.Form.Control(grid)
+	if ctl == nil {
+		return nil
+	}
+	var out []string
+	for _, c := range ctl.Columns {
+		out = append(out, c.Name)
+	}
+	return out
+}
+
+// Window returns the name of the window of the instance, as its form spells it.
+func (in *Instance) Window() string { return in.unit.Form.Name }

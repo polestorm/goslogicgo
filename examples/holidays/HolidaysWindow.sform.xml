@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form name="HolidaysWindow" caption="Kalendarz świąt">
+  <row>
+    <number name="Year" caption="Rok" decimals="0" min="1900" max="2200" required="true"/>
+    <button name="Generate" caption="Wylicz święta roku"/>
+  </row>
+  <grid name="Holidays" sortable="true">
+    <column field="Day" caption="Dzień" sorted="asc"/>
+    <column field="Name" caption="Święto" grow="true"/>
+    <column field="Movable" caption="Ruchome"/>
+  </grid>
+  <group name="Work" caption="Dni robocze">
+    <row>
+      <date name="From" caption="Od"/>
+      <date name="To" caption="Do"/>
+    </row>
+    <row>
+      <number name="WorkDays" caption="Dni robocze" decimals="0" readonly="true"/>
+      <button name="Count" caption="Policz"/>
+    </row>
+  </group>
+</form>

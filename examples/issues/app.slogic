@@ -1,0 +1,5 @@
+// Program „Rejestr niezgodności”: zgłoszenia z numerem nadawanym przez skrypt, terminem i zamknięciem.
+
+database "issues.db" schema "schema.sql";
+
+start [IssuesWindow];

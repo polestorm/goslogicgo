@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form name="IssueForm" caption="Zgłoszenie niezgodności">
+  <row>
+    <edit name="Number" caption="Numer" readonly="true" placeholder="nada się przy zapisie"/>
+    <edit name="Status" caption="Stan" readonly="true"/>
+  </row>
+  <edit name="Title" caption="Tytuł" required="true" maxlength="200"/>
+  <row>
+    <edit name="Kind" caption="Rodzaj" required="true" placeholder="dokumentacja, wyposażenie…"/>
+    <edit name="Owner" caption="Właściciel"/>
+  </row>
+  <row>
+    <date name="Reported" caption="Zgłoszono" required="true"/>
+    <date name="Due" caption="Termin"/>
+  </row>
+  <row>
+    <number name="DaysLeft" caption="Dni do terminu" decimals="0" readonly="true"/>
+    <date name="Closed" caption="Zamknięto" readonly="true"/>
+  </row>
+  <edit name="Description" caption="Opis" lines="3"/>
+  <edit name="RootCause" caption="Przyczyna źródłowa" lines="2"/>
+  <edit name="Correction" caption="Działanie korygujące" lines="2"/>
+  <buttons>
+    <button name="Save" caption="Zapisz" default="true" type="save"/>
+    <button name="Start" caption="Podejmij" var="visible"/>
+    <button name="CloseIssue" caption="Zamknij zgłoszenie" var="visible"/>
+    <button name="Reopen" caption="Otwórz ponownie" var="visible"/>
+    <button name="Delete" caption="Usuń" type="delete" confirm="Usunąć zgłoszenie?"/>
+    <button name="Cancel" caption="Anuluj" cancel="true"/>
+  </buttons>
+</form>

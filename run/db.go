@@ -1,0 +1,391 @@
+package run
+
+import (
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/polestorm/goslogicgo/schema"
+	"github.com/polestorm/goslogicgo/sqltext"
+	"github.com/polestorm/goslogicgo/syntax"
+)
+
+// Codes of the errors that come from the database.
+const (
+	ErrNoDatabase = "run.no-database" // the program asks the database and the machine was given none
+	ErrDatabase   = "run.database"    // the database refused a query
+)
+
+// Database is the database of a program. The machine opens one transaction for an event that asks the
+// database and ends it when the event ends: Commit after success, Rollback after an error.
+type Database interface {
+	Begin() (Tx, error)
+}
+
+// Tx is one transaction. Values pass as nil, int64, float64, string, []byte, bool and time.Time, as with
+// database/sql.
+type Tx interface {
+	// Query returns the names of the columns and all rows.
+	Query(sql string, args []any) (columns []string, rows [][]any, err error)
+	// Exec runs a statement and returns the key the database gave an inserted row, or 0.
+	Exec(sql string, args []any) (insertID int64, err error)
+	Commit() error
+	Rollback() error
+}
+
+// row to wiersz z bazy: wynik zapytania, rekord z @Tabela(…) albo wiersz siatki.
+type row struct {
+	names []string       // kolumny w kolejności wyniku
+	vals  map[string]any // nazwa małymi literami → wartość
+}
+
+func (r *row) get(name string) (any, bool) {
+	v, ok := r.vals[strings.ToLower(name)]
+	return v, ok
+}
+
+// tx zwraca transakcję zdarzenia, otwierając ją przy pierwszym użyciu.
+func (x *exec) tx() Tx {
+	if x.in.tx != nil {
+		return x.in.tx
+	}
+	db := x.in.m.opts.Database
+	if db == nil {
+		x.fail(ErrNoDatabase, "the program asks the database, and the machine was given none")
+	}
+	tx, err := db.Begin()
+	if err != nil {
+		x.fail(ErrDatabase, "%v", err)
+	}
+	x.in.tx = tx
+	return tx
+}
+
+// end kończy transakcję zdarzenia.
+func (in *Instance) end(commit bool) error {
+	if in.tx == nil {
+		return nil
+	}
+	tx := in.tx
+	in.tx = nil
+	if commit {
+		return tx.Commit()
+	}
+	return tx.Rollback()
+}
+
+// toDB zamienia wartość maszyny na wartość dla sterownika.
+func (m *Machine) toDB(v any) any {
+	switch v := v.(type) {
+	case Decimal:
+		if n, ok := v.Int64(); ok {
+			return n
+		}
+		f, _ := strconv.ParseFloat(v.String(), 64)
+		return f
+	case time.Time:
+		if h, min, s := v.Clock(); h == 0 && min == 0 && s == 0 {
+			return v.Format("2006-01-02")
+		}
+		return v.Format("2006-01-02 15:04:05")
+	case bool:
+		if m.dialect == sqltext.SQLite {
+			if v {
+				return int64(1)
+			}
+			return int64(0)
+		}
+	case control:
+		return v.name
+	}
+	return v
+}
+
+// fromDB zamienia wartość sterownika na wartość maszyny; kind to typ kolumny, gdy jest znany.
+func fromDB(v any, kind schema.Kind, known bool) any {
+	if b, ok := v.([]byte); ok {
+		v = string(b)
+	}
+	if v == nil {
+		return nil
+	}
+	if !known {
+		switch v := v.(type) {
+		case float64:
+			d, _ := ParseDecimal(strconv.FormatFloat(v, 'f', -1, 64))
+			return d
+		case int:
+			return int64(v)
+		}
+		return v
+	}
+	switch kind {
+	case schema.Int:
+		switch v := v.(type) {
+		case int64:
+			return v
+		case float64:
+			return int64(v)
+		case string:
+			n, _ := strconv.ParseInt(v, 10, 64)
+			return n
+		case bool:
+			if v {
+				return int64(1)
+			}
+			return int64(0)
+		}
+	case schema.Decimal:
+		switch v := v.(type) {
+		case int64:
+			return NewDecimal(v, 0)
+		case float64:
+			d, _ := ParseDecimal(strconv.FormatFloat(v, 'f', -1, 64))
+			return d
+		case string:
+			d, _ := ParseDecimal(v)
+			return d
+		}
+	case schema.Bool:
+		switch v := v.(type) {
+		case bool:
+			return v
+		case int64:
+			return v != 0
+		case string:
+			return v == "1" || strings.EqualFold(v, "true")
+		}
+	case schema.Date, schema.DateTime:
+		switch v := v.(type) {
+		case time.Time:
+			return v
+		case string:
+			for _, layout := range []string{"2006-01-02", "2006-01-02 15:04:05", time.RFC3339} {
+				if t, err := time.Parse(layout, v); err == nil {
+					return t
+				}
+			}
+			return nil
+		}
+	case schema.Text:
+		if s, ok := v.(string); ok && s == "" {
+			return nil
+		}
+	}
+	return v
+}
+
+// params liczy wartości parametrów zapytania.
+func (x *exec) params(text sqltext.Text) []any {
+	args := make([]any, len(text.Params))
+	for i, p := range text.Params {
+		switch p.Kind {
+		case sqltext.ParamExpr:
+			args[i] = x.in.m.toDB(x.eval(p.Expr))
+		case sqltext.ParamText:
+			args[i] = p.Text
+		case sqltext.ParamToday, sqltext.ParamNow:
+			if x.in.m.opts.Today == nil {
+				x.fail(ErrHost, "the machine was given no date for today()")
+			}
+			now := x.in.m.opts.Today()
+			if p.Kind == sqltext.ParamToday {
+				args[i] = now.Format("2006-01-02")
+			} else {
+				args[i] = now.Format("2006-01-02 15:04:05")
+			}
+		}
+	}
+	return args
+}
+
+// kinds: typy kolumn wyniku select, tam gdzie wynikają ze schematu.
+func (m *Machine) kinds(q *syntax.SelectQuery) map[string]schema.Kind {
+	out := map[string]schema.Kind{}
+	s := m.prog.Schema
+	if s == nil || q == nil {
+		return out
+	}
+	type source struct {
+		name  string
+		table *schema.Table
+	}
+	var sources []source
+	add := func(src syntax.TableSource) {
+		name := src.Table.Text
+		if src.Alias != nil {
+			name = src.Alias.Text
+		}
+		sources = append(sources, source{name, s.Table(src.Table.Text)})
+	}
+	if q.From != nil {
+		add(*q.From)
+	}
+	for _, j := range q.Joins {
+		add(j.Source)
+	}
+	find := func(c *syntax.SQLColumn) (schema.Kind, bool) {
+		for _, src := range sources {
+			if src.table == nil || c.Table != nil && !strings.EqualFold(c.Table.Text, src.name) {
+				continue
+			}
+			if col := src.table.Column(c.Name.Text); col != nil {
+				return col.Type.Kind, true
+			}
+		}
+		return 0, false
+	}
+	for _, item := range q.Items {
+		switch {
+		case item.Star:
+			for _, src := range sources {
+				if src.table == nil || item.Table != nil && !strings.EqualFold(item.Table.Text, src.name) {
+					continue
+				}
+				for _, col := range src.table.Columns {
+					out[strings.ToLower(col.Name.Text)] = col.Type.Kind
+				}
+			}
+		default:
+			c, ok := item.Expr.(*syntax.SQLColumn)
+			if !ok {
+				if call, isCall := item.Expr.(*syntax.SQLCall); isCall && len(call.Args) == 1 && (call.Func == "sum" || call.Func == "min" || call.Func == "max") {
+					c, ok = call.Args[0].(*syntax.SQLColumn)
+				}
+			}
+			if !ok {
+				continue
+			}
+			if kind, found := find(c); found {
+				name := c.Name.Text
+				if item.Alias != nil {
+					name = item.Alias.Text
+				}
+				out[strings.ToLower(name)] = kind
+			}
+		}
+	}
+	return out
+}
+
+// selectRows wykonuje select i oddaje wiersze z wartościami maszyny.
+func (x *exec) selectRows(q *syntax.SelectQuery) []*row {
+	text, err := sqltext.Render(q, x.in.m.dialect, x.in.m.prog.Schema)
+	if err != nil {
+		x.fail(ErrDatabase, "%v", err)
+	}
+	return x.queryRows(text.SQL, x.params(text), x.in.m.kinds(q))
+}
+
+func (x *exec) queryRows(sql string, args []any, kinds map[string]schema.Kind) []*row {
+	names, raw, err := x.tx().Query(sql, args)
+	if err != nil {
+		x.fail(ErrDatabase, "%v", err)
+	}
+	out := make([]*row, 0, len(raw))
+	for _, values := range raw {
+		x.step()
+		r := &row{names: names, vals: make(map[string]any, len(names))}
+		for i, name := range names {
+			if i >= len(values) {
+				break
+			}
+			key := strings.ToLower(name)
+			kind, known := kinds[key]
+			r.vals[key] = fromDB(values[i], kind, known)
+		}
+		out = append(out, r)
+	}
+	return out
+}
+
+// sql liczy wyrażenie sql( … ) użyte jako wartość: jedna kolumna daje wartość, kilka daje wiersz; zapytanie
+// zmieniające dane nie daje nic.
+func (x *exec) sql(e *syntax.SQLExpr) any {
+	x.pos = e.Pos
+	switch q := e.Query.(type) {
+	case *syntax.SelectQuery:
+		rows := x.selectRows(q)
+		if len(rows) == 0 {
+			return nil
+		}
+		if len(rows[0].names) == 1 {
+			v := rows[0].vals[strings.ToLower(rows[0].names[0])]
+			// wartość wyliczona nie ma typu ze schematu; cast nazywa go wprost
+			if len(q.Items) == 1 {
+				if cast, ok := q.Items[0].Expr.(*syntax.SQLCast); ok {
+					kinds := map[string]schema.Kind{"text": schema.Text, "int": schema.Int, "decimal": schema.Decimal,
+						"bool": schema.Bool, "date": schema.Date, "datetime": schema.DateTime}
+					if kind, known := kinds[strings.ToLower(cast.Type.Text)]; known {
+						if d, isDecimal := v.(Decimal); isDecimal {
+							v = d.String()
+						}
+						v = fromDB(v, kind, true)
+					}
+				}
+			}
+			return v
+		}
+		return rows[0]
+	case nil:
+		x.fail(ErrInternal, "a query that was not parsed")
+	default:
+		text, err := sqltext.Render(q, x.in.m.dialect, x.in.m.prog.Schema)
+		if err != nil {
+			x.fail(ErrDatabase, "%v", err)
+		}
+		if _, err := x.tx().Exec(text.SQL, x.params(text)); err != nil {
+			x.fail(ErrDatabase, "%v", err)
+		}
+		x.in.wrote = true
+	}
+	return nil
+}
+
+// quote zapisuje nazwę w cudzysłowie silnika.
+func (m *Machine) quote(name string) string {
+	if m.dialect == sqltext.MySQL {
+		return "`" + strings.ReplaceAll(name, "`", "``") + "`"
+	}
+	return `"` + strings.ReplaceAll(name, `"`, `""`) + `"`
+}
+
+// hole: znak parametru o numerze n (od 1).
+func (m *Machine) hole(n int) string {
+	if m.dialect == sqltext.PostgreSQL {
+		return "$" + strconv.Itoa(n)
+	}
+	return "?"
+}
+
+// tableKinds: typy kolumn tabeli.
+func tableKinds(t *schema.Table) map[string]schema.Kind {
+	out := map[string]schema.Kind{}
+	for _, c := range t.Columns {
+		out[strings.ToLower(c.Name.Text)] = c.Type.Kind
+	}
+	return out
+}
+
+// byKey czyta jeden wiersz tabeli po kluczu głównym; nil, gdy go nie ma.
+func (x *exec) byKey(t *schema.Table, key []any) *row {
+	if len(key) != len(t.PrimaryKey) {
+		x.fail(ErrInternal, "table %s has a key of %d columns, and %d values were given", t.Name.Text, len(t.PrimaryKey), len(key))
+	}
+	m := x.in.m
+	var b strings.Builder
+	b.WriteString("SELECT * FROM " + m.quote(t.Name.Text) + " WHERE ")
+	args := make([]any, len(key))
+	for i, col := range t.PrimaryKey {
+		if i > 0 {
+			b.WriteString(" AND ")
+		}
+		b.WriteString(m.quote(col.Name.Text) + " = " + m.hole(i+1))
+		args[i] = m.toDB(key[i])
+	}
+	rows := x.queryRows(b.String(), args, tableKinds(t))
+	if len(rows) == 0 {
+		return nil
+	}
+	return rows[0]
+}

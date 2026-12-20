@@ -33,6 +33,12 @@ func (w *fakeWindow) Set(control, property string, value any) error {
 	return nil
 }
 
+func (w *fakeWindow) Open(window string, arg []any, prepare func(Window) error, wait bool) (any, error) {
+	return nil, errors.New("the test window opens no windows")
+}
+
+func (w *fakeWindow) Refresh(grid string) error { return nil }
+
 func (w *fakeWindow) Close(value any) error {
 	w.closed, w.result = true, value
 	return nil
@@ -258,7 +264,7 @@ func TestErrors(t *testing.T) {
 		`[A] = round(1e30);`:                          "",
 		`[A] = round(99999999999999999999.5);`:        ErrOverflow,
 		`[Day] = addYears(today(), 9000);`:            ErrOverflow,
-		`save;`:                                       ErrNotSupported,
+		`first;`:                                      ErrInternal,
 	} {
 		if strings.Contains(body, "1e30") {
 			continue

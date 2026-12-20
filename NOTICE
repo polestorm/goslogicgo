@@ -2,3 +2,8 @@ goslogicgo
 Copyright 2026 Michał Głębowski
 
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The main module has no dependencies. The demonstration tool in tools/demo is a module of its own and links a
+SQLite driver, which is not part of this product:
+
+  modernc.org/sqlite (BSD 3-Clause License), https://gitlab.com/cznic/sqlite

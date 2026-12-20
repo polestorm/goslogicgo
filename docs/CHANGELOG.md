@@ -45,4 +45,10 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 - 2026-12-20: package `sqltext` writes the query of `sql( … )` for SQLite, MySQL and PostgreSQL. Every value
   and every text literal is a parameter; names are quoted in their declared spelling. The SQLite text was run
   on a local database, the MySQL and PostgreSQL text was not run yet.
+- 2026-12-20: the machine works with a database. An event has one transaction; `sql( … )`, loops over query
+  rows, `@Table(key)`, the record of a window with `save` and `delete` and their `before` and `after` blocks,
+  read-only grids over a table or a query, and `new`/`open` of other windows with the `as` block and the
+  result of the window. Package `sqldb` connects the machine to `database/sql`; the module still links no
+  driver. `tools/demo`, a module of its own with a SQLite driver, serves a program in a browser. New examples
+  that run: `contacts`, `holidays`, `issues`.
 

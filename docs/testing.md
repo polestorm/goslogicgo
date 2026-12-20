@@ -22,6 +22,7 @@ Każda własność, którą obiecujemy, ma test uruchamialny z czystego klonu.
 | maszyna | `run`: `TestDecimal`, `TestExpressions`, `TestStatements`, `TestRules`, `TestErrors`, `TestLimits` | wykonanie na atrapie okna: rachunek, polecenia, reguły, kody błędów, limity liczone |
 | program sform | `sformbind`: `TestCalculatorOpens` (znacznik `sform`) | przykład `calculator` jako program sform, strona z wartościami reguł |
 | tekst zapytań | `sqltext`: `TestGolden`, `TestNoSplicedValues` | stały tekst dla trzech silników, wartości i teksty jako parametry |
+| przykłady z bazą | `tools/demo`: `TestContacts`, `TestHolidays`, `TestIssues` (osobny moduł, znacznik `sform`) | trzy przykłady na SQLite w pamięci, bez przeglądarki: zapis, odmowa, transakcja, siatki, okna |
 | wiązanie sform | `sformbind`: `TestExamples`, `TestModel` (tylko z `-tags sform`) | przykłady z prawdziwymi plikami sform, model formularza |
 | wrogie wejście | `syntax`: `TestHostile`, `TestTruncated`, `FuzzParse` | głębokie zagnieżdżenie, urwane pliki, dowolne bajty |
 
@@ -66,3 +67,16 @@ Bez znacznika `slogic check` nie czyta zawartości formularzy, a CI nie uruchami
 | 2026-12-20 | drzewo robocze na `32a748f` (etap 3c przed commitem) | `slogic check` na przykładach z prawdziwymi formularzami | 4 programy, 0 błędów i 0 ostrzeżeń po dodaniu obsługi `[Cancel]` w `invoices` (ostrzeżenie znalazło dwa przyciski bez działania) | gosformgo `515555f`; `GOWORK=$PWD/.work/go.work go run -tags sform ./cmd/slogic check KATALOG` |
 | 2026-12-20 | drzewo robocze na `d771c96` (etap 4a przed commitem) | `slogic run examples/calculator` w Chrome, ręcznie | netto 123,45 → VAT 28,39 i brutto 151,84; stawka 8 → VAT 9,88 i brutto 133,33; „Wyczyść” → pola puste, VAT i brutto 0,00 | gosformgo `f0ebf9a` z niezacommitowanym krokiem 3 sesji SFORM; `GOWORK=$PWD/.work/go.work go build -tags sform ./cmd/slogic` |
 | 2026-12-20 | drzewo robocze na `d771c96` (pakiet `sqltext` przed commitem) | teksty SQLite z `TestGolden` uruchomione ręcznie w `sqlite3` 3.54.0 na bazie z 2 klientami i 3 zamówieniami, parametry wpisane ręcznie | zgodne z maszyną: `/` (3,3333333333; -3,5; 0,625), `div(-7, 2)` = -3, `mod(-7, 2)` = -1, `round(2.5)` = 3, `round(-2.5)` = -3, 31 stycznia + miesiąc = 28 lutego, 29 lutego 2024 + rok = 28 lutego 2025, `.isEmpty` łapie pusty tekst. **Niezgodne:** `round(2.675, 2)` daje w SQLite 2,67, a w maszynie 2,68, bo SQLite liczy na ułamkach binarnych; `round(Total, 1)` oddaje liczbę rzeczywistą (`10.0`) | tekst dla MySQL i PostgreSQL pochodzi z dokumentacji silników i nie był uruchomiony na żywej bazie |
+| 2026-12-20 | drzewo robocze na `57beedf` (etap 4b2 przed commitem) | `tools/demo` na `examples/contacts`, `holidays`, `issues` w Chrome, ręcznie | kontrahenci: lista, szukanie „ań”, filtr aktywnych, edycja, komunikat „NIP ma 10 cyfr” przy polu, nowy rekord z wartościami domyślnymi; święta: 14 świąt 2026, Wielkanoc 5 kwietnia, Boże Ciało 4 czerwca, licznik dni roboczych; rejestr: liczniki, reguły widoczności przycisków, zamknięcie z odmową bez przyczyny, numer NC/2026/004 z licznika | gosformgo `f0ebf9a` z niezacommitowanymi krokami 3 i 4 sesji SFORM; sterownik `modernc.org/sqlite` v1.56.0 z lokalnej pamięci modułów |
+
+### Przykłady z bazą
+
+Sterownik SQLite nie jest zależnością modułu (ADR 0002 pkt 2), więc program, który uruchamia przykłady, jest
+osobnym modułem `tools/demo`. Lokalna przestrzeń robocza musi go obejmować: w `.work/go.work` dochodzi wiersz
+`../tools/demo`. Testy i uruchomienie:
+
+```
+cd tools/demo
+GOWORK=$PWD/../../.work/go.work go test -tags sform .
+GOWORK=$PWD/../../.work/go.work go run -tags sform . ../../examples/issues
+```

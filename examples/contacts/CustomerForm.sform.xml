@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form name="CustomerForm" caption="Kontrahent">
+  <edit name="Name" caption="Nazwa" required="true" maxlength="200"/>
+  <row>
+    <edit name="TaxId" caption="NIP" maxlength="10"/>
+    <edit name="City" caption="Miasto" maxlength="100"/>
+  </row>
+  <edit name="Email" caption="E-mail" maxlength="200"/>
+  <row>
+    <number name="Discount" caption="Rabat %" decimals="2" min="0"/>
+    <date name="Since" caption="Klient od"/>
+  </row>
+  <check name="Active" caption="Aktywny"/>
+  <edit name="Notes" caption="Uwagi" lines="3"/>
+  <buttons>
+    <button name="Save" caption="Zapisz" default="true" type="save"/>
+    <button name="Delete" caption="Usuń" type="delete" confirm="Usunąć kontrahenta?"/>
+    <button name="Cancel" caption="Anuluj" cancel="true"/>
+  </buttons>
+</form>

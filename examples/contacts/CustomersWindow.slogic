@@ -1,0 +1,16 @@
+// Lista kontrahentów. Zapytanie siatki czyta pola [Search] i [OnlyActive], więc lista zmienia się razem
+// z nimi; sortowanie i strony dopisuje siatka.
+
+form [CustomersWindow];
+
+grid [Customers] for sql(
+    select Id, Name, City, TaxId, Discount, Since, Active
+    from Customers
+    where (Name like '%' || coalesce([Search], '') || '%' or City like '%' || coalesce([Search], '') || '%')
+      and (Active = true or not [OnlyActive])
+);
+
+on click in [New] { new [CustomerForm]; }
+
+// Dwuklik albo Enter na wierszu otwiera kontrahenta; w nawiasie stoi klucz rekordu.
+on open in [Customers] as $row { open [CustomerForm]($row.Id); }

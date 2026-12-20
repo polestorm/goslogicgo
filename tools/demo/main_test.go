@@ -1,0 +1,299 @@
+package main
+
+import (
+	"database/sql"
+	"errors"
+	"os"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/polestorm/goslogicgo/check"
+	"github.com/polestorm/goslogicgo/run"
+	"github.com/polestorm/goslogicgo/sformbind"
+	"github.com/polestorm/goslogicgo/sqldb"
+)
+
+// app to program z examples/ na bazie SQLite w pamięci, z oknami bez przeglądarki.
+type app struct {
+	t  *testing.T
+	m  *run.Machine
+	db *sql.DB
+}
+
+// window trzyma właściwości kontrolek jak biblioteka formularzy i otwiera kolejne okna tej samej maszyny.
+type window struct {
+	a      *app
+	in     *run.Instance
+	props  map[string]any
+	closed bool
+	result any
+	opened []*window
+	// next mówi, co zrobić z oknem otwartym z czekaniem, zanim „użytkownik” je zamknie
+	next func(w *window)
+}
+
+func (w *window) Get(control, property string) (any, error) {
+	return w.props[strings.ToLower(control+"."+property)], nil
+}
+
+func (w *window) Set(control, property string, value any) error {
+	w.props[strings.ToLower(control+"."+property)] = value
+	return nil
+}
+
+func (w *window) Close(value any) error {
+	w.closed, w.result = true, value
+	return nil
+}
+
+func (w *window) Refresh(string) error { return nil }
+
+func (w *window) Open(name string, arg []any, prepare func(run.Window) error, wait bool) (any, error) {
+	var key any
+	if arg != nil {
+		key = arg
+	}
+	child, err := w.a.open(name, key)
+	if err != nil {
+		return nil, err
+	}
+	w.opened = append(w.opened, child)
+	if err := prepare(child); err != nil {
+		return nil, err
+	}
+	child.in.Settle()
+	if wait && w.next != nil {
+		w.next(child)
+	}
+	return child.result, nil
+}
+
+func (a *app) open(name string, arg any) (*window, error) {
+	w := &window{a: a, props: map[string]any{}}
+	in, err := a.m.Open(name, w)
+	if err != nil {
+		return nil, err
+	}
+	w.in = in
+	return w, in.Handle(name, "create", map[string]any{"arg": arg})
+}
+
+func load(t *testing.T, example string) *app {
+	t.Helper()
+	dir := "../../examples/" + example
+	loaded, problems, err := check.Load(os.DirFS(dir), check.Options{Forms: sformbind.Read})
+	if err != nil || len(problems) != 0 {
+		t.Fatal(err, problems)
+	}
+	db, err := sql.Open("sqlite", "file:"+example+"?mode=memory&cache=shared&_pragma=foreign_keys(1)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	db.SetMaxOpenConns(1)
+	t.Cleanup(func() { db.Close() })
+	if err := create(db, dir, loaded); err != nil {
+		t.Fatal(err)
+	}
+	today := func() time.Time { return time.Date(2026, 12, 20, 10, 0, 0, 0, time.UTC) }
+	return &app{t: t, db: db, m: run.New(loaded, run.Options{Today: today, Database: sqldb.New(db)})}
+}
+
+func (a *app) scalar(query string) any {
+	a.t.Helper()
+	var v any
+	if err := a.db.QueryRow(query).Scan(&v); err != nil {
+		a.t.Fatal(query, err)
+	}
+	return v
+}
+
+func (w *window) must(element, event string, args map[string]any) {
+	w.a.t.Helper()
+	if err := w.in.Handle(element, event, args); err != nil {
+		w.a.t.Fatalf("%s %s: %v", element, event, err)
+	}
+}
+
+var save = map[string]any{"action": "save"}
+
+// TestContacts: lista z wyszukiwaniem, nowy rekord z wartościami z „after new”, zapis, odmowa z „before save”,
+// edycja i usunięcie.
+// REQ: RUN-009, RUN-010, RUN-011
+func TestContacts(t *testing.T) {
+	a := load(t, "contacts")
+	list, err := a.open("CustomersWindow", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	list.props["onlyactive.value"] = true
+	rows, total, err := list.in.Rows("Customers", run.RowsQuery{Limit: 20, Sort: []run.Sort{{Column: "Name"}}})
+	if err != nil || total != 4 || rows[0].Values["Name"] != "Alfa Sp. z o.o." {
+		t.Fatalf("active customers: %d %v %v", total, rows, err)
+	}
+	list.props["search.value"], list.props["onlyactive.value"] = "ań", false
+	rows, total, _ = list.in.Rows("Customers", run.RowsQuery{Limit: 20, Sort: []run.Sort{{Column: "Name", Desc: true}}})
+	if total != 2 || rows[0].Values["Name"] != "Epsilon Studio" || rows[1].Values["City"] != "Poznań" {
+		t.Fatalf("search: %d %v", total, rows)
+	}
+	// nowy kontrahent
+	list.must("New", "click", nil)
+	form := list.opened[0]
+	if form.props["active.value"] != true || form.props["since.value"] != time.Date(2026, 12, 20, 0, 0, 0, 0, time.UTC) {
+		t.Errorf("after new: %v", form.props)
+	}
+	form.props["name.value"], form.props["taxid.value"] = "Alfa Sp. z o.o.", "123"
+	var user *run.UserError
+	if err := form.in.Handle("Save", "action", save); !errors.As(err, &user) || user.Control != "TaxId" {
+		t.Fatalf("short tax id: %v", err)
+	}
+	form.props["taxid.value"] = "1234567890"
+	if err := form.in.Handle("Save", "action", save); !errors.As(err, &user) || user.Control != "Name" {
+		t.Fatalf("duplicate name: %v", err)
+	}
+	form.props["name.value"], form.props["discount.value"] = "Zeta", run.NewDecimal(125, 1)
+	form.must("Save", "action", save)
+	if !form.closed || form.result == nil {
+		t.Fatalf("after save the window closes with the key: %v %v", form.closed, form.result)
+	}
+	if got := a.scalar(`select "Discount" || '|' || "Since" || '|' || "Active" from "Customers" where "Name" = 'Zeta'`); got != "12.5|2026-12-20|1" {
+		t.Errorf("saved row: %v", got)
+	}
+	// edycja istniejącego przez zdarzenie open wiersza
+	list.props["search.value"] = nil
+	rows, _, _ = list.in.Rows("Customers", run.RowsQuery{Filters: []run.Filter{{Column: "Name", Op: "equals", Value: "Zeta"}}})
+	if len(rows) != 1 {
+		t.Fatalf("filter: %v", rows)
+	}
+	list.must("Customers", "open", map[string]any{"row": rows[0].Key})
+	edit := list.opened[1]
+	if edit.props["name.value"] != "Zeta" || edit.props["taxid.value"] != "1234567890" {
+		t.Fatalf("loaded record: %v", edit.props)
+	}
+	edit.props["city.value"] = "Zamość"
+	edit.must("Save", "action", save)
+	if got := a.scalar(`select "City" from "Customers" where "Name" = 'Zeta'`); got != "Zamość" {
+		t.Errorf("updated row: %v", got)
+	}
+	list.must("Customers", "open", map[string]any{"row": rows[0].Key})
+	list.opened[2].must("Delete", "action", map[string]any{"action": "delete"})
+	if got := a.scalar(`select count(*) from "Customers" where "Name" = 'Zeta'`); got != int64(0) || !list.opened[2].closed {
+		t.Errorf("deleted row: %v", got)
+	}
+}
+
+// TestHolidays: Wielkanoc i święta ruchome liczone w skrypcie, zapis w pętli, licznik dni roboczych.
+// REQ: RUN-009, RUN-012
+func TestHolidays(t *testing.T) {
+	a := load(t, "holidays")
+	w, err := a.open("HolidaysWindow", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for year, easter := range map[int64]string{2024: "2024-03-31", 2025: "2025-04-20", 2026: "2026-04-05", 2027: "2027-03-28", 2038: "2038-04-25"} {
+		w.props["year.value"] = run.NewDecimal(year, 0)
+		w.must("Generate", "click", nil)
+		if got := a.scalar(`select "Day" from "Holidays" where "Name" = 'Wielkanoc' and "Day" like '` + easter[:4] + `%'`); got != easter {
+			t.Errorf("Easter of %d: %v, want %s", year, got, easter)
+		}
+	}
+	if got := a.scalar(`select count(*) || '|' || min("Day") || '|' || max("Day") from "Holidays" where "Day" like '2026%'`); got != "14|2026-01-01|2026-12-26" {
+		t.Errorf("holidays of 2026: %v", got)
+	}
+	if got := a.scalar(`select "Day" from "Holidays" where "Name" = 'Boże Ciało' and "Day" like '2026%'`); got != "2026-06-04" {
+		t.Errorf("Corpus Christi 2026: %v", got)
+	}
+	if got := a.scalar(`select count(*) from "Holidays" where "Day" like '2024%'`); got != int64(13) {
+		t.Errorf("holidays of 2024 (before Christmas Eve became one): %v", got)
+	}
+	// ponowne wyliczenie roku nie dubluje wpisów
+	w.props["year.value"] = run.NewDecimal(2026, 0)
+	w.must("Generate", "click", nil)
+	rows, total, err := w.in.Rows("Holidays", run.RowsQuery{Sort: []run.Sort{{Column: "Day"}}})
+	if err != nil || total != 14 || rows[2].Values["Name"] != "Wielkanoc" {
+		t.Fatalf("grid of 2026: %d %v %v", total, rows, err)
+	}
+	// grudzień 2026: 23 dni od poniedziałku do piątku, minus Wigilia i Boże Narodzenie (24 i 25; 26 to sobota)
+	w.props["from.value"] = time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	w.props["to.value"] = time.Date(2026, 12, 31, 0, 0, 0, 0, time.UTC)
+	w.must("Count", "click", nil)
+	if got := w.props["workdays.value"]; got != int64(21) {
+		t.Errorf("work days of December 2026: %v", got)
+	}
+	// zakres wchodzi w rok, którego świąt jeszcze nie ma: licznik dolicza je sam
+	w.props["to.value"] = time.Date(2028, 1, 7, 0, 0, 0, 0, time.UTC)
+	w.must("Count", "click", nil)
+	if got := a.scalar(`select count(*) from "Holidays" where "Day" like '2028%'`); got != int64(14) {
+		t.Errorf("holidays of 2028 were not added: %v", got)
+	}
+	var user *run.UserError
+	w.props["to.value"] = time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
+	if err := w.in.Handle("Count", "click", nil); !errors.As(err, &user) || user.Control != "To" {
+		t.Errorf("end before start: %v", err)
+	}
+}
+
+// TestIssues: numer z licznika w transakcji zapisu, reguły stanu, przejścia stanów przyciskami, okno,
+// na które lista czeka.
+// REQ: RUN-009, RUN-010, RUN-013
+func TestIssues(t *testing.T) {
+	a := load(t, "issues")
+	list, err := a.open("IssuesWindow", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if list.props["opencount.value"] != int64(2) || list.props["overduecount.value"] != int64(1) {
+		t.Fatalf("counters: %v", list.props)
+	}
+	// nowe zgłoszenie: lista czeka na okno, „użytkownik” wypełnia je i zapisuje
+	list.next = func(w *window) {
+		if w.props["status.value"] != "otwarta" || w.props["daysleft.value"] != int64(14) || w.props["start.visible"] != false {
+			t.Errorf("new issue: %v", w.props)
+		}
+		w.props["title.value"], w.props["kind.value"] = "Test", "inne"
+		w.must("Save", "action", save)
+	}
+	list.must("New", "click", nil)
+	if got := a.scalar(`select "Number" from "Issues" where "Title" = 'Test'`); got != "NC/2026/004" {
+		t.Errorf("number: %v", got)
+	}
+	if list.props["opencount.value"] != int64(3) {
+		t.Errorf("the counter after the window closed: %v", list.props["opencount.value"])
+	}
+	// odmowa zapisu cofa także licznik numerów
+	list.next = func(w *window) {
+		w.props["title.value"], w.props["kind.value"] = "Zły termin", "inne"
+		w.props["due.value"] = time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
+		var user *run.UserError
+		if err := w.in.Handle("Save", "action", save); !errors.As(err, &user) || user.Control != "Due" {
+			t.Errorf("due before reported: %v", err)
+		}
+		w.props["due.value"] = nil
+		w.props["title.value"] = "Test" // ten sam tytuł jest dozwolony, numer musi być kolejny
+		w.must("Save", "action", save)
+	}
+	list.must("New", "click", nil)
+	if got := a.scalar(`select max("Number") || '|' || (select "Value" from "Counters") from "Issues"`); got != "NC/2026/005|5" {
+		t.Errorf("numbers after a refused save: %v", got)
+	}
+	// zamknięcie wymaga przyczyny i działania
+	rows, _, _ := list.in.Rows("Issues", run.RowsQuery{Filters: []run.Filter{{Column: "Number", Op: "equals", Value: "NC/2026/002"}}})
+	list.next = func(w *window) {
+		var user *run.UserError
+		if err := w.in.Handle("CloseIssue", "click", nil); !errors.As(err, &user) || user.Control != "RootCause" {
+			t.Errorf("close without a cause: %v", err)
+		}
+		w.props["rootcause.value"], w.props["correction.value"] = "x", "y"
+		w.must("CloseIssue", "click", nil)
+		if !w.closed {
+			t.Error("the window stays open after closing the issue")
+		}
+	}
+	list.must("Issues", "open", map[string]any{"row": rows[0].Key})
+	if got := a.scalar(`select "Status" || '|' || "Closed" from "Issues" where "Number" = 'NC/2026/002'`); got != "zamknięta|2026-12-20" {
+		t.Errorf("closed issue: %v", got)
+	}
+	if list.props["overduecount.value"] != int64(0) {
+		t.Errorf("overdue after closing: %v", list.props["overduecount.value"])
+	}
+}

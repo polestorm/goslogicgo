@@ -1,0 +1,32 @@
+// Lista zgłoszeń z wyszukiwaniem i dwoma filtrami oraz liczniki pod listą.
+
+form [IssuesWindow];
+
+grid [Issues] for sql(
+    select Id, Number, Title, Kind, Status, Due, Owner
+    from Issues
+    where (Number like '%' || coalesce([Search], '') || '%'
+           or Title like '%' || coalesce([Search], '') || '%'
+           or coalesce(Owner, '') like '%' || coalesce([Search], '') || '%')
+      and (Status != 'zamknięta' or not [OnlyOpen])
+      and ((Due < today() and Status != 'zamknięta') or not [OnlyOverdue])
+);
+
+function count() {
+    [OpenCount]    = sql(select count(*) from Issues where Status != 'zamknięta');
+    [OverdueCount] = sql(select count(*) from Issues where Status != 'zamknięta' and Due < today());
+}
+
+on create { count(); }
+
+// let … = new czeka na zamknięcie okna zgłoszenia, więc liczniki liczą się już po zapisie.
+// Samo „new [IssueForm];” otworzyłoby okno i poszło dalej, zanim użytkownik cokolwiek wpisze.
+on click in [New] {
+    let $id = new [IssueForm];
+    count();
+}
+
+on open in [Issues] as $row {
+    let $id = open [IssueForm]($row.Id);
+    count();
+}

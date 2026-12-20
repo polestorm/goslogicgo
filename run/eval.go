@@ -71,6 +71,9 @@ func (x *exec) lookup(name string) *variable {
 	if v, ok := x.in.vars[key]; ok && x.unit == x.in.unit {
 		return v
 	}
+	if x.in.table != nil && x.in.recName != "" && key == x.in.recName && x.unit == x.in.unit {
+		return &variable{record{}}
+	}
 	x.fail(ErrInternal, "variable %s is not declared", name)
 	return nil
 }
@@ -79,6 +82,12 @@ func (x *exec) lookup(name string) *variable {
 func (x *exec) typed(v any, typ *syntax.Name) any {
 	if n, ok := v.(int64); ok && typ != nil && typ.Text == "decimal" {
 		return NewDecimal(n, 0)
+	}
+	// pole liczbowe oddaje liczbę dziesiętną także wtedy, gdy formularz nie daje jej miejsc po przecinku
+	if d, ok := v.(Decimal); ok && typ != nil && typ.Text == "int" {
+		if n, whole := d.Int64(); whole {
+			return n
+		}
 	}
 	return v
 }
@@ -166,10 +175,18 @@ func (x *exec) stmt(s syntax.Stmt) flow {
 		panic(stopped{e})
 	case *syntax.ExprStmt:
 		x.pos = s.Pos
-		x.eval(s.X)
+		// okno otwarte poleceniem, bez użycia wyniku, nie zatrzymuje bloku
+		switch e := s.X.(type) {
+		case *syntax.OpenExpr:
+			x.open(e.Window, e.Args, false, e.As, e.Body, false)
+		case *syntax.NewExpr:
+			x.open(e.Window, nil, true, e.As, e.Body, false)
+		default:
+			x.eval(s.X)
+		}
 	case *syntax.ActionStmt:
 		x.pos = s.Pos
-		x.fail(ErrNotSupported, "this machine does not run %s yet", s.Action)
+		return x.action(strings.ToLower(s.Action))
 	case *syntax.FillStmt:
 		x.pos = s.Pos
 		x.fail(ErrNotSupported, "this machine does not run fill yet")
@@ -212,7 +229,17 @@ func (x *exec) items(in syntax.Expr) []any {
 			}
 		}
 	}
-	x.fail(ErrNotSupported, "this machine does not run a loop over rows yet")
+	if e, ok := in.(*syntax.SQLExpr); ok {
+		if sel, isSelect := e.Query.(*syntax.SelectQuery); isSelect {
+			x.pos = e.Pos
+			var out []any
+			for _, r := range x.selectRows(sel) {
+				out = append(out, r)
+			}
+			return out
+		}
+	}
+	x.fail(ErrNotSupported, "this machine does not run a loop over the rows of a grid yet")
 	return nil
 }
 
@@ -266,6 +293,21 @@ func (x *exec) assign(target syntax.Expr, v any) {
 		x.set(c, "value", v)
 		return
 	case *syntax.MemberExpr:
+		if base, isVar := t.X.(*syntax.VarRef); isVar {
+			switch target := x.lookup(base.Name.Text).v.(type) {
+			case record:
+				x.recordSet(t.Name.Text, v)
+				return
+			case windowRef:
+				if err := target.host.Set(t.Name.Text, "value", v); err != nil {
+					panic(stopped{x.host(t.Name.Pos, err)})
+				}
+				return
+			case *row:
+				target.vals[strings.ToLower(t.Name.Text)] = v
+				return
+			}
+		}
 		if c, ok := x.ref(t.X); ok && !t.Name.Quoted {
 			x.set(c, strings.ToLower(t.Name.Text), v)
 			return
@@ -347,17 +389,13 @@ func (x *exec) eval(e syntax.Expr) any {
 	case *syntax.CallExpr:
 		return x.call(e)
 	case *syntax.SQLExpr:
-		x.pos = e.Pos
-		x.fail(ErrNotSupported, "this machine does not run queries yet")
+		return x.sql(e)
 	case *syntax.OpenExpr:
-		x.pos = e.Pos
-		x.fail(ErrNotSupported, "this machine does not open windows yet")
+		return x.open(e.Window, e.Args, false, e.As, e.Body, true)
 	case *syntax.NewExpr:
-		x.pos = e.Pos
-		x.fail(ErrNotSupported, "this machine does not open windows yet")
+		return x.open(e.Window, nil, true, e.As, e.Body, true)
 	case *syntax.TableRef:
-		x.pos = e.Name.Pos
-		x.fail(ErrNotSupported, "this machine does not read tables yet")
+		return x.tableRow(e)
 	}
 	x.fail(ErrNotSupported, "this machine does not run this expression yet")
 	return nil
@@ -366,6 +404,33 @@ func (x *exec) eval(e syntax.Expr) any {
 func (x *exec) member(e *syntax.MemberExpr) any {
 	x.pos = e.Name.Pos
 	word := strings.ToLower(e.Name.Text)
+	if base, isVar := e.X.(*syntax.VarRef); isVar {
+		switch target := x.lookup(base.Name.Text).v.(type) {
+		case record:
+			return x.recordGet(e.Name.Text)
+		case windowRef:
+			v, err := target.host.Get(e.Name.Text, "value")
+			if err != nil {
+				panic(stopped{x.host(e.Name.Pos, err)})
+			}
+			return fromHost(v)
+		}
+	}
+	if _, isForm := e.X.(*syntax.FormRef); !isForm {
+		if _, isVar := e.X.(*syntax.VarRef); !isVar || !isControl(x, e.X) {
+			if !e.Name.Quoted && (word == "isset" || word == "isempty") {
+				return empty(x.eval(e.X)) == (word == "isempty")
+			}
+			switch target := x.eval(e.X).(type) {
+			case *row:
+				v, _ := target.get(e.Name.Text)
+				return v
+			case nil:
+				return nil // kolumna rekordu, którego nie ma, jest pusta
+			}
+			x.fail(ErrNotSupported, "this machine cannot read .%s of this value yet", e.Name.Text)
+		}
+	}
 	if c, ok := x.ref(e.X); ok && !e.Name.Quoted && e.Origin == "" {
 		switch word {
 		case "value":
@@ -638,4 +703,14 @@ func (x *exec) function(unit *check.Unit, fn *syntax.FuncDecl, args []any) any {
 		return x.typed(v, fn.Result)
 	}
 	return nil
+}
+
+// isControl: czy zmienna trzyma kontrolkę.
+func isControl(x *exec, e syntax.Expr) bool {
+	v, ok := e.(*syntax.VarRef)
+	if !ok {
+		return false
+	}
+	_, is := x.lookup(v.Name.Text).v.(control)
+	return is
 }

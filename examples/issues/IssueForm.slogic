@@ -1,0 +1,56 @@
+// Jedno zgłoszenie. Stan zmieniają przyciski, nie użytkownik wprost: otwarta → w toku → zamknięta.
+
+form [IssueForm] for @Issues as $record;
+
+rules {
+    // Reguły mówią, kiedy coś ma być prawdą; przeliczają się same po każdej zmianie.
+    [DaysLeft]           = if [Status] == "zamknięta" { null } else { daysBetween(today(), [Due]) };
+    [Start].visible      = [Status] == "otwarta" and [Number].isSet;
+    [CloseIssue].visible = [Status] != "zamknięta" and [Number].isSet;
+    [Reopen].visible     = [Status] == "zamknięta";
+}
+
+after new {
+    [Status]   = "otwarta";
+    [Reported] = today();
+    [Due]      = addDays(today(), 14);
+}
+
+before save {
+    if [Due].isSet and [Due] < [Reported] {
+        fail [Due], "Termin nie może być wcześniejszy niż data zgłoszenia";
+    }
+    // Numer nadaje się raz, przy pierwszym zapisie, w tej samej transakcji co zapis zgłoszenia.
+    if [Number].isEmpty {
+        [Number] = Numbering.take("NC", year([Reported]));
+    }
+}
+
+after save   { close $record.Id; }
+after delete { close; }
+
+on click in [Cancel] { close; }
+
+on click in [Start] {
+    [Status] = "w toku";
+    save;
+}
+
+// Zamknięcie wymaga przyczyny i działania; komunikat staje przy polu, którego brakuje.
+on click in [CloseIssue] {
+    if [RootCause].isEmpty {
+        fail [RootCause], "Zamknięcie wymaga przyczyny źródłowej";
+    }
+    if [Correction].isEmpty {
+        fail [Correction], "Zamknięcie wymaga działania korygującego";
+    }
+    [Status] = "zamknięta";
+    [Closed] = today();
+    save;
+}
+
+on click in [Reopen] {
+    [Status] = "w toku";
+    [Closed] = null;
+    save;
+}

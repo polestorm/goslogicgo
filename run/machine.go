@@ -11,6 +11,8 @@ import (
 
 	"github.com/polestorm/goslogicgo/check"
 	"github.com/polestorm/goslogicgo/form"
+	"github.com/polestorm/goslogicgo/schema"
+	"github.com/polestorm/goslogicgo/sqltext"
 	"github.com/polestorm/goslogicgo/syntax"
 )
 
@@ -56,6 +58,11 @@ type Window interface {
 	Set(control, property string, value any) error
 	// Close closes the window; value is nil when it closes without a result.
 	Close(value any) error
+	// Open creates another window of the program with the argument arg (the key of its record, or nil), lets
+	// prepare change it before it shows, and shows it. With wait it returns what the window closed with.
+	Open(window string, arg []any, prepare func(Window) error, wait bool) (any, error)
+	// Refresh makes a grid ask for its rows again.
+	Refresh(grid string) error
 }
 
 // Listen names one event of a control the program wants to hear about.
@@ -70,12 +77,15 @@ type Options struct {
 	// Today gives the current date for today(). The machine never reads a clock itself; without Today a
 	// program that calls today() stops with an error.
 	Today func() time.Time
+	// Database is the database of the program; nil for a program that asks none.
+	Database Database
 }
 
 // Machine runs the windows of one program.
 type Machine struct {
-	prog *check.Loaded
-	opts Options
+	prog    *check.Loaded
+	opts    Options
+	dialect sqltext.Dialect
 }
 
 // New makes a machine for a program that Load returned without errors, read with a form reader.
@@ -83,7 +93,11 @@ func New(prog *check.Loaded, opts Options) *Machine {
 	if opts.MaxSteps <= 0 {
 		opts.MaxSteps = DefaultMaxSteps
 	}
-	return &Machine{prog: prog, opts: opts}
+	m := &Machine{prog: prog, opts: opts}
+	if prog.Schema != nil {
+		m.dialect, _ = sqltext.DialectOf(prog.Schema.Dialect)
+	}
+	return m
 }
 
 // Start returns the name of the start window in lower case, or "" when the program names none.
@@ -127,6 +141,18 @@ func (m *Machine) Listens(window string) []Listen {
 			for _, ctl := range targets(u.Form, d.In) {
 				if k, _ := u.Form.Kind(ctl.Kind); form.Has(k.Events, d.Event.Text) {
 					add(ctl.Name, d.Event.Text)
+				}
+			}
+		case *syntax.BindDecl:
+			// siatka z zapytaniem pokazuje nowe wiersze, gdy zmieni się pole użyte w zapytaniu (pkt 118)
+			if d.Source.SQL == nil {
+				continue
+			}
+			for _, ref := range d.Source.SQL.Refs {
+				if ctl := u.Form.Control(ref.Name.Text); ref.Form && ctl != nil {
+					if k, _ := u.Form.Kind(ctl.Kind); form.Has(k.Events, "change") {
+						add(ctl.Name, "change")
+					}
 				}
 			}
 		case *syntax.RulesDecl:
@@ -238,6 +264,16 @@ type Instance struct {
 	vars   map[string]*variable // zmienne okna, nazwy małymi literami
 	closed bool
 	mu     sync.Mutex // jedno zdarzenie okna naraz
+
+	tx    Tx   // transakcja bieżącego zdarzenia albo nil
+	wrote bool // zdarzenie zmieniło dane
+
+	table   *schema.Table               // tabela rekordu okna albo nil
+	recName string                      // nazwa rekordu małymi literami ("" bez nazwy)
+	rec     *row                        // wartości rekordu, także kolumn bez pola
+	isNew   bool                        // rekordu nie ma jeszcze w bazie
+	grids   map[string]*syntax.BindDecl // siatki okna, nazwy małymi literami
+	shown   map[string]map[string]*row  // siatka → klucz → wiersz ostatnio pokazanej strony
 }
 
 type variable struct{ v any }
@@ -252,7 +288,21 @@ func (m *Machine) Open(window string, host Window) (*Instance, error) {
 	if u.Form == nil {
 		return nil, &Error{Code: ErrInternal, File: u.File, Msg: "the program was read without its form files"}
 	}
-	return &Instance{m: m, unit: u, host: host, vars: map[string]*variable{}}, nil
+	in := &Instance{m: m, unit: u, host: host, vars: map[string]*variable{}, grids: map[string]*syntax.BindDecl{}, shown: map[string]map[string]*row{}}
+	for _, d := range u.Tree.Decls {
+		switch d := d.(type) {
+		case *syntax.FormDecl:
+			if d.Source != nil && d.Source.Table != nil && m.prog.Schema != nil {
+				in.table = m.prog.Schema.Table(d.Source.Table.Text)
+			}
+			if d.Record != nil {
+				in.recName = strings.ToLower(d.Record.Text)
+			}
+		case *syntax.BindDecl:
+			in.grids[strings.ToLower(d.Name.Text)] = d
+		}
+	}
+	return in, nil
 }
 
 // Handle runs one event of the window: the handlers the script has for it, and then the rules. The element
@@ -263,22 +313,70 @@ func (in *Instance) Handle(element, event string, args map[string]any) (err erro
 	if in.closed {
 		return nil
 	}
+	in.wrote = false
 	x := &exec{in: in, unit: in.unit, left: in.m.opts.MaxSteps}
 	defer func() {
 		if r := recover(); r != nil {
 			stop, ok := r.(stopped)
 			if !ok {
+				in.end(false)
 				panic(r)
 			}
 			err = stop.err
-			// fail zostawia to, co blok zdążył zmienić, więc reguły muszą policzyć się od nowa; błąd reguł
-			// nie zasłania komunikatu dla użytkownika
+			in.end(false)
+			in.wrote = false
+			// fail zostawia to, co blok zdążył zmienić w oknie, więc reguły muszą policzyć się od nowa;
+			// błąd reguł nie zasłania komunikatu dla użytkownika
 			if _, user := err.(*UserError); user {
 				in.settle()
 			}
 		}
 	}()
-	event = strings.ToLower(event)
+	flow := x.event(element, strings.ToLower(event), args)
+	if flow != flowClose {
+		x.rules()
+	}
+	if err := in.end(true); err != nil {
+		in.wrote = false
+		return &Error{Code: ErrDatabase, Msg: err.Error(), File: in.unit.File}
+	}
+	if flow == flowClose {
+		in.closed = true
+		return x.host(x.pos, in.host.Close(x.result))
+	}
+	return nil
+}
+
+// Wrote reports whether the last event changed data, so that the caller can refresh what other windows show.
+func (in *Instance) Wrote() bool {
+	in.mu.Lock()
+	defer in.mu.Unlock()
+	return in.wrote
+}
+
+// Grids lists the grids of the window the script binds to data.
+func (in *Instance) Grids() []string {
+	var out []string
+	for _, d := range in.unit.Tree.Decls {
+		if b, ok := d.(*syntax.BindDecl); ok {
+			out = append(out, b.Name.Text)
+		}
+	}
+	return out
+}
+
+// Settle counts the rules again, after something outside an event changed the window.
+func (in *Instance) Settle() {
+	in.mu.Lock()
+	defer in.mu.Unlock()
+	if !in.closed {
+		in.settle()
+	}
+}
+
+// event wykonuje jedno zdarzenie: stan okna przy create, czynność albo bloki „on”.
+func (x *exec) event(element, event string, args map[string]any) flow {
+	in := x.in
 	window := strings.EqualFold(element, in.unit.Form.Name)
 	if window && event == "create" {
 		for _, d := range in.unit.Tree.Decls {
@@ -287,10 +385,35 @@ func (in *Instance) Handle(element, event string, args map[string]any) (err erro
 				in.vars[strings.ToLower(let.Name.Text)] = &variable{x.typed(v, let.Type)}
 			}
 		}
+		if f := x.load(keyOf(args["arg"])); f != flowNext {
+			return f
+		}
 	}
+	if event == "action" {
+		name, _ := args["action"].(string)
+		return x.action(strings.ToLower(name))
+	}
+	var arg any = control{element}
+	grid, column, inGrid := strings.Cut(element, ".")
+	if _, bound := in.grids[strings.ToLower(element)]; bound || inGrid {
+		if !inGrid {
+			grid = element
+		}
+		_ = column
+		arg = x.gridRow(grid, args)
+		element = grid
+	}
+	return x.handlers("on", event, element, arg)
+}
+
+// handlers wykonuje bloki skryptu dla zdarzenia: when to „on”, „before” albo „after”; element jest pusty
+// dla bloków okna.
+func (x *exec) handlers(when, event, element string, arg any) flow {
+	in := x.in
+	window := element == "" || strings.EqualFold(element, in.unit.Form.Name)
 	for _, d := range in.unit.Tree.Decls {
 		h, ok := d.(*syntax.HandlerDecl)
-		if !ok || h.When != "on" || !strings.EqualFold(h.Event.Text, event) {
+		if !ok || h.When != when || !strings.EqualFold(h.Event.Text, event) {
 			continue
 		}
 		if h.In == nil {
@@ -306,19 +429,18 @@ func (in *Instance) Handle(element, event string, args map[string]any) (err erro
 				continue
 			}
 		}
+		saved := x.scopes
 		x.scopes = []map[string]*variable{{}}
 		if h.Arg != nil {
-			x.scopes[0][strings.ToLower(h.Arg.Text)] = &variable{control{element}}
+			x.scopes[0][strings.ToLower(h.Arg.Text)] = &variable{arg}
 		}
 		flow := x.block(h.Body)
-		x.scopes = nil
+		x.scopes = saved
 		if flow == flowClose {
-			in.closed = true
-			return x.host(h.Pos, in.host.Close(x.result))
+			return flow
 		}
 	}
-	x.rules()
-	return nil
+	return flowNext
 }
 
 // settle liczy reguły po przerwanym zdarzeniu, z własnym limitem kroków.
@@ -341,6 +463,9 @@ func (x *exec) rules() {
 		if r, ok := d.(*syntax.RulesDecl); ok && r.In == nil {
 			rules = append(rules, r.Rules...)
 		}
+	}
+	if len(rules) == 0 {
+		return
 	}
 	x.scopes = []map[string]*variable{{}}
 	last := make([]any, len(rules))

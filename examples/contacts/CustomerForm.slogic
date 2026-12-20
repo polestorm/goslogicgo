@@ -1,0 +1,29 @@
+// Okno jednego kontrahenta. Wiersz form wiąże je z tabelą: pola o nazwach kolumn wypełniają się same,
+// a przycisk type="save" zapisuje rekord.
+
+form [CustomerForm] for @Customers as $record;
+
+after new {
+    [Active]   = true;
+    [Since]    = today();
+    [Discount] = 0;
+}
+
+before save {
+    if [TaxId].isSet and length([TaxId]) != 10 {
+        fail [TaxId], "NIP ma 10 cyfr";
+    }
+    if [Discount] > 100 {
+        fail [Discount], "Rabat nie może przekraczać 100%";
+    }
+    // Ta sama nazwa u innego kontrahenta: komunikat przy polu zamiast błędu bazy.
+    let $same = sql(select count(*) from Customers where Name = [Name] and Id != coalesce($record.Id, 0));
+    if $same > 0 {
+        fail [Name], "Jest już kontrahent o tej nazwie";
+    }
+}
+
+after save   { close $record.Id; }
+after delete { close; }
+
+on click in [Cancel] { close; }

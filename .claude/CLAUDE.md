@@ -6,9 +6,11 @@ wspólne z `~/.claude/CLAUDE.md` (nie powtarzamy ich tutaj).
 - Stan: język zaprojektowany, jest parser skryptu razem z zapytaniami (pakiet `syntax`), parser pliku schematu
   (pakiet `schema`), sprawdzenie katalogu programu ze schematem (pakiet `check`: tabele, kolumny, klucze, okna,
   funkcje; z czytnikiem formularzy także kontrolki, zdarzenia i właściwości; typy, zmienne, reguły) i polecenie
-  `slogic check` (błędy i ostrzeżenia `warn.*`); maszyna (pakiet `run`) wykonuje programy bez bazy i bez
-  otwierania okien, `slogic run KATALOG` (znacznik `sform`) uruchamia je w przeglądarce. Pakiet `sqltext` zamienia
-  zapytania na tekst dla trzech silników (sprawdzony tylko na SQLite); maszyna jeszcze go nie używa. Wiązanie z sform (`sformbind`) jest za znacznikiem `sform`
+  `slogic check` (błędy i ostrzeżenia `warn.*`); maszyna (pakiet `run`) wykonuje programy z bazą
+  (zapytania, rekord okna, `save`/`delete`, siatki do odczytu, otwieranie okien); `sqltext` pisze zapytania dla
+  trzech silników (uruchomiony tylko SQLite), `sqldb` łączy maszynę z `database/sql`. Przykłady `calculator`,
+  `contacts`, `holidays`, `issues` działają w przeglądarce przez `tools/demo` (osobny moduł ze sterownikiem
+  SQLite; opis: `examples/README.md`). Nie ma jeszcze edycji wierszy siatki ani pola wyboru. Wiązanie z sform (`sformbind`) jest za znacznikiem `sform`
   i wymaga `.work/go.work` (opis: `docs/testing.md`); pełne testy: `GOWORK=$PWD/.work/go.work go test -tags sform ./...`. Plan: `docs/roadmap.md`. Język opisuje `docs/spec.md` (z odnośnikami
   do decyzji w `docs/adr/0001`), kryteria gotowości `docs/adr/0002`, przegląd zapisu `docs/syntax.md`. Przykłady:
   `examples/` (największy to `invoices/`); składnię oceniamy na nich i poprawiamy je po każdej decyzji, a
