@@ -306,7 +306,6 @@ type Instance struct {
 	shown   map[string]map[string]*row  // siatka → klucz → wiersz ostatnio pokazanej strony
 	details map[string]*detail          // bufory wierszy siatek detail
 	nextRow int                         // licznik kluczy tymczasowych nowych wierszy
-	editing map[string]*row             // siatka i klucz → wiersz po ostatnim zdarzeniu, do zatwierdzenia
 }
 
 type variable struct{ v any }
@@ -321,7 +320,7 @@ func (m *Machine) Open(window string, host Window) (*Instance, error) {
 	if u.Form == nil {
 		return nil, &Error{Code: ErrInternal, File: u.File, Msg: "the program was read without its form files"}
 	}
-	in := &Instance{m: m, unit: u, host: host, vars: map[string]*variable{}, grids: map[string]*syntax.BindDecl{}, shown: map[string]map[string]*row{}, details: map[string]*detail{}, editing: map[string]*row{}}
+	in := &Instance{m: m, unit: u, host: host, vars: map[string]*variable{}, grids: map[string]*syntax.BindDecl{}, shown: map[string]map[string]*row{}, details: map[string]*detail{}}
 	for _, d := range u.Tree.Decls {
 		switch d := d.(type) {
 		case *syntax.FormDecl:

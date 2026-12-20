@@ -1580,8 +1580,9 @@ szczegóły niżej to propozycja Claude’a, poza pierwszym punktem). Dwa rodzaj
 - Kolumna wyboru (`type="lookup"`) jest w skrypcie kluczem, a listę daje klucz obcy kolumny (pkt 117).
 - `[Siatka].count` i `for $row in [Siatka]` widzą wiersze zatwierdzone; wiersz w trakcie edycji jeszcze nie.
 
-Ograniczenie zapisane wprost: komórka siatki w sform nie umie być pusta (pusta liczba to zero), więc maszyna
-uznaje za pustą komórkę, która była pusta i wraca jako zero, dopóki użytkownik nie zatwierdzi wiersza.
+Pusta liczba i data w komórce są wartością pustą w obie strony (gosformgo `4be4c29`, jego ADR 0050), więc
+`$row.Price.isEmpty` znaczy to samo co dla pola okna; wcześniejsze zgadywanie „zero, które było puste”
+zostało usunięte tego samego dnia.
 Zostaje: reguła wiersza czytająca pole okna nie przelicza pokazanych wierszy po zmianie tego pola;
 `before`/`after save` dla wiersza; filtr kolumn w siatce `detail`.
 

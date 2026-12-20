@@ -1,6 +1,6 @@
 // Command demo serves a slogic program with a SQLite database as a web application.
 //
-//	demo [-addr HOST:PORT] DIR
+//	demo [-addr HOST:PORT] [-watch] DIR
 //
 // The database file is the one app.slogic names, inside DIR. A file that does not exist yet is created from
 // the schema file and filled from seed.sql, when DIR has one. The SQLite driver lives here and not in the
@@ -47,49 +47,74 @@ func textOf(v driver.Value) any {
 
 func main() {
 	addr := flag.String("addr", "127.0.0.1:8770", "address to listen on")
+	watch := flag.Bool("watch", false, "read the program again when its files change")
 	flag.Parse()
 	if flag.NArg() != 1 {
-		fmt.Fprintln(os.Stderr, "usage: demo [-addr HOST:PORT] DIR")
+		fmt.Fprintln(os.Stderr, "usage: demo [-addr HOST:PORT] [-watch] DIR")
 		os.Exit(2)
 	}
-	if err := serve(flag.Arg(0), *addr); err != nil {
+	if err := serve(flag.Arg(0), *addr, *watch); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 }
 
-func serve(dir, addr string) error {
+func serve(dir, addr string, watch bool) error {
 	fsys := os.DirFS(dir)
-	loaded, problems, err := check.Load(fsys, check.Options{Forms: sformbind.Read})
-	if err != nil {
-		return err
-	}
-	failed := false
-	for _, p := range problems {
-		fmt.Fprintln(os.Stderr, p.String())
-		failed = failed || !p.Warning
-	}
-	if failed {
-		return fmt.Errorf("the program in %s has errors", dir)
-	}
-	opts := run.Options{Today: time.Now, Random: rand.Read}
-	if loaded.Schema != nil {
-		if loaded.Schema.Dialect != "sqlite" {
-			return fmt.Errorf("demo runs SQLite programs, and the schema is for %s", loaded.Schema.Dialect)
+	var db *sql.DB
+	defer func() {
+		if db != nil {
+			db.Close()
 		}
-		db, err := open(dir, loaded)
+	}()
+	build := func() (http.Handler, error) {
+		loaded, problems, err := check.Load(fsys, check.Options{Forms: sformbind.Read})
 		if err != nil {
-			return err
+			return nil, err
 		}
-		defer db.Close()
-		opts.Database = sqldb.New(db)
+		failed := false
+		for _, p := range problems {
+			fmt.Fprintln(os.Stderr, p.String())
+			failed = failed || !p.Warning
+		}
+		if failed {
+			return nil, fmt.Errorf("the program in %s has errors", dir)
+		}
+		opts := run.Options{Today: time.Now, Random: rand.Read}
+		if loaded.Schema != nil {
+			if loaded.Schema.Dialect != "sqlite" {
+				return nil, fmt.Errorf("demo runs SQLite programs, and the schema is for %s", loaded.Schema.Dialect)
+			}
+			// baza zostaje ta sama między budowami: zmiana pliku schematu nie zmienia istniejącej bazy
+			if db == nil {
+				if db, err = open(dir, loaded); err != nil {
+					return nil, err
+				}
+			}
+			opts.Database = sqldb.New(db)
+		}
+		app, err := sformbind.App(fsys, loaded, run.New(loaded, opts), "pl")
+		if err != nil {
+			return nil, err
+		}
+		return app.Handler(), nil
 	}
-	app, err := sformbind.App(fsys, loaded, run.New(loaded, opts), "pl")
+	var handler http.Handler
+	var err error
+	if watch {
+		var w *sformbind.Watcher[http.Handler]
+		if w, err = sformbind.NewWatcher(fsys, build, func(line string) { fmt.Fprintln(os.Stderr, line) }); err == nil {
+			go w.Run(500 * time.Millisecond)
+			handler = http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) { w.Current().ServeHTTP(rw, r) })
+		}
+	} else {
+		handler, err = build()
+	}
 	if err != nil {
 		return err
 	}
 	fmt.Printf("http://%s/\n", addr)
-	return http.ListenAndServe(addr, app.Handler())
+	return http.ListenAndServe(addr, handler)
 }
 
 // open opens the database file of the program and creates its tables when the file is new.

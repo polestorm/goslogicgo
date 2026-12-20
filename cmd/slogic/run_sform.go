@@ -20,34 +20,51 @@ func runProgram(args []string) int {
 	flags := flag.NewFlagSet("run", flag.ExitOnError)
 	addr := flags.String("addr", "127.0.0.1:8770", "address to listen on")
 	lang := flags.String("lang", "pl", "language of the texts of the form library")
+	watch := flags.Bool("watch", false, "read the program again when its files change")
 	flags.Parse(args)
 	if flags.NArg() != 1 {
-		fmt.Fprintln(os.Stderr, "usage: slogic run [-addr HOST:PORT] [-lang LANG] DIR")
+		fmt.Fprintln(os.Stderr, "usage: slogic run [-addr HOST:PORT] [-lang LANG] [-watch] DIR")
 		return 2
 	}
 	dir := os.DirFS(flags.Arg(0))
-	loaded, problems, err := check.Load(dir, check.Options{Forms: sformbind.Read})
-	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		return 1
+	build := func() (http.Handler, error) {
+		loaded, problems, err := check.Load(dir, check.Options{Forms: sformbind.Read})
+		if err != nil {
+			return nil, err
+		}
+		failed := false
+		for _, p := range problems {
+			fmt.Fprintln(os.Stderr, p.String())
+			failed = failed || !p.Warning
+		}
+		if failed {
+			return nil, fmt.Errorf("the program in %s has errors", flags.Arg(0))
+		}
+		// zegar czyta polecenie, nie maszyna: maszyna dostaje datę z zewnątrz
+		m := run.New(loaded, run.Options{Today: time.Now, Random: rand.Read})
+		app, err := sformbind.App(dir, loaded, m, *lang)
+		if err != nil {
+			return nil, err
+		}
+		return app.Handler(), nil
 	}
-	failed := false
-	for _, p := range problems {
-		fmt.Fprintln(os.Stderr, p.String())
-		failed = failed || !p.Warning
+	var handler http.Handler
+	var err error
+	if *watch {
+		var w *sformbind.Watcher[http.Handler]
+		if w, err = sformbind.NewWatcher(dir, build, func(line string) { fmt.Fprintln(os.Stderr, line) }); err == nil {
+			go w.Run(500 * time.Millisecond)
+			handler = http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) { w.Current().ServeHTTP(rw, r) })
+		}
+	} else {
+		handler, err = build()
 	}
-	if failed {
-		return 1
-	}
-	// zegar czyta polecenie, nie maszyna: maszyna dostaje datę z zewnątrz
-	m := run.New(loaded, run.Options{Today: time.Now, Random: rand.Read})
-	app, err := sformbind.App(dir, loaded, m, *lang)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}
 	fmt.Printf("http://%s/\n", *addr)
-	if err := http.ListenAndServe(*addr, app.Handler()); err != nil {
+	if err := http.ListenAndServe(*addr, handler); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}

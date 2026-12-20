@@ -1,0 +1,59 @@
+//go:build sform
+
+package sformbind
+
+import (
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+	"testing/fstest"
+	"time"
+)
+
+// Watcher: zmiana pliku programu daje nową budowę; budowa z błędem zostawia starą; plik, który nie należy
+// do programu, niczego nie zmienia.
+// REQ: RUN-028
+func TestWatcher(t *testing.T) {
+	dir := fstest.MapFS{"W.slogic": {Data: []byte("a"), ModTime: time.Unix(1, 0)}, "notes.txt": {Data: []byte("x")}}
+	version, fail := 0, false
+	var lines []string
+	build := func() (http.Handler, error) {
+		if fail {
+			return nil, errors.New("broken")
+		}
+		version++
+		v := version
+		return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(200 + v) }), nil
+	}
+	w, err := NewWatcher(dir, build, func(s string) { lines = append(lines, s) })
+	if err != nil {
+		t.Fatal(err)
+	}
+	served := func() int {
+		rec := httptest.NewRecorder()
+		w.Current().ServeHTTP(rec, httptest.NewRequest("GET", "/", nil))
+		return rec.Code
+	}
+	dir["notes.txt"] = &fstest.MapFile{Data: []byte("other"), ModTime: time.Unix(5, 0)}
+	if w.Check() || served() != 201 {
+		t.Errorf("a file outside the program rebuilt it: %d", served())
+	}
+	dir["W.slogic"] = &fstest.MapFile{Data: []byte("b"), ModTime: time.Unix(2, 0)}
+	if !w.Check() || served() != 202 {
+		t.Errorf("a changed script: %d", served())
+	}
+	fail = true
+	dir["W.sform.xml"] = &fstest.MapFile{Data: []byte("c"), ModTime: time.Unix(3, 0)}
+	if w.Check() || served() != 202 || len(lines) != 2 {
+		t.Errorf("a broken program replaced the running one: %d %v", served(), lines)
+	}
+	fail = false
+	if w.Check() {
+		t.Error("the same files were built twice")
+	}
+	dir["schema.sql"] = &fstest.MapFile{Data: []byte("d"), ModTime: time.Unix(4, 0)}
+	if !w.Check() || served() != 203 {
+		t.Errorf("after the repair: %d", served())
+	}
+}

@@ -30,6 +30,11 @@ cd tools/demo
 GOWORK=$PWD/../../.work/go.work go run -tags sform . ../../examples/contacts
 ```
 
+With `-watch` (before the directory, also in `slogic run`) the tool reads the program again when a script, a
+form or a SQL file changes: reload the page to see the change. A program with errors does not replace the
+running one, open windows lose what was typed, and a changed `schema.sql` does not change a database that
+already exists.
+
 The database file is created next to the program on the first run, from `schema.sql` and `seed.sql`; delete it
 to start again.
 The form files pass `sform check`.

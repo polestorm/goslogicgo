@@ -78,3 +78,6 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   window until `save` writes them with the record in one transaction; a grid bound to a table writes a row
   when it is posted. Row rules, `on change in [Grid] as $row`, `fill`, a lookup column, `[Grid].count` and
   `for $row in [Grid]`. The examples `shop`, `orders` and `invoices` run in a browser.
+- 2026-12-20: `slogic run -watch` and `demo -watch` read the program again when one of its files changes;
+  a program with errors leaves the running one in place. The `products` list shows amounts with
+  `format="money"`.

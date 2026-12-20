@@ -9,9 +9,9 @@
     <column field="Code" caption="Kod" sorted="asc"/>
     <column field="Name" caption="Nazwa" grow="true"/>
     <column field="Category" caption="Kategoria"/>
-    <column field="Net" caption="Netto"/>
-    <column field="Gross" caption="Brutto"/>
-    <column field="Stock" caption="Stan"/>
+    <column field="Net" caption="Netto" format="money"/>
+    <column field="Gross" caption="Brutto" format="money"/>
+    <column field="Stock" caption="Stan" format="quantity"/>
   </grid>
   <row>
     <number name="StockValue" caption="Wartość magazynu netto" decimals="2" readonly="true"/>

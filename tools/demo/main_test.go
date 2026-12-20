@@ -639,11 +639,11 @@ func TestOrders(t *testing.T) {
 		}
 		w.must("Lines", "post", map[string]any{"row": key, "values": map[string]any{"ProductId": product(4), "Quantity": dec("3"), "Price": dec("1199"), "Value": dec("3597")}})
 		// nowy wiersz: klucz tymczasowy, towar podpowiada cenę
-		w.must("Lines", "newrow", map[string]any{"row": "", "values": map[string]any{"ProductId": nil, "Quantity": dec("0"), "Price": dec("0"), "Value": dec("0")}})
+		w.must("Lines", "newrow", map[string]any{"row": "", "values": map[string]any{"ProductId": nil, "Quantity": nil, "Price": nil, "Value": nil}})
 		if len(w.rows) != 1 || w.rows[0] != `Lines ""->"new/1"` {
 			t.Fatalf("the new row: %v", w.rows)
 		}
-		w.must("Lines", "change", map[string]any{"row": "new/1", "values": map[string]any{"ProductId": product(5), "Quantity": dec("2"), "Price": dec("0"), "Value": dec("0")}})
+		w.must("Lines", "change", map[string]any{"row": "new/1", "values": map[string]any{"ProductId": product(5), "Quantity": dec("2"), "Price": nil, "Value": nil}})
 		if fmt.Sprint(w.cells["new/1"]["Price"]) != "259" || fmt.Sprint(w.cells["new/1"]["Value"]) != "518" {
 			t.Errorf("the suggested price: %v", w.cells["new/1"])
 		}
@@ -714,9 +714,9 @@ func TestInvoices(t *testing.T) {
 		t.Fatal(err)
 	}
 	w.props["customerid.value"], w.props["paydays.value"] = run.Lookup{Key: "3"}, int64(7)
-	empty := map[string]any{"ProductId": nil, "Quantity": dec("0"), "Price": dec("0"), "VatRate": dec("0"), "Net": dec("0"), "Gross": dec("0")}
+	empty := map[string]any{"ProductId": nil, "Quantity": nil, "Price": nil, "VatRate": nil, "Net": nil, "Gross": nil}
 	w.must("Lines", "newrow", map[string]any{"row": "", "values": empty})
-	w.must("Lines", "change", map[string]any{"row": "new/1", "values": map[string]any{"ProductId": product(3), "Quantity": dec("3"), "Price": dec("0"), "VatRate": dec("0"), "Net": dec("0"), "Gross": dec("0")}})
+	w.must("Lines", "change", map[string]any{"row": "new/1", "values": map[string]any{"ProductId": product(3), "Quantity": dec("3"), "Price": nil, "VatRate": nil, "Net": nil, "Gross": nil}})
 	if got := fmt.Sprint(w.cells["new/1"]["Price"], w.cells["new/1"]["VatRate"], w.cells["new/1"]["Net"], w.cells["new/1"]["Gross"]); got != "40 5 120 126" {
 		t.Fatalf("the filled row: %v", got)
 	}

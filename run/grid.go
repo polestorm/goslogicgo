@@ -315,32 +315,10 @@ func (x *exec) rowEvent(grid, event string, args map[string]any) flow {
 			}
 		}
 	}
-	// Komórka siatki nie umie być pusta: pustą liczbę okno przysyła jako zero, pusty tekst jako "". Wartość,
-	// która u nas była pusta, a wraca jako zero, zostaje więc pusta, dopóki użytkownik nie zatwierdzi wiersza.
-	prev := in.editing[name+"\x00"+key]
-	if prev == nil && known != nil {
-		prev = known.r
-	}
-	if prev != nil && event == "change" {
-		for _, column := range r.names {
-			if old, had := prev.get(column); had && old == nil && zero(r.vals[strings.ToLower(column)]) {
-				r.vals[strings.ToLower(column)] = nil
-				sent.vals[strings.ToLower(column)] = nil
-			}
-		}
-	}
-	defer func() {
-		if event == "newrow" || event == "change" {
-			in.editing[name+"\x00"+key] = copyRow(r)
-		} else {
-			delete(in.editing, name+"\x00"+key)
-		}
-	}()
 	switch event {
 	case "newrow":
 		in.nextRow++
 		key = fmt.Sprintf("new/%d", in.nextRow)
-		// nowy wiersz zaczyna pusty: zera, które okno przysyła zamiast pustych komórek, nie są wartościami
 		// Wartość domyślną ze schematu, która jest stałą, wiersz dostaje od razu, żeby użytkownik ją widział.
 		for _, col := range in.unit.Form.Control(grid).Columns {
 			var v any
@@ -697,21 +675,4 @@ func (x *exec) fill(s *syntax.FillStmt) {
 			target.set(name, source.vals[strings.ToLower(name)])
 		}
 	}
-}
-
-// zero: wartość, jaką komórka siatki pokazuje zamiast pustej.
-func zero(v any) bool {
-	switch v := v.(type) {
-	case nil:
-		return true
-	case string:
-		return v == ""
-	case int64:
-		return v == 0
-	case Decimal:
-		return v.Cmp(NewDecimal(0, 0)) == 0
-	case bool:
-		return !v
-	}
-	return false
 }
