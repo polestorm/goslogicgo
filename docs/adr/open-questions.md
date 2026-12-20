@@ -6,8 +6,6 @@ w całości (`docs/syntax.md`); poniżej zostały pytania o działanie i o proje
 ## Język
 
 1. **Słowo na stałą wspólną kilku okien** (ADR 0001 pkt 84): dziś funkcja bez parametrów, `Pricing.vatRate()`.
-1a. **Zawężenie `[Kontener].*` do rodzaju kontrolki,** gdy sform da `click` każdej kontrolce (ADR 0001 pkt 81
-    i 82): `[Digits].button` przy wyborze; dalej ewentualnie `if b is button { … }` w kodzie.
 1b. **Listowanie tabel z katalogu schematu w kodzie** (ADR 0001 pkt 79, poza pierwszą wersją).
 2. **`result="…"` na przycisku w sform a `close wartość;`** (ADR 0001 pkt 76): uzgodnić z sesją SFORM.
 3. **Podpowiedź z możliwością nadpisania** (pomysł Michała, 2026-12-18, „kiedyś”): reguła ustala wartość pola,

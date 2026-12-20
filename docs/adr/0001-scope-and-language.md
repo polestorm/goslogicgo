@@ -710,6 +710,29 @@ coś jest jedynie poprawne, ale nie idealne”. Stąd osobny język, dopasowany 
     wymaga cgo, którego rodzina go*go nie używa (oba z wiedzy Claude'a, niesprawdzone). Lista zostaje:
     SQLite, MariaDB/MySQL, PostgreSQL.
 
+99. **Stan w sform: zdarzenia wspólne `click`, `enter`, `exit`, `hover`** (wiadomość sesji SFORM, 2026-12-20;
+    gosformgo `a544c5a`, ADR 0045 sform; decyzje Michała zapadły tam). Kontrolki z kursorem (pola, przyciski,
+    siatka, drzewo, kalendarz) zgłaszają wszystkie cztery; elementy bierne (`note`, `progress`, `history`)
+    `click` i `hover`; kontenery (`group`, `fields`, `row`, panele, `buttons`) tylko `enter` i `exit`;
+    `menuitem`, `submenu`, `tool` i czynność wiersza siatki zostają przy własnym kliknięciu. `hover` to jedno
+    zdarzenie po ok. 0,5 s spoczynku myszy, bez zdarzenia opuszczenia. Kolejność: `change` przed `exit`,
+    wyjście z pola przed kliknięciem przycisku. Strona wysyła zdarzenie tylko wtedy, gdy program go słucha.
+    Kontrakt podaje najbliższy nazwany kontener kontrolki (`Field.Parent`), z czego kompilator wyliczy
+    `[Kontener].*`. **Skutki dla slogic:** (1) `on click in [Digits].*` łapie teraz także pola leżące
+    w kontenerze, więc zawężenie do rodzaju (pytanie 1a) przestało być sprawą na później; (2) blok
+    `on click in [Kontener]` dla samego kontenera (pkt 82) nie ma czego obsłużyć, bo kontener `click` nie
+    zgłasza; (3) nadal brakuje wejścia dla programu bez struktury Go: przy starcie ma on podać listę
+    słuchanych zdarzeń (kompilator zna ją z bloków `on`) i dostawać zdarzenie jako kontrolka, zdarzenie,
+    argumenty; ADR 0045 sform zapisuje to jako następny krok do ustalenia ze slogic.
+
+100. **[U] Zawężenie do rodzaju kontrolki: `on click in [Digits].button ($b) { … }`** (Michał, 2026-12-20).
+     Po kropce zamiast gwiazdki stoi nazwa elementu sform (`button`, `edit`, `check` i pozostałe). Wszystkie
+     złapane kontrolki są jednego rodzaju, więc mają te same właściwości (`$b.caption` zawsze działa).
+     `[Digits].*` zostaje i znaczy „wszystko w kontenerze, co to zdarzenie zgłasza”. Z właściwością kontrolki
+     (`[Digits].visible`) zapis się nie myli, bo po `in` może stać tylko kontrolka albo wybór kontrolek.
+     Odrzucone: `on click in button of [Digits]` (nowe słowo i drugi kształt nagłówka), brak zawężenia.
+     Odłożone nadal: sprawdzenie rodzaju w kodzie (`if $b is button { … }`).
+
 ## Kolejność prac
 
 1. Szkice programów i wybór składni (`docs/sketches.md`), wspólnie z Michałem.
