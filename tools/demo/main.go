@@ -1,6 +1,6 @@
 // Command demo serves a slogic program with a SQLite database as a web application.
 //
-//	demo [-addr HOST:PORT] [-watch] DIR
+//	demo [-addr HOST:PORT] [-watch] [-debug] DIR
 //
 // The database file is the one app.slogic names, inside DIR. A file that does not exist yet is created from
 // the schema file and filled from seed.sql, when DIR has one. The SQLite driver lives here and not in the
@@ -48,18 +48,19 @@ func textOf(v driver.Value) any {
 func main() {
 	addr := flag.String("addr", "127.0.0.1:8770", "address to listen on")
 	watch := flag.Bool("watch", false, "read the program again when its files change")
+	debug := flag.Bool("debug", false, "show the debugging log in forms with a <debug> element")
 	flag.Parse()
 	if flag.NArg() != 1 {
-		fmt.Fprintln(os.Stderr, "usage: demo [-addr HOST:PORT] [-watch] DIR")
+		fmt.Fprintln(os.Stderr, "usage: demo [-addr HOST:PORT] [-watch] [-debug] DIR")
 		os.Exit(2)
 	}
-	if err := serve(flag.Arg(0), *addr, *watch); err != nil {
+	if err := serve(flag.Arg(0), *addr, *watch, *debug); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 }
 
-func serve(dir, addr string, watch bool) error {
+func serve(dir, addr string, watch, debug bool) error {
 	fsys := os.DirFS(dir)
 	var db *sql.DB
 	defer func() {
@@ -67,6 +68,10 @@ func serve(dir, addr string, watch bool) error {
 			db.Close()
 		}
 	}()
+	var trace *sformbind.Debug
+	if debug {
+		trace = &sformbind.Debug{Now: time.Now, Dir: dir}
+	}
 	build := func() (http.Handler, error) {
 		loaded, problems, err := check.Load(fsys, check.Options{Forms: sformbind.Read})
 		if err != nil {
@@ -93,7 +98,7 @@ func serve(dir, addr string, watch bool) error {
 			}
 			opts.Database = sqldb.New(db)
 		}
-		app, err := sformbind.App(fsys, loaded, run.New(loaded, opts), "pl")
+		app, err := sformbind.App(fsys, loaded, run.New(loaded, opts), "pl", trace)
 		if err != nil {
 			return nil, err
 		}

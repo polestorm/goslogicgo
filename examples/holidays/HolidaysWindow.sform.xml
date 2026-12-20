@@ -19,4 +19,6 @@
       <button name="Count" caption="Policz"/>
     </row>
   </group>
+  <!-- Dziennik debugowania: widać go tylko po uruchomieniu z -debug. -->
+  <debug lines="8"/>
 </form>

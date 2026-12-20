@@ -16,4 +16,6 @@
     <button name="Save" caption="Zapisz" default="true" type="save"/>
     <button name="Cancel" caption="Anuluj" cancel="true" result="cancelled"/>
   </buttons>
+  <!-- Dziennik debugowania: widać go tylko po uruchomieniu z -debug. -->
+  <debug lines="8"/>
 </form>

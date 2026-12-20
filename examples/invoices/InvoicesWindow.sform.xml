@@ -15,4 +15,6 @@
   <buttons>
     <button name="New" caption="Nowa faktura"/>
   </buttons>
+  <!-- Dziennik debugowania: widać go tylko po uruchomieniu z -debug. -->
+  <debug lines="8"/>
 </form>

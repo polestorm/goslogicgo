@@ -16,4 +16,6 @@
     <column field="DueDate" caption="Termin" sorted="asc"/>
     <column field="DaysLate" caption="Dni po terminie" type="number"/>
   </grid>
+  <!-- Dziennik debugowania: widać go tylko po uruchomieniu z -debug. -->
+  <debug lines="8"/>
 </form>

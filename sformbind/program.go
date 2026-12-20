@@ -22,6 +22,9 @@ type Program struct {
 	m    *run.Machine
 	mu   sync.Mutex
 	open map[*sform.Window]*run.Instance
+	// debug zapisuje zdarzenia w dzienniku okna; nil, gdy debugowanie jest wyłączone
+	debug *Debug
+	intro func(w *sform.Window)
 }
 
 // NewProgram wraps a machine for sform.
@@ -62,7 +65,13 @@ func (p *Program) Handle(w *sform.Window, element, event string, args sform.Args
 		p.open[w] = in
 	}
 	p.mu.Unlock()
+	if p.debug != nil && event == "create" && p.intro != nil && strings.EqualFold(element, p.m.Start()) {
+		p.intro(w)
+	}
 	err := in.Handle(element, event, fromArgs(args))
+	if p.debug != nil {
+		p.debug.event(w, element, event, args, err)
+	}
 	switch {
 	case in.Wrote():
 		p.refresh()
@@ -452,8 +461,9 @@ func toSform(value any) (any, error) {
 }
 
 // App builds the sform application of a loaded program: every window file with its form, all handled by the
-// machine. The start window is added first, so "/" opens it.
-func App(dir fs.FS, loaded *check.Loaded, m *run.Machine, lang string) (*sform.App, error) {
+// machine. The start window is added first, so "/" opens it. With debug the application shows its debugging
+// log: one line for every event, in the windows whose forms have a <debug> element.
+func App(dir fs.FS, loaded *check.Loaded, m *run.Machine, lang string, debug ...*Debug) (*sform.App, error) {
 	var forms []*sform.Form
 	for _, u := range loaded.Units {
 		if u.Form == nil {
@@ -478,7 +488,21 @@ func App(dir fs.FS, loaded *check.Loaded, m *run.Machine, lang string) (*sform.A
 		Language = lang
 	}
 	app := sform.NewApp(lang)
-	if err := app.AddProgram(NewProgram(m), forms...); err != nil {
+	program := NewProgram(m)
+	if len(debug) > 0 && debug[0] != nil {
+		d := debug[0]
+		app.Debug, program.debug = true, d
+		database := ""
+		if loaded.Schema != nil {
+			database = loaded.Schema.Dialect
+		}
+		start := loaded.Start
+		if len(forms) > 0 {
+			start = forms[0].Contract.FormName // okno startowe stoi pierwsze; nazwa tak, jak pisze ją plik
+		}
+		program.intro = func(w *sform.Window) { d.intro(w, dir, start, len(forms), database) }
+	}
+	if err := app.AddProgram(program, forms...); err != nil {
 		return nil, err
 	}
 	return app, nil

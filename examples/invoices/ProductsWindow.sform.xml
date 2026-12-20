@@ -6,4 +6,6 @@
     <column field="Price" caption="Cena netto" type="number" format="money" required="true" min="0"/>
     <column field="VatRate" caption="VAT %" type="number" required="true" min="0"/>
   </grid>
+  <!-- Dziennik debugowania: widać go tylko po uruchomieniu z -debug. -->
+  <debug lines="8"/>
 </form>

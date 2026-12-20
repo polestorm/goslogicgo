@@ -21,12 +21,17 @@ func runProgram(args []string) int {
 	addr := flags.String("addr", "127.0.0.1:8770", "address to listen on")
 	lang := flags.String("lang", "pl", "language of the texts of the form library")
 	watch := flags.Bool("watch", false, "read the program again when its files change")
+	debugFlag := flags.Bool("debug", false, "show the debugging log in forms with a <debug> element")
 	flags.Parse(args)
 	if flags.NArg() != 1 {
-		fmt.Fprintln(os.Stderr, "usage: slogic run [-addr HOST:PORT] [-lang LANG] [-watch] DIR")
+		fmt.Fprintln(os.Stderr, "usage: slogic run [-addr HOST:PORT] [-lang LANG] [-watch] [-debug] DIR")
 		return 2
 	}
 	dir := os.DirFS(flags.Arg(0))
+	var trace *sformbind.Debug
+	if *debugFlag {
+		trace = &sformbind.Debug{Now: time.Now, Dir: flags.Arg(0)}
+	}
 	build := func() (http.Handler, error) {
 		loaded, problems, err := check.Load(dir, check.Options{Forms: sformbind.Read})
 		if err != nil {
@@ -42,7 +47,7 @@ func runProgram(args []string) int {
 		}
 		// zegar czyta polecenie, nie maszyna: maszyna dostaje datę z zewnątrz
 		m := run.New(loaded, run.Options{Today: time.Now, Random: rand.Read})
-		app, err := sformbind.App(dir, loaded, m, *lang)
+		app, err := sformbind.App(dir, loaded, m, *lang, trace)
 		if err != nil {
 			return nil, err
 		}

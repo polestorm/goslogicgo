@@ -2,4 +2,6 @@
 <form name="Hello" caption="Hello, world!">
   <edit name="Name" caption="Jak masz na imię?" update="typing"/>
   <edit name="Greeting" caption="Program mówi" readonly="true"/>
+  <!-- Dziennik debugowania: widać go tylko po uruchomieniu z -debug. -->
+  <debug lines="8"/>
 </form>

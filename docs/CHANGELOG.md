@@ -81,3 +81,6 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 - 2026-12-20: `slogic run -watch` and `demo -watch` read the program again when one of its files changes;
   a program with errors leaves the running one in place. The `products` list shows amounts with
   `format="money"`.
+- 2026-12-20: `slogic run -debug` and `demo -debug` show the debugging log (gosformgo `<debug>`, 356e641): one
+  line for every event with its arguments, and the files of the program at the start. Every example form
+  has a `<debug>` element, which shows nothing without the flag.

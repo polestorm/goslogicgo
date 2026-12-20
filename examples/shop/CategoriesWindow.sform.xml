@@ -7,4 +7,6 @@
   <buttons>
     <button name="CloseForm" caption="Zamknij" cancel="true" result="closed"/>
   </buttons>
+  <!-- Dziennik debugowania: widać go tylko po uruchomieniu z -debug. -->
+  <debug lines="8"/>
 </form>

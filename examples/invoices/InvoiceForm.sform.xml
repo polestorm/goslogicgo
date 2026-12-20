@@ -39,4 +39,6 @@
     <button name="Delete" caption="Usuń" type="delete" confirm="Usunąć fakturę?"/>
     <button name="Cancel" caption="Anuluj" cancel="true"/>
   </buttons>
+  <!-- Dziennik debugowania: widać go tylko po uruchomieniu z -debug. -->
+  <debug lines="8"/>
 </form>

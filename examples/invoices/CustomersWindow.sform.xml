@@ -9,4 +9,6 @@
   <buttons>
     <button name="New" caption="Nowy klient"/>
   </buttons>
+  <!-- Dziennik debugowania: widać go tylko po uruchomieniu z -debug. -->
+  <debug lines="8"/>
 </form>

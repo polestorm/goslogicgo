@@ -35,6 +35,10 @@ form or a SQL file changes: reload the page to see the change. A program with er
 running one, open windows lose what was typed, and a changed `schema.sql` does not change a database that
 already exists.
 
+With `-debug` the windows show a debugging log where their forms have a `<debug>` element: one line for every
+event with its arguments, and the files of the program when it starts. Without the flag the element takes no
+room.
+
 The database file is created next to the program on the first run, from `schema.sql` and `seed.sql`; delete it
 to start again.
 The form files pass `sform check`.

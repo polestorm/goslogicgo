@@ -15,4 +15,6 @@
     <button name="New" caption="Nowy towar"/>
     <button name="Categories" caption="Kategorie"/>
   </buttons>
+  <!-- Dziennik debugowania: widać go tylko po uruchomieniu z -debug. -->
+  <debug lines="8"/>
 </form>

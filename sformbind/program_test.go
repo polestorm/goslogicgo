@@ -3,12 +3,14 @@
 package sformbind
 
 import (
+	"github.com/polestorm/gosformgo/sform"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/polestorm/goslogicgo/check"
 	"github.com/polestorm/goslogicgo/run"
@@ -68,5 +70,27 @@ func TestUserText(t *testing.T) {
 	Language = "de"
 	if got := userText(conflict); got != "english" {
 		t.Error(got)
+	}
+}
+
+// Dziennik debugowania: jedna linia na zdarzenie, z godziną, elementem w nawiasach, argumentami w stałym
+// porządku i wynikiem odmowy; wartości wiersza siatki w porządku nazw kolumn.
+// REQ: RUN-029
+func TestDebugValue(t *testing.T) {
+	for want, v := range map[string]any{
+		`"abc"`:               "abc",
+		`[1 "x"]`:             []any{int64(1), "x"},
+		`{A:1 B:null C:#7}`:   map[string]any{"B": nil, "A": int64(1), "C": sform.Row{Key: "7"}},
+		`2026-12-20`:          time.Date(2026, 12, 20, 0, 0, 0, 0, time.UTC),
+		`2026-12-20 08:05:00`: time.Date(2026, 12, 20, 8, 5, 0, 0, time.UTC),
+		`true`:                true,
+	} {
+		if got := debugValue(v); got != want {
+			t.Errorf("debugValue(%v) = %s, want %s", v, got, want)
+		}
+	}
+	d := &Debug{Now: func() time.Time { return time.Date(2026, 12, 20, 12, 55, 12, 100e6, time.UTC) }}
+	if got := d.stamp(); got != "12:55:12.100 " {
+		t.Errorf("stamp %q", got)
 	}
 }
