@@ -22,3 +22,8 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 - 2026-12-20: decisions 125 to 131. The schema file accepts `on delete cascade`, `set null` and `restrict`
   (`schema.on-delete`). A name in double quotes is a name of data everywhere: `$row."Count"` after a dot,
   `select "Order"` in `sql( … )`, `create table "Order"` in the schema file.
+- 2026-12-20: control names. New package `form` holds what the compiler knows about a form; `check.Options.Forms`
+  takes a reader of form files, and `check.Program` then compares controls, events, kinds, properties and `var`
+  with them (`name.unknown-control`, `name.unknown-event`, `name.unknown-kind`, `name.not-a-grid`,
+  `name.unknown-property`, `name.not-variable`, `program.form-file`). Package `sformbind` reads sform files; it
+  is built with the tag `sform` until gosformgo has a release.

@@ -102,7 +102,8 @@ func TestDependencies(t *testing.T) {
 }
 
 // TestImports: pakiety biblioteki (pliki bez _test.go, poza internal/project, cmd/ i tools/) importują tylko
-// bibliotekę standardową i własny moduł; nie importują cgo, sieci, procesów, unsafe ani os. Skrypt nie ma więc
+// bibliotekę standardową i własny moduł (wiązanie sformbind także gosformgo, a jądro nie importuje wiązania);
+// nie importują cgo, sieci, procesów, unsafe ani os. Skrypt nie ma więc
 // jak sięgnąć do plików ani sieci inaczej niż przez wiązania (ADR 0002 pkt 6).
 // REQ: SAFE-002
 func TestImports(t *testing.T) {
@@ -138,6 +139,10 @@ func TestImports(t *testing.T) {
 			switch {
 			case forbidden[path] || strings.HasPrefix(path, "net/"):
 				t.Errorf("%s imports %s", p, path)
+			case strings.HasPrefix(path, "github.com/polestorm/gosformgo/") && strings.HasPrefix(p, "sformbind"+string(filepath.Separator)):
+				// wiązanie z sform to jedyny pakiet, który zna bibliotekę formularzy (ADR 0001 pkt 11)
+			case strings.HasSuffix(path, "/sformbind"):
+				t.Errorf("%s imports the binding %s; the kernel does not know the form library", p, path)
 			case strings.Contains(first, ".") && !strings.HasPrefix(path, "github.com/polestorm/goslogicgo/"):
 				t.Errorf("%s imports %s, outside the module", p, path)
 			}

@@ -2,8 +2,8 @@
 // file, and reports what the parsers of single files cannot see: names that do not exist in the database
 // schema, windows and functions that do not exist, and a program directory that is not complete.
 //
-// It does not check types yet, and it does not read the contents of form files: a window exists when its
-// .sform.xml file does.
+// With Options.Forms it also compares the names of controls, their events and properties with the form
+// files. It does not check types yet.
 package check
 
 import (
@@ -12,6 +12,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/polestorm/goslogicgo/form"
 	"github.com/polestorm/goslogicgo/schema"
 	"github.com/polestorm/goslogicgo/syntax"
 )
@@ -23,12 +24,19 @@ const (
 	ErrNoDatabase      = "program.no-database"    // a table or a query in a program without database …;
 	ErrSchemaFile      = "program.schema-file"    // the schema file named in app.slogic cannot be read
 	ErrFileName        = "program.file-name"      // form [Name] in a file with another name
+	ErrFormFile        = "program.form-file"      // a form file that the form library does not accept
 	ErrUnknownTable    = "name.unknown-table"     // a table, or a table or alias of a query, that does not exist
 	ErrUnknownColumn   = "name.unknown-column"    // a column that the tables of the query do not have
 	ErrAmbiguousColumn = "name.ambiguous-column"  // a column that several tables of the query have
 	ErrKeyCount        = "name.key-count"         // the wrong number of key values in @Table(…) or open [Window](…)
 	ErrUnknownFunction = "name.unknown-function"  // a function, or a file of shared functions, that does not exist
 	ErrArgCount        = "name.arg-count"         // a function called with the wrong number of values
+	ErrUnknownControl  = "name.unknown-control"   // a control that the form of the window does not have
+	ErrUnknownEvent    = "name.unknown-event"     // an event that the control does not raise
+	ErrUnknownKind     = "name.unknown-kind"      // a kind of control that the form library does not have
+	ErrNotAGrid        = "name.not-a-grid"        // rows asked of a control that is not a grid
+	ErrUnknownProperty = "name.unknown-property"  // a word after a control that is not one of its properties
+	ErrNotVariable     = "name.not-variable"      // a property set by the script that the form file does not let change
 )
 
 // Problem is an error together with the file it was found in.
@@ -44,6 +52,9 @@ func (p Problem) String() string { return p.File + ":" + p.Error.Error() }
 type Options struct {
 	// MaxErrors is the number of errors reported for one file; zero means syntax.DefaultMaxErrors.
 	MaxErrors int
+	// Forms reads a form file. When it is nil the contents of form files are not checked: a window exists
+	// when its form file does.
+	Forms form.Reader
 }
 
 // Program checks the program in the given directory. The problems are ordered by file name and by place.
@@ -88,6 +99,7 @@ func Program(dir fs.FS, opts Options) ([]Problem, error) {
 		p.errs[name] = errs
 	}
 	p.readApp()
+	p.loadForms(opts.Forms)
 	for _, f := range p.order {
 		(&fileCheck{p: p, f: f}).run()
 	}
@@ -140,6 +152,7 @@ type program struct {
 	order   []*sourceFile
 	errs    map[string][]*syntax.Error
 
+	forms       map[string]*form.Form // nazwa okna małymi literami; nil, gdy formularzy nie czytamy
 	schema      *schema.Schema
 	hasDatabase bool // app.slogic ma wiersz database
 }
@@ -198,3 +211,5 @@ func codeFunction(name string) (syntax.SQLFunction, bool) {
 	}
 	return fn, true
 }
+
+func readFile(dir fs.FS, name string) ([]byte, error) { return fs.ReadFile(dir, name) }

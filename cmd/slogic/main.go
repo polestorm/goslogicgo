@@ -33,7 +33,7 @@ func main() {
 	failed := false
 	for _, name := range flags.Args() {
 		if info, err := os.Stat(name); err == nil && info.IsDir() {
-			problems, err := check.Program(os.DirFS(name), check.Options{MaxErrors: *maxErrors})
+			problems, err := check.Program(os.DirFS(name), check.Options{MaxErrors: *maxErrors, Forms: formReader})
 			if err != nil {
 				fmt.Fprintln(os.Stderr, err)
 				failed = true

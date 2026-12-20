@@ -16,10 +16,36 @@ Każda własność, którą obiecujemy, ma test uruchamialny z czystego klonu.
 | zapytania | `syntax`: `TestSQLScope`, `TestSQLErrors`, `TestSQLTree`, `TestSQLHostile` | zakres SQL, konstrukcje spoza zakresu z nazwą, drzewo zapytania, głębokie zagnieżdżenie |
 | plik schematu | `schema`: `TestExamples`, `TestModel`, `TestErrors`, `TestErrorLimit`, `TestTruncated`, `FuzzParse` | schematy z przykładów, model, kody błędów, limit, urwane pliki |
 | katalog programu | `check`: `TestExamples`, `TestNames`, `TestProgramRules`, `TestLimitAndOrder` | przykłady jako całe programy, nazwy z bazy, okna, funkcje, reguły `app.slogic`, kolejność i limit błędów |
+| kontrolki | `check`: `TestControls` | nazwy kontrolek, zdarzenia, rodzaje, właściwości i `var` na formularzu zbudowanym w teście, bez biblioteki formularzy |
+| wiązanie sform | `sformbind`: `TestExamples`, `TestModel` (tylko z `-tags sform`) | przykłady z prawdziwymi plikami sform, model formularza |
 | wrogie wejście | `syntax`: `TestHostile`, `TestTruncated`, `FuzzParse` | głębokie zagnieżdżenie, urwane pliki, dowolne bajty |
 
-Przykłady są sprawdzane jako całe programy: składnia, nazwy tabel i kolumn, okna i funkcje. Nazwy kontrolek
-(`[Pole]`), kolumny po kropce (`$row.Price`) i typy czekają na etap 3; formularze sprawdza osobno `sform check`.
+Przykłady są sprawdzane jako całe programy: składnia, nazwy tabel i kolumn, okna i funkcje, a z wiązaniem sform
+także nazwy kontrolek, zdarzenia i właściwości. Kolumny po kropce (`$row.Price`) i typy czekają na drugą część
+etapu 3.
+
+### Sprawdzenie z sform przed jego wydaniem
+
+Moduł nie ma jeszcze zależności od `gosformgo` (ADR 0002 pkt 3: dopiero od wydanego, podpisanego tagu). Pakiet
+`sformbind` i jego użycie w `cmd/slogic` są więc za znacznikiem budowania `sform` i wymagają lokalnej przestrzeni
+roboczej Go z oboma repozytoriami obok siebie. Plik `.work/go.work` (poza gitem):
+
+```
+go 1.26
+
+use (
+	..
+	../../gosformgo
+)
+```
+
+```
+GOWORK=$PWD/.work/go.work go test -tags sform ./...
+GOWORK=$PWD/.work/go.work go run -tags sform ./cmd/slogic check examples/invoices
+```
+
+Bez znacznika `slogic check` nie czyta zawartości formularzy, a CI nie uruchamia testów `sformbind`. Po wydaniu
+`gosformgo` znacznik znika, a `go.mod` dostaje zależność.
 
 ## Pomiary
 
@@ -30,3 +56,4 @@ Przykłady są sprawdzane jako całe programy: składnia, nazwy tabel i kolumn, 
 | 2026-12-20 | drzewo robocze na `6fe3610` (parser zapytań i schematu przed commitem) | `TestExamples` w `syntax` i `schema` | 16 plików `.slogic` z 15 zapytaniami i 3 pliki `schema.sql`, 0 błędów | `go test ./...` |
 | 2026-12-20 | jak wyżej | krótkie sprawdzenie `FuzzParse` w `syntax` i w `schema` (nie kampania) | po 50 s, 2 procesy, 0 błędów | MacBook Air M4, go1.26.6, `go test ./<pakiet>/ -run xxx -fuzz FuzzParse -fuzztime 50s -parallel 2` |
 | 2026-12-20 | drzewo robocze na `6662e9b` (pakiet `check` przed commitem) | `TestExamples` w `check` | 4 programy z `examples/`, 0 uwag; formularze po przeniesieniu na układ sform `805fdb6` przechodzą `sform check` | `go test ./check/`; `go run ./cmd/sform check PLIK` w `gosformgo` |
+| 2026-12-20 | drzewo robocze na `99d9f1f` (kontrolki przed commitem) | `TestExamples` w `sformbind` | 4 programy z `examples/` z prawdziwymi formularzami, 0 uwag; na zepsutej kopii `invoices` 10 podłożonych błędów znalezionych | gosformgo `515555f`; `GOWORK=$PWD/.work/go.work go test -tags sform ./...` |

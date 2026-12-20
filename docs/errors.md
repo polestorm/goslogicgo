@@ -71,9 +71,16 @@ Reported by package `check` (`slogic check DIR`), together with the errors of ev
 | `program.no-database` | A table or a query is used, but `app.slogic` has no `database …;`. Reported once for a file. |
 | `program.schema-file` | The schema file named in `app.slogic` cannot be read. |
 | `program.file-name` | `form [Name]` stands in a file with another name. |
+| `program.form-file` | A form file that the form library does not accept; the message gives its reason. |
 | `name.unknown-table` | A table the schema does not have, or a table or alias the query does not have. |
 | `name.unknown-column` | A column that no table of the query has, a column of `insert` or `update` that its table does not have, or a number of values that does not match the columns of `insert`. |
 | `name.ambiguous-column` | A column without its table that several tables of the query have. |
 | `name.key-count` | `@Table(…)` or `open [Window](…)` with a number of values other than the columns of the primary key, on a table without a primary key, or on a window that shows no record. |
 | `name.unknown-function` | A function, or a file of shared functions, that does not exist. |
 | `name.arg-count` | A function called with the wrong number of values. |
+| `name.unknown-control` | A control that the form of the window does not have, or a control named in a file that is not a window. |
+| `name.unknown-event` | An event that the control, or the form itself, does not raise; the message lists the ones it does. |
+| `name.unknown-kind` | A kind of control in `[Box].kind` that the form library does not have. |
+| `name.not-a-grid` | `grid`, `detail`, `rules in` or `before`/`after … in` naming a control that has no rows. |
+| `name.unknown-property` | A word after a control that is neither a word of the language nor an attribute of that kind of control. |
+| `name.not-variable` | A property set by the script that the form file does not name in `var`. |

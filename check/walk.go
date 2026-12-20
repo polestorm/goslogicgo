@@ -3,6 +3,7 @@ package check
 import (
 	"strings"
 
+	"github.com/polestorm/goslogicgo/form"
 	"github.com/polestorm/goslogicgo/schema"
 	"github.com/polestorm/goslogicgo/syntax"
 )
@@ -11,7 +12,9 @@ import (
 type fileCheck struct {
 	p          *program
 	f          *sourceFile
-	noDatabase bool // brak bazy już zgłoszony w tym pliku
+	noDatabase bool       // brak bazy już zgłoszony w tym pliku
+	form       *form.Form // formularz okna; nil w pliku bez okna i wtedy, gdy formularzy nie czytamy
+	noForm     bool       // kontrolka w pliku bez okna już zgłoszona
 }
 
 func (c *fileCheck) report(pos syntax.Pos, code, format string, args ...any) {
@@ -19,6 +22,9 @@ func (c *fileCheck) report(pos syntax.Pos, code, format string, args ...any) {
 }
 
 func (c *fileCheck) run() {
+	if d := c.f.form(); d != nil && c.p.forms != nil {
+		c.form = c.p.forms[strings.ToLower(d.Name.Text)]
+	}
 	for _, d := range c.f.tree.Decls {
 		switch d := d.(type) {
 		case *syntax.FormDecl:
@@ -32,6 +38,10 @@ func (c *fileCheck) run() {
 				c.source(*d.Source)
 			}
 		case *syntax.BindDecl:
+			c.grid(d.Name)
+			if d.Of != nil {
+				c.grid(*d.Of)
+			}
 			c.source(d.Source)
 		case *syntax.LetStmt:
 			c.stmt(d)
@@ -45,10 +55,14 @@ func (c *fileCheck) run() {
 			}
 			c.block(d.Body)
 		case *syntax.RulesDecl:
+			if d.In != nil {
+				c.grid(*d.In)
+			}
 			for _, r := range d.Rules {
 				c.stmt(r)
 			}
 		case *syntax.HandlerDecl:
+			c.handler(d)
 			c.block(d.Body)
 		case *syntax.StartDecl:
 			c.window(d.Window)
@@ -123,7 +137,11 @@ func (c *fileCheck) stmt(s syntax.Stmt) {
 		}
 		c.expr(s.Value)
 	case *syntax.AssignStmt:
-		c.expr(s.Target)
+		if m, ok := s.Target.(*syntax.MemberExpr); ok {
+			c.property(m, true)
+		} else {
+			c.expr(s.Target)
+		}
 		c.expr(s.Value)
 	case *syntax.IfStmt:
 		c.expr(s.Cond)
@@ -132,7 +150,9 @@ func (c *fileCheck) stmt(s syntax.Stmt) {
 			c.stmt(s.Else)
 		}
 	case *syntax.ForStmt:
-		c.expr(s.In)
+		if !c.controlsOf(s.In) {
+			c.expr(s.In)
+		}
 		c.block(s.Body)
 	case *syntax.WhileStmt:
 		c.expr(s.Cond)
@@ -200,8 +220,10 @@ func (c *fileCheck) expr(x syntax.Expr) {
 	case *syntax.BinaryExpr:
 		c.expr(x.X)
 		c.expr(x.Y)
+	case *syntax.FormRef:
+		c.control(x.Name)
 	case *syntax.MemberExpr:
-		c.expr(x.X)
+		c.property(x, false)
 	case *syntax.IndexExpr:
 		c.expr(x.X)
 		c.expr(x.Index)

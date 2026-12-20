@@ -13,3 +13,7 @@ Status: przyjęte
 | NAME-005 | Okno bez pliku `.sform.xml`, funkcja albo plik wspólny, których nie ma, i wywołanie ze złą liczbą wartości dają błąd ze stałym kodem. |
 | NAME-006 | Reguły katalogu programu z pkt 102: `start` wymagane przy więcej niż jednym oknie, `database` wymagane przy pierwszym użyciu tabeli albo zapytania; do tego nieczytelny plik schematu i nazwa w `form` inna niż nazwa pliku. Błędy składni plików i schematu są zgłaszane razem z resztą. |
 | NAME-007 | Błędy jednego pliku są ułożone według miejsca i ograniczone limitem jak w parserze. |
+| NAME-008 | Z czytnikiem formularzy (`Options.Forms`) nazwa `[X]` musi być kontrolką formularza okna albo samym oknem; w pliku bez okna jest błędem (`name.unknown-control`). Bez czytnika zawartość formularzy nie jest sprawdzana. |
+| NAME-009 | Blok `on` musi nazywać zdarzenie, które zgłasza kontrolka, rodzaj z `[Kontener].rodzaj` albo samo okno (`name.unknown-event`, `name.unknown-kind`); `grid`, `detail`, `rules in` i `before`/`after … in` wymagają kontrolki z wierszami (`name.not-a-grid`). |
+| NAME-010 | Słowo po kropce za kontrolką jest słowem języka albo atrybutem jej rodzaju (`name.unknown-property`); przypisanie do atrybutu wymaga `var` w pliku formularza (`name.not-variable`); nazwa w cudzysłowie i kolumna pola wyboru nie są zgłaszane. |
+| NAME-011 | Plik formularza odrzucony przez czytnik daje `program.form-file` z jego powodem. |
