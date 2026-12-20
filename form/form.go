@@ -21,6 +21,9 @@ type Control struct {
 	Parent   string    // the nearest named container the control stands in; empty when only the form holds it
 	Variable []string  // the attributes the program may change while the form is open
 	Columns  []Control // the fields of one row, for a grid and for a lookup
+	// Set holds the attributes the form file gives the control as literal values, by name in lower case:
+	// readonly → "true", source → "Products". An attribute the program supplies is not here.
+	Set map[string]string
 }
 
 // Kind describes one kind of element.
@@ -33,6 +36,8 @@ type Kind struct {
 	Value  bool     // the element holds a value
 	Rows   bool     // the element shows rows: a grid, a lookup, a tree
 	Window bool     // the element is the form itself
+	// Clickable is set for an element made to be clicked: a button, a menu item, a tool.
+	Clickable bool
 }
 
 // Reader turns the contents of a form file into the model. The name is the file name, for messages.

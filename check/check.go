@@ -52,11 +52,19 @@ const (
 	ErrRuleCycle         = "rule.cycle"              // rules that depend on each other in a circle
 	ErrRuleQuery         = "rule.query"              // a rule that asks the database or opens a window
 	ErrWriteBeforeWindow = "run.write-before-window" // a block that changes data and then waits for a window
+	ErrReadOnlyGrid      = "grid.read-only"          // a grid the form lets edit over a query that cannot be edited
+	ErrRuleNotReadonly   = "rule.not-readonly"       // a rule for the value of a field the user can change
+	ErrSourceMismatch    = "name.source-mismatch"    // source of a lookup that differs from the foreign key
+	ErrNoList            = "name.no-list"            // a lookup with neither a foreign key nor source
+	WarnIdleButton       = "warn.idle-button"        // a button with no type, no result and no click handler
+	WarnSpelling         = "warn.spelling"           // a name written in other letter case than its declaration
 )
 
 // Problem is an error together with the file it was found in.
 type Problem struct {
 	File string // the name of the file inside the program directory
+	// Warning is set for a remark that does not stop the program from being built; its code starts with "warn.".
+	Warning bool
 	*syntax.Error
 }
 
@@ -143,6 +151,23 @@ func Program(dir fs.FS, opts Options) ([]Problem, error) {
 			out = append(out, Problem{File: name, Error: e})
 		}
 	}
+	for name, warns := range p.warns {
+		for _, w := range warns {
+			out = append(out, Problem{File: name, Warning: true, Error: w})
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		if out[i].File != out[j].File {
+			return out[i].File < out[j].File
+		}
+		if out[i].Pos.Offset != out[j].Pos.Offset {
+			return out[i].Pos.Offset < out[j].Pos.Offset
+		}
+		if out[i].Warning != out[j].Warning {
+			return !out[i].Warning
+		}
+		return out[i].Warning && out[i].Msg < out[j].Msg
+	})
 	return out, nil
 }
 
@@ -169,12 +194,34 @@ type program struct {
 	files   map[string]*sourceFile // nazwa pliku bez rozszerzenia, małymi literami
 	order   []*sourceFile
 	errs    map[string][]*syntax.Error
+	warns   map[string][]*syntax.Error // ostrzeżenia; nie liczą się do limitu błędów
 
 	forms       map[string]*form.Form // nazwa okna małymi literami; nil, gdy formularzy nie czytamy
 	schema      *schema.Schema
 	effectOf    map[*syntax.FuncDecl]effect // skutki funkcji (pkt 133)
 	results     map[string]typ              // okno małymi literami → typ wyniku
 	hasDatabase bool                        // app.slogic ma wiersz database
+}
+
+// warn zapisuje ostrzeżenie; to samo zgłasza raz.
+func (p *program) warn(file string, pos syntax.Pos, code, format string, args ...any) {
+	if p.warns == nil {
+		p.warns = map[string][]*syntax.Error{}
+	}
+	msg := fmt.Sprintf(format, args...)
+	for _, w := range p.warns[file] {
+		if w.Pos == pos && w.Code == code && w.Msg == msg {
+			return
+		}
+	}
+	p.warns[file] = append(p.warns[file], &syntax.Error{Code: code, Msg: msg, Pos: pos})
+}
+
+// spelling ostrzega, gdy nazwa jest napisana inaczej niż w deklaracji (ADR 0001 pkt 67).
+func (p *program) spelling(file string, used syntax.Name, declared, mark string) {
+	if used.Text != declared && strings.EqualFold(used.Text, declared) {
+		p.warn(file, used.Pos, WarnSpelling, "written %s%s, the name is %s%s", mark, used.Text, mark, declared)
+	}
 }
 
 func (p *program) report(file string, pos syntax.Pos, code, format string, args ...any) {

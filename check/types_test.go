@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+
+	"github.com/polestorm/goslogicgo/form"
 )
 
 const typesSchema = `schema for sqlite;
@@ -121,10 +123,11 @@ func TestTypes(t *testing.T) {
 		{"close with two types", block(`close 1;`) + ` after save { close "a"; }`, "type.close"},
 		{"two rules", `rules { [Net] = 1; [Net] = 2; }`, "rule.duplicate"},
 		{"rule and command", `rules { [Net] = 1; } ` + block(`[Net] = 2;`), "rule.assigned"},
-		{"rules in a circle of two", `let $k = 1; rules { [Net] = length([Name]); [Name] = "a {[Net]}"; }`, "rule.cycle"},
+		{"rules in a circle of two", `let $k = 1; rules { [Net] = length([Name]); [Name] = "a {[Net]}"; }`, "rule.cycle rule.not-readonly"},
 		{"row rules in a circle", `rules in [Lines] as $row { $row.A = length($row.Note); $row.Note = "a {$row.A}"; }`, "rule.cycle"},
 		{"query in a rule", `rules { [Net] = sql(select count(*) from Free); }`, "rule.query"},
-		{"row of a table in a rule", `rules { [Name] = @Customers(1).Name; }`, "rule.query"},
+		{"row of a table in a rule", `rules { [Net] = @Customers(1).Id; }`, "rule.query"},
+		{"rule for a field the user can change", `rules { [Name] = "a"; }`, "rule.not-readonly"},
 		{"write then wait", block(`sql(delete from Free where Id = 1); let $id = new [F];`), "run.write-before-window"},
 		{"save then wait", block(`save; let $id = open [F](1);`), "run.write-before-window"},
 		{"write in a function then wait", block(`Lib.log("a"); let $id = new [F];`), "run.write-before-window"},
@@ -175,5 +178,83 @@ on change in [Lines] as $row { $row.A = $row.Qty; }`)
 	}
 	if got := typeCodes(t, base); got != "" {
 		t.Errorf("the whole program: %q", got)
+	}
+}
+
+// TestFormAttributes: sprawdzenia, które porównują skrypt z wartościami atrybutów w pliku formularza.
+// Formularz testowy służy obu oknom programu (W i F), stąd niektóre uwagi przychodzą dwa razy.
+// REQ: TYPE-008, TYPE-009, TYPE-010, WARN-002
+func TestFormAttributes(t *testing.T) {
+	// with zmienia kontrolki formularza testowego przed sprawdzeniem
+	with := func(change func(f *form.Form)) form.Reader {
+		return func(name string, src []byte) (*form.Form, error) {
+			f, err := testForm(name, src)
+			if err == nil {
+				change(f)
+			}
+			return f, err
+		}
+	}
+	set := func(control, column, attr, value string) form.Reader {
+		return with(func(f *form.Form) {
+			ctl := f.Control(control)
+			if column != "" {
+				for i := range ctl.Columns {
+					if ctl.Columns[i].Name == column {
+						ctl = &ctl.Columns[i]
+					}
+				}
+			}
+			set := map[string]string{}
+			for k, v := range ctl.Set {
+				set[k] = v
+			}
+			set[attr] = value
+			ctl.Set = set
+		})
+	}
+	lookupColumn := with(func(f *form.Form) {
+		grid := f.Control("Lines")
+		grid.Columns = append(grid.Columns, form.Control{Name: "Qty", Kind: "lookup"})
+	})
+	const orders = "form [W] for @Orders as $rec;\n"
+	cases := []struct {
+		name, header, body string
+		read               form.Reader
+		want               string
+	}{
+		{"editable grid over one table", orders + "grid [Lines] for sql(select Id, A from Free);\n", "", set("Lines", "", "editable", "true"), ""},
+		{"editable grid over a join", orders + "grid [Lines] for sql(select f.Id, f.A from Free f join Orders o on o.Id = f.A);\n", "", set("Lines", "", "editable", "true"), "grid.read-only"},
+		{"editable grid without the key", orders + "grid [Lines] for sql(select A from Free);\n", "", set("Lines", "", "insertable", "true"), "grid.read-only"},
+		{"grid over a join that only shows rows", orders + "grid [Lines] for sql(select f.Id, f.A from Free f join Orders o on o.Id = f.A);\n", "", testForm, ""},
+		{"source equal to the foreign key", "", "", set("CustomerId", "", "source", "customers"), ""},
+		{"source against the foreign key", "", "", set("CustomerId", "", "source", "Free"), "name.source-mismatch"},
+		{"source that is no table", "", "", set("CustomerId", "", "source", "Nope"), "name.unknown-table name.unknown-table"},
+		{"lookup on a column without a foreign key", "form [W] for @Two as $rec;\n", "", with(func(f *form.Form) { f.Control("CustomerId").Name = "Id" }), "name.no-list name.no-list"},
+		{"lookup column without a foreign key", "", "", lookupColumn, "name.no-list"},
+		{"rule for an editable column", "", `rules in [Lines] as $row { $row.Note = "a"; }`, set("Lines", "", "editable", "true"), "rule.not-readonly"},
+		{"rule for a read-only column", "", `rules in [Lines] as $row { $row.A = 1; }`, set("Lines", "", "editable", "true"), ""},
+		{"rule for a field in a disabled group", "", `rules { [Name] = "a"; }`, set("Box", "", "enabled", "false"), ""},
+		{"number field without decimals", "form [W];\n", `on click in [Save] { let $n: int = 0; $n = [Net]; }`, set("Net", "", "decimals", "0"), ""},
+		{"number field with decimals", "form [W];\n", `on click in [Save] { let $n: int = 0; $n = [Net]; }`, set("Net", "", "decimals", "2"), "type.narrowing"},
+		{"spelling", "", `function Add($a: int): int { return $a; } on click in [Save] { let $Sum = add(1) + 0.5; let $c = [customerid].City; $sum = $rec.total + sql(select count(*) from customers where NAME = 'a'); }`, testForm, ""},
+	}
+	for _, c := range cases {
+		problems, err := Program(typesProgram(c.header, c.body), Options{Forms: c.read})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got []string
+		for _, p := range problems {
+			if c.name == "spelling" || !p.Warning {
+				got = append(got, p.Code)
+			}
+		}
+		if c.name == "spelling" {
+			c.want = strings.TrimSpace(strings.Repeat("warn.spelling ", 6))
+		}
+		if strings.Join(got, " ") != c.want {
+			t.Errorf("%s:\n  got  %q\n  want %q\n  %v", c.name, strings.Join(got, " "), c.want, problems)
+		}
 	}
 }

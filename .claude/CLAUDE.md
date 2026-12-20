@@ -6,7 +6,7 @@ wspólne z `~/.claude/CLAUDE.md` (nie powtarzamy ich tutaj).
 - Stan: język zaprojektowany, jest parser skryptu razem z zapytaniami (pakiet `syntax`), parser pliku schematu
   (pakiet `schema`), sprawdzenie katalogu programu ze schematem (pakiet `check`: tabele, kolumny, klucze, okna,
   funkcje; z czytnikiem formularzy także kontrolki, zdarzenia i właściwości; typy, zmienne, reguły) i polecenie
-  `slogic check`; ostrzeżeń jeszcze nie ma, nic się nie wykonuje. Wiązanie z sform (`sformbind`) jest za znacznikiem `sform`
+  `slogic check` (błędy i ostrzeżenia `warn.*`); nic się nie wykonuje. Wiązanie z sform (`sformbind`) jest za znacznikiem `sform`
   i wymaga `.work/go.work` (opis: `docs/testing.md`); pełne testy: `GOWORK=$PWD/.work/go.work go test -tags sform ./...`. Plan: `docs/roadmap.md`. Język opisuje `docs/spec.md` (z odnośnikami
   do decyzji w `docs/adr/0001`), kryteria gotowości `docs/adr/0002`, przegląd zapisu `docs/syntax.md`. Przykłady:
   `examples/` (największy to `invoices/`); składnię oceniamy na nich i poprawiamy je po każdej decyzji, a

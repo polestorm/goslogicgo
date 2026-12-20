@@ -30,20 +30,56 @@ func Read(name string, src []byte) (*form.Form, error) {
 		rows[g.Name] = g.Columns
 	}
 	f := &form.Form{Name: c.FormName, Kinds: kinds()}
+	nodes := map[string]*sform.Node{}
+	var walk func(n *sform.Node)
+	walk = func(n *sform.Node) {
+		if _, seen := nodes[n.Key]; !seen {
+			nodes[n.Key] = n
+		}
+		for _, child := range n.Children {
+			walk(child)
+		}
+	}
+	walk(parsed.Root)
 	for _, field := range c.Fields {
 		ctl := form.Control{Name: field.Name, Kind: field.Element, Parent: field.Parent, Variable: variable[field.Name]}
+		node := nodes[field.Name]
+		ctl.Set = literals(f, node, field.Element)
 		for _, col := range rows[field.Name] {
-			ctl.Columns = append(ctl.Columns, form.Control{Name: col.Name, Kind: col.Element})
+			column := form.Control{Name: col.Name, Kind: col.Element}
+			if node != nil {
+				for _, child := range node.Children {
+					if v, ok := child.Attr("field"); ok && v.Raw == col.Name {
+						column.Set = literals(f, child, child.Kind)
+					}
+				}
+			}
+			ctl.Columns = append(ctl.Columns, column)
 		}
 		f.Controls = append(f.Controls, ctl)
 	}
 	return f, nil
 }
 
+// literals collects the attributes an element gives as literal values.
+func literals(f *form.Form, n *sform.Node, element string) map[string]string {
+	if n == nil {
+		return nil
+	}
+	out := map[string]string{}
+	k, _ := f.Kind(element)
+	for _, name := range k.Attributes {
+		if v, ok := n.Attr(name); ok && !v.Ref {
+			out[strings.ToLower(name)] = v.Raw
+		}
+	}
+	return out
+}
+
 func kinds() map[string]form.Kind {
 	out := map[string]form.Kind{}
 	for _, e := range sform.Vocabulary() {
-		k := form.Kind{Value: e.Control, Rows: e.RowScope, Window: e.Root}
+		k := form.Kind{Value: e.Control, Rows: e.RowScope, Window: e.Root, Clickable: e.Clickable}
 		k.Types = map[string]string{}
 		for _, a := range e.Attributes {
 			k.Attributes = append(k.Attributes, a.Name)

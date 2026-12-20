@@ -113,19 +113,25 @@ func (q *queryCheck) find(s *scope, name syntax.Name) (binding, bool) {
 
 func (q *queryCheck) column(col *syntax.SQLColumn, s *scope, aliases bool) {
 	if col.Table != nil {
-		if b, ok := q.find(s, *col.Table); ok && b.table != nil && b.table.Column(col.Name.Text) == nil {
-			q.c.report(col.Name.Pos, ErrUnknownColumn, "table %s has no column %s", b.table.Name.Text, col.Name.Text)
+		if b, ok := q.find(s, *col.Table); ok && b.table != nil {
+			if c := b.table.Column(col.Name.Text); c == nil {
+				q.c.report(col.Name.Pos, ErrUnknownColumn, "table %s has no column %s", b.table.Name.Text, col.Name.Text)
+			} else {
+				q.c.p.spelling(q.c.f.name, col.Name, c.Name.Text, "")
+			}
 		}
 		return
 	}
 	unknownTable := false
 	for at := s; at != nil; at = at.parent {
 		var owners []string
+		declared := ""
 		for _, b := range at.tables {
 			if b.table == nil {
 				unknownTable = true
-			} else if b.table.Column(col.Name.Text) != nil {
+			} else if c := b.table.Column(col.Name.Text); c != nil {
 				owners = append(owners, b.name)
+				declared = c.Name.Text
 			}
 		}
 		if len(owners) > 1 {
@@ -133,7 +139,11 @@ func (q *queryCheck) column(col *syntax.SQLColumn, s *scope, aliases bool) {
 				col.Name.Text, strings.Join(owners, " and "), owners[0], col.Name.Text)
 			return
 		}
-		if len(owners) == 1 || aliases && at == s && at.aliases[strings.ToLower(col.Name.Text)] {
+		if len(owners) == 1 {
+			q.c.p.spelling(q.c.f.name, col.Name, declared, "")
+			return
+		}
+		if aliases && at == s && at.aliases[strings.ToLower(col.Name.Text)] {
 			return
 		}
 	}

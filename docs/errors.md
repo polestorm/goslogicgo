@@ -98,3 +98,9 @@ Reported by package `check` (`slogic check DIR`), together with the errors of ev
 | `rule.cycle` | Rules that depend on each other in a circle; the message lists them. |
 | `rule.query` | A rule that asks the database or opens a window. |
 | `run.write-before-window` | A block that has changed data and then waits for the result of a window. |
+| `grid.read-only` | The form lets the user change the rows of a grid, and its query joins tables or does not give the primary key. |
+| `rule.not-readonly` | A rule for the value of a field or column the user can change; the form file needs `readonly="true"`. |
+| `name.source-mismatch` | `source` of a lookup names another table than the foreign key of its column. |
+| `name.no-list` | A lookup on a column that has no foreign key, in a form that gives no `source`. |
+| `warn.idle-button` | Warning: a button with no `type`, no `result` and no `on click`. |
+| `warn.spelling` | Warning: a name written in other letter case than where it is declared. |

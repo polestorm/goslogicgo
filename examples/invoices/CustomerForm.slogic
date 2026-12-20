@@ -44,3 +44,6 @@ on click in [ShowInvoices] {
 // Okno zamyka się z wartością: dostaje ją ten, kto napisał let $id = new [CustomerForm];
 after save   { close $record.Id; }
 after delete { close; }
+
+// Anuluj zamyka okno bez wyniku; niezapisane zmiany przepadają.
+on click in [Cancel] { close; }

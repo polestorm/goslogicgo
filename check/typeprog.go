@@ -198,7 +198,7 @@ func (p *program) windowField(t *typeCheck, win string, name syntax.Name) typ {
 			if k, _ := form.Kind(ctl.Kind); !k.Value {
 				return typ{k: kControl}
 			}
-			return elementType(ctl.Kind)
+			return controlType(ctl)
 		}
 	} else {
 		complete = false
@@ -365,6 +365,7 @@ func (t *typeCheck) collectRules() {
 func (t *typeCheck) rule(d *syntax.RulesDecl, r *syntax.AssignStmt) {
 	to, what := t.target(r.Target)
 	t.assign(exprPos(r.Value), to, t.value(r.Value), what)
+	t.readonlyTarget(d, r)
 	if pos, found := hasQuery(r.Value); found {
 		t.report(pos, ErrRuleQuery, "a rule cannot ask the database or open a window; read the value in a block and keep it in a variable of the window")
 	}

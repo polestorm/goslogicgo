@@ -18,6 +18,7 @@ Każda własność, którą obiecujemy, ma test uruchamialny z czystego klonu.
 | katalog programu | `check`: `TestExamples`, `TestNames`, `TestProgramRules`, `TestLimitAndOrder` | przykłady jako całe programy, nazwy z bazy, okna, funkcje, reguły `app.slogic`, kolejność i limit błędów |
 | kontrolki | `check`: `TestControls` | nazwy kontrolek, zdarzenia, rodzaje, właściwości i `var` na formularzu zbudowanym w teście, bez biblioteki formularzy |
 | typy | `check`: `TestTypesAccepted`, `TestTypes` | poprawne programy bez uwag; pomyłki w typach, zmiennych, kolumnach po kropce, funkcjach, oknach i regułach z kodami |
+| atrybuty formularza i ostrzeżenia | `check`: `TestFormAttributes`, `TestControls` | siatka edytowalna nad zapytaniem, lista pola wyboru, reguła na polu do odczytu, typ pola liczbowego; ostrzeżenia o przycisku bez obsługi i o pisowni nazw |
 | wiązanie sform | `sformbind`: `TestExamples`, `TestModel` (tylko z `-tags sform`) | przykłady z prawdziwymi plikami sform, model formularza |
 | wrogie wejście | `syntax`: `TestHostile`, `TestTruncated`, `FuzzParse` | głębokie zagnieżdżenie, urwane pliki, dowolne bajty |
 
@@ -59,3 +60,4 @@ Bez znacznika `slogic check` nie czyta zawartości formularzy, a CI nie uruchami
 | 2026-12-20 | drzewo robocze na `6662e9b` (pakiet `check` przed commitem) | `TestExamples` w `check` | 4 programy z `examples/`, 0 uwag; formularze po przeniesieniu na układ sform `805fdb6` przechodzą `sform check` | `go test ./check/`; `go run ./cmd/sform check PLIK` w `gosformgo` |
 | 2026-12-20 | drzewo robocze na `99d9f1f` (kontrolki przed commitem) | `TestExamples` w `sformbind` | 4 programy z `examples/` z prawdziwymi formularzami, 0 uwag; na zepsutej kopii `invoices` 10 podłożonych błędów znalezionych | gosformgo `515555f`; `GOWORK=$PWD/.work/go.work go test -tags sform ./...` |
 | 2026-12-20 | drzewo robocze na `4b7ed15` (typy przed commitem) | `TestExamples` w `check` i w `sformbind` po dodaniu typów | 4 programy z `examples/`, 0 uwag; na zepsutej kopii `invoices` 30 podłożonych błędów typów, zmiennych i reguł znalezionych | gosformgo `515555f`; `GOWORK=$PWD/.work/go.work go test -tags sform ./...` |
+| 2026-12-20 | drzewo robocze na `32a748f` (etap 3c przed commitem) | `slogic check` na przykładach z prawdziwymi formularzami | 4 programy, 0 błędów i 0 ostrzeżeń po dodaniu obsługi `[Cancel]` w `invoices` (ostrzeżenie znalazło dwa przyciski bez działania) | gosformgo `515555f`; `GOWORK=$PWD/.work/go.work go run -tags sform ./cmd/slogic check KATALOG` |

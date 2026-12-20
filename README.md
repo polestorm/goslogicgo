@@ -28,7 +28,7 @@ Early: the language is designed and a program is checked as a whole, nothing run
   functions, and with the form files: controls, events and properties. It checks types, variables, rules and
   the results of functions and windows. Errors have stable codes ([docs/errors.md](docs/errors.md)). All
   programs under `examples/` pass.
-- Not there yet: warnings, translating queries to the SQL of each engine, and running a program. The plan is in [docs/roadmap.md](docs/roadmap.md).
+- Not there yet: translating queries to the SQL of each engine, and running a program. The plan is in [docs/roadmap.md](docs/roadmap.md).
 - No release and no fuzzing campaign yet; see [docs/test-log.md](docs/test-log.md).
 
 ## Documentation

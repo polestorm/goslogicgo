@@ -56,6 +56,8 @@ func (c *fileCheck) control(name syntax.Name) *form.Control {
 	ctl := c.form.Control(name.Text)
 	if ctl == nil {
 		c.report(name.Pos, ErrUnknownControl, "the form %s has no control %s", c.form.Name, name.Text)
+	} else {
+		c.p.spelling(c.f.name, name, ctl.Name, "")
 	}
 	return ctl
 }
@@ -170,5 +172,54 @@ func (c *fileCheck) property(m *syntax.MemberExpr, assigned bool) {
 		// kolumna rekordu, na który wskazuje pole wyboru; sprawdzi ją etap typów
 	default:
 		c.report(m.Name.Pos, ErrUnknownProperty, "[%s] (%s) has no %s", ctl.Name, ctl.Kind, m.Name.Text)
+	}
+}
+
+// idleButtons ostrzega o kontrolce do klikania, która nic nie robi: bez type, bez result i bez obsługi click,
+// także zbiorczej (ADR 0001 pkt 121).
+func (c *fileCheck) idleButtons() {
+	d := c.f.form()
+	if c.form == nil || d == nil {
+		return
+	}
+	inside := func(ctl *form.Control, box string) bool {
+		if strings.EqualFold(box, c.form.Name) {
+			return true
+		}
+		for at, n := ctl.Parent, 0; at != "" && n < 1000; n++ {
+			if strings.EqualFold(at, box) {
+				return true
+			}
+			parent := c.form.Control(at)
+			if parent == nil {
+				break
+			}
+			at = parent.Parent
+		}
+		return false
+	}
+	for i := range c.form.Controls {
+		ctl := &c.form.Controls[i]
+		if k, _ := c.form.Kind(ctl.Kind); !k.Clickable || ctl.Set["type"] != "" || ctl.Set["result"] != "" {
+			continue
+		}
+		handled := false
+		for _, decl := range c.f.tree.Decls {
+			h, ok := decl.(*syntax.HandlerDecl)
+			if !ok || h.When != "on" || h.In == nil || !strings.EqualFold(h.Event.Text, "click") {
+				continue
+			}
+			switch {
+			case h.In.All:
+				handled = handled || inside(ctl, h.In.Name.Text)
+			case h.In.Kind != nil:
+				handled = handled || strings.EqualFold(h.In.Kind.Text, ctl.Kind) && inside(ctl, h.In.Name.Text)
+			default:
+				handled = handled || strings.EqualFold(h.In.Name.Text, ctl.Name)
+			}
+		}
+		if !handled {
+			c.p.warn(c.f.name, d.Name.Pos, WarnIdleButton, "[%s] does nothing: the form gives it no type and no result, and the script has no on click in [%s]", ctl.Name, ctl.Name)
+		}
 	}
 }

@@ -47,6 +47,7 @@ type typ struct {
 	open  bool          // lista kolumn może być niepełna
 	ctl   *form.Control // pole albo kontrolka, z której wartość pochodzi
 	win   string        // kWindow: nazwa okna małymi literami
+	name  string        // zmienna: pisownia z deklaracji
 }
 
 func (t typ) String() string {
@@ -166,12 +167,16 @@ func assignable(to, from typ) (ok, narrowing bool) {
 func (t typ) findColumn(name string) (typ, bool) {
 	if t.table != nil {
 		if c := t.table.Column(name); c != nil {
-			return schemaType(c.Type), true
+			v := schemaType(c.Type)
+			v.name = c.Name.Text
+			return v, true
 		}
 	}
 	for _, c := range t.cols {
 		if strings.EqualFold(c.name, name) {
-			return c.t, true
+			v := c.t
+			v.name = c.name
+			return v, true
 		}
 	}
 	return typ{}, false
@@ -210,6 +215,7 @@ func (t *typeCheck) declare(name syntax.Name, v typ) {
 	if _, dup := top[key]; dup {
 		t.report(name.Pos, ErrDuplicateVariable, "$%s is declared twice", name.Text)
 	}
+	v.name = name.Text
 	top[key] = v
 }
 
@@ -217,6 +223,10 @@ func (t *typeCheck) lookup(name syntax.Name) typ {
 	key := strings.ToLower(name.Text)
 	for i := len(t.scopes) - 1; i >= 0; i-- {
 		if v, ok := t.scopes[i][key]; ok {
+			if v.name != "" && !t.quiet && !t.silent {
+				t.c.p.spelling(t.c.f.name, name, v.name, "$")
+			}
+			v.name = ""
 			return v
 		}
 	}
@@ -286,7 +296,7 @@ func (t *typeCheck) run() {
 			if ctl := t.formControl(b.Name.Text); ctl != nil {
 				for _, col := range ctl.Columns {
 					if _, known := rows.findColumn(col.Name); !known {
-						rows.cols = append(rows.cols, column{col.Name, elementType(col.Kind)})
+						rows.cols = append(rows.cols, column{col.Name, controlType(&col)})
 					}
 				}
 			} else {
@@ -294,6 +304,7 @@ func (t *typeCheck) run() {
 			}
 			t.grids[strings.ToLower(b.Name.Text)] = rows
 			t.link(b)
+			t.editable(b)
 		}
 	}
 	// zmienne okna są widoczne w całym pliku, także w funkcjach i regułach
@@ -302,6 +313,7 @@ func (t *typeCheck) run() {
 			t.let(let)
 		}
 	}
+	t.lookups()
 	t.collectRules()
 	for _, d := range f.tree.Decls {
 		switch d := d.(type) {
@@ -354,7 +366,7 @@ func (t *typeCheck) rowOf(grid string) typ {
 		rows = typ{k: kRows, open: true}
 		if ctl := t.formControl(grid); ctl != nil {
 			for _, col := range ctl.Columns {
-				rows.cols = append(rows.cols, column{col.Name, elementType(col.Kind)})
+				rows.cols = append(rows.cols, column{col.Name, controlType(&col)})
 			}
 		}
 	}
@@ -400,8 +412,22 @@ func (t *typeCheck) field(ctl *form.Control) typ {
 			return v
 		}
 	}
-	v := elementType(ctl.Kind)
+	v := controlType(ctl)
 	v.ctl = ctl
+	return v
+}
+
+// controlType: typ wartości kontrolki bez kolumny w bazie; pole liczbowe mówi atrybutem decimals, czy jest całkowite.
+func controlType(ctl *form.Control) typ {
+	v := elementType(ctl.Kind)
+	if v.k == kNumber {
+		switch d := ctl.Set["decimals"]; {
+		case d == "0":
+			return typ{k: kInt}
+		case d != "":
+			return typ{k: kDecimal}
+		}
+	}
 	return v
 }
 
@@ -770,4 +796,152 @@ func exprPos(x syntax.Expr) syntax.Pos {
 		return x.Pos
 	}
 	return syntax.Pos{}
+}
+
+// editable: siatka z zapytaniem daje się edytować tylko wtedy, gdy zapytanie czyta jedną tabelę i zwraca jej
+// klucz główny (ADR 0001 pkt 119).
+func (t *typeCheck) editable(b *syntax.BindDecl) {
+	ctl := t.formControl(b.Name.Text)
+	if ctl == nil || b.Source.SQL == nil {
+		return
+	}
+	sel, ok := b.Source.SQL.Query.(*syntax.SelectQuery)
+	if !ok {
+		return
+	}
+	var wants []string
+	for _, attr := range []string{"editable", "insertable", "deletable"} {
+		if ctl.Set[attr] == "true" {
+			wants = append(wants, attr)
+		}
+	}
+	if len(wants) == 0 {
+		return
+	}
+	why := ""
+	switch {
+	case sel.From == nil:
+		why = "the query reads no table"
+	case len(sel.Joins) > 0:
+		why = "the query joins tables"
+	default:
+		table := t.tableOf(&sel.From.Table)
+		if table == nil {
+			return
+		}
+		cols, open := t.selectColumns(sel)
+		if open {
+			return
+		}
+		for _, key := range table.PrimaryKey {
+			found := false
+			for _, c := range cols {
+				found = found || strings.EqualFold(c.name, key.Name.Text)
+			}
+			if !found {
+				why = "the query does not give the key " + key.Name.Text + " of " + table.Name.Text
+			}
+		}
+		if len(table.PrimaryKey) == 0 {
+			why = "table " + table.Name.Text + " has no primary key"
+		}
+	}
+	if why != "" {
+		t.report(b.Name.Pos, ErrReadOnlyGrid, "the form lets [%s] change rows (%s), but %s, so the grid can only show them",
+			ctl.Name, strings.Join(wants, ", "), why)
+	}
+}
+
+// lookups: pole wyboru bierze listę z klucza obcego albo z atrybutu source; jedno i drugie musi się zgadzać
+// (ADR 0001 pkt 117).
+func (t *typeCheck) lookups() {
+	d := t.c.f.form()
+	if d == nil || t.c.form == nil || t.c.p.schema == nil {
+		return
+	}
+	one := func(ctl *form.Control, table *schema.Table, where string) {
+		source := ctl.Set["source"]
+		var target *schema.Table
+		if source != "" {
+			if target = t.c.p.schema.Table(source); target == nil {
+				t.report(d.Name.Pos, ErrUnknownTable, "%s has source=\"%s\", and the schema has no such table", where, source)
+				return
+			}
+		}
+		var col *schema.Column
+		if table != nil {
+			col = table.Column(ctl.Name)
+		}
+		switch {
+		case col != nil && col.References != nil && target != nil && !strings.EqualFold(col.References.Table.Text, target.Name.Text):
+			t.report(d.Name.Pos, ErrSourceMismatch, "%s has source=\"%s\", but the foreign key of %s.%s points to %s",
+				where, source, table.Name.Text, col.Name.Text, col.References.Table.Text)
+		case col != nil && col.References == nil && target == nil:
+			t.report(d.Name.Pos, ErrNoList, "%s has no list to choose from: %s has no foreign key for it; name the table in the form file: source=\"Table\"",
+				where, table.Name.Text)
+		}
+	}
+	for i := range t.c.form.Controls {
+		ctl := &t.c.form.Controls[i]
+		k, _ := t.c.form.Kind(ctl.Kind)
+		if k.Rows && k.Value {
+			one(ctl, t.table, "["+ctl.Name+"]")
+			continue
+		}
+		if !k.Rows {
+			continue
+		}
+		rows, bound := t.grids[strings.ToLower(ctl.Name)]
+		if !bound {
+			continue
+		}
+		for j := range ctl.Columns {
+			col := &ctl.Columns[j]
+			if ck, _ := t.c.form.Kind(col.Kind); ck.Rows && ck.Value && (rows.table != nil || col.Set["source"] != "") {
+				one(col, rows.table, "column "+col.Name+" of ["+ctl.Name+"]")
+			}
+		}
+	}
+}
+
+// readonlyTarget: pole albo kolumna z regułą na wartości musi być tylko do odczytu, inaczej wpis użytkownika
+// byłby nadpisywany (ADR 0001 pkt 58).
+func (t *typeCheck) readonlyTarget(d *syntax.RulesDecl, r *syntax.AssignStmt) {
+	if t.c.form == nil {
+		return
+	}
+	switch target := r.Target.(type) {
+	case *syntax.FormRef:
+		ctl := t.formControl(target.Name.Text)
+		if ctl == nil {
+			return
+		}
+		if k, _ := t.c.form.Kind(ctl.Kind); !k.Value || k.Rows {
+			return
+		}
+		for at, n := ctl, 0; at != nil && n < 1000; n++ {
+			if at.Set["readonly"] == "true" || at.Set["enabled"] == "false" {
+				return
+			}
+			at = t.formControl(at.Parent)
+			if at == nil {
+				break
+			}
+		}
+		t.report(target.Name.Pos, ErrRuleNotReadonly, "[%s] has a rule for its value, so the user must not change it; add readonly=\"true\" in the form file", ctl.Name)
+	case *syntax.MemberExpr:
+		v, isVar := target.X.(*syntax.VarRef)
+		if !isVar || d.In == nil || d.Row == nil || !strings.EqualFold(v.Name.Text, d.Row.Text) {
+			return
+		}
+		grid := t.formControl(d.In.Text)
+		if grid == nil || grid.Set["editable"] != "true" {
+			return
+		}
+		for i := range grid.Columns {
+			if col := &grid.Columns[i]; strings.EqualFold(col.Name, target.Name.Text) && col.Set["readonly"] != "true" {
+				t.report(target.Name.Pos, ErrRuleNotReadonly, "column %s of [%s] has a rule for its value, so the user must not change it; add readonly=\"true\" in the form file", col.Name, grid.Name)
+			}
+		}
+	}
 }

@@ -70,3 +70,6 @@ before delete {
 
 after save   { close; }
 after delete { close; }
+
+// Anuluj zamyka okno bez wyniku; niezapisane zmiany przepadają.
+on click in [Cancel] { close; }

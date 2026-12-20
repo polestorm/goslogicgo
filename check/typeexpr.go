@@ -222,6 +222,10 @@ func (t *typeCheck) member(m *syntax.MemberExpr) typ {
 	switch x.k {
 	case kRow:
 		if v, ok := x.findColumn(m.Name.Text); ok {
+			if !t.quiet && !t.silent {
+				t.c.p.spelling(t.c.f.name, m.Name, v.name, ".")
+			}
+			v.name = ""
 			return v
 		}
 		if !x.open {

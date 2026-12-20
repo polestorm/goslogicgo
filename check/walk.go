@@ -68,6 +68,7 @@ func (c *fileCheck) run() {
 			c.window(d.Window)
 		}
 	}
+	c.idleButtons()
 }
 
 // window sprawdza, że okno ma plik formularza.
@@ -99,6 +100,8 @@ func (c *fileCheck) table(name syntax.Name) *schema.Table {
 	t := c.p.schema.Table(name.Text)
 	if t == nil {
 		c.report(name.Pos, ErrUnknownTable, "the schema has no table %s", name.Text)
+	} else {
+		c.p.spelling(c.f.name, name, t.Name.Text, "")
 	}
 	return t
 }
@@ -291,8 +294,10 @@ func (c *fileCheck) call(x *syntax.CallExpr) {
 			c.report(x.Name.Pos, ErrUnknownFunction, "%s has no function %s", file.name, x.Name.Text)
 			return
 		}
+		c.p.spelling(c.f.name, x.Name, fn.Name.Text, "")
 	case c.f.funcs[name] != nil:
 		fn = c.f.funcs[name]
+		c.p.spelling(c.f.name, x.Name, fn.Name.Text, "")
 	default:
 		builtin, ok := codeFunction(name)
 		if !ok {

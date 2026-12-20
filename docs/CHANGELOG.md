@@ -32,3 +32,7 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   no queries) and a block that changes data and then waits for a window. New codes `type.*`, `rule.*`,
   `run.write-before-window`, `name.unknown-variable`, `name.duplicate-variable`, `name.no-link`. A value whose
   type is not known gives no error.
+- 2026-12-20: form attributes and warnings. The form model carries the literal attributes of controls, and
+  `check.Program` uses them: `grid.read-only`, `name.source-mismatch`, `name.no-list`, `rule.not-readonly`, and
+  the type of a number field from `decimals`. `Problem.Warning` marks a warning: `warn.idle-button` and
+  `warn.spelling`. Warnings do not change the exit code of `slogic check`.

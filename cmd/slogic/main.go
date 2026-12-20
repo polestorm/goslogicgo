@@ -41,7 +41,9 @@ func main() {
 			for _, p := range problems {
 				fmt.Println(filepath.Join(name, p.File) + ":" + p.Error.Error())
 			}
-			failed = failed || len(problems) > 0
+			for _, p := range problems {
+				failed = failed || !p.Warning // ostrzeżenie nie zmienia kodu wyjścia
+			}
 			continue
 		}
 		src, err := os.ReadFile(name)
