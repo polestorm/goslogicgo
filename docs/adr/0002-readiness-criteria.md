@@ -1,7 +1,7 @@
 # 0002 Kryteria gotowości
 
-Status: **propozycja** · 2026-12-20. Tabela kryteriów jest propozycją Claude'a **[P]** i czeka na decyzję Michała;
-progi liczbowe są wstępne. Decyzje towarzyszące mają własne oznaczenia.
+Status: **przyjęta** · 2026-12-20. Tabelę kryteriów zaproponował Claude, a Michał przyjął ją po poprawkach K2, K7
+i K8 (decyzje 4, 5 i 7 niżej).
 
 ## Kontekst
 
@@ -20,20 +20,20 @@ i porównaniu wyników z bazami uruchamianymi jako czarne skrzynki.
 | K4 | Zgodność silników: każda konstrukcja SQL z zakresu i każda funkcja wbudowana daje ten sam wynik w slogic, SQLite, MariaDB i PostgreSQL; każda różnica jest opisana w `docs/differences.md` | `tools/compare` (osobny moduł, bazy jako czarne skrzynki) | R |
 | K5 | Każde wymaganie z `requirements/` ma test; publiczne API zgodne z zapisanym wzorcem | `TestRequirementsCovered`, `TestAPISnapshot` | R |
 | K6 | Fuzzing ≥ 24 h rdzenia na każdy fuzzer bez paniki; program przyjęty przez kompilator nie narusza niezmienników maszyny | `FuzzParse`, `FuzzSQL`, `FuzzCompile`, `FuzzRun` | I |
-| K7 | Bezpieczeństwo: limit kroków i pamięci na jedno uruchomienie; wrogi skrypt zatrzymany w < 1 s; wartość ze skryptu nigdy nie trafia do tekstu zapytania, tylko do parametrów; jądro nie importuje `os` ani `net` | `TestLimits`, `TestNoSplicedValues`, `TestNoIOImports` | I |
-| K8 | Wydajność: obsługa zdarzenia bez zapytań < 1 ms; kompilacja programu wielkości `examples/invoices` < 100 ms; pamięć okna zmierzona i zapisana | `tools/bench` | E |
+| K7 | Bezpieczeństwo: limit kroków i pamięci na jedno uruchomienie jest liczony, nigdy mierzony zegarem, więc skrypt zatrzymuje się w tym samym miejscu na każdej maszynie; wartość ze skryptu nigdy nie trafia do tekstu zapytania, tylko do parametrów; skrypt nie ma dostępu do plików ani sieci, jego jedynym wyjściem na świat są formularz i baza | `TestLimits`, `TestNoSplicedValues`, `TestNoIOImports` | I, D |
+| K8 | Wydajność: czas obsługi zdarzenia bez zapytań, czas kompilacji przykładu `invoices`, czas dojścia do limitu kroków i pamięć jednego okna są zmierzone na nazwanej maszynie odniesienia i zapisane z datą i commitem; obsługa zdarzenia bez zapytań ≤ 50 ms; pozostałe progi po pierwszym pomiarze, a pogorszenie o więcej niż dwa razy wobec zapisanego wyniku zatrzymuje wydanie | `tools/bench` | E |
 | K9 | Powtarzalność: ten sam skrypt i schemat dają ten sam wynik kompilacji i ten sam tekst zapytań w 10 przebiegach i na każdym systemie z CI | `TestDeterministic`, `TestGolden` | D |
 | K10 | Konsument: przykład `invoices` działa od początku do końca w przeglądarce na wydanym, podpisanym tagu `gosformgo`, na każdym z trzech silników | scenariusz w `tools/e2e` | O |
 | K11 | Pakiet dowodów: wymagania → testy → wynik ostatniego przebiegu, tabela K1–K11 ze źródłem każdej liczby | `tools/evidence` | R |
 
 ## Decyzje towarzyszące
 
-1. **[P] Bez tabeli porównania z konkurencją.** Nie ma podobnego języka w Go, z którym pomiar czasu albo rozmiaru
+1. **[U] Bez tabeli porównania z konkurencją** (Michał, 2026-12-20). Nie ma podobnego języka w Go, z którym pomiar czasu albo rozmiaru
    miałby sens; README pokazuje różnice wobec innych podejść tabelą cech bez liczb (reguła wspólna z 2026-12-07).
 2. **[U] Sterowniki baz nie są zależnością modułu** (Michał, 2026-12-20). Jądro i wiązanie bazy używają `database/sql` z biblioteki
    standardowej; sterownik wybiera i dołącza program, który slogic uruchamia. Sterowniki potrzebne do testów
    porównujących leżą w osobnych modułach w `tools/`. Dzięki temu moduł główny zależy tylko od `gosformgo`.
-3. **[P] Zależność od `gosformgo`** dopiero od jego wydanego, podpisanego tagu; do tego czasu praca lokalna przez
+3. **[U] Zależność od `gosformgo`** (Michał, 2026-12-20) dopiero od jego wydanego, podpisanego tagu; do tego czasu praca lokalna przez
    `go.work`, a K10 czeka na wydanie sform.
 
 4. **[U] Liczba zgłaszanych błędów jest ograniczona** (Michał, 2026-12-20, po pytaniu, co kompilator zrobi
@@ -43,6 +43,25 @@ i porównaniu wyników z bazami uruchamianymi jako czarne skrzynki.
    Plik, który nie zaczyna się od `form [Nazwa] …;` ani od deklaracji funkcji, dostaje jeden błąd „to nie
    wygląda na plik slogic” i nie jest czytany dalej. Ostrzeżeń limit nie dotyczy. Czas kompilacji jest
    ograniczony także dla bezsensownego wejścia (K7).
+
+5. **[U] Żadne zachowanie programu nie zależy od zegara** (Michał, 2026-12-20: „limitowanie czasem nie da
+   determinizmu, bo zegary chodzą różnie w różnych komputerach”). Maszyna liczy wykonane kroki i zajętą pamięć;
+   po przekroczeniu limitu zatrzymuje uruchomienie stałym błędem i cofa transakcję. Nieskończona pętla kończy
+   się na każdym komputerze po tej samej liczbie kroków. Czas jest tylko pomiarem (K8), nigdy warunkiem.
+   Wyjątek poza naszą kontrolą: czas, który zapytanie spędza w bazie, ogranicza baza albo sterownik; skrypt
+   dostaje wtedy zwykły błąd zapytania.
+6. **Co znaczy `TestNoIOImports`.** Pakiety jądra (kompilator i maszyna) nie mogą importować pakietów Go `os`
+   (pliki, procesy, zmienne środowiska) ani `net` (sieć). Test sprawdza to mechanicznie i jest dowodem, że
+   skrypt nie ma jak sięgnąć do plików ani sieci inaczej niż przez wiązania formularza i bazy (ADR 0001
+   pkt 12). Wzór: `gozipgo`.
+
+7. **[U] K8 jest bezpiecznikiem dla wydania, nie celem optymalizacji i nie częścią działania programu**
+   (Michał, 2026-12-20). Pomiar robimy my, przed wydaniem, na maszynie odniesienia; służy do wykrycia, że coś
+   się zepsuło (okno reaguje z odczuwalnym opóźnieniem, zmiana w kompilatorze spowolniła wszystko), i do
+   poprawienia tego przed wydaniem. Na to, co program robi u użytkownika, pomiar nie wpływa: na wolniejszym
+   komputerze program działa wolniej, ale daje ten sam wynik. Determinizm zapewniają K7 i K9, nie K8.
+   Próg 50 ms to granica, poniżej której reakcję odbiera się jako natychmiastową; liczby bez pomiaru
+   (wcześniejsze 1 ms i 100 ms) usunięte.
 
 ## Konsekwencje
 

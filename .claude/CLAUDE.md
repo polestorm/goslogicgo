@@ -3,8 +3,10 @@
 Język skryptowy logiki formularzy sform. Projekt rodziny go*go, przeznaczony do publikacji: obowiązują reguły
 wspólne z `~/.claude/CLAUDE.md` (nie powtarzamy ich tutaj).
 
-- Stan: etap projektu języka, bez kodu. Decyzje: `docs/adr/`, przykład odniesienia: `examples/shop/` (składnię oceniamy
-  na nim i poprawiamy go po każdej decyzji); `docs/sketches.md` to starsze szkice sprzed tych decyzji.
+- Stan: etap projektu języka, bez kodu. Język opisuje `docs/spec.md` (z odnośnikami do decyzji w `docs/adr/0001`),
+  kryteria gotowości `docs/adr/0002`, przegląd zapisu `docs/syntax.md`. Przykłady: `examples/` (największy to
+  `invoices/`); składnię oceniamy na nich i poprawiamy je po każdej decyzji. `docs/sketches.md` to starsze szkice
+  sprzed tych decyzji.
 - Sesja: „SLOGIC” (wcześniej „XFORM”).
 - Przykłady gromadzimy w `examples/` (decyzja właściciela z 2026-12-18): posłużą do nauki języka. Każdy przykład
   to osobny katalog z wpisem w `examples/README.md`; nowy zapis składni pokazujemy na przykładzie.
@@ -14,4 +16,5 @@ wspólne z `~/.claude/CLAUDE.md` (nie powtarzamy ich tutaj).
 
 ## Odstępstwa od reguł wspólnych
 
-Na razie brak. Szkielet go*go (requirements, roadmap, test-log, CI) powstanie razem z pierwszym kodem.
+- Bez tabeli porównania z konkurencją (ADR 0002 pkt 1).
+ Szkielet go*go (requirements, roadmap, test-log, CI) powstanie razem z pierwszym kodem.
