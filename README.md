@@ -21,13 +21,14 @@ Control names are compared with the form files when the command is built with th
 
 ## Status
 
-Early: the language is designed and the parser reads it, nothing runs yet.
+Early: the language is designed and a program is checked as a whole, nothing runs yet.
 
 - Package `syntax` reads `.slogic` files, including the contents of `sql( … )`; package `schema` reads the schema
   file; package `check` compares a whole program directory with its schema: tables, columns, keys, windows and
-  functions, and with the form files: controls, events and properties. Errors have stable codes
-  ([docs/errors.md](docs/errors.md)). All programs under `examples/` pass.
-- Not there yet: types, translating queries to the SQL of each engine, and running a program. The plan is in [docs/roadmap.md](docs/roadmap.md).
+  functions, and with the form files: controls, events and properties. It checks types, variables, rules and
+  the results of functions and windows. Errors have stable codes ([docs/errors.md](docs/errors.md)). All
+  programs under `examples/` pass.
+- Not there yet: warnings, translating queries to the SQL of each engine, and running a program. The plan is in [docs/roadmap.md](docs/roadmap.md).
 - No release and no fuzzing campaign yet; see [docs/test-log.md](docs/test-log.md).
 
 ## Documentation

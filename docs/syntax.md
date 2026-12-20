@@ -84,7 +84,7 @@ mniejsze od niczego, a rachunek z pustym daje puste. Wewnątrz `sql( … )` obow
 | Klucz złożony | `@Counters("FV", 2026)`, `open [CounterForm]("FV", 2026)` | własny | U |
 | Pętla po kontrolkach kontenera | `for $e in [Inputs].number { $e.value = null; }` | własny | U |
 | Wynik okna | `let $id = open [CustomerPicker];`, w oknie: `close $row.Id;` | wywołanie funkcji, `ModalResult` w Delphi | U |
-| Reguły | `rules { [Rate].visible = …; }`, dla wiersza: `rules in [Lines] as $row { $row.Value = …; }` | arkusz kalkulacyjny | U |
+| Reguły | `rules { [Rate].visible = …; }`, dla wiersza: `rules in [Lines] as $row { $row."Value" = …; }` | arkusz kalkulacyjny | U |
 | Pustość | `.isSet`, `.isEmpty` | własny | U |
 | Wartość sprzed zmiany | `.old`, `.changed` | wyzwalacze SQL, Delphi | U |
 | Kolumna o nazwie słowa języka | `$row.@count` (z bazy), `$row.[count]` (z formularza); zwykle `$row.Price` | własny | U |

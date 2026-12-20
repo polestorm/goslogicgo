@@ -3,7 +3,8 @@
 // schema, windows and functions that do not exist, and a program directory that is not complete.
 //
 // With Options.Forms it also compares the names of controls, their events and properties with the form
-// files. It does not check types yet.
+// files. It checks types, variables and rules as far as it is certain: a value whose type it does not know
+// gives no error.
 package check
 
 import (
@@ -19,24 +20,38 @@ import (
 
 // Error codes of the program check.
 const (
-	ErrStartRequired   = "program.start-required" // several windows and no start [Window]; in app.slogic
-	ErrUnknownWindow   = "program.unknown-window" // a window without its .sform.xml file
-	ErrNoDatabase      = "program.no-database"    // a table or a query in a program without database …;
-	ErrSchemaFile      = "program.schema-file"    // the schema file named in app.slogic cannot be read
-	ErrFileName        = "program.file-name"      // form [Name] in a file with another name
-	ErrFormFile        = "program.form-file"      // a form file that the form library does not accept
-	ErrUnknownTable    = "name.unknown-table"     // a table, or a table or alias of a query, that does not exist
-	ErrUnknownColumn   = "name.unknown-column"    // a column that the tables of the query do not have
-	ErrAmbiguousColumn = "name.ambiguous-column"  // a column that several tables of the query have
-	ErrKeyCount        = "name.key-count"         // the wrong number of key values in @Table(…) or open [Window](…)
-	ErrUnknownFunction = "name.unknown-function"  // a function, or a file of shared functions, that does not exist
-	ErrArgCount        = "name.arg-count"         // a function called with the wrong number of values
-	ErrUnknownControl  = "name.unknown-control"   // a control that the form of the window does not have
-	ErrUnknownEvent    = "name.unknown-event"     // an event that the control does not raise
-	ErrUnknownKind     = "name.unknown-kind"      // a kind of control that the form library does not have
-	ErrNotAGrid        = "name.not-a-grid"        // rows asked of a control that is not a grid
-	ErrUnknownProperty = "name.unknown-property"  // a word after a control that is not one of its properties
-	ErrNotVariable     = "name.not-variable"      // a property set by the script that the form file does not let change
+	ErrStartRequired     = "program.start-required"  // several windows and no start [Window]; in app.slogic
+	ErrUnknownWindow     = "program.unknown-window"  // a window without its .sform.xml file
+	ErrNoDatabase        = "program.no-database"     // a table or a query in a program without database …;
+	ErrSchemaFile        = "program.schema-file"     // the schema file named in app.slogic cannot be read
+	ErrFileName          = "program.file-name"       // form [Name] in a file with another name
+	ErrFormFile          = "program.form-file"       // a form file that the form library does not accept
+	ErrUnknownTable      = "name.unknown-table"      // a table, or a table or alias of a query, that does not exist
+	ErrUnknownColumn     = "name.unknown-column"     // a column that the tables of the query do not have
+	ErrAmbiguousColumn   = "name.ambiguous-column"   // a column that several tables of the query have
+	ErrKeyCount          = "name.key-count"          // the wrong number of key values in @Table(…) or open [Window](…)
+	ErrUnknownFunction   = "name.unknown-function"   // a function, or a file of shared functions, that does not exist
+	ErrArgCount          = "name.arg-count"          // a function called with the wrong number of values
+	ErrUnknownControl    = "name.unknown-control"    // a control that the form of the window does not have
+	ErrUnknownEvent      = "name.unknown-event"      // an event that the control does not raise
+	ErrUnknownKind       = "name.unknown-kind"       // a kind of control that the form library does not have
+	ErrNotAGrid          = "name.not-a-grid"         // rows asked of a control that is not a grid
+	ErrUnknownProperty   = "name.unknown-property"   // a word after a control that is not one of its properties
+	ErrNotVariable       = "name.not-variable"       // a property set by the script that the form file does not let change
+	ErrUnknownVariable   = "name.unknown-variable"   // a variable that is not declared where it is used
+	ErrDuplicateVariable = "name.duplicate-variable" // a variable declared twice in one block
+	ErrNoLink            = "name.no-link"            // detail rows of a table with no single foreign key to the window's table
+	ErrTypeMismatch      = "type.mismatch"           // a value of one type where another is needed
+	ErrNarrowing         = "type.narrowing"          // a decimal where an int is needed
+	ErrCondition         = "type.condition"          // a condition that is not true or false
+	ErrNullNeedsType     = "type.null-needs-type"    // let $x = null; without a type
+	ErrReturn            = "type.return"             // return that does not fit the function, or a function that may end without one
+	ErrClose             = "type.close"              // a window that closes with values of different types
+	ErrRuleDuplicate     = "rule.duplicate"          // two rules for one property
+	ErrRuleAssigned      = "rule.assigned"           // a command that sets a property a rule sets
+	ErrRuleCycle         = "rule.cycle"              // rules that depend on each other in a circle
+	ErrRuleQuery         = "rule.query"              // a rule that asks the database or opens a window
+	ErrWriteBeforeWindow = "run.write-before-window" // a block that changes data and then waits for a window
 )
 
 // Problem is an error together with the file it was found in.
@@ -103,6 +118,9 @@ func Program(dir fs.FS, opts Options) ([]Problem, error) {
 	for _, f := range p.order {
 		(&fileCheck{p: p, f: f}).run()
 	}
+	for _, f := range p.order {
+		(&typeCheck{c: p.newFileCheck(f)}).run()
+	}
 
 	var out []Problem
 	var fileNames []string
@@ -154,7 +172,9 @@ type program struct {
 
 	forms       map[string]*form.Form // nazwa okna małymi literami; nil, gdy formularzy nie czytamy
 	schema      *schema.Schema
-	hasDatabase bool // app.slogic ma wiersz database
+	effectOf    map[*syntax.FuncDecl]effect // skutki funkcji (pkt 133)
+	results     map[string]typ              // okno małymi literami → typ wyniku
+	hasDatabase bool                        // app.slogic ma wiersz database
 }
 
 func (p *program) report(file string, pos syntax.Pos, code, format string, args ...any) {

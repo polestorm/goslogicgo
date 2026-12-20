@@ -27,3 +27,8 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   with them (`name.unknown-control`, `name.unknown-event`, `name.unknown-kind`, `name.not-a-grid`,
   `name.unknown-property`, `name.not-variable`, `program.form-file`). Package `sformbind` reads sform files; it
   is built with the tag `sform` until gosformgo has a release.
+- 2026-12-20: types. `check.Program` checks the types of expressions, assignments and conditions, variables and
+  their scope, columns after a dot, the results of functions and windows, rules (one for a property, no circles,
+  no queries) and a block that changes data and then waits for a window. New codes `type.*`, `rule.*`,
+  `run.write-before-window`, `name.unknown-variable`, `name.duplicate-variable`, `name.no-link`. A value whose
+  type is not known gives no error.

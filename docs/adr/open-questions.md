@@ -49,6 +49,9 @@ w całości (`docs/syntax.md`); poniżej zostały pytania o działanie i o proje
     `save`; okno modalne blokuje wywołanie; wiersze siatki daje slogic. Prośby slogic: osobny rodzaj błędu dla
     `fail`, sprawdzenie pól na żądanie, otwarcie okna w dwóch krokach (utwórz, potem pokaż), zmiana komórek
     wiersza w zdarzeniu. Do Michała w sesji SFORM: kto trzyma wartości pól i typ wyniku okna.
+    Stan 2026-12-20: ADR 0047 sform zatwierdzony przez Michała (stan trzyma sform, wynik okna w swoim typie); krok 1
+    jest w gosformgo `dd3bedb` (`AddProgram`, `Listens`, `Handle`, `Get`/`Set`, `UserError`), na razie bez siatek,
+    pól wyboru i list ze źródłem; następny krok to okna w dwóch krokach i `Validate`.
 18. **Rozszerzenia strony HTML** poza słownik sform: jak wiązanie zgłasza swoje nazwy i typy kompilatorowi.
 19. **Los mostu sform ↔ gopasgo** (ADR 0036 sform pkt 1–8): druga droga czy porzucony.
 20. **Drugi odbiorca:** czy język ma działać bez sform (skrypt wsadowy na samej bazie, zadanie okresowe).
@@ -65,3 +68,9 @@ w całości (`docs/syntax.md`); poniżej zostały pytania o działanie i o proje
      nadaje się do tego `gosettingsgo`.
 10c. **Klucz obcy z kilku kolumn** (ADR 0001 pkt 126): odrzucany przez plik schematu do pierwszego przykładu; wymaga
      wiązania `detail` i listy pola wyboru po kilku kolumnach.
+10d. **Rozstrzygnięcia, które przyjęło sprawdzanie typów (P)** (2026-12-20, do potwierdzenia przez Michała):
+     `+` łączy dwa teksty; `round(x)` daje `int`, a `round(x, n)` daje `decimal`; `div` i `mod` dają `int`;
+     `date` wchodzi do `datetime` i daje się z nim porównać; pole `<number>` bez kolumny w bazie jest „liczbą”,
+     która wchodzi do `int` i do `decimal`; `let $x = sql(select …)` z jedną kolumną daje wartość, a z kilkoma
+     wiersz; kolumna nazwana `Value` na wierszu wymaga cudzysłowu (`$row."Value"`, skutek pkt 131, przykład
+     `orders` został tak poprawiony).

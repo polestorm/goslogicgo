@@ -1,0 +1,543 @@
+package check
+
+import (
+	"strings"
+
+	"github.com/polestorm/goslogicgo/schema"
+	"github.com/polestorm/goslogicgo/syntax"
+)
+
+func (t *typeCheck) expr(x syntax.Expr) typ {
+	switch x := x.(type) {
+	case *syntax.NumberLit:
+		if x.Decimal {
+			return typ{k: kDecimal}
+		}
+		return typ{k: kInt}
+	case *syntax.StringLit:
+		if x == nil {
+			return typ{}
+		}
+		for _, part := range x.Parts {
+			if part.Expr != nil {
+				t.value(part.Expr)
+			}
+		}
+		return typ{k: kText}
+	case *syntax.BoolLit:
+		return typ{k: kBool}
+	case *syntax.NullLit:
+		return typ{k: kNull}
+	case *syntax.VarRef:
+		return t.lookup(x.Name)
+	case *syntax.FormRef:
+		if ctl := t.formControl(x.Name.Text); ctl != nil {
+			return t.field(ctl)
+		}
+		return typ{}
+	case *syntax.TableRef:
+		for _, k := range x.Key {
+			t.value(k)
+		}
+		table := t.tableOf(&x.Name)
+		if table == nil {
+			return typ{}
+		}
+		if x.Key == nil {
+			return typ{k: kRows, table: table}
+		}
+		return typ{k: kRow, table: table}
+	case *syntax.CallExpr:
+		return t.call(x)
+	case *syntax.SQLExpr:
+		t.sqlValues(x)
+		if sel, ok := x.Query.(*syntax.SelectQuery); ok {
+			cols, open := t.selectColumns(sel)
+			return typ{k: kRows, cols: cols, open: open}
+		}
+		return typ{}
+	case *syntax.OpenExpr:
+		t.wait(x.Pos, x.Window)
+		t.open(x.Window, x.Args, x.As, x.Body)
+		return t.c.p.windowResult(x.Window.Text)
+	case *syntax.NewExpr:
+		t.wait(x.Pos, x.Window)
+		t.open(x.Window, nil, x.As, x.Body)
+		return t.c.p.windowResult(x.Window.Text)
+	case *syntax.CondExpr:
+		t.condition(x.Cond)
+		a, b := t.value(x.Then), t.value(x.Else)
+		if !comparable(a, b) {
+			t.report(exprPos(x.Else), ErrTypeMismatch, "the branches of if give %s and %s; both must give the same type", a, b)
+			return typ{}
+		}
+		return join(a, b)
+	case *syntax.UnaryExpr:
+		v := t.value(x.X)
+		if x.Op == "not" {
+			if !v.loose() && v.k != kBool {
+				t.report(exprPos(x.X), ErrTypeMismatch, "not takes true or false, and this is %s", v)
+			}
+			return typ{k: kBool}
+		}
+		if !v.loose() && !v.numeric() {
+			t.report(exprPos(x.X), ErrTypeMismatch, "- takes a number, and this is %s", v)
+			return typ{}
+		}
+		v.ctl = nil
+		return v
+	case *syntax.BinaryExpr:
+		return t.binary(x)
+	case *syntax.MemberExpr:
+		return t.member(x)
+	case *syntax.IndexExpr:
+		v := t.expr(x.X)
+		t.value(x.Index)
+		if v.k == kRows {
+			v.k, v.ctl = kRow, nil
+			return v
+		}
+		return typ{}
+	case *syntax.ParenExpr:
+		return t.value(x.X)
+	}
+	return typ{}
+}
+
+// join: wspólny typ dwóch zgodnych wartości.
+func join(a, b typ) typ {
+	a.ctl, b.ctl = nil, nil
+	switch {
+	case a.loose():
+		return b
+	case b.loose():
+		return a
+	case a.numeric() && b.numeric():
+		return widen(a, b)
+	}
+	return a
+}
+
+func (t *typeCheck) binary(x *syntax.BinaryExpr) typ {
+	a, b := t.value(x.X), t.value(x.Y)
+	mismatch := func(what string) typ {
+		t.report(x.Pos, ErrTypeMismatch, "%s cannot take %s and %s%s", x.Op, a, b, what)
+		return typ{}
+	}
+	hint := ""
+	if a.k == kText && b.numeric() || a.numeric() && b.k == kText {
+		hint = "; a number goes into a text as \"{…}\""
+	}
+	switch x.Op {
+	case "and", "or":
+		if !a.loose() && a.k != kBool || !b.loose() && b.k != kBool {
+			return mismatch("; both sides must be true or false")
+		}
+		return typ{k: kBool}
+	case "==", "!=":
+		if !comparable(a, b) {
+			return mismatch(hint)
+		}
+		return typ{k: kBool}
+	case "<", "<=", ">", ">=":
+		if !comparable(a, b) || a.k == kBool || b.k == kBool || a.k == kRow || b.k == kRow || a.k == kControl || b.k == kControl {
+			return mismatch(hint)
+		}
+		return typ{k: kBool}
+	case "??":
+		if !comparable(a, b) {
+			return mismatch("; both sides must have the same type")
+		}
+		return join(a, b)
+	case "/":
+		if !a.loose() && !a.numeric() || !b.loose() && !b.numeric() {
+			return mismatch(hint)
+		}
+		return typ{k: kDecimal} // pkt 112
+	case "+", "-", "*":
+		switch {
+		case a.loose() && b.loose():
+			return typ{}
+		case a.numeric() && (b.numeric() || b.loose()), b.numeric() && a.loose():
+			if a.loose() || b.loose() {
+				return typ{}
+			}
+			return widen(a, b)
+		case x.Op == "+" && a.k == kText && (b.k == kText || b.loose()), x.Op == "+" && b.k == kText && a.loose():
+			return typ{k: kText}
+		case a.k == kDate || a.k == kDateTime || b.k == kDate || b.k == kDateTime:
+			return mismatch("; dates are moved with addDays, addMonths and addYears and compared with daysBetween")
+		}
+		return mismatch(hint)
+	}
+	return typ{}
+}
+
+// member: typ słowa po kropce (ADR 0001 pkt 131).
+func (t *typeCheck) member(m *syntax.MemberExpr) typ {
+	x := t.expr(m.X)
+	word := strings.ToLower(m.Name.Text)
+	plain := !m.Name.Quoted && m.Origin == ""
+	if plain && languageWords[word] {
+		switch {
+		case x.k == kRow && (word == "isset" || word == "isempty"):
+			return typ{k: kBool}
+		case x.k == kRow:
+			if _, column := x.findColumn(m.Name.Text); column {
+				t.report(m.Name.Pos, ErrUnknownProperty, "a row has no %s; the column %s is written %s", word, m.Name.Text,
+					describeTarget(&syntax.MemberExpr{X: m.X, Name: syntax.Name{Text: `"` + m.Name.Text + `"`}}))
+			} else {
+				t.report(m.Name.Pos, ErrUnknownProperty, "a row has no %s", word)
+			}
+			return typ{}
+		case word == "isset" || word == "isempty" || word == "changed":
+			return typ{k: kBool}
+		case word == "count":
+			return typ{k: kInt}
+		case word == "old":
+			x.ctl = nil
+			return x
+		}
+		if x.k == kControl || x.k == kRows {
+			return typ{}
+		}
+		return x // value
+	}
+	if plain && x.ctl != nil && t.c.form != nil {
+		if k, ok := t.c.form.Kind(x.ctl.Kind); ok {
+			if name, known := k.Types[word]; known {
+				return typ{k: simpleTypes[name]}
+			}
+			for _, a := range k.Attributes {
+				if strings.EqualFold(a, word) {
+					return typ{}
+				}
+			}
+			if k.Rows && k.Value {
+				return t.lookupColumn(x, m)
+			}
+		}
+		return typ{}
+	}
+	switch x.k {
+	case kRow:
+		if v, ok := x.findColumn(m.Name.Text); ok {
+			return v
+		}
+		if !x.open {
+			owner := "the row"
+			if x.table != nil {
+				owner = "table " + x.table.Name.Text
+			}
+			t.report(m.Name.Pos, ErrUnknownColumn, "%s has no column %s", owner, m.Name.Text)
+		}
+	case kWindow:
+		return t.c.p.windowField(t, x.win, m.Name)
+	case kControl:
+		if plain && (word == "name" || word == "caption" || word == "kind") {
+			return typ{k: kText}
+		}
+	case kText, kInt, kDecimal, kNumber, kBool, kDate, kDateTime:
+		if x.ctl != nil {
+			return t.lookupColumn(x, m)
+		}
+		t.report(m.Name.Pos, ErrTypeMismatch, "%s has no %s", x, m.Name.Text)
+	}
+	return typ{}
+}
+
+// lookupColumn: kolumna rekordu, na który wskazuje pole wyboru; tabelę daje klucz obcy (pkt 117).
+func (t *typeCheck) lookupColumn(x typ, m *syntax.MemberExpr) typ {
+	if t.table == nil || t.c.p.schema == nil {
+		return typ{}
+	}
+	col := t.table.Column(x.ctl.Name)
+	if col == nil || col.References == nil {
+		return typ{}
+	}
+	target := t.c.p.schema.Table(col.References.Table.Text)
+	if target == nil {
+		return typ{}
+	}
+	if c := target.Column(m.Name.Text); c != nil {
+		return schemaType(c.Type)
+	}
+	t.report(m.Name.Pos, ErrUnknownColumn, "[%s] points to table %s, which has no column %s", x.ctl.Name, target.Name.Text, m.Name.Text)
+	return typ{}
+}
+
+// open sprawdza blok as $w { … } przy open i new.
+func (t *typeCheck) open(window syntax.Name, args []syntax.Expr, as *syntax.Name, body *syntax.Block) {
+	for _, a := range args {
+		t.value(a)
+	}
+	if as == nil || body == nil {
+		return
+	}
+	t.push()
+	t.declare(*as, typ{k: kWindow, win: strings.ToLower(window.Text)})
+	t.block(body)
+	t.pop()
+}
+
+// wait: wyrażenie czeka na zamknięcie okna; po zmianie danych w tym samym uruchomieniu to błąd (pkt 133).
+func (t *typeCheck) wait(pos syntax.Pos, window syntax.Name) {
+	if !t.written || t.silent || t.waited[pos] {
+		return
+	}
+	t.waited[pos] = true
+	t.c.report(pos, ErrWriteBeforeWindow,
+		"the block has changed data and now waits for window %s; open the window before changing data", window.Text)
+}
+
+// builtinResult: typ wyniku funkcji wbudowanej i sprawdzenie jej argumentów.
+func (t *typeCheck) builtin(x *syntax.CallExpr, args []typ) typ {
+	arg := func(i int) typ {
+		if i < len(args) {
+			return args[i]
+		}
+		return typ{}
+	}
+	need := func(i int, what string, ok func(typ) bool) {
+		if v := arg(i); i < len(args) && !v.loose() && !ok(v) {
+			t.report(exprPos(x.Args[i]), ErrTypeMismatch, "%s takes %s here, and this is %s", x.Name.Text, what, v)
+		}
+	}
+	text := func(v typ) bool { return v.k == kText }
+	number := func(v typ) bool { return v.numeric() }
+	day := func(v typ) bool { return v.k == kDate || v.k == kDateTime }
+	plain := func(v typ) typ { v.ctl = nil; return v }
+	switch strings.ToLower(x.Name.Text) {
+	case "upper", "lower", "trim":
+		need(0, "a text", text)
+		return typ{k: kText}
+	case "replace":
+		need(0, "a text", text)
+		need(1, "a text", text)
+		need(2, "a text", text)
+		return typ{k: kText}
+	case "length":
+		need(0, "a text", text)
+		return typ{k: kInt}
+	case "abs":
+		need(0, "a number", number)
+		return plain(arg(0))
+	case "round":
+		need(0, "a number", number)
+		need(1, "a number", number)
+		if len(args) > 1 {
+			return typ{k: kDecimal}
+		}
+		return typ{k: kInt}
+	case "div", "mod":
+		need(0, "a number", number)
+		need(1, "a number", number)
+		return typ{k: kInt}
+	case "today":
+		return typ{k: kDate}
+	case "year", "month", "day":
+		need(0, "a date", day)
+		return typ{k: kInt}
+	case "adddays", "addmonths", "addyears":
+		need(0, "a date", day)
+		need(1, "a number", number)
+		if arg(0).loose() {
+			return typ{}
+		}
+		return plain(arg(0))
+	case "daysbetween":
+		need(0, "a date", day)
+		need(1, "a date", day)
+		return typ{k: kInt}
+	case "coalesce", "nullif":
+		if len(args) == 2 && !comparable(args[0], args[1]) {
+			t.report(exprPos(x.Args[1]), ErrTypeMismatch, "%s takes two values of the same type, and these are %s and %s", x.Name.Text, args[0], args[1])
+			return typ{}
+		}
+		if len(args) == 2 {
+			return join(args[0], args[1])
+		}
+	}
+	return typ{}
+}
+
+func (t *typeCheck) call(x *syntax.CallExpr) typ {
+	var args []typ
+	for _, a := range x.Args {
+		args = append(args, t.value(a))
+	}
+	file, fn := t.c.p.function(t.c.f, x)
+	if fn == nil {
+		if x.File == nil {
+			return t.builtin(x, args)
+		}
+		return typ{}
+	}
+	for i, param := range fn.Params {
+		if i < len(args) {
+			t.assign(exprPos(x.Args[i]), t.named(param.Type), args[i], "$"+param.Name.Text+" of "+fn.Name.Text)
+		}
+	}
+	eff := t.c.p.effects(file, fn)
+	if eff.waits && t.written && !t.silent && !t.waited[x.Name.Pos] {
+		t.waited[x.Name.Pos] = true
+		t.c.report(x.Name.Pos, ErrWriteBeforeWindow,
+			"the block has changed data and %s waits for a window; call it before changing data", fn.Name.Text)
+	}
+	if eff.writes {
+		t.written = true
+	}
+	if fn.Result == nil {
+		return typ{k: kNone}
+	}
+	return t.named(*fn.Result)
+}
+
+// sqlValues sprawdza wartości skryptu użyte w zapytaniu: zmienne muszą istnieć.
+func (t *typeCheck) sqlValues(x *syntax.SQLExpr) {
+	if x == nil {
+		return
+	}
+	for _, v := range sqlValues(x.Query) {
+		t.value(v)
+	}
+}
+
+// selectColumns: nazwy i typy kolumn wyniku zapytania; open, gdy lista może być niepełna.
+func (t *typeCheck) selectColumns(q *syntax.SelectQuery) ([]column, bool) {
+	type source struct {
+		name  string
+		table *schema.Table
+	}
+	var sources []source
+	add := func(src syntax.TableSource) {
+		s := source{name: src.Table.Text, table: t.tableOf(&src.Table)}
+		if src.Alias != nil {
+			s.name = src.Alias.Text
+		}
+		sources = append(sources, s)
+	}
+	if q.From != nil {
+		add(*q.From)
+	}
+	for _, j := range q.Joins {
+		add(j.Source)
+	}
+	var node func(n syntax.SQLNode) typ
+	node = func(n syntax.SQLNode) typ {
+		switch n := n.(type) {
+		case *syntax.SQLColumn:
+			for _, s := range sources {
+				if s.table == nil || n.Table != nil && !strings.EqualFold(n.Table.Text, s.name) {
+					continue
+				}
+				if c := s.table.Column(n.Name.Text); c != nil {
+					return schemaType(c.Type)
+				}
+			}
+		case *syntax.SQLLiteral:
+			switch n.Kind {
+			case "number":
+				if strings.Contains(n.Text, ".") {
+					return typ{k: kDecimal}
+				}
+				return typ{k: kInt}
+			case "text":
+				return typ{k: kText}
+			case "bool":
+				return typ{k: kBool}
+			}
+		case *syntax.SQLParen:
+			return node(n.X)
+		case *syntax.SQLUnary:
+			if n.Op == "not" {
+				return typ{k: kBool}
+			}
+			return node(n.X)
+		case *syntax.SQLBinary:
+			switch n.Op {
+			case "||":
+				return typ{k: kText}
+			case "/":
+				return typ{k: kDecimal}
+			case "+", "-", "*":
+				a, b := node(n.X), node(n.Y)
+				if a.numeric() && b.numeric() {
+					return widen(a, b)
+				}
+				return typ{}
+			}
+			return typ{k: kBool}
+		case *syntax.SQLIsNull, *syntax.SQLEmpty, *syntax.SQLIn, *syntax.SQLBetween, *syntax.SQLLike, *syntax.SQLExists:
+			return typ{k: kBool}
+		case *syntax.SQLCase:
+			if len(n.Whens) > 0 {
+				return node(n.Whens[0].Then)
+			}
+		case *syntax.SQLCast:
+			return typ{k: simpleTypes[castTypes[strings.ToLower(n.Type.Text)]]}
+		case *syntax.SQLSubquery:
+			if cols, open := t.selectColumns(n.Query); len(cols) == 1 && !open {
+				return cols[0].t
+			}
+		case *syntax.SQLCall:
+			first := typ{}
+			if len(n.Args) > 0 {
+				first = node(n.Args[0])
+			}
+			switch n.Func {
+			case "count", "length", "year", "month", "day", "daysbetween", "div", "mod":
+				return typ{k: kInt}
+			case "avg":
+				return typ{k: kDecimal}
+			case "upper", "lower", "trim", "replace", "substring":
+				return typ{k: kText}
+			case "today", "current_date":
+				return typ{k: kDate}
+			case "current_timestamp":
+				return typ{k: kDateTime}
+			case "round":
+				if len(n.Args) > 1 {
+					return typ{k: kDecimal}
+				}
+				return typ{k: kInt}
+			case "sum", "min", "max", "abs", "coalesce", "nullif", "adddays", "addmonths", "addyears":
+				return first
+			}
+		}
+		return typ{}
+	}
+	var cols []column
+	open := false
+	for _, item := range q.Items {
+		switch {
+		case item.Star:
+			for _, s := range sources {
+				if item.Table != nil && !strings.EqualFold(item.Table.Text, s.name) {
+					continue
+				}
+				if s.table == nil {
+					open = true
+					continue
+				}
+				for _, c := range s.table.Columns {
+					cols = append(cols, column{c.Name.Text, schemaType(c.Type)})
+				}
+			}
+		case item.Alias != nil:
+			cols = append(cols, column{item.Alias.Text, node(item.Expr)})
+		default:
+			if c, ok := item.Expr.(*syntax.SQLColumn); ok {
+				cols = append(cols, column{c.Name.Text, node(item.Expr)})
+			} else {
+				cols = append(cols, column{"", node(item.Expr)})
+			}
+		}
+	}
+	return cols, open
+}
+
+var castTypes = map[string]string{
+	"text": "text", "varchar": "text", "int": "int", "integer": "int", "decimal": "decimal", "numeric": "decimal",
+	"bool": "bool", "boolean": "bool", "date": "date", "datetime": "datetime", "timestamp": "datetime",
+}

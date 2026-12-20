@@ -26,10 +26,13 @@ type Control struct {
 // Kind describes one kind of element.
 type Kind struct {
 	Attributes []string // the attributes an element of this kind has
-	Events     []string // the events it raises
-	Value      bool     // the element holds a value
-	Rows       bool     // the element shows rows: a grid, a lookup, a tree
-	Window     bool     // the element is the form itself
+	// Types gives the slogic type of an attribute by its name in lower case: "bool", "text", "int", "decimal"
+	// or "date"; an attribute that is missing here has a type the compiler does not check.
+	Types  map[string]string
+	Events []string // the events it raises
+	Value  bool     // the element holds a value
+	Rows   bool     // the element shows rows: a grid, a lookup, a tree
+	Window bool     // the element is the form itself
 }
 
 // Reader turns the contents of a form file into the model. The name is the file name, for messages.

@@ -17,12 +17,13 @@ Każda własność, którą obiecujemy, ma test uruchamialny z czystego klonu.
 | plik schematu | `schema`: `TestExamples`, `TestModel`, `TestErrors`, `TestErrorLimit`, `TestTruncated`, `FuzzParse` | schematy z przykładów, model, kody błędów, limit, urwane pliki |
 | katalog programu | `check`: `TestExamples`, `TestNames`, `TestProgramRules`, `TestLimitAndOrder` | przykłady jako całe programy, nazwy z bazy, okna, funkcje, reguły `app.slogic`, kolejność i limit błędów |
 | kontrolki | `check`: `TestControls` | nazwy kontrolek, zdarzenia, rodzaje, właściwości i `var` na formularzu zbudowanym w teście, bez biblioteki formularzy |
+| typy | `check`: `TestTypesAccepted`, `TestTypes` | poprawne programy bez uwag; pomyłki w typach, zmiennych, kolumnach po kropce, funkcjach, oknach i regułach z kodami |
 | wiązanie sform | `sformbind`: `TestExamples`, `TestModel` (tylko z `-tags sform`) | przykłady z prawdziwymi plikami sform, model formularza |
 | wrogie wejście | `syntax`: `TestHostile`, `TestTruncated`, `FuzzParse` | głębokie zagnieżdżenie, urwane pliki, dowolne bajty |
 
 Przykłady są sprawdzane jako całe programy: składnia, nazwy tabel i kolumn, okna i funkcje, a z wiązaniem sform
-także nazwy kontrolek, zdarzenia i właściwości. Kolumny po kropce (`$row.Price`) i typy czekają na drugą część
-etapu 3.
+także nazwy kontrolek, zdarzenia i właściwości, oraz typy. Sprawdzanie typów zgłasza tylko to, czego jest pewne:
+wartość o nieznanym typie nie daje błędu.
 
 ### Sprawdzenie z sform przed jego wydaniem
 
@@ -57,3 +58,4 @@ Bez znacznika `slogic check` nie czyta zawartości formularzy, a CI nie uruchami
 | 2026-12-20 | jak wyżej | krótkie sprawdzenie `FuzzParse` w `syntax` i w `schema` (nie kampania) | po 50 s, 2 procesy, 0 błędów | MacBook Air M4, go1.26.6, `go test ./<pakiet>/ -run xxx -fuzz FuzzParse -fuzztime 50s -parallel 2` |
 | 2026-12-20 | drzewo robocze na `6662e9b` (pakiet `check` przed commitem) | `TestExamples` w `check` | 4 programy z `examples/`, 0 uwag; formularze po przeniesieniu na układ sform `805fdb6` przechodzą `sform check` | `go test ./check/`; `go run ./cmd/sform check PLIK` w `gosformgo` |
 | 2026-12-20 | drzewo robocze na `99d9f1f` (kontrolki przed commitem) | `TestExamples` w `sformbind` | 4 programy z `examples/` z prawdziwymi formularzami, 0 uwag; na zepsutej kopii `invoices` 10 podłożonych błędów znalezionych | gosformgo `515555f`; `GOWORK=$PWD/.work/go.work go test -tags sform ./...` |
+| 2026-12-20 | drzewo robocze na `4b7ed15` (typy przed commitem) | `TestExamples` w `check` i w `sformbind` po dodaniu typów | 4 programy z `examples/`, 0 uwag; na zepsutej kopii `invoices` 30 podłożonych błędów typów, zmiennych i reguł znalezionych | gosformgo `515555f`; `GOWORK=$PWD/.work/go.work go test -tags sform ./...` |

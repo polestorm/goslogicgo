@@ -44,8 +44,12 @@ func kinds() map[string]form.Kind {
 	out := map[string]form.Kind{}
 	for _, e := range sform.Vocabulary() {
 		k := form.Kind{Value: e.Control, Rows: e.RowScope, Window: e.Root}
+		k.Types = map[string]string{}
 		for _, a := range e.Attributes {
 			k.Attributes = append(k.Attributes, a.Name)
+			if t := attributeTypes[a.Type]; t != "" {
+				k.Types[strings.ToLower(a.Name)] = t
+			}
 		}
 		for _, ev := range e.Events {
 			k.Events = append(k.Events, ev.Name)
@@ -53,4 +57,9 @@ func kinds() map[string]form.Kind {
 		out[strings.ToLower(e.Name)] = k
 	}
 	return out
+}
+
+// attributeTypes maps the types of sform attributes to the types of slogic.
+var attributeTypes = map[string]string{
+	"bool": "bool", "text": "text", "enum": "text", "integer": "int", "number": "decimal", "date": "date",
 }

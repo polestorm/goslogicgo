@@ -1,0 +1,179 @@
+package check
+
+import (
+	"strings"
+	"testing"
+	"testing/fstest"
+)
+
+const typesSchema = `schema for sqlite;
+create table Customers (Id int primary key auto, Name text not null, City text, "Count" int);
+create table Orders (Id int primary key auto, CustomerId int not null references Customers, Total decimal(12,2),
+    Paid bool, Day date, Qty int);
+create table Lines (Id int primary key auto, OrderId int not null references Orders on delete cascade,
+    Price decimal(12,2), Qty int);
+create table Free (Id int primary key, A int);
+create table Two (Id int primary key, O1 int references Orders, O2 int references Orders);
+`
+
+// typesProgram: okno W na tabeli Orders z siatką Lines i okno F na tabeli Customers, które oddaje int.
+func typesProgram(header, body string) fstest.MapFS {
+	file := func(s string) *fstest.MapFile { return &fstest.MapFile{Data: []byte(s)} }
+	if header == "" {
+		header = "form [W] for @Orders as $rec;\ndetail [Lines] for @Lines;\n"
+	}
+	return fstest.MapFS{
+		"app.slogic":  file("database \"x\" schema \"schema.sql\";\nstart [W];\n"),
+		"schema.sql":  file(typesSchema),
+		"W.sform.xml": file("<form/>"), "W.slogic": file(header + body + "\n"),
+		"F.sform.xml": file("<form/>"), "F.slogic": file("form [F] for @Customers as $c;\nafter save { close $c.Id; }\n"),
+		"Lib.slogic": file("function twice($n: int): int { return $n * 2; }\n" +
+			"function log($t: text) { sql(insert into Free (Id, A) values (1, 2)); }\n" +
+			"function pick(): int { let $id = new [F]; return $id ?? 0; }\n"),
+	}
+}
+
+func typeCodes(t *testing.T, fsys fstest.MapFS) string {
+	t.Helper()
+	problems, err := Program(fsys, Options{Forms: testForm})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out []string
+	for _, p := range problems {
+		out = append(out, p.Code)
+	}
+	return strings.Join(out, " ")
+}
+
+// TestTypesAccepted: poprawne programy nie dają żadnej uwagi; sprawdzanie zgłasza tylko to, czego jest pewne.
+// REQ: TYPE-001
+func TestTypesAccepted(t *testing.T) {
+	for name, body := range map[string]string{
+		"numbers":    `on click in [Save] { let $n = 1; $n = $n + 2; let $d: decimal = $n; $d = $d / 3; let $t = "a {$n}"; let $b = $n > 1 and not [Name].isEmpty; if $b { } let $x: int = null; let $i = round($d) + div(7, 2) + mod($n, 2); let $w = -$d * 2; }`,
+		"record":     `on click in [Save] { let $a = $rec.Total + 1; let $c = [CustomerId].City; let $q = [CustomerId]."Count"; [Name] = $c ?? "x"; let $r = @Customers($rec.CustomerId).Name; $rec.Day = today(); let $p = $rec.Paid or $rec.Day.isEmpty; }`,
+		"loops":      `on click in [Save] { for $l in [Lines] { let $p = $l.Price * $l.Qty; $l.A = 1; } for $r in sql(select Id, Name from Customers) { [Name] = $r.Name; } let $cnt = sql(select count(*) from Customers); $cnt = $cnt + 1; for $e in [Box].edit { $e.value = null; } for $c in [Box].* { let $n = $c.caption; } let $k = 0; while $k < 3 { $k = $k + 1; } }`,
+		"window":     `on click in [Save] { let $id = new [F]; if $id.isSet { [CustomerId] = $id; } new [F] as $w { $w.Name = "x"; $w.City = [Name]; } open [F](1) as $w { $w.Name = "y"; } }`,
+		"functions":  `function f($a: int, $c: @Customers): decimal { if $a > 0 { return $a; } else { return $c.Id / 2; } } function g() { fail "x"; } on click in [Save] { let $v = f(1, @Customers(1)) + Lib.twice(2); g(); Lib.log("a"); }`,
+		"rules":      `rules { [Net] = 1; [Name].visible = [Net] > 0; } rules in [Lines] as $row { $row.A = $row.Price * $row.Qty; }`,
+		"order":      `on click in [Save] { let $id = new [F]; let $p = Lib.pick(); sql(delete from Free where Id = 1); save; open [F]; }`,
+		"senders":    `on change in [Lines] as $row { $row.A = $row.Qty; } on change in [Name] as $s { let $v = $s.value; } on click in [Box].* as $b { if $b == [Save] { let $n = $b.caption; } } before delete in [Lines] as $row { if $row.Qty > 0 { fail [Name], "no {$row.Qty}"; } }`,
+		"dates":      `on click in [Save] { let $d = addDays($rec.Day, 3); let $n = daysBetween($d, today()) + year($d); let $c = if $n > 0 { 1 } else { 2.5 }; let $late = $d < today(); }`,
+		"window var": `let $total: decimal = 0; rules { [Net] = $total; } on click in [Save] { $total = $total + 1; }`,
+	} {
+		if got := typeCodes(t, typesProgram("", body)); got != "" {
+			t.Errorf("%s: %q", name, got)
+		}
+	}
+	// okno bez bazy i bez czytnika formularzy: typy nieznane nie dają uwag
+	problems, _ := Program(fstest.MapFS{
+		"C.sform.xml": &fstest.MapFile{Data: []byte("<form/>")},
+		"C.slogic":    &fstest.MapFile{Data: []byte("form [C];\nrules { [Vat] = round(([Net] ?? 0) * ([Rate] ?? 23) / 100, 2); }\non click in [Clear] { [Net] = null; if [Flag] { [Note] = \"x\"; } }\n")},
+	}, Options{})
+	if len(problems) != 0 {
+		t.Errorf("without forms: %v", problems)
+	}
+}
+
+// TestTypes: pomyłki w typach, zmiennych, funkcjach, oknach i regułach dają błąd ze stałym kodem.
+// REQ: TYPE-002, TYPE-003, TYPE-004, TYPE-005, TYPE-006, TYPE-007
+func TestTypes(t *testing.T) {
+	block := func(s string) string { return "on click in [Save] { " + s + " }" }
+	cases := []struct{ name, body, want string }{
+		{"decimal into int", block(`let $n = 0; $n = $n + 1.5;`), "type.narrowing"},
+		{"division into int", block(`let $n = 4; $n = $n / 2;`), "type.narrowing"},
+		{"decimal column into int column", block(`$rec.Qty = $rec.Total;`), "type.narrowing"},
+		{"number into text", block(`[Name] = 5;`), "type.mismatch"},
+		{"text plus number", block(`let $t = "a" + 1;`), "type.mismatch"},
+		{"text compared with number", block(`if [Name] == 1 { }`), "type.mismatch"},
+		{"date plus number", block(`let $d = $rec.Day + 1;`), "type.mismatch"},
+		{"logic on numbers", block(`let $b = 1 and 2;`), "type.mismatch"},
+		{"not on a text", block(`let $b = not [Name];`), "type.mismatch"},
+		{"branches of different types", block(`let $v = if true { 1 } else { "a" };`), "type.mismatch"},
+		{"declared type", block(`let $t: text = 5;`), "type.mismatch"},
+		{"built-in argument", block(`let $t = upper(5);`), "type.mismatch"},
+		{"member of a number", block(`let $n = 1; let $m = $n.Foo;`), "type.mismatch"},
+		{"value into a button", block(`[Save] = 1;`), "type.mismatch"},
+		{"loop over a text", block(`for $x in [Name] { }`), "type.mismatch"},
+		{"fail with a number", block(`fail 5;`), "type.mismatch"},
+		{"number as a condition", block(`if $rec.Qty { }`), "type.condition"},
+		{"text as a while condition", block(`while [Name] { }`), "type.condition"},
+		{"empty variable", block(`let $x = null;`), "type.null-needs-type"},
+		{"unknown variable", block(`$zzz = 1;`), "name.unknown-variable"},
+		{"unknown variable in a query", block(`let $n = sql(select count(*) from Free where A = $zzz);`), "name.unknown-variable"},
+		{"variable out of its block", block(`if true { let $x = 1; } let $y = $x;`), "name.unknown-variable"},
+		{"variable twice", block(`let $x = 1; let $X = 2;`), "name.duplicate-variable"},
+		{"column of the record", block(`let $x = $rec.Nope;`), "name.unknown-column"},
+		{"column of a grid row", block(`for $l in [Lines] { let $x = $l.Nope; }`), "name.unknown-column"},
+		{"column of a query row", block(`for $r in sql(select Id from Free) { let $x = $r.A; }`), "name.unknown-column"},
+		{"column of the looked up record", block(`let $x = [CustomerId].Nope;`), "name.unknown-column"},
+		{"word of the language on a row", block(`let $x = @Customers(1).count;`), "name.unknown-property"},
+		{"field of another window", block(`new [F] as $w { $w.Nope = 1; }`), "name.unknown-control"},
+		{"type of a field of another window", block(`new [F] as $w { $w.Name = 1; }`), "type.mismatch"},
+		{"result of a window", block(`let $id = new [F]; [Name] = $id;`), "type.mismatch"},
+		{"argument of a function", block(`let $n = Lib.twice("a");`), "type.mismatch"},
+		{"result of a function", block(`[Name] = Lib.twice(1);`), "type.mismatch"},
+		{"function without a result used", block(`let $n = Lib.log("a");`), "type.mismatch"},
+		{"missing return", `function f($a: int): int { if $a > 0 { return 1; } }`, "type.return"},
+		{"return without a value", `function f(): int { return; }`, "type.return"},
+		{"return in a function without a result", `function f() { return 1; }`, "type.return"},
+		{"return of another type", `function f(): int { return 1.5; }`, "type.narrowing"},
+		{"close with two types", block(`close 1;`) + ` after save { close "a"; }`, "type.close"},
+		{"two rules", `rules { [Net] = 1; [Net] = 2; }`, "rule.duplicate"},
+		{"rule and command", `rules { [Net] = 1; } ` + block(`[Net] = 2;`), "rule.assigned"},
+		{"rules in a circle of two", `let $k = 1; rules { [Net] = length([Name]); [Name] = "a {[Net]}"; }`, "rule.cycle"},
+		{"row rules in a circle", `rules in [Lines] as $row { $row.A = length($row.Note); $row.Note = "a {$row.A}"; }`, "rule.cycle"},
+		{"query in a rule", `rules { [Net] = sql(select count(*) from Free); }`, "rule.query"},
+		{"row of a table in a rule", `rules { [Name] = @Customers(1).Name; }`, "rule.query"},
+		{"write then wait", block(`sql(delete from Free where Id = 1); let $id = new [F];`), "run.write-before-window"},
+		{"save then wait", block(`save; let $id = open [F](1);`), "run.write-before-window"},
+		{"write in a function then wait", block(`Lib.log("a"); let $id = new [F];`), "run.write-before-window"},
+		{"write then wait in a function", block(`sql(delete from Free where Id = 1); let $n = Lib.pick();`), "run.write-before-window"},
+		{"write and wait in a loop", block(`let $k = 0; while $k < 3 { let $id = new [F]; sql(delete from Free where Id = $id); $k = $k + 1; }`), "run.write-before-window"},
+		{"write in one branch then wait", block(`if true { save; } let $id = new [F];`), "run.write-before-window"},
+	}
+	for _, c := range cases {
+		if got := typeCodes(t, typesProgram("", c.body)); got != c.want {
+			t.Errorf("%s:\n  got  %q\n  want %q", c.name, got, c.want)
+		}
+	}
+	// siatka detail potrzebuje jednego klucza obcego do tabeli okna (pkt 48)
+	for header, want := range map[string]string{
+		"form [W] for @Orders;\ndetail [Lines] for @Free;\n":      "name.no-link",
+		"form [W] for @Orders;\ndetail [Lines] for @Two;\n":       "name.no-link",
+		"form [W] for @Orders;\ndetail [Lines] for @Two by O1;\n": "",
+		"form [W] for @Orders;\ngrid [Lines] for @Free;\n":        "",
+		"form [W] for @Customers;\ndetail [Lines] for @Orders;\n": "",
+	} {
+		if got := typeCodes(t, typesProgram(header, "")); got != want {
+			t.Errorf("%q:\n  got  %q\n  want %q", header, got, want)
+		}
+	}
+}
+
+// TestBrokenPrograms: program urwany w dowolnym miejscu pliku nie wywraca sprawdzania.
+// REQ: SAFE-003
+func TestBrokenPrograms(t *testing.T) {
+	base := typesProgram("", `let $total: decimal = 0;
+function f($a: int, $c: @Customers): decimal { if $a > 0 { return $a; } else { return $c.Id / 2; } }
+rules { [Net] = $total; [Name].visible = [Net] > 0; }
+rules in [Lines] as $row { $row.A = $row.Price * $row.Qty; }
+on click in [Save] { let $id = new [F] as $w { $w.Name = "x"; }; for $l in [Lines] { $l.A = f(1, @Customers($id)); }
+  for $r in sql(select c.Id, c.Name as N from Customers c join Orders o on o.CustomerId = c.Id) { [Name] = $r.N; }
+  for $e in [Box].edit { $e.value = null; } if [CustomerId].City.isSet { close $id; } sql(delete from Free where Id = $id); }
+on change in [Lines] as $row { $row.A = $row.Qty; }`)
+	src := base["W.slogic"].Data
+	for cut := 0; cut < len(src); cut++ {
+		fsys := fstest.MapFS{}
+		for name, f := range base {
+			fsys[name] = f
+		}
+		fsys["W.slogic"] = &fstest.MapFile{Data: src[:cut]}
+		if _, err := Program(fsys, Options{Forms: testForm}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := typeCodes(t, base); got != "" {
+		t.Errorf("the whole program: %q", got)
+	}
+}

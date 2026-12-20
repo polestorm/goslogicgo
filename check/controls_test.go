@@ -31,7 +31,7 @@ func testForm(name string, src []byte) (*form.Form, error) {
 			{Name: "Name", Kind: "edit", Parent: "Box", Variable: []string{"visible"}},
 			{Name: "Net", Kind: "number", Parent: "Box"},
 			{Name: "CustomerId", Kind: "lookup"},
-			{Name: "Lines", Kind: "grid", Variable: []string{"editable"}},
+			{Name: "Lines", Kind: "grid", Variable: []string{"editable"}, Columns: []form.Control{{Name: "A", Kind: "number"}, {Name: "Note", Kind: "edit"}}},
 			{Name: "Save", Kind: "button"},
 		},
 	}, nil

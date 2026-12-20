@@ -84,3 +84,17 @@ Reported by package `check` (`slogic check DIR`), together with the errors of ev
 | `name.not-a-grid` | `grid`, `detail`, `rules in` or `before`/`after … in` naming a control that has no rows. |
 | `name.unknown-property` | A word after a control that is neither a word of the language nor an attribute of that kind of control. |
 | `name.not-variable` | A property set by the script that the form file does not name in `var`. |
+| `name.unknown-variable` | A variable that is not declared where it is used; a variable lives to the end of its block. |
+| `name.duplicate-variable` | A variable declared twice in one block; the case of letters does not tell names apart. |
+| `name.no-link` | `detail` rows of a table that has no foreign key to the table of the window, or has several and names none with `by`. |
+| `type.mismatch` | A value of one type where another is needed: in an assignment, an operation, a call, a loop or `fail`. |
+| `type.narrowing` | A decimal where an int is needed; the message suggests `round(…)` or `div(…, …)`. |
+| `type.condition` | A condition of `if` or `while` that is not true or false. |
+| `type.null-needs-type` | `let $x = null;` without a type. |
+| `type.return` | `return` that does not fit the function, or a function with a result that may end without `return`. |
+| `type.close` | A window that closes with values of different types. |
+| `rule.duplicate` | Two rules for one property. |
+| `rule.assigned` | A command that sets a property a rule sets. |
+| `rule.cycle` | Rules that depend on each other in a circle; the message lists them. |
+| `rule.query` | A rule that asks the database or opens a window. |
+| `run.write-before-window` | A block that has changed data and then waits for the result of a window. |

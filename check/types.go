@@ -1,0 +1,773 @@
+package check
+
+import (
+	"strings"
+
+	"github.com/polestorm/goslogicgo/form"
+	"github.com/polestorm/goslogicgo/schema"
+	"github.com/polestorm/goslogicgo/syntax"
+)
+
+// kind to rodzaj wartości w sprawdzaniu typów. kUnknown znaczy „nie wiadomo” i nigdy nie daje błędu:
+// sprawdzanie zgłasza tylko to, czego jest pewne.
+type kind int
+
+const (
+	kUnknown kind = iota
+	kText
+	kInt
+	kDecimal
+	kNumber // liczba z formularza bez kolumny w bazie: int albo decimal
+	kBool
+	kDate
+	kDateTime
+	kNull
+	kRow
+	kRows
+	kControl // kontrolka bez wartości albo nadawca zdarzenia
+	kWindow  // okno nazwane w bloku as $w { … }
+	kNone    // wywołanie funkcji bez wyniku
+)
+
+var kindNames = map[kind]string{
+	kText: "text", kInt: "int", kDecimal: "decimal", kNumber: "number", kBool: "bool", kDate: "date",
+	kDateTime: "datetime", kNull: "null", kRow: "row", kRows: "rows", kControl: "control", kWindow: "window",
+	kNone: "nothing",
+}
+
+type column struct {
+	name string
+	t    typ
+}
+
+type typ struct {
+	k     kind
+	table *schema.Table // wiersz albo wiersze tabeli
+	cols  []column      // kolumny spoza tabeli: wynik zapytania, kolumny siatki z formularza
+	open  bool          // lista kolumn może być niepełna
+	ctl   *form.Control // pole albo kontrolka, z której wartość pochodzi
+	win   string        // kWindow: nazwa okna małymi literami
+}
+
+func (t typ) String() string {
+	if t.k == kRow && t.table != nil {
+		return "a row of " + t.table.Name.Text
+	}
+	switch n := kindNames[t.k]; {
+	case t.k == kNone, t.k == kRows, t.k == kNull:
+		return n
+	case n != "":
+		return article(n)
+	}
+	return "a value"
+}
+
+// article puts "a" or "an" before the name of a type.
+func article(name string) string {
+	if strings.HasPrefix(name, "i") {
+		return "an " + name
+	}
+	return "a " + name
+}
+
+func (t typ) numeric() bool { return t.k == kInt || t.k == kDecimal || t.k == kNumber }
+func (t typ) loose() bool   { return t.k == kUnknown || t.k == kNull }
+func (t typ) scalar() bool {
+	switch t.k {
+	case kText, kInt, kDecimal, kNumber, kBool, kDate, kDateTime:
+		return true
+	}
+	return false
+}
+
+func schemaType(t schema.Type) typ {
+	switch t.Kind {
+	case schema.Text:
+		return typ{k: kText}
+	case schema.Int:
+		return typ{k: kInt}
+	case schema.Decimal:
+		return typ{k: kDecimal}
+	case schema.Bool:
+		return typ{k: kBool}
+	case schema.Date:
+		return typ{k: kDate}
+	case schema.DateTime:
+		return typ{k: kDateTime}
+	}
+	return typ{}
+}
+
+var simpleTypes = map[string]kind{
+	"text": kText, "int": kInt, "decimal": kDecimal, "bool": kBool, "date": kDate, "datetime": kDateTime,
+}
+
+// elementType: typ wartości kontrolki, gdy nie ma dla niej kolumny w bazie.
+func elementType(element string) typ {
+	switch strings.ToLower(element) {
+	case "edit":
+		return typ{k: kText}
+	case "number":
+		return typ{k: kNumber}
+	case "check":
+		return typ{k: kBool}
+	case "date":
+		return typ{k: kDate}
+	}
+	return typ{}
+}
+
+// widen: wspólny typ dwóch liczb (ADR 0001 pkt 111).
+func widen(a, b typ) typ {
+	switch {
+	case a.k == kDecimal || b.k == kDecimal:
+		return typ{k: kDecimal}
+	case a.k == kNumber || b.k == kNumber:
+		return typ{k: kNumber}
+	}
+	return typ{k: kInt}
+}
+
+// comparable: dwie wartości da się porównać albo połączyć w jeden typ.
+func comparable(a, b typ) bool {
+	switch {
+	case a.loose() || b.loose():
+		return true
+	case a.numeric() && b.numeric():
+		return true
+	case (a.k == kDate || a.k == kDateTime) && (b.k == kDate || b.k == kDateTime):
+		return true
+	case a.k == kControl || b.k == kControl:
+		return a.k == kControl && (b.k == kControl || b.ctl != nil) || b.k == kControl && a.ctl != nil
+	case a.k == kRow && b.k == kRow:
+		return a.table == nil || b.table == nil || a.table == b.table
+	}
+	return a.k == b.k
+}
+
+// assignable mówi, czy wartość from wchodzi do miejsca o typie to; narrowing: decimal do int.
+func assignable(to, from typ) (ok, narrowing bool) {
+	switch {
+	case to.loose() || from.loose():
+		return true, false
+	case to.k == kInt && from.k == kDecimal:
+		return false, true
+	case to.numeric() && from.numeric():
+		return true, false
+	case to.k == kDateTime && from.k == kDate:
+		return true, false
+	case to.k == kRow && from.k == kRow:
+		return to.table == nil || from.table == nil || to.table == from.table, false
+	}
+	return to.k == from.k, false
+}
+
+// findColumn szuka kolumny wiersza: najpierw w tabeli, potem wśród kolumn dodatkowych.
+func (t typ) findColumn(name string) (typ, bool) {
+	if t.table != nil {
+		if c := t.table.Column(name); c != nil {
+			return schemaType(c.Type), true
+		}
+	}
+	for _, c := range t.cols {
+		if strings.EqualFold(c.name, name) {
+			return c.t, true
+		}
+	}
+	return typ{}, false
+}
+
+// typeCheck sprawdza typy jednego pliku (ADR 0001 pkt 3, 54, 61, 68, 111, 116, 127, 132, 133).
+type typeCheck struct {
+	c       *fileCheck
+	silent  bool // przebieg pomocniczy: tylko zbiera typy z close, nic nie zgłasza
+	quiet   bool // drugi obrót pętli: zgłasza tylko czekanie na okno po zmianie danych
+	scopes  []map[string]typ
+	table   *schema.Table  // tabela okna
+	record  typ            // rekord okna
+	grids   map[string]typ // siatka małymi literami → jej wiersze
+	fn      *syntax.FuncDecl
+	closes  []typ
+	written bool                       // blok zmienił już dane (pkt 133)
+	waited  map[syntax.Pos]bool        // zgłoszone już czekania na okno
+	rules   map[string]syntax.Pos      // właściwości ustalane regułami
+	reads   map[string]map[string]bool // reguła → właściwości, które czyta
+	shown   map[string]string          // reguła → jej zapis do komunikatu
+}
+
+func (t *typeCheck) report(pos syntax.Pos, code, format string, args ...any) {
+	if !t.quiet && !t.silent {
+		t.c.report(pos, code, format, args...)
+	}
+}
+
+func (t *typeCheck) push() { t.scopes = append(t.scopes, map[string]typ{}) }
+func (t *typeCheck) pop()  { t.scopes = t.scopes[:len(t.scopes)-1] }
+
+func (t *typeCheck) declare(name syntax.Name, v typ) {
+	top := t.scopes[len(t.scopes)-1]
+	key := strings.ToLower(name.Text)
+	if _, dup := top[key]; dup {
+		t.report(name.Pos, ErrDuplicateVariable, "$%s is declared twice", name.Text)
+	}
+	top[key] = v
+}
+
+func (t *typeCheck) lookup(name syntax.Name) typ {
+	key := strings.ToLower(name.Text)
+	for i := len(t.scopes) - 1; i >= 0; i-- {
+		if v, ok := t.scopes[i][key]; ok {
+			return v
+		}
+	}
+	t.report(name.Pos, ErrUnknownVariable, "there is no variable $%s here", name.Text)
+	t.scopes[len(t.scopes)-1][key] = typ{} // jedno zgłoszenie na nazwę
+	return typ{}
+}
+
+// named zamienia zapisany typ na typ sprawdzania: text, int, … albo @Tabela.
+func (t *typeCheck) named(name syntax.Name) typ {
+	if strings.HasPrefix(name.Text, "@") {
+		if s := t.c.p.schema; s != nil {
+			if table := s.Table(name.Text[1:]); table != nil {
+				return typ{k: kRow, table: table}
+			}
+		}
+		return typ{k: kRow, open: true}
+	}
+	return typ{k: simpleTypes[strings.ToLower(name.Text)]}
+}
+
+func (t *typeCheck) tableOf(name *syntax.Name) *schema.Table {
+	if name == nil || t.c.p.schema == nil {
+		return nil
+	}
+	return t.c.p.schema.Table(name.Text)
+}
+
+// sourceRows: wiersze, które daje wiązanie.
+func (t *typeCheck) sourceRows(s *syntax.Source) typ {
+	switch {
+	case s == nil:
+		return typ{k: kRows, open: true}
+	case s.Table != nil:
+		if table := t.tableOf(s.Table); table != nil {
+			return typ{k: kRows, table: table}
+		}
+	case s.SQL != nil:
+		if sel, ok := s.SQL.Query.(*syntax.SelectQuery); ok {
+			cols, open := t.selectColumns(sel)
+			return typ{k: kRows, cols: cols, open: open}
+		}
+	}
+	return typ{k: kRows, open: true}
+}
+
+func (t *typeCheck) run() {
+	f := t.c.f
+	t.grids = map[string]typ{}
+	t.waited = map[syntax.Pos]bool{}
+	t.rules = map[string]syntax.Pos{}
+	t.push()
+	t.record = typ{k: kRow, open: true}
+	if d := f.form(); d != nil {
+		if d.Source != nil {
+			t.table = t.tableOf(d.Source.Table)
+			rows := t.sourceRows(d.Source)
+			t.record = typ{k: kRow, table: rows.table, cols: rows.cols, open: rows.open}
+		}
+		if d.Record != nil {
+			t.declare(*d.Record, t.record)
+		}
+	}
+	for _, d := range f.tree.Decls {
+		if b, ok := d.(*syntax.BindDecl); ok {
+			rows := t.sourceRows(&b.Source)
+			if ctl := t.formControl(b.Name.Text); ctl != nil {
+				for _, col := range ctl.Columns {
+					if _, known := rows.findColumn(col.Name); !known {
+						rows.cols = append(rows.cols, column{col.Name, elementType(col.Kind)})
+					}
+				}
+			} else {
+				rows.open = true
+			}
+			t.grids[strings.ToLower(b.Name.Text)] = rows
+			t.link(b)
+		}
+	}
+	// zmienne okna są widoczne w całym pliku, także w funkcjach i regułach
+	for _, d := range f.tree.Decls {
+		if let, ok := d.(*syntax.LetStmt); ok {
+			t.let(let)
+		}
+	}
+	t.collectRules()
+	for _, d := range f.tree.Decls {
+		switch d := d.(type) {
+		case *syntax.FormDecl:
+			if d.Source != nil {
+				t.sqlValues(d.Source.SQL)
+			}
+		case *syntax.BindDecl:
+			t.sqlValues(d.Source.SQL)
+		case *syntax.FuncDecl:
+			t.function(d)
+		case *syntax.RulesDecl:
+			t.push()
+			if d.Row != nil {
+				row := typ{k: kRow, open: true}
+				if d.In != nil {
+					row = t.rowOf(d.In.Text)
+				}
+				t.declare(*d.Row, row)
+			}
+			for _, r := range d.Rules {
+				t.rule(d, r)
+			}
+			t.pop()
+		case *syntax.HandlerDecl:
+			t.push()
+			if d.Arg != nil {
+				t.declare(*d.Arg, t.handlerArg(d))
+			}
+			t.written = false
+			t.block(d.Body)
+			t.pop()
+		}
+	}
+	t.ruleCycles()
+
+}
+
+func (t *typeCheck) formControl(name string) *form.Control {
+	if t.c.form == nil {
+		return nil
+	}
+	return t.c.form.Control(name)
+}
+
+// rowOf: wiersz siatki o podanej nazwie.
+func (t *typeCheck) rowOf(grid string) typ {
+	rows, ok := t.grids[strings.ToLower(grid)]
+	if !ok {
+		rows = typ{k: kRows, open: true}
+		if ctl := t.formControl(grid); ctl != nil {
+			for _, col := range ctl.Columns {
+				rows.cols = append(rows.cols, column{col.Name, elementType(col.Kind)})
+			}
+		}
+	}
+	rows.k = kRow
+	return rows
+}
+
+func (t *typeCheck) handlerArg(d *syntax.HandlerDecl) typ {
+	if d.In == nil {
+		return typ{}
+	}
+	if d.In.All || d.In.Kind != nil {
+		return typ{k: kControl}
+	}
+	if d.When != "on" {
+		return t.rowOf(d.In.Name.Text)
+	}
+	ctl := t.formControl(d.In.Name.Text)
+	if ctl == nil {
+		return typ{}
+	}
+	if k, _ := t.c.form.Kind(ctl.Kind); k.Rows && !k.Value {
+		return t.rowOf(ctl.Name)
+	}
+	return t.field(ctl)
+}
+
+// field: typ kontrolki użytej jako wartość.
+func (t *typeCheck) field(ctl *form.Control) typ {
+	k, _ := t.c.form.Kind(ctl.Kind)
+	switch {
+	case k.Rows && !k.Value:
+		rows := t.rowOf(ctl.Name)
+		rows.k, rows.ctl = kRows, ctl
+		return rows
+	case !k.Value:
+		return typ{k: kControl, ctl: ctl}
+	}
+	if t.table != nil {
+		if col := t.table.Column(ctl.Name); col != nil {
+			v := schemaType(col.Type)
+			v.ctl = ctl
+			return v
+		}
+	}
+	v := elementType(ctl.Kind)
+	v.ctl = ctl
+	return v
+}
+
+// link sprawdza, że siatkę detail da się powiązać z rekordem okna kluczem obcym (pkt 48).
+func (t *typeCheck) link(b *syntax.BindDecl) {
+	if !b.Detail || b.By != nil || b.Of != nil || t.table == nil {
+		return
+	}
+	child := t.tableOf(b.Source.Table)
+	if child == nil {
+		return
+	}
+	var links []string
+	for _, col := range child.Columns {
+		if col.References != nil && strings.EqualFold(col.References.Table.Text, t.table.Name.Text) {
+			links = append(links, col.Name.Text)
+		}
+	}
+	switch len(links) {
+	case 0:
+		t.report(b.Source.Table.Pos, ErrNoLink, "table %s has no foreign key to %s, so its rows cannot belong to the record of the window",
+			child.Name.Text, t.table.Name.Text)
+	case 1:
+	default:
+		t.report(b.Source.Table.Pos, ErrNoLink, "table %s points to %s through %s; name the column: detail [%s] for @%s by %s",
+			child.Name.Text, t.table.Name.Text, strings.Join(links, " and "), b.Name.Text, child.Name.Text, links[0])
+	}
+}
+
+func (t *typeCheck) function(d *syntax.FuncDecl) {
+	t.push()
+	defer t.pop()
+	for _, p := range d.Params {
+		v := t.named(p.Type)
+		if p.Default != nil {
+			t.assign(exprPos(p.Default), v, t.expr(p.Default), "the default value of $"+p.Name.Text)
+		}
+		t.declare(p.Name, v)
+	}
+	t.fn = d
+	t.written = false
+	t.block(d.Body)
+	t.fn = nil
+	if d.Result != nil && !returns(d.Body) {
+		t.report(d.Name.Pos, ErrReturn, "function %s must end with return on every path: it gives %s", d.Name.Text, article(d.Result.Text))
+	}
+}
+
+// returns: blok na każdej drodze kończy się przez return albo fail.
+func returns(b *syntax.Block) bool {
+	if b == nil || len(b.Stmts) == 0 {
+		return false
+	}
+	switch s := b.Stmts[len(b.Stmts)-1].(type) {
+	case *syntax.ReturnStmt, *syntax.FailStmt:
+		return true
+	case *syntax.Block:
+		return returns(s)
+	case *syntax.IfStmt:
+		return returns(s.Then) && elseReturns(s.Else)
+	}
+	return false
+}
+
+func elseReturns(s syntax.Stmt) bool {
+	switch s := s.(type) {
+	case *syntax.Block:
+		return returns(s)
+	case *syntax.IfStmt:
+		return returns(s.Then) && elseReturns(s.Else)
+	}
+	return false
+}
+
+func (t *typeCheck) block(b *syntax.Block) {
+	if b == nil {
+		return
+	}
+	t.push()
+	for _, s := range b.Stmts {
+		t.stmt(s)
+	}
+	t.pop()
+}
+
+func (t *typeCheck) let(s *syntax.LetStmt) {
+	v := t.value(s.Value)
+	if s.Type != nil {
+		declared := t.named(*s.Type)
+		t.assign(exprPos(s.Value), declared, v, "$"+s.Name.Text)
+		v = declared
+	} else if v.k == kNull {
+		t.report(s.Name.Pos, ErrNullNeedsType, "an empty variable needs its type: let $%s: text = null;", s.Name.Text)
+		v = typ{}
+	} else if v.k == kNone {
+		t.report(exprPos(s.Value), ErrTypeMismatch, "the function gives no value")
+		v = typ{}
+	}
+	v.ctl = nil
+	t.declare(s.Name, v)
+}
+
+// value: typ wyrażenia użytego jako wartość; zapytanie o jednej kolumnie daje tę kolumnę, inne wiersz.
+func (t *typeCheck) value(x syntax.Expr) typ {
+	v := t.expr(x)
+	if _, ok := unparen(x).(*syntax.SQLExpr); ok && v.k == kRows {
+		if len(v.cols) == 1 && !v.open {
+			return v.cols[0].t
+		}
+		if len(v.cols) > 1 {
+			v.k = kRow
+			return v
+		}
+		return typ{}
+	}
+	return v
+}
+
+func unparen(x syntax.Expr) syntax.Expr {
+	for {
+		p, ok := x.(*syntax.ParenExpr)
+		if !ok {
+			return x
+		}
+		x = p.X
+	}
+}
+
+// assign zgłasza wartość, która nie wchodzi do miejsca o podanym typie.
+func (t *typeCheck) assign(pos syntax.Pos, to, from typ, what string) {
+	if from.k == kNone {
+		t.report(pos, ErrTypeMismatch, "the function gives no value")
+		return
+	}
+	ok, narrowing := assignable(to, from)
+	switch {
+	case narrowing:
+		t.report(pos, ErrNarrowing, "%s is an int and the value is a decimal; write round(…) or div(…, …)", what)
+	case !ok && to.numeric() && from.k == kText, !ok && to.k == kText && from.numeric():
+		t.report(pos, ErrTypeMismatch, "%s is %s and the value is %s; a number goes into a text as \"{…}\"", what, to, from)
+	case !ok:
+		t.report(pos, ErrTypeMismatch, "%s is %s and the value is %s", what, to, from)
+	}
+}
+
+func (t *typeCheck) condition(x syntax.Expr) {
+	if x == nil {
+		return
+	}
+	if v := t.value(x); !v.loose() && v.k != kBool {
+		t.report(exprPos(x), ErrCondition, "a condition must be true or false, and this is %s; write a comparison or .isSet", v)
+	}
+}
+
+func (t *typeCheck) stmt(s syntax.Stmt) {
+	switch s := s.(type) {
+	case *syntax.Block:
+		t.block(s)
+	case *syntax.LetStmt:
+		t.let(s)
+	case *syntax.AssignStmt:
+		to, what := t.target(s.Target)
+		t.assign(exprPos(s.Value), to, t.value(s.Value), what)
+		if key := ruleKey(s.Target); key != "" {
+			if _, ruled := t.rules[key]; ruled {
+				t.report(exprPos(s.Target), ErrRuleAssigned, "%s is set by a rule, so a command cannot set it", what)
+			}
+		}
+	case *syntax.IfStmt:
+		t.condition(s.Cond)
+		before := t.written
+		t.block(s.Then)
+		after := t.written
+		t.written = before
+		if s.Else != nil {
+			t.stmt(s.Else)
+		}
+		t.written = t.written || after
+	case *syntax.ForStmt:
+		item := t.loopItem(s.In)
+		t.loop(func() {
+			t.push()
+			t.declare(s.Var, item)
+			t.block(s.Body)
+			t.pop()
+		})
+	case *syntax.WhileStmt:
+		t.loop(func() {
+			t.condition(s.Cond)
+			t.block(s.Body)
+		})
+	case *syntax.ReturnStmt:
+		t.returned(s)
+	case *syntax.FailStmt:
+		if s.Field != nil {
+			if v := t.expr(s.Field); v.ctl == nil && v.k != kUnknown {
+				t.report(exprPos(s.Field), ErrTypeMismatch, "fail takes a field of the form before the message")
+			}
+		}
+		if v := t.value(s.Message); !v.loose() && v.k != kText {
+			t.report(exprPos(s.Message), ErrTypeMismatch, "the message of fail is a text, and this is %s; write \"{…}\"", v)
+		}
+	case *syntax.CloseStmt:
+		if s.Value != nil {
+			v := t.value(s.Value)
+			v.ctl = nil
+			if !t.quiet {
+				t.closes = append(t.closes, v)
+			}
+			if len(t.closes) == 0 {
+				return
+			}
+			if first := t.closes[0]; !comparable(first, v) || first.numeric() != v.numeric() && !first.loose() && !v.loose() {
+				t.report(exprPos(s.Value), ErrClose, "the window closes with %s here and with %s elsewhere; every close gives the same type", v, first)
+			}
+		}
+	case *syntax.ActionStmt:
+		if s.Action == "save" || s.Action == "delete" {
+			t.written = true
+		}
+	case *syntax.FillStmt:
+		t.expr(s.Target)
+		t.expr(s.Source)
+	case *syntax.ExprStmt:
+		switch x := s.X.(type) {
+		case *syntax.OpenExpr:
+			t.open(x.Window, x.Args, x.As, x.Body)
+		case *syntax.NewExpr:
+			t.open(x.Window, nil, x.As, x.Body)
+		case *syntax.SQLExpr:
+			t.sqlValues(x)
+			if x.Verb != "" && x.Verb != "select" {
+				t.written = true
+			}
+		default:
+			t.expr(s.X)
+		}
+	}
+}
+
+// loop sprawdza ciało pętli dwa razy: drugi obrót zaczyna się po zmianach z pierwszego, więc pętla, która
+// zmienia dane i czeka na okno, jest zgłaszana (pkt 133). Zgłoszenia drugiego przebiegu poza tym są wyciszone.
+func (t *typeCheck) loop(body func()) {
+	body()
+	if t.written {
+		quiet := t.quiet
+		t.quiet = true
+		body()
+		t.quiet = quiet
+	}
+}
+
+func (t *typeCheck) returned(s *syntax.ReturnStmt) {
+	switch {
+	case t.fn == nil:
+		if s.Value != nil {
+			t.expr(s.Value)
+		}
+	case t.fn.Result == nil && s.Value != nil:
+		t.expr(s.Value)
+		t.report(exprPos(s.Value), ErrReturn, "function %s gives no value; name its type after the parameters: ): type", t.fn.Name.Text)
+	case t.fn.Result != nil && s.Value == nil:
+		t.report(s.Pos, ErrReturn, "function %s gives %s; return needs a value", t.fn.Name.Text, article(t.fn.Result.Text))
+	case s.Value != nil:
+		t.assign(exprPos(s.Value), t.named(*t.fn.Result), t.value(s.Value), "the result of "+t.fn.Name.Text)
+	}
+}
+
+// loopItem: czym jest zmienna pętli for.
+func (t *typeCheck) loopItem(in syntax.Expr) typ {
+	if m, ok := in.(*syntax.MemberExpr); ok && m.Origin == "" && !m.Name.Quoted {
+		if _, isForm := m.X.(*syntax.FormRef); isForm {
+			if m.Name.Text == "*" {
+				return typ{k: kControl}
+			}
+			if t.c.form != nil {
+				if k, known := t.c.form.Kind(m.Name.Text); known {
+					v := elementType(m.Name.Text)
+					if !k.Value {
+						v = typ{k: kControl}
+					}
+					v.ctl = &form.Control{Name: "$", Kind: strings.ToLower(m.Name.Text)}
+					return v
+				}
+			}
+		}
+	}
+	v := t.expr(in)
+	switch v.k {
+	case kRows:
+		v.k, v.ctl = kRow, nil
+		return v
+	case kUnknown:
+		return typ{}
+	}
+	t.report(exprPos(in), ErrTypeMismatch, "for goes over rows or over the controls of a container, and this is %s", v)
+	return typ{}
+}
+
+// target: typ miejsca, do którego trafia wartość, i jego opis do komunikatu.
+func (t *typeCheck) target(x syntax.Expr) (typ, string) {
+	switch x := x.(type) {
+	case *syntax.VarRef:
+		return t.lookup(x.Name), "$" + x.Name.Text
+	case *syntax.FormRef:
+		v := t.expr(x)
+		if v.k == kControl || v.k == kRows {
+			t.report(x.Name.Pos, ErrTypeMismatch, "[%s] holds no value that could be set", x.Name.Text)
+			return typ{}, "[" + x.Name.Text + "]"
+		}
+		return v, "[" + x.Name.Text + "]"
+	case *syntax.MemberExpr:
+		return t.expr(x), describeTarget(x)
+	}
+	return t.expr(x), "the target"
+}
+
+func describeTarget(m *syntax.MemberExpr) string {
+	switch x := m.X.(type) {
+	case *syntax.VarRef:
+		return "$" + x.Name.Text + "." + m.Name.Text
+	case *syntax.FormRef:
+		return "[" + x.Name.Text + "]." + m.Name.Text
+	}
+	return m.Name.Text
+}
+
+func exprPos(x syntax.Expr) syntax.Pos {
+	switch x := x.(type) {
+	case *syntax.NumberLit:
+		return x.Pos
+	case *syntax.StringLit:
+		return x.Pos
+	case *syntax.BoolLit:
+		return x.Pos
+	case *syntax.NullLit:
+		return x.Pos
+	case *syntax.VarRef:
+		return x.Name.Pos
+	case *syntax.FormRef:
+		return x.Name.Pos
+	case *syntax.TableRef:
+		return x.Name.Pos
+	case *syntax.CallExpr:
+		if x.File != nil {
+			return x.File.Pos
+		}
+		return x.Name.Pos
+	case *syntax.SQLExpr:
+		return x.Pos
+	case *syntax.OpenExpr:
+		return x.Pos
+	case *syntax.NewExpr:
+		return x.Pos
+	case *syntax.CondExpr:
+		return x.Pos
+	case *syntax.UnaryExpr:
+		return x.Pos
+	case *syntax.BinaryExpr:
+		return exprPos(x.X)
+	case *syntax.MemberExpr:
+		return exprPos(x.X)
+	case *syntax.IndexExpr:
+		return exprPos(x.X)
+	case *syntax.ParenExpr:
+		return x.Pos
+	}
+	return syntax.Pos{}
+}

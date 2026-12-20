@@ -27,9 +27,9 @@ on change in [Lines] as $row {
 
 // Kolumna „Wartość” nie istnieje w bazie. To reguła dla każdego wiersza siatki: obowiązuje zawsze,
 // a program przelicza ją sam. Reguła może też czytać pola okna, np. przełącznik:
-//     $row.Value = if [PricesGross] { $row.Quantity * $row.Price * 1.23 } else { $row.Quantity * $row.Price };
+//     $row."Value" = if [PricesGross] { $row.Quantity * $row.Price * 1.23 } else { $row.Quantity * $row.Price };
 rules in [Lines] as $row {
-    $row.Value = $row.Quantity * $row.Price;
+    $row."Value" = $row.Quantity * $row.Price;
 }
 
 // Zapis zamówienia zapisuje też pozycje, w jednej transakcji: najpierw zamówienie, potem wiersze.

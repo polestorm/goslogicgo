@@ -289,7 +289,7 @@ rules {
 }
 
 rules in [Lines] as $row {
-    $row.Value = $row.Quantity * $row.Price;
+    $row."Value" = $row.Quantity * $row.Price;
 }
 ```
 
