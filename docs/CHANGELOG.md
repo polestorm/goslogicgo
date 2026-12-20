@@ -19,3 +19,6 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 - 2026-12-20: decisions 111 to 124 on numbers, empty values, windows, lookups, grids and queries. In `sql( … )`
   `insert` must list its columns (`sql.columns-required`), `exists (select …)` is accepted, and `div` and `mod`
   join the functions. The example grids leave out `source` on lookup columns (gosformgo `515555f`).
+- 2026-12-20: decisions 125 to 131. The schema file accepts `on delete cascade`, `set null` and `restrict`
+  (`schema.on-delete`). A name in double quotes is a name of data everywhere: `$row."Count"` after a dot,
+  `select "Order"` in `sql( … )`, `create table "Order"` in the schema file.

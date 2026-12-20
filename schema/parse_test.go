@@ -40,7 +40,7 @@ func TestExamples(t *testing.T) {
 }
 
 // TestModel: model oddaje typy, klucze, wartości domyślne, klucze obce i typ rodzimy.
-// REQ: SCH-002
+// REQ: SCH-002, SCH-006
 func TestModel(t *testing.T) {
 	s, errs := Parse([]byte(`-- komentarz SQL
 schema for MySQL;
@@ -56,16 +56,20 @@ create table Products (
     Changed   timestamp default current_timestamp,
     CategoryId int references Categories,
     OtherId   int null,
-    foreign key (OtherId) references Categories (Id),
+    foreign key (OtherId) references Categories (Id) on delete set null,
     unique (Name, CategoryId)
 );
 create table Counters (Series text, Period int, Value int not null, primary key (Series, Period));
+create table "Order" (Id int primary key, "Group" text, "From" int references "Order" ("Id"), unique ("Group"));
 `), Options{})
 	if len(errs) > 0 {
 		t.Fatal(errs)
 	}
-	if s.Dialect != "mysql" || len(s.Tables) != 3 {
+	if s.Dialect != "mysql" || len(s.Tables) != 4 {
 		t.Fatalf("dialect %q, %d tables", s.Dialect, len(s.Tables))
+	}
+	if o := s.Table("Order"); o == nil || !o.Name.Quoted || o.Column("Group") == nil || o.Column("From").References.Table.Text != "Order" {
+		t.Errorf("the table with quoted names: %+v", o)
 	}
 	p := s.Table("PRODUCTS")
 	if p == nil || len(p.Columns) != 9 || len(p.PrimaryKey) != 1 || p.PrimaryKey[0].Name.Text != "Id" || !p.PrimaryKey[0].Auto {
@@ -91,7 +95,7 @@ create table Counters (Series text, Period int, Value int not null, primary key 
 	c = p.Column("CategoryId")
 	check("CategoryId", c.References.Table.Text == "Categories" && c.References.Column.Text == "")
 	c = p.Column("OtherId")
-	check("OtherId", c.References != nil && c.References.Column.Text == "Id")
+	check("OtherId", c.References != nil && c.References.Column.Text == "Id" && c.References.OnDelete == "set null")
 	if len(p.Unique) != 1 || len(p.Unique[0]) != 2 {
 		t.Errorf("unique: %+v", p.Unique)
 	}
@@ -133,7 +137,10 @@ func TestErrors(t *testing.T) {
 		{"forward reference", head + "create table T (A int references U); create table U (Id int primary key);", ""},
 		{"engine word for auto", head + "create table T (Id int primary key auto_increment);", "unsupported"},
 		{"check", head + "create table T (A int check (A > 0));", "unsupported"},
-		{"on delete", head + "create table U (Id int primary key); create table T (A int references U on delete cascade);", "unsupported"},
+		{"on delete", head + "create table U (Id int primary key); create table T (A int references U on delete cascade, B int references U (Id) on delete set null, C int references U on delete restrict);", ""},
+		{"on update", head + "create table U (Id int primary key); create table T (A int references U on update cascade);", "unsupported"},
+		{"on delete what", head + "create table U (Id int primary key); create table T (A int references U on delete nothing);", "unexpected"},
+		{"set null on not null", head + "create table U (Id int primary key); create table T (A int references U on delete set null not null);", "on-delete"},
 		{"create index", head + "create index I on T (A);", "unsupported"},
 		{"insert", head + "insert into T values (1);", "unsupported"},
 		{"double quotes", head + "create table T (A text default \"x\");", "unexpected"},

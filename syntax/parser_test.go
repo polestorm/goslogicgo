@@ -18,7 +18,7 @@ func codes(errs []*Error) string {
 const window = "form [W] for @T as $record;\n"
 
 // TestErrors: każdy rodzaj pomyłki daje jeden błąd ze stałym kodem, a nie lawinę.
-// REQ: SYN-002, SYN-003, API-004
+// REQ: SYN-002, SYN-003, SYN-008, API-004
 func TestErrors(t *testing.T) {
 	cases := []struct{ name, src, want string }{
 		{"ok", window + "on click in [B] { [A] = 1; }", ""},
@@ -41,6 +41,8 @@ func TestErrors(t *testing.T) {
 		{"window parameters are gone", "form [W]($a: int);", "unexpected"},
 		{"open with block", window + "on click in [B] { open [F](1, \"a\") readonly as $w { $w.A = 1; } let $r = open [G] as $w { $w.B = 2; }; }", ""},
 		{"row type", "function f($c: @Customers, $n: int): @Customers { return $c; }", ""},
+		{"quoted column", window + "on click in [B] { let $n = $row.\"Count\" + [CustomerId].\"Value\"; $record.\"Old\" = 1; }", ""},
+		{"quoted text after dot", window + "on click in [B] { let $n = $row.\"two words\"; }", "unexpected"},
 		{"loop over controls", window + "on click in [B] { for $e in [Box].edit { $e.value = null; } for $c in [Box].* { $c.enabled = false; } }", ""},
 		{"star outside a loop", window + "on click in [B] { [A] = [Box].*; }", "unexpected"},
 		{"sql verb", window + "on click in [B] { let $x = sql(grant all); }", "sql-verb"},
@@ -256,10 +258,13 @@ func query(t *testing.T, sql string) (Query, []*Error) {
 }
 
 // TestSQLScope: konstrukcje z zakresu (ADR 0001 pkt 74, 88, 90, 91, 95) czytają się bez błędu.
-// REQ: SQL-001
+// REQ: SQL-001, SQL-007
 func TestSQLScope(t *testing.T) {
 	for _, sql := range []string{
 		"select 1",
+		"select \"Order\", o.\"Group\", \"Items\".Name from \"Items\" o join \"Select\" as \"s\" on \"s\".Id = o.\"From\" where \"Group\".isEmpty and \"Order\" = $row.\"Count\" order by \"Order\"",
+		"insert into \"Table\" (\"Order\", Name) values (1, 'x')",
+		"update \"Table\" set \"Order\" = 2 where \"Group\" = 1",
 		"select * from Products",
 		"select p.*, c.Name from Products p join Categories c on c.Id = p.CategoryId",
 		"select distinct City as Town, count(*) Total from Customers group by City having count(*) > 1 order by City desc, 2 limit 10",
@@ -318,7 +323,8 @@ func TestSQLErrors(t *testing.T) {
 		{"select round(a, 1, 2) from T", "sql.unexpected", "1 to 2 values"},
 		{"select nullif(a) from T", "sql.unexpected", "2 values"},
 		{"select a from T where a == 1", "sql.unexpected", "equality is written ="},
-		{"select a from T where a = \"x\"", "sql.unexpected", "single quotes"},
+		{"select a from T where a = \"x y\"", "sql.unexpected", "single quotes"},
+		{"select a from T where a = \"\"", "sql.unexpected", "single quotes"},
 		{"select a from @T", "sql.unexpected", "without @"},
 		{"select a from T where", "sql.unexpected", "the end of the query"},
 		{"select from T", "sql.unexpected", "expected a value"},

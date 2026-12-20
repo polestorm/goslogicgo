@@ -322,7 +322,7 @@ func (p *parser) sqlUnexpected(want string) {
 	case (t.Kind == Ident || t.Kind == Keyword) && sqlOutOfScope[t.Word] != "":
 		p.fail(t.Pos, ErrSQLOutOfScope, "not supported in sql( … ): %s", sqlOutOfScope[t.Word])
 	case t.Kind == String:
-		p.fail(t.Pos, ErrSQLUnexpected, "inside sql( … ) a text is written in single quotes")
+		p.fail(t.Pos, ErrSQLUnexpected, "inside sql( … ) a text is written in single quotes; double quotes hold one name")
 	case t.Kind == Table:
 		p.fail(t.Pos, ErrSQLUnexpected, "inside sql( … ) a table is written without @: %s", t.Text)
 	case t.Kind == Eq:
@@ -334,6 +334,11 @@ func (p *parser) sqlUnexpected(want string) {
 // sqlName czyta nazwę tabeli, kolumny albo alias.
 func (p *parser) sqlName(what string) Name {
 	t := p.tok()
+	if QuotedName(t) {
+		// nazwa w cudzysłowie może być słowem SQL (ADR 0001 pkt 131)
+		p.advance()
+		return Name{Text: t.Text, Pos: t.Pos, Quoted: true}
+	}
 	if (t.Kind != Ident && t.Kind != Keyword) || sqlReserved[t.Word] {
 		p.sqlUnexpected(what)
 	}
@@ -343,7 +348,7 @@ func (p *parser) sqlName(what string) Name {
 
 func (p *parser) atSQLName() bool {
 	t := p.tok()
-	return (t.Kind == Ident || t.Kind == Keyword) && !sqlReserved[t.Word]
+	return QuotedName(t) || (t.Kind == Ident || t.Kind == Keyword) && !sqlReserved[t.Word]
 }
 
 func (p *parser) parseTableSource() TableSource {
@@ -701,6 +706,10 @@ func (p *parser) parseSQLPrimary() SQLNode {
 		x := &SQLParen{Pos: t.Pos, X: p.parseSQLExpr()}
 		p.expect(RParen)
 		return x
+	case String:
+		if QuotedName(t) {
+			return p.parseSQLColumn()
+		}
 	case Ident, Keyword:
 		switch t.Word {
 		case "null":
@@ -749,13 +758,14 @@ func (p *parser) parseSQLPrimary() SQLNode {
 func (p *parser) parseScriptMembers(x Expr) Expr {
 	for n := 0; p.at(Dot); n++ {
 		t := p.peekTok(1)
-		if (t.Kind != Ident && t.Kind != Keyword) || n > maxChain {
+		quoted := QuotedName(t)
+		if (t.Kind != Ident && t.Kind != Keyword && !quoted) || n > maxChain {
 			p.advance()
 			p.sqlUnexpected("a name after \".\"")
 		}
 		p.advance()
 		p.advance()
-		x = &MemberExpr{X: x, Name: Name{Text: t.Text, Pos: t.Pos}}
+		x = &MemberExpr{X: x, Name: Name{Text: t.Text, Pos: t.Pos, Quoted: quoted}}
 	}
 	return x
 }
@@ -765,10 +775,10 @@ func (p *parser) parseSQLColumn() SQLNode {
 	for i := 0; p.at(Dot); i++ {
 		p.advance()
 		t := p.tok()
-		if t.Kind != Ident && t.Kind != Keyword {
+		if t.Kind != Ident && t.Kind != Keyword && !QuotedName(t) {
 			p.sqlUnexpected("a name after \".\"")
 		}
-		if t.Word == "isempty" || t.Word == "isset" {
+		if t.Kind != String && (t.Word == "isempty" || t.Word == "isset") {
 			p.advance()
 			return &SQLEmpty{Column: col, Set: t.Word == "isset"}
 		}

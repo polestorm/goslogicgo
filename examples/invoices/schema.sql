@@ -31,7 +31,7 @@ create table Invoices (
 
 create table InvoiceLines (
     Id        int           primary key auto,
-    InvoiceId int           not null references Invoices (Id),
+    InvoiceId int           not null references Invoices (Id) on delete cascade,
     ProductId int           not null references Products (Id),
     Quantity  decimal(12,3) not null,
     Price     decimal(12,2) not null,

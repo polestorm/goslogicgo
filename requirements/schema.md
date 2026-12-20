@@ -11,3 +11,4 @@ Status: przyjęte
 | SCH-003 | Pomyłka daje błąd ze stałym kodem z grupy `schema.`; plik bez `schema for …;` na początku, nieznany silnik, nieznany typ, powtórzona nazwa, drugi klucz, klucz obcy donikąd i `auto` poza całym kluczem `int` to osobne kody. |
 | SCH-004 | Błąd w jednej kolumnie nie gubi następnych kolumn, a błąd w jednej tabeli następnych tabel. |
 | SCH-005 | Limit błędów działa jak w plikach slogic: 20, zmienialny, z wpisem o przekroczeniu. |
+| SCH-006 | Klucz obcy przyjmuje `on delete cascade`, `set null` i `restrict` i oddaje je w modelu; `on update` jest odrzucane, a `set null` na kolumnie, która nie może być pusta, daje `schema.on-delete` (pkt 126). |

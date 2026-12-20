@@ -57,3 +57,8 @@ w całości (`docs/syntax.md`); poniżej zostały pytania o działanie i o proje
      pozwala); po stronie sform zmiany układu w biegu i ewentualnie wyglądu (kolory).
 20b. **Tablice jednowymiarowe** (uwaga Michała, ADR 0001 pkt 123): pewnie się przydadzą, gdy slogic będzie robił
      więcej lokalnie, poza bazą. Nie do MVP; wracamy, gdy przykład ich zażąda.
+10a. **Plik połączenia i hasła** (ADR 0001 pkt 125): nazwa i układ pliku (wzór INI), które pola (adres, port, baza,
+     użytkownik, hasło), czym szyfrowane jest hasło po pierwszym udanym połączeniu i gdzie leży klucz; czy
+     nadaje się do tego `gosettingsgo`.
+10c. **Klucz obcy z kilku kolumn** (ADR 0001 pkt 126): odrzucany przez plik schematu do pierwszego przykładu; wymaga
+     wiązania `detail` i listy pola wyboru po kilku kolumnach.

@@ -13,3 +13,4 @@ Status: przyjęte
 | SYN-005 | Na plik zgłaszamy najwyżej 20 błędów; liczbę da się zmienić przy wywołaniu; po limicie ostatni wpis mówi, że błędów jest więcej. |
 | SYN-006 | Drzewo składni oddaje wiązania okna, nazwy nadane przez `as`, pierwszeństwo działań, wstawki w napisach i zawartość `sql( … )` razem z wartościami wziętymi ze skryptu. |
 | SYN-007 | Wielkość liter w słowach języka nie ma znaczenia (ADR 0001 pkt 67). |
+| SYN-008 | Po kropce nazwa w cudzysłowie (`$row."Count"`) jest przyjmowana i oznaczona w drzewie jako nazwa danych (pkt 131). |

@@ -25,7 +25,7 @@ create table Orders (
 
 create table OrderLines (
     Id        int           primary key auto,
-    OrderId   int           not null references Orders (Id),
+    OrderId   int           not null references Orders (Id) on delete cascade,
     ProductId int           not null references Products (Id),
     Quantity  decimal(12,3) not null,
     Price     decimal(12,2) not null

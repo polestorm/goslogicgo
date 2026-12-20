@@ -35,7 +35,7 @@ Reported for the contents of `sql( … )`. A query with an error gives one error
 
 | Code | Meaning |
 |---|---|
-| `sql.unexpected` | A token other than the one the query grammar needs, a function called with the wrong number of values, `==`, a text in double quotes or a table written with `@`. |
+| `sql.unexpected` | A token other than the one the query grammar needs, a function called with the wrong number of values, `==`, a text in double quotes that is not one name or a table written with `@`. |
 | `sql.out-of-scope` | A construct of SQL that slogic does not support; the message names it (`union`, `with`, window functions, `right join`, `offset`, `insert … select` and others). |
 | `sql.unknown-function` | A function outside the fixed list of functions of a query. |
 | `sql.where-required` | `update` or `delete` without `where`. Every row is written out: `where true`. |
@@ -58,6 +58,7 @@ Reported by package `schema`. A schema file can also give `syntax.bad-char`, `sy
 | `schema.unknown-reference` | `references` a table or column that the file does not have. |
 | `schema.auto` | `auto` on a column that is not an `int` column forming the whole primary key. |
 | `schema.decimal` | `decimal` without its precision, or with a scale larger than the precision. |
+| `schema.on-delete` | `on delete set null` on a column that cannot be empty. |
 
 ## Program directory
 

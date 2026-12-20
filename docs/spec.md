@@ -23,7 +23,7 @@ Nawias `sql( … )` jest granicą między nimi widoczną na piśmie.
 
 | Plik | Zawartość |
 |---|---|
-| `app.slogic` | baza programu i okno startowe: `database "shop.sqlite.db" schema "schema.sql";` `start [MainWindow];` (zapis wierszy to **(P)**); potrzebny tylko wtedy, gdy ma co powiedzieć ([102](adr/0001-scope-and-language.md#102)) |
+| `app.slogic` | baza programu i okno startowe: `database "shop.sqlite.db" schema "schema.sql";` `start [MainWindow];` ([125](adr/0001-scope-and-language.md#125)); potrzebny tylko wtedy, gdy ma co powiedzieć ([102](adr/0001-scope-and-language.md#102)) |
 | `Nazwa.sform.xml` | wygląd okna (format sform); logiki w nim nie ma |
 | `Nazwa.slogic` | logika okna `Nazwa`; zaczyna się instrukcją `form [Nazwa] …;` ([35](adr/0001-scope-and-language.md#35)) |
 | `Nazwa.slogic` bez okna | plik wspólny: same funkcje ([83](adr/0001-scope-and-language.md#83), [84](adr/0001-scope-and-language.md#84)) |
@@ -145,6 +145,9 @@ Właściwości pola i kolumny:
 | atrybuty sform | `.visible`, `.readonly`, `.enabled`, `.caption`, `.editable` i pozostałe z pliku formularza ([50](adr/0001-scope-and-language.md#50)) |
 | `[Siatka].count` | liczba wierszy siatki |
 
+Goła nazwa po kropce równa któremuś z tych słów to zawsze słowo języka. Kolumnę, która nazywa się tak samo,
+pisze się w cudzysłowie: `$row."Count"`, `[CustomerId]."Value"` ([131](adr/0001-scope-and-language.md#131)).
+
 ## 8. Instrukcje
 
 ```
@@ -219,6 +222,8 @@ close $record.Id;                            // zamknięcie z wynikiem
   rekordzie ([63](adr/0001-scope-and-language.md#63), [101](adr/0001-scope-and-language.md#101)).
 - `new [X] as $nazwa { … }` nazywa powstający rekord na czas bloku. Blok ustawia jego kolumny po `after new`
   otwieranego okna, a przed pokazaniem okna. Do bazy zapisuje je dopiero `save` w tym oknie ([101](adr/0001-scope-and-language.md#101)).
+- Kolejność przy otwieraniu, dla `open` i `new`: rekord (wczytany albo nowy z `after new`), blok otwierającego,
+  `on show`, okno na ekranie ([129](adr/0001-scope-and-language.md#129)).
 - Nawias po nazwie okna zawiera wyłącznie klucz rekordu; przy kluczu złożonym wartości idą w kolejności kolumn
   klucza ze schematu, tak samo jak w `@Counters("FV", 2026)` ([103](adr/0001-scope-and-language.md#103)). Okno bez bazy nie ma nawiasu.
 - Parametrów okna nie ma. Wartości dla otwieranego okna podaje blok `as $nazwa { … }`, po `open` tak samo jak
@@ -342,8 +347,8 @@ to błąd kompilacji z jej nazwą.
 - `case` tylko w postaci `case when … then … end`, bez wartości po słowie `case`.
 - Pierwszeństwo działań: `or`, `and`, `not`, porównania z `like`, `in`, `between`, `is`, potem `||`, `+ -`,
   `* /`, minus jednoargumentowy.
-- Tekst stoi w apostrofach, a apostrof w tekście zapisuje się podwójnie. Nazw w cudzysłowach nie ma, więc tabela
-  ani kolumna nie może nazywać się jak słowo SQL (`select`, `from`, `order` i podobne).
+- Tekst stoi w apostrofach, a apostrof w tekście zapisuje się podwójnie. Cudzysłów zawiera nazwę: tabelę albo
+  kolumnę, która nazywa się jak słowo SQL, pisze się `"Order"`, `"Group"` ([131](adr/0001-scope-and-language.md#131)).
 
 **Dodatki własne wewnątrz zapytania:**
 
@@ -395,20 +400,24 @@ create table Products (
 
 - Zapis jest neutralny wobec silnika: standardowy `create table` z sześcioma typami slogic ([86](adr/0001-scope-and-language.md#86)). Przyjmowane są
   też standardowe nazwy typów (`integer`, `boolean`).
-- Pierwszy wiersz podaje silnik: `sqlite`, `mysql` (także MariaDB) albo `postgresql` ([22](adr/0001-scope-and-language.md#22), [87](adr/0001-scope-and-language.md#87)) **(P: dokładne słowa)**.
+- Pierwszy wiersz podaje silnik: `sqlite`, `mysql` (także MariaDB) albo `postgresql` ([22](adr/0001-scope-and-language.md#22), [87](adr/0001-scope-and-language.md#87)).
+- Tabela albo kolumna nazwana jak słowo SQL stoi w cudzysłowie: `create table "Order" (…)` ([131](adr/0001-scope-and-language.md#131)).
 - `auto` oznacza klucz nadawany przez bazę ([87](adr/0001-scope-and-language.md#87)).
 - `native …` stoi przy kolumnie, którą baza trzyma inaczej niż w domyślnym odwzorowaniu typu ([87](adr/0001-scope-and-language.md#87)).
 - **Baza własna:** plik jest źródłem prawdy, a narzędzie wypisuje z niego `create table` silnika. **Baza
   z zewnątrz:** plik powstaje z katalogu bazy, a tabel nie tworzymy ani nie zmieniamy ([86](adr/0001-scope-and-language.md#86)).
 - Ograniczenia kolumny: `primary key`, `auto`, `not null`, `unique`, `default wartość`, `references Tabela (Kolumna)`
-  (bez kolumny: klucz główny tamtej tabeli). Ograniczenia tabeli: `primary key (a, b)`, `unique (a, b)`,
+  (bez kolumny: klucz główny tamtej tabeli), także z `on delete …`. Ograniczenia tabeli: `primary key (a, b)`, `unique (a, b)`,
   `foreign key (a) references Tabela (b)`. Komentarze: `/* … */`, `//` i `--` do końca wiersza.
-- **(P)** Równoważne nazwy typów to `integer`, `boolean`, `numeric(p,s)`, `timestamp` i `varchar(n)` (tekst
+- Równoważne nazwy typów to `integer`, `boolean`, `numeric(p,s)`, `timestamp` i `varchar(n)` (tekst
   z limitem długości). `decimal` wymaga precyzji: `decimal(12,2)`. Wartość domyślna to liczba, tekst
   w apostrofach, `true`, `false`, `null`, `current_date` albo `current_timestamp`. `auto` stoi tylko na kolumnie
-  `int`, która jest całym kluczem głównym.
-- **(P)** Plik nie przyjmuje: `check`, `on delete` i `on update`, nazwanych ograniczeń (`constraint`), indeksów,
-  klucza obcego z kilku kolumn ani poleceń innych niż `create table`. Każde daje błąd z nazwą.
+  `int`, która jest całym kluczem głównym ([126](adr/0001-scope-and-language.md#126)).
+- Klucz obcy może mówić, co baza robi z wierszem, gdy znika rekord, na który wskazuje: `on delete cascade`
+  (usuwa go), `on delete set null` (czyści kolumnę) albo `on delete restrict` (odmawia; tak samo działa brak
+  zapisu). Usuwa baza, więc `before delete in [Siatka]` nie uruchamia się przy usuwaniu rekordu okna ([126](adr/0001-scope-and-language.md#126)).
+- Plik nie przyjmuje: `check`, `on update`, nazwanych ograniczeń (`constraint`), indeksów, klucza obcego
+  z kilku kolumn ani poleceń innych niż `create table`. Każde daje błąd z nazwą.
 - W SQLite własnej bazy `decimal` jest liczbą całkowitą w najmniejszych jednostkach; kompilator przelicza sam ([89](adr/0001-scope-and-language.md#89)).
 
 ## 14. Funkcje

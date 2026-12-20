@@ -1327,10 +1327,108 @@ aplikacji i ile trzeba będzie robić lokalnie, poza bazą. Do MVP nie są potrz
 (wszystkie trzy silniki je obsługują, a „klienci, którzy mają choć jedną fakturę” to zwykła potrzeba).
 Odrzucane z nazwą: `insert` z kilkoma wierszami naraz, `limit` z `offset` (stronicowanie robi siatka),
 `case x when …` z wartością po `case`, lista tabel po `from` oddzielona przecinkiem. `==` w zapytaniu to
-błąd z podpowiedzią. Nazw w cudzysłowach nie ma, więc tabela ani kolumna nie może nazywać się jak słowo SQL.
+błąd z podpowiedzią. Nazwy w cudzysłowach: zmienione w pkt 131.
 **`insert` zawsze podaje listę kolumn** (`sql.columns-required`): bez niej wartości zależałyby od kolejności
 kolumn w schemacie i dodanie kolumny w środku tabeli przesunęłoby je po cichu; ta sama myśl co obowiązkowe
 `where` (pkt 109).
+
+#### 125
+
+**[U] Zapis `app.slogic` zostaje: `database "…" schema "…";` i `start [Okno];`** (Michał, 2026-12-20). Silnik podaje pierwszy wiersz pliku schematu, nie wiersz `database`. Napis po
+`database` to plik dla SQLite, a dla MariaDB i PostgreSQL nazwa połączenia, którą program uruchamiający
+zamienia na adres i dane logowania. Hasła nie ma w skrypcie. **Kierunek dla hasła** (Michał): osobny plik
+w rodzaju INI, do którego użytkownik wpisuje hasło jawnie; przy pierwszym odczycie, po potwierdzeniu, że
+hasło działa, program przepisuje je do postaci zaszyfrowanej, żeby nie trzeba było go podawać przy każdym
+uruchomieniu. Szyfrowanie nie musi być mocne. Uwaga Claude'a: skoro program odszyfrowuje hasło bez pytania,
+klucz leży na tej samej maszynie, więc chroni to przed przypadkowym odczytaniem, nie przed kimś z dostępem do
+plików; plik czyta program uruchamiający, nie jądro (ADR 0002: biblioteka nie sięga do plików). Szczegóły to
+pytanie otwarte 10a. Odrzucone: silnik w wierszu `database` (zapisany dwa razy) i zawsze nazwa połączenia
+(baza w pliku obok wymagałaby konfiguracji).
+
+#### 126
+
+**[U] Szczegóły pliku schematu** (Michał, 2026-12-20; uzupełnia pkt 85–87). Pierwszy wiersz: `schema for
+sqlite;`, `schema for mysql;` (także MariaDB) albo `schema for postgresql;`. Równoważne nazwy typów:
+`integer`, `boolean`, `numeric(p,s)`, `timestamp`, `varchar(n)` (tekst z limitem długości). `decimal` wymaga
+precyzji: `decimal(12,2)`. Wartość domyślna to liczba, tekst w apostrofach, `true`, `false`, `null`,
+`current_date` albo `current_timestamp`. `auto` stoi tylko na kolumnie `int`, która jest całym kluczem
+głównym. Klucz obcy ma jedną kolumnę; `references Customers` bez kolumny znaczy klucz główny tamtej tabeli.
+**Klucz obcy przyjmuje `on delete cascade`, `on delete set null` i `on delete restrict`.** Usuwa baza:
+usunięcie faktury usuwa jej pozycje, a przechwycenia wierszy siatki (`before delete in [Lines]`) nie
+uruchamiają się przy usuwaniu rekordu nadrzędnego; dotyczą usuwania wiersza w siatce, a o całości mówi
+`before delete { … }` bez `in`. Bez `on delete` baza odmawia usunięcia rekordu, który ma wiersze podrzędne.
+`set null` na kolumnie, która nie może być pusta, to błąd `schema.on-delete`. Odrzucane z nazwą: `check`,
+`on update` (kluczy głównych się nie zmienia), nazwane ograniczenia (`constraint`), indeksy, polecenia inne
+niż `create table` oraz klucz obcy z kilku kolumn, który czeka na pierwszy przykład (pytanie otwarte 10c).
+Do sprawdzenia przy wykonaniu (z pamięci): SQLite pilnuje kluczy obcych dopiero po włączeniu ich przy każdym
+połączeniu, a MySQL tylko w tabelach InnoDB; program uruchamiający musi to zapewnić.
+
+#### 127
+
+**[U] Typ zmiennej wynika z wartości początkowej, jest ustalany raz, a zmienną wolno zmieniać** (Michał,
+2026-12-20; potwierdza propozycję z pkt 61). `let $count = 0;` to `int`, `let $total = 0.00;` to `decimal`;
+typ pisze się tylko tam, gdzie z wartości nie wynika albo ma być szerszy (`let $limit: decimal = null;`,
+`let $total: decimal = 0;`). Słowo jest jedno: `let`; stałej nie ma. Skutek pkt 111: `let $total = 0;`
+i później `$total = $total + [Price];` to błąd, a komunikat ma podpowiadać `0.00` albo `: decimal`.
+Odrzucone: typ zawsze zapisany (dopisek także tam, gdzie jest oczywisty) i drugie słowo na wartość
+niezmienną.
+
+#### 128
+
+**[U] Szczegóły pętli po kontrolkach** (Michał, 2026-12-20; potwierdza propozycje z pkt 107). Pętla obejmuje
+kontrolki zagnieżdżone głębiej, tak jak `in [Kontener].*` w zdarzeniach: `[Inputs].number` łapie też pole
+w grupie wewnątrz, a kto chce tylko jedną grupę, podaje ją (`[Rates].number`). `for $c in [Kontener].*`
+przechodzi po wszystkich kontrolkach, także kontenerach, i daje tylko właściwości wspólne (`visible`,
+`enabled`, `caption`); `$c.value` jest tam błędem. Wartość pola to `.value`, a `[Net] = 1;` jest skrótem od
+`[Net].value = 1;`. Odrzucone: pętla tylko po bezpośrednich dzieciach (przełożenie pola do podgrupy po cichu
+wyłączałoby je z pętli, a pętla i zdarzenie zbiorcze znaczyłyby co innego).
+
+#### 129
+
+**[U] Kolejność przy otwieraniu okna: rekord i `after new`, potem blok otwierającego, potem `on show`**
+(Michał, 2026-12-20; potwierdza propozycję z pkt 104). Okno wczytuje rekord albo zakłada nowy i wykonuje
+`after new`; potem wykonuje się blok `as $w { … }` otwierającego (`open` i `new` tak samo); potem `on show`;
+na końcu okno pojawia się na ekranie. Otwierający wygrywa więc z wartościami domyślnymi okna, a `on show`
+widzi to, co podał. Przypisanie w bloku nie zgłasza `change`, jak każde przypisanie z kodu, więc logikę
+zależną od podanej wartości okno pisze w `on show` albo w regułach. Odrzucone: blok po `on show` (okno nie
+ma kiedy skorzystać z podanych wartości) i blok przed `after new` (wartości domyślne nadpisywałyby podane).
+
+#### 130
+
+**[U] Przez `$record` wolno ustawić kolumnę, która nie ma pola na formularzu** (Michał, 2026-12-20;
+potwierdza propozycję z pkt 96): `$record.ModifiedAt = today();`. Wartość żyje w rekordzie okna jak każda
+inna: `cancel` ją cofa, a do bazy trafia tylko przez `save`, w tej samej transakcji. Kompilator sprawdza
+nazwę kolumny i typ ze schematem. Odrzucone: `$record` tylko do odczytu (plik formularza obrastałby ukrytymi
+polami technicznymi) i zapis takich kolumn wyłącznie zapytaniem (drugi zapis wiersza po każdym `save`).
+
+#### 131
+
+**[U] Goła nazwa po kropce równa słowu języka to zawsze język; nazwę danych o takim brzmieniu pisze się
+w cudzysłowie** (pomysł Michała, 2026-12-20; zastępuje propozycję z pkt 54 o wielkiej i małej literze, która
+przestała działać po pkt 67). Słowa języka po kropce to stała lista: `isSet`, `isEmpty`, `old`, `changed`,
+`value`, `count` i właściwości kontrolek ze słownika sform. Kolumna `Count` w schemacie nie jest błędem: pisze się
+`$row."Count"`, `[CustomerId]."Value"`, `$record."Old"`, a `[Lines].count` zostaje liczbą wierszy. Goła
+nazwa, która w danym miejscu nie ma sensu jako słowo języka, daje błąd z podpowiedzią cudzysłowu. Dodanie
+kolumny do tabeli nigdy nie zmienia więc znaczenia skryptu. Cudzysłów wolno napisać przy każdej kolumnie,
+ale potrzebny jest tylko przy kolizji; w środku stoi jedna nazwa (litery, cyfry, podkreślenie).
+
+**Ten sam zapis w `sql( … )` i w pliku schematu** (zmienia zdanie z pkt 124): `select "Order", Name from
+Items where "Group" = $g`, `create table "Order" (…)`. W zapytaniu tekst stoi w apostrofach, więc cudzysłów
+jest wolny, i tak mówi standard SQL; kompilator zamienia zapis na właściwy dla silnika. Tabela i kolumna
+mogą więc nazywać się jak słowo SQL. Znany koszt: `where Name = "Kowalski"` nie jest już błędem składni,
+tylko nazwą nieistniejącej kolumny; sprawdzenie ze schematem zgłasza ją z podpowiedzią o apostrofach.
+Odrzucone: zastrzeżenie słów języka w pliku schematu (cudza baza wymagałaby zmiany nazwy kolumny), wielkość
+litery jako rozstrzygnięcie (jedyne miejsce, gdzie zmieniałaby znaczenie) i pierwszeństwo danych (nowa
+kolumna mogłaby po cichu zmienić znaczenie skryptu).
+
+#### 132
+
+**[U] Typ wyniku funkcji stoi po dwukropku, jak typ parametru; funkcja bez wyniku nic nie pisze** (Michał,
+2026-12-20; potwierdza propozycję z pkt 75): `function gross($net: decimal, $rate: decimal): decimal { … }`.
+Funkcja z typem wyniku kończy każdą ścieżkę przez `return wartość;`, a funkcja bez typu nie może oddać
+wartości; kompilator sprawdza jedno i drugie. Odrzucone: typ wyniku z `return` (nagłówek funkcji jest umową
+dla innych plików, więc nie powinien zmieniać się przez poprawkę w treści; inaczej niż okno w pkt 116) i typ
+obowiązkowy ze słowem na „nic”.
 
 ## Kolejność prac
 

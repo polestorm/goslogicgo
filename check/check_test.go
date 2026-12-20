@@ -88,6 +88,7 @@ func TestNames(t *testing.T) {
 		{"unknown table in code", `let $c = @Clients(1);`, "name.unknown-table"},
 		{"unknown table in query", `let $n = sql(select count(*) from Clients where Id = 1);`, "name.unknown-table"},
 		{"unknown column", `let $n = sql(select Surname from Customers);`, "name.unknown-column"},
+		{"text in double quotes", `let $n = sql(select Name from Customers where Name = "Kowalski");`, "name.unknown-column"},
 		{"unknown qualified column", `let $n = sql(select c.Total from Customers c);`, "name.unknown-column"},
 		{"unknown alias", `let $n = sql(select x.Name from Customers c);`, "name.unknown-table"},
 		{"table name hidden by alias", `let $n = sql(select Customers.Name from Customers c);`, "name.unknown-table"},

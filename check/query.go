@@ -148,7 +148,11 @@ func (q *queryCheck) column(col *syntax.SQLColumn, s *scope, aliases bool) {
 		q.c.report(col.Name.Pos, ErrUnknownColumn, "there is no column %s: the query names no table", col.Name.Text)
 		return
 	}
-	q.c.report(col.Name.Pos, ErrUnknownColumn, "no table of the query (%s) has a column %s", strings.Join(names, ", "), col.Name.Text)
+	hint := ""
+	if col.Name.Quoted {
+		hint = "; double quotes hold a name, a text is written in single quotes"
+	}
+	q.c.report(col.Name.Pos, ErrUnknownColumn, "no table of the query (%s) has a column %s%s", strings.Join(names, ", "), col.Name.Text, hint)
 }
 
 func (q *queryCheck) nodes(list []syntax.SQLNode, s *scope, aliases bool) {

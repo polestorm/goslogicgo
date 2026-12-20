@@ -1,5 +1,7 @@
 package syntax
 
+import "unicode"
+
 // FileKind says what a source file is.
 type FileKind int
 
@@ -20,6 +22,24 @@ type File struct {
 type Name struct {
 	Text string
 	Pos  Pos
+	// Quoted is true for a name written in double quotes, as in $row."Count" or select "Order": it is always
+	// a column or a table, never a word of the language.
+	Quoted bool
+}
+
+// QuotedName reports whether the token is a name written in double quotes: a text that holds one plain
+// identifier and nothing else.
+func QuotedName(t Token) bool {
+	if t.Kind != String || t.Text == "" {
+		return false
+	}
+	for i, r := range t.Text {
+		letter := r == '_' || unicode.IsLetter(r)
+		if !letter && (i == 0 || !unicode.IsDigit(r)) {
+			return false
+		}
+	}
+	return true
 }
 
 // Decl is a top-level part of a file.

@@ -62,6 +62,9 @@ type Type struct {
 type Reference struct {
 	Table  syntax.Name
 	Column syntax.Name // empty Text when the file names only the table: its primary key is meant
+	// OnDelete says what the database does with this row when the row it points to is deleted: "cascade",
+	// "set null" or "restrict"; empty when the file does not say, which means the database refuses.
+	OnDelete string
 }
 
 // Default is the default value of a column as written: a number, a text, true, false, null, current_date or
@@ -130,4 +133,5 @@ const (
 	ErrUnknownReference = "schema.unknown-reference" // references a table or column that does not exist
 	ErrAuto             = "schema.auto"              // auto on a column that is not a single int primary key
 	ErrDecimal          = "schema.decimal"           // decimal without precision and scale
+	ErrOnDelete         = "schema.on-delete"         // on delete set null on a column that cannot be empty
 )

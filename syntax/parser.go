@@ -734,6 +734,13 @@ func (p *parser) parsePostfix() Expr {
 			case Ident, Keyword:
 				p.advance()
 				m.Name = Name{Text: t.Text, Pos: t.Pos}
+			case String:
+				// $row."Count": nazwa w cudzysłowie to zawsze kolumna (ADR 0001 pkt 131)
+				if !QuotedName(t) {
+					p.unexpected("a name after \".\"")
+				}
+				p.advance()
+				m.Name = Name{Text: t.Text, Pos: t.Pos, Quoted: true}
 			case Table:
 				p.advance()
 				m.Name, m.Origin = Name{Text: t.Text, Pos: t.Pos}, "@"

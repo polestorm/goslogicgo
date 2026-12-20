@@ -130,6 +130,10 @@ func (p *parser) expectW(word string) {
 
 func (p *parser) name(what string) syntax.Name {
 	t := p.tok()
+	if syntax.QuotedName(t) {
+		p.advance()
+		return syntax.Name{Text: t.Text, Pos: t.Pos, Quoted: true}
+	}
 	if t.Kind != syntax.Ident && t.Kind != syntax.Keyword {
 		p.unexpected(what)
 	}
@@ -360,8 +364,26 @@ func (p *parser) reference() *Reference {
 		p.expect(syntax.RParen)
 	}
 	if p.w("on") {
-		t := p.tok()
-		p.fail(t.Pos, ErrUnsupported, "on delete and on update are not supported in the schema file")
+		t := p.advance()
+		if !p.w("delete") {
+			p.fail(t.Pos, ErrUnsupported, "on update is not supported in the schema file; only on delete is")
+		}
+		p.advance()
+		switch {
+		case p.w("cascade"):
+			ref.OnDelete = "cascade"
+		case p.w("restrict"):
+			ref.OnDelete = "restrict"
+		case p.w("set"):
+			p.advance()
+			if !p.w("null") {
+				p.fail(p.tok().Pos, ErrUnexpected, "expected \"null\" after on delete set, found %s", describe(p.tok()))
+			}
+			ref.OnDelete = "set null"
+		default:
+			p.fail(p.tok().Pos, ErrUnexpected, "expected cascade, set null or restrict after on delete, found %s", describe(p.tok()))
+		}
+		p.advance()
 	}
 	return ref
 }
@@ -518,6 +540,10 @@ func (p *parser) checkReferences() {
 			ref := c.References
 			if ref == nil {
 				continue
+			}
+			if ref.OnDelete == "set null" && (c.NotNull || c.PrimaryKey) {
+				p.report(ref.Table.Pos, ErrOnDelete, "%s.%s has on delete set null, but the column cannot be empty",
+					t.Name.Text, c.Name.Text)
 			}
 			target := p.schema.Table(ref.Table.Text)
 			switch {
