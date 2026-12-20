@@ -2,16 +2,17 @@
 
 Stan na 2026-12-20, wersja robocza. Dokument opisuje język taki, jaki jest po decyzjach z
 [ADR 0001](adr/0001-scope-and-language.md): bez historii i bez wariantów odrzuconych. Liczba w nawiasie to punkt
-ADR, z którego reguła pochodzi. Znak **(P)** oznacza propozycję, której właściciel jeszcze nie potwierdził.
+ADR, z którego reguła pochodzi; jest odnośnikiem do tego punktu. Znak **(P)** oznacza propozycję, której
+właściciel jeszcze nie potwierdził.
 Pytania bez odpowiedzi są w [`adr/open-questions.md`](adr/open-questions.md), przegląd zapisu
 w [`syntax.md`](syntax.md), a działające na papierze programy w [`../examples/`](../examples/).
 
-Kompilatora jeszcze nie ma. Ta specyfikacja jest tym, z czego powstanie, i tym, czym będą sprawdzane jego testy (13).
+Kompilatora jeszcze nie ma. Ta specyfikacja jest tym, z czego powstanie, i tym, czym będą sprawdzane jego testy ([13](adr/0001-scope-and-language.md#13)).
 
 ## 1. Do czego służy język
 
 slogic to mały, ściśle typowany język do oprogramowania okien opisanych w plikach sform (`*.sform.xml`)
-i połączenia ich z bazą danych (1, 2). Pracują w nim dwa silniki o różnych zadaniach (92):
+i połączenia ich z bazą danych ([1](adr/0001-scope-and-language.md#1), [2](adr/0001-scope-and-language.md#2)). Pracują w nim dwa silniki o różnych zadaniach ([92](adr/0001-scope-and-language.md#92)):
 
 - **slogic** działa na danych okna: pola, wiersze siatek, zmienne;
 - **baza** działa na wielu wierszach naraz, a jej pracę zapisuje się wewnątrz `sql( … )`.
@@ -24,60 +25,60 @@ Nawias `sql( … )` jest granicą między nimi widoczną na piśmie.
 |---|---|
 | `app.slogic` | baza programu i okno startowe **(P)**: `database "shop.sqlite.db" schema "schema.sql";` `start [MainWindow];` |
 | `Nazwa.sform.xml` | wygląd okna (format sform); logiki w nim nie ma |
-| `Nazwa.slogic` | logika okna `Nazwa`; zaczyna się instrukcją `form [Nazwa] …;` (35) |
-| `Nazwa.slogic` bez okna | plik wspólny: same funkcje (83, 84) |
+| `Nazwa.slogic` | logika okna `Nazwa`; zaczyna się instrukcją `form [Nazwa] …;` ([35](adr/0001-scope-and-language.md#35)) |
+| `Nazwa.slogic` bez okna | plik wspólny: same funkcje ([83](adr/0001-scope-and-language.md#83), [84](adr/0001-scope-and-language.md#84)) |
 | `schema.sql` | schemat bazy w zapisie neutralnym (rozdział 13) |
 
 Okno i plik wspólny dołącza się przez samo użycie nazwy: `open [ProductForm];`, `Pricing.gross(…)`. Słów
-`uses`, `import`, `include` nie ma (78, 83). Plik odszukuje się bez względu na wielkość liter; dwa pliki
-różniące się tylko nią to błąd (67).
+`uses`, `import`, `include` nie ma ([78](adr/0001-scope-and-language.md#78), [83](adr/0001-scope-and-language.md#83)). Plik odszukuje się bez względu na wielkość liter; dwa pliki
+różniące się tylko nią to błąd ([67](adr/0001-scope-and-language.md#67)).
 
 Plik okna składa się z deklaracji (wiązania, zmienne okna, funkcje) i bloków (`rules`, `on`, `before`, `after`).
-Polecenia stoją tylko w blokach i w funkcjach (72).
+Polecenia stoją tylko w blokach i w funkcjach ([72](adr/0001-scope-and-language.md#72)).
 
 ## 3. Zapis ogólny
 
-- Instrukcję kończy średnik; odstępy i podział na wiersze nie mają znaczenia (15).
-- Blok stoi w klamrach `{ … }`, także gdy ma jedną instrukcję (23).
+- Instrukcję kończy średnik; odstępy i podział na wiersze nie mają znaczenia ([15](adr/0001-scope-and-language.md#15)).
+- Blok stoi w klamrach `{ … }`, także gdy ma jedną instrukcję ([23](adr/0001-scope-and-language.md#23)).
 - Komentarze: `// do końca wiersza` i `/* blokowy */`, także wewnątrz `sql( … )`. Komentarzy SQL (`--`, `#`)
-  nie ma (25).
-- **Wielkość liter** (67): słowa języka pisze się dowolnie (standard: małe litery). Nazwy odnajduje się bez
+  nie ma ([25](adr/0001-scope-and-language.md#25)).
+- **Wielkość liter** ([67](adr/0001-scope-and-language.md#67)): słowa języka pisze się dowolnie (standard: małe litery). Nazwy odnajduje się bez
   względu na wielkość liter, ale pisownia inna niż w deklaracji daje ostrzeżenie. Do bazy i do sform trafia
   zawsze pisownia z deklaracji. `$total` i `$Total` to jedna zmienna.
-- Gdy trzeba wybrać, zrozumiałość ma pierwszeństwo przed zwięzłością (66).
+- Gdy trzeba wybrać, zrozumiałość ma pierwszeństwo przed zwięzłością ([66](adr/0001-scope-and-language.md#66)).
 
 ## 4. Nazwy: trzy źródła, trzy znaki
 
 | Zapis | Skąd | Przykłady |
 |---|---|---|
-| `[x]` | plik sform: okno, kontrolka, siatka (16, 49) | `[Price]`, `[Lines]`, `[OrderForm]` |
-| `@x` | baza: tabela (42) | `@Orders`, `@Products($id)` |
-| `$x` | skrypt: zmienna, parametr, nazwa nadana przez `as` (93, 101) | `$total`, `$row`, `$record` |
+| `[x]` | plik sform: okno, kontrolka, siatka ([16](adr/0001-scope-and-language.md#16), [49](adr/0001-scope-and-language.md#49)) | `[Price]`, `[Lines]`, `[OrderForm]` |
+| `@x` | baza: tabela ([42](adr/0001-scope-and-language.md#42)) | `@Orders`, `@Products($id)` |
+| `$x` | skrypt: zmienna, parametr, nazwa nadana przez `as` ([93](adr/0001-scope-and-language.md#93), [101](adr/0001-scope-and-language.md#101)) | `$total`, `$row`, `$record` |
 
 Gołe nazwy to kod, nie dane: słowa języka, funkcje (`today()`, `gross(…)`, `Pricing.gross(…)`) oraz, wewnątrz
 `sql( … )`, tabele i kolumny.
 
-**Nazwę nadaje `as`** (101): rekordowi okna (`form [X] for @T as $record;`), wierszowi siatki albo nadawcy
+**Nazwę nadaje `as`** ([101](adr/0001-scope-and-language.md#101)): rekordowi okna (`form [X] for @T as $record;`), wierszowi siatki albo nadawcy
 zdarzenia w nagłówku bloku (`on change in [Lines] as $row { … }`), nowemu rekordowi (`new [X] as $inv { … }`).
 Nawias okrągły zawiera zawsze wartości: argumenty funkcji, klucz w `open [X](…)` i w `@T(…)`, parametry okna.
 
 Po kropce nazwę pisze się bez znaku: `$row.Price`, `[Lines].count`. Gdy kolumna nazywa się jak słowo języka,
 słowo wygrywa, a kolumnę zapisuje się ze znakiem pochodzenia: `$row.@count` (baza), `$row.[count]`
-(formularz) (65).
+(formularz) ([65](adr/0001-scope-and-language.md#65)).
 
-`[` w miejscu wartości zaczyna nazwę z formularza; `[` po wartości to indeks (`[Lines][3]`) (16).
+`[` w miejscu wartości zaczyna nazwę z formularza; `[` po wartości to indeks (`[Lines][3]`) ([16](adr/0001-scope-and-language.md#16)).
 
 ## 5. Typy i wartości
 
-Typy proste (62): `text`, `int`, `decimal`, `bool`, `date`, `datetime`. Typu zmiennoprzecinkowego nie ma;
-`decimal` jest dokładny. Do tego wiersz i lista wierszy (7) **(P)**. Własnych typów autor nie deklaruje.
+Typy proste ([62](adr/0001-scope-and-language.md#62)): `text`, `int`, `decimal`, `bool`, `date`, `datetime`. Typu zmiennoprzecinkowego nie ma;
+`decimal` jest dokładny. Do tego wiersz i lista wierszy ([7](adr/0001-scope-and-language.md#7)) **(P)**. Własnych typów autor nie deklaruje.
 
-Typy są ścisłe (3): nie ma cichych zamian między tekstem a liczbą; `int` wchodzi do rachunku z `decimal` bez
-pytania (61) **(P)**. Typy pól i kolumn kompilator bierze z pliku formularza i ze schematu bazy (5).
+Typy są ścisłe ([3](adr/0001-scope-and-language.md#3)): nie ma cichych zamian między tekstem a liczbą; `int` wchodzi do rachunku z `decimal` bez
+pytania ([61](adr/0001-scope-and-language.md#61)) **(P)**. Typy pól i kolumn kompilator bierze z pliku formularza i ze schematu bazy ([5](adr/0001-scope-and-language.md#5)).
 
 ### Pusta wartość
 
-Każda wartość może być pusta; zapis: `null`. Reguła (68): **puste jest równe tylko pustemu, nie jest ani
+Każda wartość może być pusta; zapis: `null`. Reguła ([68](adr/0001-scope-and-language.md#68)): **puste jest równe tylko pustemu, nie jest ani
 większe, ani mniejsze od niczego, a rachunek z pustym daje puste.**
 
 - `==` i `!=` zawsze dają prawdę albo fałsz: `puste == puste` to prawda.
@@ -85,10 +86,10 @@ większe, ani mniejsze od niczego, a rachunek z pustym daje puste.**
 - `puste + 1` to puste.
 - Puste pole logiczne użyte jako warunek liczy się jak fałsz **(P)**.
 
-**Tekst** (55): jest jeden pusty tekst. `NULL` i `''` z bazy są tym samym, a w łączeniu pusty tekst zachowuje
+**Tekst** ([55](adr/0001-scope-and-language.md#55)): jest jeden pusty tekst. `NULL` i `''` z bazy są tym samym, a w łączeniu pusty tekst zachowuje
 się jak pusty napis.
 
-Pustość sprawdza się kropką (54): `.isEmpty` i `.isSet` (`isSet` to `not isEmpty`). Wartość zastępczą daje
+Pustość sprawdza się kropką ([54](adr/0001-scope-and-language.md#54)): `.isEmpty` i `.isSet` (`isSet` to `not isEmpty`). Wartość zastępczą daje
 `$a ?? $b`. Wewnątrz `sql( … )` obowiązują reguły SQL (rozdział 12).
 
 ## 6. Zmienne
@@ -99,11 +100,11 @@ let $total = 0.00;               // decimal
 let $limit: decimal = null;      // pusta, z jawnym typem
 ```
 
-- `let` wprowadza zmienną; jedna zmienna na `let` (61).
-- Wartość początkowa jest zawsze wymagana; typ wynika z niej i jest ustalany raz (61).
+- `let` wprowadza zmienną; jedna zmienna na `let` ([61](adr/0001-scope-and-language.md#61)).
+- Wartość początkowa jest zawsze wymagana; typ wynika z niej i jest ustalany raz ([61](adr/0001-scope-and-language.md#61)).
 - Zmienną można zmieniać: `$total = $total + 1;`. Drugie `let` tej samej nazwy w tym samym zasięgu to błąd.
 - Zmienna w bloku żyje do końca bloku. **Zmienna okna** to `let` na górze pliku, poza blokami: żyje od otwarcia
-  do zamknięcia okna, każde otwarte okno ma własną, a reguły mogą ją czytać (80).
+  do zamknięcia okna, każde otwarte okno ma własną, a reguły mogą ją czytać ([80](adr/0001-scope-and-language.md#80)).
 
 ## 7. Wyrażenia
 
@@ -111,26 +112,26 @@ let $limit: decimal = null;      // pusta, z jawnym typem
 |---|---|
 | Rachunek | `+`, `-`, `*`, `/` |
 | Porównanie | `==`, `!=`, `<`, `<=`, `>`, `>=` |
-| Logika | `and`, `or`, `not` (60) |
+| Logika | `and`, `or`, `not` ([60](adr/0001-scope-and-language.md#60)) |
 | Wartość zastępcza | `$a ?? $b` |
-| Wyrażenie warunkowe | `if $a { $x } else { $y }`; `else` obowiązkowe, obie gałęzie tego samego typu (59) |
-| Wstawka w napisie | `"Klient ma {$used} faktur"`; w klamrach dowolne wyrażenie (97) |
+| Wyrażenie warunkowe | `if $a { $x } else { $y }`; `else` obowiązkowe, obie gałęzie tego samego typu ([59](adr/0001-scope-and-language.md#59)) |
+| Wstawka w napisie | `"Klient ma {$used} faktur"`; w klamrach dowolne wyrażenie ([97](adr/0001-scope-and-language.md#97)) |
 | Wywołanie funkcji | `today()`, `gross($net, $rate)`, `Pricing.gross($net, $rate)` |
 | Wiersz o kluczu | `@Products($id).Price` (rozdział 12) |
 | Zapytanie | `sql(select …)` (rozdział 12) |
 | Otwarcie okna z wynikiem | `new [CustomerForm]` (rozdział 9) |
 
-Warunek musi być wartością logiczną: liczba, data ani napis nie stoją same w `if` (54). Przypisanie nie jest
+Warunek musi być wartością logiczną: liczba, data ani napis nie stoją same w `if` ([54](adr/0001-scope-and-language.md#54)). Przypisanie nie jest
 wyrażeniem.
 
 Właściwości pola i kolumny:
 
 | Zapis | Znaczenie |
 |---|---|
-| `.isEmpty`, `.isSet` | pustość (54) |
-| `.old` | wartość ostatnio wczytana z bazy albo ostatnio w niej zapisana; w nowym rekordzie pusta (57) |
-| `.changed` | to samo co `x != x.old`; zmiana z a na b i z powrotem na a nie jest zmianą (57) |
-| atrybuty sform | `.visible`, `.readonly`, `.enabled`, `.label`, `.caption`, `.editable` i pozostałe z pliku formularza (50) |
+| `.isEmpty`, `.isSet` | pustość ([54](adr/0001-scope-and-language.md#54)) |
+| `.old` | wartość ostatnio wczytana z bazy albo ostatnio w niej zapisana; w nowym rekordzie pusta ([57](adr/0001-scope-and-language.md#57)) |
+| `.changed` | to samo co `x != x.old`; zmiana z a na b i z powrotem na a nie jest zmianą ([57](adr/0001-scope-and-language.md#57)) |
+| atrybuty sform | `.visible`, `.readonly`, `.enabled`, `.label`, `.caption`, `.editable` i pozostałe z pliku formularza ([50](adr/0001-scope-and-language.md#50)) |
 | `[Siatka].count` | liczba wierszy siatki |
 
 ## 8. Instrukcje
@@ -145,14 +146,14 @@ fail "Komunikat";                            // zatrzymanie z komunikatem
 fail [Price], "Komunikat przy polu";         // zatrzymanie z komunikatem przy polu
 ```
 
-`fail` zatrzymuje bieżące uruchomienie i cofa wszystko, co zmieniło ono w bazie (72). Pozostałe instrukcje
+`fail` zatrzymuje bieżące uruchomienie i cofa wszystko, co zmieniło ono w bazie ([72](adr/0001-scope-and-language.md#72)). Pozostałe instrukcje
 opisują rozdziały 9–12: `open`, `close`, `fill`, `sql( … )` jako polecenie oraz czynności na danych.
 
 ## 9. Okno i jego dane
 
 ### Wiązania
 
-Wiązanie ma jeden kształt: rzecz z ekranu, `for`, dane (48, 69).
+Wiązanie ma jeden kształt: rzecz z ekranu, `for`, dane ([48](adr/0001-scope-and-language.md#48), [69](adr/0001-scope-and-language.md#69)).
 
 ```
 form   [OrderForm] for @Orders;              // okno pokazuje jeden rekord tabeli
@@ -162,13 +163,13 @@ grid   [Products]  for sql(select … );       // siatka: wynik zapytania
 form   [Calculator];                         // okno bez związku z bazą (79)
 ```
 
-- Pole formularza łączy się z kolumną tylko wtedy, gdy nazywa się tak samo; inną nazwę daje `as` w zapytaniu (73).
-- Powiązanie `detail` z rekordem okna kompilator bierze z klucza obcego w schemacie (48).
-- Listę pola wyboru (`<lookup>`) daje klucz obcy ze schematu; skrypt podaje tylko wyjątki (31) **(P)**.
+- Pole formularza łączy się z kolumną tylko wtedy, gdy nazywa się tak samo; inną nazwę daje `as` w zapytaniu ([73](adr/0001-scope-and-language.md#73)).
+- Powiązanie `detail` z rekordem okna kompilator bierze z klucza obcego w schemacie ([48](adr/0001-scope-and-language.md#48)).
+- Listę pola wyboru (`<lookup>`) daje klucz obcy ze schematu; skrypt podaje tylko wyjątki ([31](adr/0001-scope-and-language.md#31)) **(P)**.
 - Siatka dopisuje do zapytania sortowanie, filtry kolumn i stronę. Zapytanie wiązania przelicza się, gdy zmieni
   się pole, którego używa **(P)**.
 - Siatka z zapytaniem jest edytowalna, gdy zapytanie czyta jedną tabelę i zwraca jej klucz główny; zapytanie ze
-  złączeniem daje siatkę tylko do odczytu (46) **(P)**.
+  złączeniem daje siatkę tylko do odczytu ([46](adr/0001-scope-and-language.md#46)) **(P)**.
 
 ### Nazwa rekordu
 
@@ -176,14 +177,14 @@ form   [Calculator];                         // okno bez związku z bazą (79)
 form [CustomerForm] for @Customers as $record;
 ```
 
-`as $record` nadaje nazwę rekordowi tabeli `@Customers`, który okno pokazuje (96, 101), jak `as` nadaje nazwę
+`as $record` nadaje nazwę rekordowi tabeli `@Customers`, który okno pokazuje ([96](adr/0001-scope-and-language.md#96), [101](adr/0001-scope-and-language.md#101)), jak `as` nadaje nazwę
 tabeli w SQL. Jest nieobowiązkowe. `$record.Name` i `[Name]` to ta sama wartość; `$record` sięga także do kolumn,
 których nie ma na formularzu (`$record.Id`). Druga droga do takiej kolumny to pole niewidoczne w pliku
 formularza (`<number name="Id" visible="false"/>`) i zwykłe `[Id]`.
 
 ### Parametry okna
 
-Okno może mieć parametry jak funkcja, z wartościami domyślnymi (34) **(P)**:
+Okno może mieć parametry jak funkcja, z wartościami domyślnymi ([34](adr/0001-scope-and-language.md#34)) **(P)**:
 `form [SalesReport]($from: date, $to: date = today());`. Tabela może być parametrem (79, kierunek, poza pierwszą
 wersją): `form [Crud]($t: table);`.
 
@@ -203,13 +204,13 @@ close $record.Id;                            // zamknięcie z wynikiem
 ```
 
 - `open` otwiera istniejący rekord albo okno bez rekordu; nawias zawiera klucz. `new` otwiera okno na nowym
-  rekordzie (63, 101).
+  rekordzie ([63](adr/0001-scope-and-language.md#63), [101](adr/0001-scope-and-language.md#101)).
 - `new [X] as $nazwa { … }` nazywa powstający rekord na czas bloku. Blok ustawia jego kolumny po `after new`
-  otwieranego okna, a przed pokazaniem okna. Do bazy zapisuje je dopiero `save` w tym oknie (101).
-- `new;` bez nazwy okna zaczyna nowy rekord w bieżącym oknie (36).
-- `readonly` blokuje pola i czynności zmieniające dane, bez żadnego wiersza w skrypcie okna (63).
-- Zamknięcie bez wartości (krzyżyk, Anuluj, samo `close;`) daje wynik pusty (76).
-- Wszystkie `close` okna oddają ten sam typ; z niego wynika typ wyniku okna (76) **(P)**.
+  otwieranego okna, a przed pokazaniem okna. Do bazy zapisuje je dopiero `save` w tym oknie ([101](adr/0001-scope-and-language.md#101)).
+- `new;` bez nazwy okna zaczyna nowy rekord w bieżącym oknie ([36](adr/0001-scope-and-language.md#36)).
+- `readonly` blokuje pola i czynności zmieniające dane, bez żadnego wiersza w skrypcie okna ([63](adr/0001-scope-and-language.md#63)).
+- Zamknięcie bez wartości (krzyżyk, Anuluj, samo `close;`) daje wynik pusty ([76](adr/0001-scope-and-language.md#76)).
+- Wszystkie `close` okna oddają ten sam typ; z niego wynika typ wyniku okna ([76](adr/0001-scope-and-language.md#76)) **(P)**.
 
 ## 10. Zdarzenia i czynności
 
@@ -222,25 +223,25 @@ on change in [Lines] as $row { … }
 on show { … }                                // bez „in”: zdarzenie okna
 ```
 
-- Zdarzeń nie deklaruje się w pliku sform; obsługa wskazuje kontrolkę po nazwie (38, 64).
-- Listę zdarzeń każdego rodzaju kontrolki daje słownik sform (51). Kompilator sprawdza, że kontrolka istnieje
+- Zdarzeń nie deklaruje się w pliku sform; obsługa wskazuje kontrolkę po nazwie ([38](adr/0001-scope-and-language.md#38), [64](adr/0001-scope-and-language.md#64)).
+- Listę zdarzeń każdego rodzaju kontrolki daje słownik sform ([51](adr/0001-scope-and-language.md#51)). Kompilator sprawdza, że kontrolka istnieje
   i zgłasza takie zdarzenie.
-- **Zdarzenia zgłasza tylko interfejs.** Przypisanie z kodu (`[CustomerId] = $id;`) nie uruchamia `on change` (94).
+- **Zdarzenia zgłasza tylko interfejs.** Przypisanie z kodu (`[CustomerId] = $id;`) nie uruchamia `on change` ([94](adr/0001-scope-and-language.md#94)).
 
-**Kontener** (81, 82): `on click in [Digits].* as $b { … }` obsługuje wszystkie kontrolki wewnątrz `[Digits]`,
+**Kontener** ([81](adr/0001-scope-and-language.md#81), [82](adr/0001-scope-and-language.md#82)): `on click in [Digits].* as $b { … }` obsługuje wszystkie kontrolki wewnątrz `[Digits]`,
 na dowolnej głębokości, które to zdarzenie zgłaszają; sam kontener do nich nie należy. `$b` to kontrolka, która
 zgłosiła zdarzenie. Dostępne są właściwości wspólne wszystkim złapanym kontrolkom (`$b.caption`, `$b.name`)
 i porównanie `$b == [Clear]`.
 
-Zamiast gwiazdki może stać rodzaj kontrolki, czyli nazwa elementu sform (100):
+Zamiast gwiazdki może stać rodzaj kontrolki, czyli nazwa elementu sform ([100](adr/0001-scope-and-language.md#100)):
 `on click in [Digits].button as $b { … }`. Wszystkie złapane kontrolki są wtedy jednego rodzaju. Jest to
-potrzebne, bo `click`, `enter`, `exit` i `hover` zgłasza większość kontrolek (99), więc `[Digits].*` z `click`
+potrzebne, bo `click`, `enter`, `exit` i `hover` zgłasza większość kontrolek ([99](adr/0001-scope-and-language.md#99)), więc `[Digits].*` z `click`
 łapie także pola. Kontenery zgłaszają tylko `enter` i `exit`.
 
 ### Czynności na danych
 
-Czynności są słowami języka (36): `save`, `delete`, `new`, `cancel`, `first`, `prior`, `next`, `last`. Uruchamia
-je kod albo przycisk z atrybutem `type` w pliku formularza (`<button type="save"/>`) (37).
+Czynności są słowami języka ([36](adr/0001-scope-and-language.md#36)): `save`, `delete`, `new`, `cancel`, `first`, `prior`, `next`, `last`. Uruchamia
+je kod albo przycisk z atrybutem `type` w pliku formularza (`<button type="save"/>`) ([37](adr/0001-scope-and-language.md#37)).
 
 ```
 before save { … }                            // przed czynnością; fail ją zatrzymuje
@@ -248,12 +249,12 @@ after save  { close; }                       // po udanej czynności
 before delete in [Lines] as $row { … }        // czynność siatki dostaje wiersz
 ```
 
-- Czynność ma `before` i `after`; zdarzenie ma tylko `on` (41).
-- Przechwycenie dotyczy czynności, nie przycisku: nie ma znaczenia, co ją uruchomiło (36).
-- `save` rusza tylko przy poprawnym formularzu, więc w `before save` pole `required` jest niepuste (37).
-- `save` zapisuje tylko kolumny, których wartość różni się od wczytanej (56). Pole opróżnione trafia do bazy
+- Czynność ma `before` i `after`; zdarzenie ma tylko `on` ([41](adr/0001-scope-and-language.md#41)).
+- Przechwycenie dotyczy czynności, nie przycisku: nie ma znaczenia, co ją uruchomiło ([36](adr/0001-scope-and-language.md#36)).
+- `save` rusza tylko przy poprawnym formularzu, więc w `before save` pole `required` jest niepuste ([37](adr/0001-scope-and-language.md#37)).
+- `save` zapisuje tylko kolumny, których wartość różni się od wczytanej ([56](adr/0001-scope-and-language.md#56)). Pole opróżnione trafia do bazy
   jako `NULL`, gdy kolumna pozwala, inaczej jako `''`.
-- `save` okna z `detail` zapisuje rekord, potem wiersze z jego kluczem, w jednej transakcji (46).
+- `save` okna z `detail` zapisuje rekord, potem wiersze z jego kluczem, w jednej transakcji ([46](adr/0001-scope-and-language.md#46)).
 - `save` nie zamyka okna.
 
 ## 11. Reguły
@@ -270,19 +271,19 @@ rules in [Lines] as $row {
 }
 ```
 
-Reguła nie jest poleceniem wykonywanym raz, tylko stwierdzeniem obowiązującym zawsze (52). Program przelicza ją
+Reguła nie jest poleceniem wykonywanym raz, tylko stwierdzeniem obowiązującym zawsze ([52](adr/0001-scope-and-language.md#52)). Program przelicza ją
 po otwarciu okna, po każdym zdarzeniu i czynności oraz przy odczycie.
 
 - Reguły stoją tylko w bloku `rules`; w środku wolno tylko przypisania. Kolejność wierszy nie ma znaczenia,
-  bloków może być kilka (52).
-- Reguła jest samym wyrażeniem: nie zapisuje, nie pyta, nie zgłasza błędu i **nie zawiera zapytania do bazy** (52).
-- Reguła może ustalać atrybut kontrolki albo wartość pola; pole z regułą na wartości musi być tylko do odczytu (58).
-- `rules in [Siatka] as $row` to reguła dla każdego wiersza; tak powstaje kolumna liczona (77).
-- Reguła może czytać pola okna i zmienne okna (77, 80).
+  bloków może być kilka ([52](adr/0001-scope-and-language.md#52)).
+- Reguła jest samym wyrażeniem: nie zapisuje, nie pyta, nie zgłasza błędu i **nie zawiera zapytania do bazy** ([52](adr/0001-scope-and-language.md#52)).
+- Reguła może ustalać atrybut kontrolki albo wartość pola; pole z regułą na wartości musi być tylko do odczytu ([58](adr/0001-scope-and-language.md#58)).
+- `rules in [Siatka] as $row` to reguła dla każdego wiersza; tak powstaje kolumna liczona ([77](adr/0001-scope-and-language.md#77)).
+- Reguła może czytać pola okna i zmienne okna ([77](adr/0001-scope-and-language.md#77), [80](adr/0001-scope-and-language.md#80)).
 - Właściwość z regułą nie przyjmuje polecenia. Dwie reguły dla jednej właściwości i reguły zależne w kółko to
-  błędy kompilacji (58).
+  błędy kompilacji ([58](adr/0001-scope-and-language.md#58)).
 
-**Atrybuty i `var`** (50, 51): skrypt, regułą albo poleceniem, może zmieniać tylko te atrybuty, które plik
+**Atrybuty i `var`** ([50](adr/0001-scope-and-language.md#50), [51](adr/0001-scope-and-language.md#51)): skrypt, regułą albo poleceniem, może zmieniać tylko te atrybuty, które plik
 formularza wymienia w `var` (`<number name="Rate" var="visible"/>`, `var="all"`). Reszta zapisana w pliku jest
 stała. Odczyt działa zawsze.
 
@@ -297,14 +298,14 @@ sql(update Orders set Status = 'closed' where OrderDate < [Until]);       // zmi
 ```
 
 - Zapytanie nie jest napisem: kompilator czyta je własnym parserem, sprawdza nazwy i typy ze schematem
-  i tłumaczy na zapis wybranego silnika (19, 24).
+  i tłumaczy na zapis wybranego silnika ([19](adr/0001-scope-and-language.md#19), [24](adr/0001-scope-and-language.md#24)).
 - Wartości ze skryptu stoją w zapytaniu wprost i stają się parametrami: `[Pole]`, `$zmienna`, `$row.Kolumna`.
-  Goła nazwa w zapytaniu to zawsze tabela albo kolumna (93). Wartości nie da się skleić z tekstem zapytania.
+  Goła nazwa w zapytaniu to zawsze tabela albo kolumna ([93](adr/0001-scope-and-language.md#93)). Wartości nie da się skleić z tekstem zapytania.
 - `select` stoi tam, gdzie potrzebna jest wartość albo wiersze; nieużyty wynik to błąd. `insert`, `update`,
-  `delete` stoją tylko jako osobna instrukcja w bloku (70).
-- Wewnątrz zapytania obowiązują reguły SQL, także dla pustości (68).
+  `delete` stoją tylko jako osobna instrukcja w bloku ([70](adr/0001-scope-and-language.md#70)).
+- Wewnątrz zapytania obowiązują reguły SQL, także dla pustości ([68](adr/0001-scope-and-language.md#68)).
 
-**Zakres SQL** (74). Wchodzi: `select` z listą kolumn, `as`, `distinct`; `inner join`, `left join`; `where`
+**Zakres SQL** ([74](adr/0001-scope-and-language.md#74)). Wchodzi: `select` z listą kolumn, `as`, `distinct`; `inner join`, `left join`; `where`
 z `and`, `or`, `not`, porównaniami, `like`, `in (…)`, `between`, `is null`; `group by`, `having`; `order by`,
 `limit`; podzapytania w `where` i w liście kolumn; `insert … values`, `update … set … where`, `delete … where`;
 `case when … then … else … end`; `||`. Nie wchodzi: `union`, `intersect`, `except`, `with`, funkcje okna,
@@ -313,16 +314,16 @@ to błąd kompilacji z jej nazwą.
 
 **Dodatki własne wewnątrz zapytania:**
 
-- `Kolumna.isEmpty` i `Kolumna.isSet` (88): „puste w dowolnej postaci”. Dla tekstu w kolumnie przyjmującej
+- `Kolumna.isEmpty` i `Kolumna.isSet` ([88](adr/0001-scope-and-language.md#88)): „puste w dowolnej postaci”. Dla tekstu w kolumnie przyjmującej
   `NULL` to `(K = '' or K is null)`, w kolumnie `not null` to `K = ''`; dla pozostałych typów `K is null`.
   Zapisy `K = ''` i `K is null` zachowują dokładne znaczenie SQL.
 - Pusta zmienna tekstowa idzie do bazy jako `NULL`, a przy zapisie do kolumny `not null` jako `''`. Gdy stoi
-  w porównaniu `=`, kompilator ostrzega (88).
-- Funkcje z rozdziału 14 działają w zapytaniu i w kodzie tak samo (95).
+  w porównaniu `=`, kompilator ostrzega ([88](adr/0001-scope-and-language.md#88)).
+- Funkcje z rozdziału 14 działają w zapytaniu i w kodzie tak samo ([95](adr/0001-scope-and-language.md#95)).
 
 ### Wiersz o kluczu
 
-`@Products($id)` daje wiersz tabeli o podanym kluczu głównym; kolumnę klucza zna schemat (45). Jeden zapis
+`@Products($id)` daje wiersz tabeli o podanym kluczu głównym; kolumnę klucza zna schemat ([45](adr/0001-scope-and-language.md#45)). Jeden zapis
 z nawiasem to jedno zapytanie, więc kilka pól bierze się raz: `let $p = @Products($id);`, potem `$p.Price`.
 
 ### Przepisanie po nazwach
@@ -332,19 +333,19 @@ fill $row from sql(select Price, VatRate from Products where Id = $row.ProductId
 fill matching [Address] from @Customers([CustomerId]);
 ```
 
-Cel stoi zawsze: wiersz, grupa albo panel, okno (71). Bez `matching` wymagana jest lista kolumn i każda musi
+Cel stoi zawsze: wiersz, grupa albo panel, okno ([71](adr/0001-scope-and-language.md#71)). Bez `matching` wymagana jest lista kolumn i każda musi
 mieć pole w celu (`*` to błąd). Z `matching` wypełniane są pola o pasujących nazwach, reszta jest pomijana.
 Klucz wiersza docelowego nigdy nie jest nadpisywany.
 
 ### Transakcja
 
-**Jedno uruchomienie kodu to jedna transakcja** (72). Uruchomieniem jest zdarzenie albo czynność razem z jej
+**Jedno uruchomienie kodu to jedna transakcja** ([72](adr/0001-scope-and-language.md#72)). Uruchomieniem jest zdarzenie albo czynność razem z jej
 przechwyceniami. Wszystko, co zmieniło w bazie, zatwierdza się po udanym zakończeniu, a po `fail` albo błędzie
 jest cofane w całości. Funkcja działa w transakcji tego, kto ją wywołał. Autor nie pisze nic.
 
 ## 13. Plik ze schematem
 
-Kompilator zna bazę z pliku w repozytorium i nie łączy się z bazą (85). Program przy starcie porównuje bazę
+Kompilator zna bazę z pliku w repozytorium i nie łączy się z bazą ([85](adr/0001-scope-and-language.md#85)). Program przy starcie porównuje bazę
 z plikiem i odmawia pracy, gdy się różnią.
 
 ```sql
@@ -359,14 +360,14 @@ create table Products (
 );
 ```
 
-- Zapis jest neutralny wobec silnika: standardowy `create table` z sześcioma typami slogic (86). Przyjmowane są
+- Zapis jest neutralny wobec silnika: standardowy `create table` z sześcioma typami slogic ([86](adr/0001-scope-and-language.md#86)). Przyjmowane są
   też standardowe nazwy typów (`integer`, `boolean`).
-- Pierwszy wiersz podaje silnik: `sqlite`, `mysql` (także MariaDB) albo `postgresql` (22, 87) **(P: dokładne słowa)**.
-- `auto` oznacza klucz nadawany przez bazę (87).
-- `native …` stoi przy kolumnie, którą baza trzyma inaczej niż w domyślnym odwzorowaniu typu (87).
+- Pierwszy wiersz podaje silnik: `sqlite`, `mysql` (także MariaDB) albo `postgresql` ([22](adr/0001-scope-and-language.md#22), [87](adr/0001-scope-and-language.md#87)) **(P: dokładne słowa)**.
+- `auto` oznacza klucz nadawany przez bazę ([87](adr/0001-scope-and-language.md#87)).
+- `native …` stoi przy kolumnie, którą baza trzyma inaczej niż w domyślnym odwzorowaniu typu ([87](adr/0001-scope-and-language.md#87)).
 - **Baza własna:** plik jest źródłem prawdy, a narzędzie wypisuje z niego `create table` silnika. **Baza
-  z zewnątrz:** plik powstaje z katalogu bazy, a tabel nie tworzymy ani nie zmieniamy (86).
-- W SQLite własnej bazy `decimal` jest liczbą całkowitą w najmniejszych jednostkach; kompilator przelicza sam (89).
+  z zewnątrz:** plik powstaje z katalogu bazy, a tabel nie tworzymy ani nie zmieniamy ([86](adr/0001-scope-and-language.md#86)).
+- W SQLite własnej bazy `decimal` jest liczbą całkowitą w najmniejszych jednostkach; kompilator przelicza sam ([89](adr/0001-scope-and-language.md#89)).
 
 ## 14. Funkcje
 
@@ -378,15 +379,15 @@ function gross($net: decimal, $rate: decimal): decimal {
 }
 ```
 
-Typ parametru i typ wyniku stoją po dwukropku; funkcja bez wyniku typu nie ma (75). Funkcję z własnego pliku
-wywołuje się gołą nazwą, a z pliku wspólnego z nazwą pliku: `Pricing.gross(…)` (83).
+Typ parametru i typ wyniku stoją po dwukropku; funkcja bez wyniku typu nie ma ([75](adr/0001-scope-and-language.md#75)). Funkcję z własnego pliku
+wywołuje się gołą nazwą, a z pliku wspólnego z nazwą pliku: `Pricing.gross(…)` ([83](adr/0001-scope-and-language.md#83)).
 
-**Plik wspólny** zawiera tylko funkcje (84). Mogą pytać bazę; nie ma w nim odwołań `[Kontrolka]`, bloków ani
+**Plik wspólny** zawiera tylko funkcje ([84](adr/0001-scope-and-language.md#84)). Mogą pytać bazę; nie ma w nim odwołań `[Kontrolka]`, bloków ani
 `let` na górze pliku. Stałą wspólną zapisuje się funkcją bez parametrów: `Pricing.vatRate()`.
 
 ### Wbudowane
 
-Jedna lista, ta sama w kodzie i w `sql( … )`, z tym samym wynikiem (90, 91, 95):
+Jedna lista, ta sama w kodzie i w `sql( … )`, z tym samym wynikiem ([90](adr/0001-scope-and-language.md#90), [91](adr/0001-scope-and-language.md#91), [95](adr/0001-scope-and-language.md#95)):
 
 | Grupa | Funkcje |
 |---|---|
@@ -397,7 +398,7 @@ Jedna lista, ta sama w kodzie i w `sql( … )`, z tym samym wynikiem (90, 91, 95
 | Tylko w zapytaniu | `current_date`, `current_timestamp`, `extract(year from d)`, `cast(x as typ)`, `count`, `sum`, `min`, `max`, `avg` |
 
 Zachowanie funkcji dat na końcu miesiąca jest jedno dla wszystkich silników: 31 stycznia plus miesiąc to ostatni
-dzień lutego (91) **(P)**.
+dzień lutego ([91](adr/0001-scope-and-language.md#91)) **(P)**.
 
 ## 15. Co sprawdza kompilator
 
@@ -417,17 +418,17 @@ dzień lutego (91) **(P)**.
 
 **Ostrzeżenia:**
 
-- pisownia nazwy inna niż w deklaracji (67);
-- wartość, która może być pusta, w warunku `if` (68);
-- pusta zmienna tekstowa w porównaniu `=` wewnątrz zapytania (88);
-- nazwany przycisk bez obsługi, bez `type` i bez `result` (39) **(P)**;
-- pole wymagane z regułą widoczności (58) **(P)**.
+- pisownia nazwy inna niż w deklaracji ([67](adr/0001-scope-and-language.md#67));
+- wartość, która może być pusta, w warunku `if` ([68](adr/0001-scope-and-language.md#68));
+- pusta zmienna tekstowa w porównaniu `=` wewnątrz zapytania ([88](adr/0001-scope-and-language.md#88));
+- nazwany przycisk bez obsługi, bez `type` i bez `result` ([39](adr/0001-scope-and-language.md#39)) **(P)**;
+- pole wymagane z regułą widoczności ([58](adr/0001-scope-and-language.md#58)) **(P)**.
 
 ## 16. Czego w języku nie ma
 
 Klas, wskaźników, własnych typów i rekordów, liczb zmiennoprzecinkowych, parametrów przez referencję, plików,
-konsoli, dynamicznego wykonywania kodu (9) **(P)**. Bazy obsługiwane to SQLite, MariaDB/MySQL i PostgreSQL (22, 98).
+konsoli, dynamicznego wykonywania kodu ([9](adr/0001-scope-and-language.md#9)) **(P)**. Bazy obsługiwane to SQLite, MariaDB/MySQL i PostgreSQL ([22](adr/0001-scope-and-language.md#22), [98](adr/0001-scope-and-language.md#98)).
 
 **Odłożone**, z wpisem w pytaniach otwartych albo w ADR: jawny blok transakcji; lista par pole i kolumna
 w wiązaniu; liczba wierszy zmienionych przez zapytanie; podpowiedź, którą użytkownik może nadpisać; słowo na stałą wspólną; listowanie tabel z katalogu; czytanie plików
-SQL w dialektach; limity kroków i pamięci na jedno uruchomienie (12).
+SQL w dialektach; limity kroków i pamięci na jedno uruchomienie ([12](adr/0001-scope-and-language.md#12)).

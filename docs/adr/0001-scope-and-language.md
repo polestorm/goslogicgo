@@ -1,7 +1,8 @@
 # 0001 Zakres i język
 
 Status: **szkic** · 2026-12-18 (rozmowa Michała z Claude'em, sesja „XFORM”). **[U]** ustalił Michał, **[P]** to
-propozycja Claude'a do potwierdzenia, **[O]** otwarte.
+propozycja Claude'a do potwierdzenia, **[O]** otwarte. Każda decyzja ma nagłówek z numerem, żeby można było do niej
+odesłać odnośnikiem (`0001-scope-and-language.md#92`).
 
 ## Kontekst
 
@@ -21,734 +22,986 @@ coś jest jedynie poprawne, ale nie idealne”. Stąd osobny język, dopasowany 
 
 ## Decyzje
 
-1. **[U] Osobny, mały język `slogic`** w repozytorium `goslogicgo` (rodzina go*go). Nazwy `xform` (standard W3C
-   XForms) i `sformx` (myli się z `gosformgo`) odrzucone.
-2. **[U] Cele:** oprogramowanie formularzy sform, połączenie ich z bazami danych, bezpieczeństwo przez typy,
-   wyrażenia logiczne i arytmetyczne. Język jest „bezpośrednio i ściśle powiązany z sform, bazami danych oraz
-   reprezentacją na stronie HTML”.
-3. **[U] Ścisłe typy.** Wariant bez typów (zmienne z `$` jak w PHP) odrzucony: przenosi błędy z kompilacji do
-   chwili kliknięcia u użytkownika i szkodzi walidowalności. **[P]** Typy są wnioskowane, więc deklaracji prawie
-   nie ma (`let x = Amount`).
-4. **[U] Kierunek zależności:** slogic zależy od `gosformgo` (wydany, podpisany tag; do wydania sform v0.1.0 praca
-   lokalna przez `go.work`). sform o slogic nie wie i działa z samym Go jak dotąd. Osobnego mostu nie ma.
-   Kompilator skryptu czyta plik formularza przez publiczne API sform i bierze z niego kontrakt; skompilowany
-   skrypt jest „programem” formularza w miejscu struktury Go (ADR 0003 sform pkt 10). Od sform potrzebne będzie
-   ogólne wiązanie celu, który nie jest strukturą Go.
-5. **[P] Typy pochodzą z kontraktu.** Nazwy kontrolek, ich rodzaje, kolumny tabel i nazwy zdarzeń daje plik
-   formularza; tabele i kolumny daje schemat bazy. Literówka w nazwie to błąd kompilacji.
-6. **[P, zastąpione przez pkt 53] Wartość pusta u podstaw, ścisła.** Każdy typ ma odmianę pustą (`decimal?`). Pole z `required` i kolumna
-   `NOT NULL` dają typ niepusty, pozostałe pusty. Wartość pustą trzeba obsłużyć przed rachunkiem (`??`, warunek
-   z zawężeniem typu); pominięcie to błąd kompilacji. Nie jest to trójwartościowa logika SQL. Odrzucone wzory
-   z Delphi: `nil` (brak adresu), `Null` wariantów (znosi typy), `TField.IsNull` (pustość poza typem).
-7. **[P] Typy (7):** `text`, `int`, `decimal` (dziesiętny, bez zmiennoprzecinkowego), `bool`, `date`, `datetime`,
-   wiersz i lista wierszy. Własnych typów użytkownik nie deklaruje.
-8. **[P] Instrukcje (8):** deklaracja zmiennej, przypisanie, `if`/`else`, `for … in`, `while`, `return`,
-   `fail` (błąd dla pola, ADR 0005 sform pkt 26), wywołanie. Do tego funkcje i procedury zdarzeń.
-9. **[P] Czego nie ma:** klas, wskaźników, modułów z sekcjami, konsoli, plików, zbiorów, podzakresów, liczb
-   zmiennoprzecinkowych, własnych rekordów, parametrów przez referencję, dynamicznego wykonywania kodu.
-10. **[P] Baza tylko przez zapytania z parametrami;** wartości nigdy nie są sklejane z tekstem zapytania. Kształt
-    zapisu jest przedmiotem szkiców (`docs/sketches.md`).
-11. **[P] Jądro i wiązania.** Pakiety jądra (typy, kompilator, maszyna) nie importują sform. Wiązania (sform,
-    baza, później np. `gogridgo`) to osobne pakiety tego repozytorium: każde daje kompilatorowi nazwy i typy,
-    a maszynie wykonanie. To jest droga na „dodatkowe możliwości dostosowania, gdyby sform było za mało” (Michał).
-12. **[P] Bezpieczeństwo wykonania:** limity kroków i pamięci na jedno zdarzenie, żadnego wejścia i wyjścia poza
-    wiązaniami (wzór: K6 gopasgo).
-13. **[P] Bez kompilatora odniesienia.** Języka broni specyfikacja i testy, dlatego ma być na tyle mały, żeby
-    specyfikacja mieściła się na kilku stronach i każda reguła miała test.
-14. **[P] Z gopasgo bierzemy doświadczenie, nie kod:** limity, układ testów i fuzzerów, sposób wiązania gospodarza.
-    Maszyny nie przenosimy wprost, bo pustość i `decimal` zmieniają reprezentację wartości. gopasgo zostaje
-    Pascalem do programów samodzielnych.
+#### 1
 
-15. **[U] Średnik kończy instrukcję, odstępy i podział na wiersze nie mają znaczenia** (Michał, 2026-12-18), jak
-    w C, PHP i Pascalu. Powody: znaczenie programu nie zależy od znaków niewidocznych (walidacja), odbiorcy znają
-    średnik, kompilator po błędzie wznawia od następnego średnika. Odrzucone: koniec wiersza jako koniec
-    instrukcji (BASIC, Go) i wcięcia (Python). **[P]** Bloki w klamrach (do potwierdzenia wobec `begin`/`end`).
-16. **[U] Nazwa z formularza w nawiasach kwadratowych: `[Rate]`** (pomysł Michała, przyjęty 2026-12-18). Element
-    formularza jest w kodzie jawnie odróżniony od zmiennej skryptu. `[` w miejscu, gdzie spodziewana jest wartość,
-    zaczyna nazwę z formularza; `[` po wartości to indeks (`a[7]`, `[Lines][3]`), ze spacją czy bez, jak w C, PHP
-    i Pascalu. Reguła „spacja przed nawiasem zmienia znaczenie” odrzucona. Zapomniany średnik (`x = a [Rate] = 1`)
-    to błąd kompilacji, bo przypisanie nie jest wyrażeniem. **[P]** Skutek: lista nie jest zapisywana nawiasem
-    kwadratowym (np. `list("PLN", "EUR")`).
-17. **[U] Zmienne skryptu są gołe** (`id`, `total`), bez `$` (Michał, 2026-12-18). Kontrolki odróżnia nawias,
-    więc zmienna nie potrzebuje znaku. **[P]** Deklaracja słowem (`let`); zmienna o nazwie kolumny użyta
-    w zapytaniu to błąd kompilacji.
-18. **[P] Do potwierdzenia przy nazwach:** nazwa bez kwalifikacji to zawsze formularz skryptu, inny formularz z tej
-    samej strony to `[Formularz.Nazwa]`; z oknem otwieranym osobno skrypt rozmawia przez parametry i wynik.
+**[U] Osobny, mały język `slogic`** w repozytorium `goslogicgo` (rodzina go*go). Nazwy `xform` (standard W3C
+XForms) i `sformx` (myli się z `gosformgo`) odrzucone.
 
-19. **[U] Podstawą dostępu do bazy jest SQL, z własnym parserem** (Michał, 2026-12-18: „każdy zna SQL, nikt nie
-    zna naszego dialektu”; „lepiej teraz więcej pracy i niższy próg wejścia”). Nie tworzymy nowego języka
-    zapytań podobnego do SQL. SQL jest zawsze dostępny; ewentualne skróty obok niego muszą być łatwe i intuicyjne.
-    Zastępuje to propozycję własnej składni zapytań (wariant B1 ze szkiców) i zmienia pkt 10: parser SQL służy
-    do sprawdzenia nazw tabel i kolumn ze schematem, wyznaczenia typów i pustości kolumn wyniku oraz znalezienia
-    parametrów. Michał zastrzega, że może zmienić zdanie, „jeśli zostanie czymś oczarowany”.
-20. **[P] SQL jest wpisany w język wprost, nie w napisie:** `let other = select Name from Customers where
-    NIP = [NIP] and Id <> id;`. Nazwa w nawiasie i zmienna skryptu wewnątrz zapytania stają się parametrami;
-    wartości nie da się skleić z tekstem zapytania, bo tekstu nie ma. Wzory: PL/SQL, PL/pgSQL, xBase.
-21. **[O] Formularz „data aware”** (pomysł Michała, 2026-12-18, na wzór `DataSource`/`Field` z Delphi): nazwy pól
-    formularza równe nazwom kolumn, bez warstwy tłumaczącej. **[P]** Wiązanie deklaruje skrypt, nie plik sform
-    (sform nie zna programu, ADR 0003 sform pkt 6): jedno zapytanie jako dane formularza, kontrolki o nazwach
-    kolumn wiążą się same, a kompilator wypisuje pola bez kolumny i kolumny bez pola. Warstwą tłumaczącą, gdy
-    jest potrzebna, jest alias SQL (`select client_since as Since`).
+#### 2
 
-22. **[U] Bazy: SQLite, MariaDB/MySQL i PostgreSQL; język jest od bazy niezależny** (Michał, 2026-12-18). Na
-    początek część wspólna, zgodna ze standardem SQL; różnice między bazami później albo przez adaptery, które je
-    obsługują. Zastosowania: SQLite dla programów jednostanowiskowych, przenośnych i do testów; PostgreSQL m.in.
-    dla QMS.Studio; MariaDB/MySQL dla hostingów i istniejących programów Michała.
-23. **[U] Warunek i nagłówek pętli bez nawiasów, ciało w klamrach** (Michał, 2026-12-18: „chyba mi to pasuje”):
-    `if x > 1 { … }`, `for c in … { … }`, `while … { … }`. **[U]** Klamry są obowiązkowe także przy jednej
-    instrukcji (Michał, 2026-12-18); to one kończą warunek. Wzór: Go, Rust, Swift.
-24. **[U] SQL jest w kodzie wyróżniony własnym ogranicznikiem** (uwaga Michała, 2026-12-18: pisany wprost jest
-    trudniejszy do czytania; klamry zostają dla bloków). Zmienia to pkt 20: zapytanie nadal nie jest napisem
-    i nadal jest sprawdzane, ale stoi w ograniczniku. Kandydaci: `sql( … )`, samo `( select … )`, osobna para
-    znaków. **[U] Ogranicznikiem jest `sql( … )`** (Michał, 2026-12-19: „czytelny i w miarę krótki”):
-    słowo mówi, że w środku obowiązują reguły SQL (także pustość, pkt 68), a zapytanie kończy się na nawiasie
-    zamykającym ten pierwszy.
+**[U] Cele:** oprogramowanie formularzy sform, połączenie ich z bazami danych, bezpieczeństwo przez typy,
+wyrażenia logiczne i arytmetyczne. Język jest „bezpośrednio i ściśle powiązany z sform, bazami danych oraz
+reprezentacją na stronie HTML”.
 
-25. **[U] Wewnątrz SQL nie ma komentarzy SQL** (`--`, `#`); obowiązują komentarze języka (Michał, 2026-12-18).
-    **[P]** Komentarze języka to `//` do końca wiersza i `/* … */`, także wewnątrz zapytania. Dzięki temu `#`
-    i `--` nie mają w zapytaniu znaczenia i ogranicznik SQL jest jednoznaczny.
-26. **[U] Zasada ogólna: język ma być intuicyjny i podobny do innych wszędzie, gdzie to możliwe;** własne są
-    tylko dwa „smaczki”: pola formularza i SQL (Michał, 2026-12-18).
-27. **[O] Krótkie odwołanie do bazy bez całego SQL** (pomysł Michała, 2026-12-18): np. `$(products.id)`,
-    `$(name)`, obok pełnego `sql( … )`. Do ustalenia, co dokładnie znaczy (który wiersz) i gdzie jest granica,
-    za którą trzeba już pisać SQL, żeby nie powstał drugi język zapytań (pkt 19).
+#### 3
 
-28. **[P] Przykład odniesienia: `examples/shop/`** (2026-12-18, na prośbę Michała o zaczepienie rozmowy w kodzie):
-    baza (`schema.sql`), plik programu (`app.slogic`) i trzy okna, każde jako para `*.sform.xml` + `*.slogic`:
-    formularz z bazy i do bazy (`ProductForm`), przegląd dużej tabeli (`ProductsWindow`), tabela do edycji
-    (`CategoriesWindow`). Pliki sform przechodzą `sform check`; plików slogic nic jeszcze nie sprawdza. Składnię
-    oceniamy na tym przykładzie i poprawiamy go po każdej decyzji. Zasada Michała: proste zamiary mają mieć
-    prosty zapis („pokaż w formularzu pierwszy wiersz tabeli”), złożone mają być jak najłatwiejsze do czytania.
-29. **[P] Trzy znaki szczególne:** `[Nazwa]` to nazwa z formularza, `@Nazwa` to nazwa z bazy (bez nawiasu: ścieżka
-    nazw kończy się sama; `@Products`, `@Products.byKey(id)`, `@Products.byKey(id).Name`), `sql( … )` to całe zapytanie.
-    W `$…` są tylko nazwy i klucz; warunek, kolejność i złączenie wymagają `sql( … )`.
-30. **[P] Dane formularza i tabeli:** `data …;` wiąże formularz z wierszem albo ze zbiorem wierszy (wtedy formularz
-    stoi na pierwszym, a `first`, `next`, `prior`, `last` zmieniają bieżący); `[Tabela].source = …;` daje źródło
-    tabeli formularza, a tabela dopisuje do zapytania sortowanie, filtry i stronę. `save;` zapisuje dane formularza.
-31. **[P] Pole wyboru zapisu (`<lookup>`) bez osobnego opisu:** powiązanie daje klucz obcy ze schematu bazy,
-    kolumny listy i pole pokazywane daje plik sform, a skrypt podaje tylko wyjątki (np. zawężenie listy).
-    Czwartego dokumentu nie ma.
+**[U] Ścisłe typy.** Wariant bez typów (zmienne z `$` jak w PHP) odrzucony: przenosi błędy z kompilacji do
+chwili kliknięcia u użytkownika i szkodzi walidowalności. **[P]** Typy są wnioskowane, więc deklaracji prawie
+nie ma (`let x = Amount`).
 
-32. **[U] Okno zapisu deklaruje zamiar: `form ProductForm for @Products;`** (Michał, 2026-12-18: „chyba podoba mi
-    się”). Czyta się „formularz dla tabeli”; zastępuje parę `form X(id: int?);` + `data @Products.byKey(id);`, w której
-    parametr służył tylko jednemu wierszowi. Osobny wiersz `data …;` zostaje jako drugi zapis dla tych, którzy
-    potrzebują miejsca (długie zapytanie): `form X;` i niżej `data sql( … );`.
-33. **[P] Otwarcie okna:** `open ProductForm(7);` (zapis o kluczu 7), `open ProductForm(new);` (nowy zapis),
-    `open ProductForm;` (pierwszy zapis, dalej `next`, `prior`). Wartość sprawdza się z typem klucza tabeli.
-    `let r = open …;` czeka na zamknięcie i dostaje wynik z `close(wynik);` albo z `result="…"` przycisku sform.
-34. **[P] Zwykłe parametry okna jak parametry funkcji, z wartościami domyślnymi:** `form SalesReport(from: date,
-    to: date = today());`; można łączyć z `for`. Tabela bazy może być wartością (`form AnyTable(t: table);`,
-    `open AnyTable(@Products);`), co daje jedno okno do edycji dowolnej tabeli bez makr.
+#### 4
 
-35. **[P] Nazwa pliku jak w Delphi:** `ProductForm.slogic` zaczyna się od `form ProductForm …;` i należy do
-    `ProductForm.sform.xml` z `<form name="ProductForm">`; wielkość liter musi się zgadzać dokładnie (systemy
-    plików różnią się w tym), niezgodność to błąd kompilacji. (Wymóg dokładnej wielkości liter zastąpiony przez pkt 67.) `form` jest pierwszą instrukcją pliku okna.
-36. **[U] Czynności na danych są słowami języka, a zdarzenia je przechwytują** (Michał, 2026-12-18, wzór Delphi:
-    „zdarzenia to interceptory, bez których i tak proces zajdzie”, zatrzymuje `Abort`). Czynności: `save`, `delete`,
-    `new`, `cancel`, `first`, `prior`, `next`, `last`, dostępne w oknie z danymi. `before save { … }` wykonuje się
-    przed czynnością i `fail` ją zatrzymuje; `after save { … }` po udanej. Dotyczą czynności, nie przycisku: nie
-    ma znaczenia, co ją uruchomiło. `save` nie zamyka okna (`after save { close; }`). Nazwa `save`, nie `post`.
-37. **[U] Przycisk nazywa czynność rodzajem: `<button type="save"/>`** (droga B; Michał, 2026-12-18), jak
-    `type="submit"` w HTML: plik formularza mówi, że to czynność standardowa, a skrypt nie ma o przycisku ani
-    wiersza. Znaczenie czynności leży w definicji języka, nie w plikach projektu. Atrybut jest w sform
-    od 2026-12-18 (gosformgo `065fcc9`, ADR 0041 sform): na `<button>`, `<menuitem>` i `<tool>`, lista `save`,
-    `delete`, `new`, `cancel`, `first`, `prior`, `next`, `last`; `type` z `onclick` to błąd; `save` rusza tylko przy
-    poprawnym formularzu (ograniczenia z pliku), więc w `before save` pole z `required` jest niepuste. sform ma
-    też `confirm="Pytanie?"` i `confirmdelete` (ADR 0040 sform): pytanie Tak/Nie przed czynnością bez kodu. Drogą zastępczą,
-    działającą bez zmian w sform, jest `onclick="SaveClick"` i `on SaveClick { save; }`.
+**[U] Kierunek zależności:** slogic zależy od `gosformgo` (wydany, podpisany tag; do wydania sform v0.1.0 praca
+lokalna przez `go.work`). sform o slogic nie wie i działa z samym Go jak dotąd. Osobnego mostu nie ma.
+Kompilator skryptu czyta plik formularza przez publiczne API sform i bierze z niego kontrakt; skompilowany
+skrypt jest „programem” formularza w miejscu struktury Go (ADR 0003 sform pkt 10). Od sform potrzebne będzie
+ogólne wiązanie celu, który nie jest strukturą Go.
 
-38. **[U] Zdarzeń nie deklaruje się w pliku sform; obsługa pojawia się dopiero w skrypcie, albo wcale** (Michał,
-    2026-12-18: „czy w ogóle potrzebujemy dopisywać onclick w sform, aby go obsłużyć? uważam, że nie”). Przycisk
-    to `<button name="Calculate"/>`, a skrypt pisze `on click in [Calculate] { … }`. Znikają wymyślane nazwy
-    procedur (`CalculateClick`) wpisywane w dwóch plikach. Uzasadnienie Michała: plik sform pokazuje część wizualną, a nie zamiary
-    i oprogramowanie zdarzeń, więc zostaje schludny; `onclick` w pliku i tak nie dawał pewności, że przycisk coś
-    robi; kontrolki mają wiele zdarzeń i deklarowanie wszystkich zaśmiecałoby formularz. O tym, co robi kontrolka,
-    mówi slogic. sform ma zalążek tego samego: `<form events="by-name">`
-    (ADR 0004 sform pkt 18, na razie tylko kliknięcie, nazwa `{Name}Click`).
-39. **[P] Jeden kształt zdarzeń i przechwyceń:** `on <zdarzenie> [in [Kontrolka]] [(argumenty)] { … }` oraz
-    `before|after <czynność> [in [Tabela]] [(row)] { … }`. Część po nazwie jest opcjonalna: bez `in` chodzi
-    o sam formularz i jego dane (`on show { … }`, `before save { … }`), bez nawiasu skrypt nie potrzebuje
-    argumentów. Michał skłania się do tego zapisu („before i delete stanowią całość”), bez ostatecznej decyzji
-    wobec `before [Lines].delete`. Kompilator sprawdza, że kontrolka istnieje i ma takie zdarzenie. **[P]**
-    Ostrzeżenie kompilatora dla nazwanego przycisku bez obsługi, bez `type` i bez `result` (przycisk nic nie robi).
+#### 5
 
-40. **[U] Kontrolek sform nie przepisujemy na slogic** (Michał, 2026-12-18, po rozważeniu własnego pomysłu). Powody:
-    język musiałby urosnąć do ogólnego (budowanie HTML, listy, własne typy, stan), kontrolka to w większości nie
-    HTML (sprawdzanie pliku, wartości, walidacja, zachowanie w przeglądarce), a sform ma już przetestowane
-    elementy. Furtka na później, bez terminu: (a) kontrolka złożona z istniejących, jak `TFrame` (fragment sform
-    i plik slogic, użyta jako własny element), (b) kontrolka z własnym wyglądem przez szablon HTML wypełniany
-    i zabezpieczany przez sform. Obie wymagają decyzji po stronie sform.
+**[P] Typy pochodzą z kontraktu.** Nazwy kontrolek, ich rodzaje, kolumny tabel i nazwy zdarzeń daje plik
+formularza; tabele i kolumny daje schemat bazy. Literówka w nazwie to błąd kompilacji.
 
-41. **[U] Porządek słów `on`, `before`, `after`** (Michał, 2026-12-18: „zgoda na ten czas”). Czynność na danych
-    (osiem słów z listy `type`: `save`, `delete`, `new`, `cancel`, `first`, `prior`, `next`, `last`) ma `before`
-    i `after`, bo ma domyślny przebieg, w który się wchodzi. Wszystko inne to zdarzenie i ma tylko `on`
-    (`on click`, `on change`, `on show`, `on calc`). Nie ma `after click` ani `on save`.
+#### 6
 
-42. **[U] Znakiem nazwy z bazy jest `@`, nie `$`** (uwaga Michała, 2026-12-18: `$` miesza się ze zmiennymi PHP).
-    Zmienia pkt 29; w tym dokumencie i w przykładach zapis jest już poprawiony. **Wewnątrz `sql( … )` znaku nie
-    ma:** tabele i kolumny pisze się jak w SQL. Zmienne sesji MySQL (`@x`) nie są dostępne.
-43. **[U] Bieżący rekord okna w zapytaniu to nazwa jego tabeli: `where OrderId = Orders.Id`** (pomysł Michała,
-    2026-12-18), jak odwołanie podzapytania skorelowanego do wiersza zewnętrznego; okno `for @Orders` jest tym
-    wierszem. Gdy zapytanie samo ma tę tabelę we `from`, nadaje jej alias, jak w SQL.
-44. **[U] Powiązanie master-detail to zwykłe `source` z takim zapytaniem** (Michał, 2026-12-18: „podoba mi się”):
-    `[Lines].source = sql(select * from OrderLines where OrderId = Orders.Id);`. Kompilator czyta z `where`
-    równości: nowy wiersz dostaje z nich wartości (także ze stałych, `Active = true`), a równość z bieżącym
-    rekordem czyni tabelę podrzędną; klucz złożony to kolejne równości po `and`. Osobnej właściwości `detail`
-    nie ma. **[P]** Zgodność z kluczem obcym ze schematu kompilator sprawdza i ostrzega; skrót
-    `[Lines].source = @OrderLines;` z powiązaniem wziętym z klucza obcego jest możliwy później.
-45. **[U] Wiersz o kluczu: `@Products(klucz)`** (Michał, 2026-12-19, po wstrzymaniu 2026-12-18: „argumentem
-    jest klucz, tak jak element tablicy”). W nawiasie stoi tylko wartość klucza; kolumnę klucza zna katalog
-    schematu. Daje jeden wiersz: `@Products(row.ProductId).Price`. Jeden zapis z nawiasem to jedno zapytanie,
-    więc kilka pól bierze się raz do zmiennej: `let p = @Products(row.ProductId);`, potem `p.Price`, `p.Unit`.
-    Wyszukiwania po innych polach w nawiasie nie ma (`@Products(Name = x)` odrzucone: byłaby to osobna składnia
-    zapytań, a warunek nie gwarantuje jednego wiersza); służy do tego pełne `sql( … )`. Nawias okrągły jak
-    w `open [ProductForm](klucz)`; kwadratowy znaczy nazwę z formularza. Odrzucone: `.byKey(…)`.
-46. **[P] Kiedy tabela z zapytaniem jest edytowalna:** zapytanie czyta jedną tabelę i zwraca jej klucz główny.
-    Kolumna obowiązkowa bez wartości domyślnej musi być w wyniku albo dostać wartość z równości w `where`;
-    kompilator to sprawdza. Zapytanie ze złączeniem daje tabelę tylko do odczytu, a `editable`, `insertable`
-    albo `deletable` na niej to błąd kompilacji. Przy nowym, niezapisanym rekordzie nadrzędnym wiersze czekają
-    w oknie; `save` zapisuje rekord nadrzędny, potem wiersze z jego nowym kluczem, w jednej transakcji.
-    **[P]** Polecenie kompilatora wypisujące, co zrozumiał z każdego źródła (tabela podrzędna czego, po jakich
-    kolumnach, co dostaje nowy wiersz).
+**[P, zastąpione przez pkt 53] Wartość pusta u podstaw, ścisła.** Każdy typ ma odmianę pustą (`decimal?`). Pole z `required` i kolumna
+`NOT NULL` dają typ niepusty, pozostałe pusty. Wartość pustą trzeba obsłużyć przed rachunkiem (`??`, warunek
+z zawężeniem typu); pominięcie to błąd kompilacji. Nie jest to trójwartościowa logika SQL. Odrzucone wzory
+z Delphi: `nil` (brak adresu), `Null` wariantów (znosi typy), `TField.IsNull` (pustość poza typem).
 
-47. **[U] Katalog schematu** (pomysł Michała, 2026-12-18): mechanizm, który zna tabele, kolumny, typy, klucze
-    główne i obce przez całe życie programu i pozwala wiązać dane bez zapytań w skrypcie; SQL zostaje zapisem
-    „po staremu” na przypadki nietypowe. **[P]** Źródłem przy kompilacji jest plik schematu w repozytorium
-    (powtarzalność), a żywa baza jest z nim porównywana przy starcie programu (rozbieżność to jeden błąd na
-    starcie). Czego katalog nie wie: która kolumna jest „nazwą” rekordu do pokazania zamiast klucza.
-48. **[U] Wiązanie z danymi ma jeden kształt: rzecz z ekranu, `for`, dane** (zapis Michała, 2026-12-18, po uwadze,
-    że `[Lines].source = …` „sięga lewą ręką do prawej kieszeni”):
-    `form [OrderForm] for @Orders;` (okno pokazuje jeden rekord), `detail [Lines] for @OrderLines;` (tabela na
-    ekranie: wiersze należące do rekordu okna, klucz z katalogu, przy kilku kluczach `by OrderId`),
-    `table [Categories] for @Categories;` (cała tabela bazy), a po `for` może stać `sql( … )`. Zastępuje to
-    `.source =` (pkt 30, 44) i `data` z pkt 32; reguły o równościach w `where` z pkt 44 i o edytowalności z pkt 46
-    zostają. Trzeci poziom: `detail [Parts] for @LineParts of [Lines];`. Odrzucone: `sub form` (tabela nie jest
-    formularzem), osobna właściwość `.detail`, zapis `@OrderLines of @Orders` (parser nie potrzebuje mastera).
-49. **[U] Nazwa okna też stoi w nawiasie: `form [OrderForm] for @Orders;`** (Michał, 2026-12-18, dla symetrii:
-    nazwa okna pochodzi z pliku sform). **[P]** Bez wyjątków, także `open [ProductForm](7);` i
-    `start [ProductsWindow];`. Reguła nazw ma wtedy trzy przypadki i żadnego wyjątku: w nawiasie to, co z plików
-    sform; z `@` to, co z bazy; gołe to zmienne i słowa języka.
+#### 7
 
-50. **[U] Atrybuty zapisane w pliku sform są z definicji stałe; zmienianie z programu wymaga jawnego ruchu
-    w pliku** (Michał, 2026-12-18, zmiana wcześniejszej decyzji tego samego dnia po uwadze sesji SFORM: plik
-    dotąd zawsze pokazywał, co jest stałe, a co pochodzi od programu, bo wartość od programu stoi w klamrach,
-    `editable="{CanEdit}"`). Dzisiejsze pliki sform działają bez zmian. Te same nazwy co w pliku są w skrypcie
-    właściwościami (`[Categories].deletable`), ale przypisanie do atrybutu, którego plik nie oddał programowi,
-    to błąd kompilacji. Kto czyta sam plik, widzi, czym może rządzić skrypt (walidacja).
-    Rozważone i odrzucone tego dnia: „wartość z pliku jest początkowa, a `const` ją zamraża” (odwrotna wartość
-    domyślna), „skrypt tylko zawęża”, zapisy `editable="false:strict"`, `editablefixed`, `editable*`.
-51. **[U] Skrypt może zmieniać tylko te atrybuty, które plik formularza wymienia w `var`** (Michał, 2026-12-18:
-    „wszystko ma być prosto i zrozumiale”). `var="all"` albo lista nazw na elemencie: `<table name="Categories"
-    editable="true" deletable="false" var="deletable"/>`, `<number name="Rate" var="visible"/>`,
-    `<form name="Scratch" var="all">` (obejmuje wszystko w środku; tak samo grupa). Jedna reguła dla każdego
-    atrybutu, bez podziału na możliwości i stan. Atrybut z wartością w pliku zaczyna od niej, bez wartości od
-    domyślnej. Przypisanie do atrybutu spoza `var` to błąd kompilacji. Znaczenie w sform jest ogólne: „program
-    może zmieniać te atrybuty”. Klamry (`visible="{IsCompany}"`) zostają w sform dla programów w Go i dzisiejszych
-    plików; slogic je obsługuje, ale przykłady i nauka języka pokazują tylko `var`. Odrzucone nazwy: `changeable`
-    (końcówka `-able` znaczy w sform możliwość użytkownika), `logiccontrol` (sform nie zna slogic). Stan w sform:
-    `var` działa od 2026-12-18 (gosformgo `d4e1326`, ADR 0043 sform; opis słownika i XSD: `22f6007`, ADR 0042).
-    Tam: `var` działa w dół i tylko dodaje; klamrę przyjmuje każdy atrybut wartości, także `-able`, i jest ona
-    liczona przy każdym rysowaniu, a przypisanie na takim atrybucie to błąd; stałe zawsze są `name`, `type`,
-    `multiple`. Kompilator slogic bierze listę zmiennych atrybutów każdej kontrolki z `Contract.Variables`,
-    a zdarzenia i wartości domyślne z `sform.Vocabulary()`, bez własnej kopii listy.
-52. **[U] Reguły** (Michał, 2026-12-18: „tak, wprowadź reguły”). Przypisanie właściwości kontrolki w bloku `rules`
-    nie jest poleceniem wykonywanym raz, tylko stwierdzeniem obowiązującym zawsze:
-    `[Rate].visible = [Currency] != "PLN";`. Program przelicza regułę po otwarciu okna i wczytaniu danych, po
-    każdym zdarzeniu i czynności (przed odświeżeniem ekranu) oraz gdy skrypt ją odczytuje; autor nie wskazuje
-    momentu. Reguła jest samym wyrażeniem: nie zapisuje, nie pyta użytkownika, nie zgłasza błędu, a jej
-    przeliczenie nie jest zdarzeniem. Właściwość z regułą nie przyjmuje polecenia (błąd kompilacji); reguły
-    zależne od siebie liczą się w kolejności zależności, a zależność w kółko to błąd kompilacji. Polecenia
-    w blokach zostają dla stanu wynikającego z działań użytkownika („odblokuj po kliknięciu”). Powód: stan
-    zależny od danych zapisany poleceniami trzeba powtarzać w każdym zdarzeniu, które może go zmienić, a pominięte
-    miejsce to okno w złym stanie; wywoływanie `on change` dla każdej kontrolki przy starcie odrzucone (nadpisuje
-    wczytane dane, daje komunikaty bez powodu). Odpowiada klamrom w sform (wartość liczona przy każdym rysowaniu),
-    bez wymyślania nazwy. Atrybut musi być w `var` (pkt 51). **[U]** Reguły stoją tylko w bloku `rules { … }` (Michał, 2026-12-18;
-    pomysł bloku jego): wszystkie reguły okna w jednym miejscu, w środku wolno tylko przypisania właściwości,
-    kolejność wierszy nie ma znaczenia, bloków może być kilka. Pojedynczego słowa `rule` nie ma; przypisanie
-    właściwości poza blokami to błąd z podpowiedzią. **[U] Reguła nie może zawierać zapytania do bazy** (Michał, 2026-12-19:
-    „nie na początek”): przeliczana po każdym zdarzeniu łączyłaby się z bazą także przy przejściu między
-    kontrolkami. Dane z bazy pobiera polecenie w zdarzeniu do zmiennej, a reguła czyta zmienną. Zakaz można
-    później poluzować bez psucia skryptów.
-53. *(Porównania i zaprzeczenie zmienione przez pkt 68: reguły jak w C#, nie jak w SQL.)* **[U] Pusta wartość przechodzi przez obliczenia, a warunek z pustą wartością nie jest spełniony** (Michał,
-    2026-12-18; zastępuje ścisłą pustość z pkt 6). Powód: pole obowiązkowe jest niepuste dopiero przy zapisie,
-    a zdarzenia (`on change`, `on calc`) biegną, zanim użytkownik je wypełni; puste pole w trakcie pracy to stan
-    zwykły, nie błąd. Reguły jak w SQL: rachunek na liczbach i datach z pustym składnikiem daje pusty wynik (dla tekstu inaczej, pkt 55)
-    (`row.Value = row.Quantity * row.Price;` jest puste, dopóki brakuje składnika); warunek, którego wynik nie
-    jest prawdą, prowadzi do `else` (`and`, `or`, `not` liczą się trójwartościowo, więc `pusty or true` to
-    prawda, a zaprzeczenie pustego warunku też nie jest spełnione). `??` daje wartość zastępczą, `== null`
-    sprawdza pustość. Obowiązkowości pilnuje zapis: sform nie dopuści `save` z pustym polem `required`, baza
-    pustej wartości w kolumnie `not null`. Kompilator ostrzega (bez błędu), gdy wartość, która może być pusta,
-    trafia do warunku `if`. Typy nadal łapią literówki w nazwach i niezgodność rodzajów wartości.
+**[P] Typy (7):** `text`, `int`, `decimal` (dziesiętny, bez zmiennoprzecinkowego), `bool`, `date`, `datetime`,
+wiersz i lista wierszy. Własnych typów użytkownik nie deklaruje.
 
-54. **[U] Warunek musi być wartością logiczną;** data, liczba ani napis nie stoją same w `if` (błąd kompilacji
-    z podpowiedzią). Reguły „niepuste znaczy prawda” nie ma, bo `if [Stock]` przy zerze znaczyłoby co innego niż
-    w C i PHP. **Pustość sprawdza się kropką: `.isSet` i `.isEmpty`** (pomysł Michała, 2026-12-18); `x.isSet` to
-    `not x.isEmpty`. Porównanie z `null` zostaje poprawne (`null` jest potrzebne do czyszczenia pola), ale
-    przykłady pokazują zapis z kropką. **[P]** Po kropce wielka litera to dane (`[Customer].NIP`, `row.Price`),
-    mała to język (`[Customer].visible`, `.isSet`, `.count`), więc kolizji nazw nie ma.
-55. **[U] W skrypcie jest jeden pusty tekst** (Michał, 2026-12-18): `NULL` i `''` z bazy stają się tym samym,
-    a `.isEmpty`, `== ""` i `== null` znaczą dla tekstu to samo. W łączeniu pusty tekst zachowuje się jak pusty
-    napis (nic nie dokłada, niczego nie kasuje); reguła „pusty składnik daje pusty wynik” dotyczy liczb i dat.
-56. **[U] `save` zapisuje tylko kolumny, których wartość różni się od wczytanej** (Michał, 2026-12-18). Pole
-    nietknięte, także wpisane i z powrotem wyczyszczone, nie jest zapisywane, więc `NULL` zostaje `NULL`, a `''`
-    zostaje `''`; okno bez zmian nie wykonuje zapisu. Pole naprawdę opróżnione trafia do bazy jako `NULL`, gdy
-    kolumna na to pozwala, a jako `''`, gdy jest `not null`. Skutki uboczne: mniej kolizji przy jednoczesnej
-    pracy, czysta historia zmian. Opiera się na śledzeniu zmian wartości w sform (ADR 0030 sform).
+#### 8
 
-57. **[U] Wartość sprzed zmiany: `[Price].old`** (Michał, 2026-12-18: „podoba mi się”; wzór `TField.OldValue`).
-    Reguły porównują nową wartość z wczytaną: `if [Price] > [Price].old * 1.10 { fail … }`. W nowym rekordzie
-    `.old` jest puste, więc taki warunek nie jest spełniony (pkt 53) i reguła sama nie dotyczy nowych rekordów.
-    **[U]** `.changed` (Michał, 2026-12-19) to skrót zapisu `[DueDate] != [DueDate].old`; po pkt 68 oba dają
-    to samo także dla pustych wartości. Przyjęte, bo pytanie „czy pole zmieniono” pada w regułach często,
-    a zapis słowem jest bardziej zrozumiały (pkt 66).
-    **[U]** (Michał, 2026-12-18) `.old` to wartość ostatnio wczytana z bazy albo ostatnio w niej zapisana, nie
-    wartość sprzed ostatniego naciśnięcia klawisza: zmiana z a na b i z powrotem na a nie jest zmianą. Zdarzenie
-    `on change` (coś się właśnie stało) to co innego niż właściwość `.changed` (różni się od zapisanego). Po `save`
-    wartością `.old` staje się wartość zapisana; w tabeli edytowalnej dzieje się to dla wiersza przy jego zapisie.
-    Nazwa `.old` potwierdzona przez Michała po rozważeniu `.initial`, `.genuine`, `.source`, `.saved`
-    i `.original`; wzór: `OLD.kolumna` w wyzwalaczach SQL i `OldValue` w Delphi.
+**[P] Instrukcje (8):** deklaracja zmiennej, przypisanie, `if`/`else`, `for … in`, `while`, `return`,
+`fail` (błąd dla pola, ADR 0005 sform pkt 26), wywołanie. Do tego funkcje i procedury zdarzeń.
 
-58. **[U] Reguła może ustalać także wartość pola** (Michał, 2026-12-18): `rules { [GrossTotal] = [NetTotal] +
-    [VatTotal]; }` daje pole wyliczane, zawsze aktualne. Pole z regułą na wartości musi być tylko do odczytu
-    (inaczej wpis użytkownika byłby nadpisywany); kompilator tego wymaga. **[U] Reguły cykliczne są zabronione.**
-    Kompilator buduje graf zależności (reguła czyta właściwość albo wartość ustalaną przez inną regułę), liczy
-    reguły w kolejności zależności i zgłasza cykl jako błąd ze wskazaniem wszystkich reguł w pętli. Wykrywa też:
-    dwie reguły dla tej samej właściwości, regułę i polecenie dla tej samej właściwości, atrybut spoza `var`,
-    zły rodzaj wartości. Nie wykryje sprzeczności zależnych od danych (np. pole `required` ukryte regułą);
-    **[P]** ostrzega, gdy pole wymagane ma regułę widoczności. Stan kontenera wygrywa ze stanem kontrolki
-    w środku, jak w sform.
+#### 9
 
-59. **[U] Wyrażenie warunkowe: `if a { x } else { y }`** (Michał, 2026-12-19; zastępuje przyjęte tego samego
-    dnia `if a then x else y`). Ta sama konstrukcja co instrukcja, w roli wartości, jak w Rust i Swift:
-    `[TaxId].label = if [Kind] == "company" { "NIP" } else { "PESEL" };`. W roli wartości `else` jest
-    obowiązkowe, a każda gałąź jest jednym wyrażeniem tego samego typu. Zapisy `a ? x : y` i `then` odrzucone.
-60. **[U] Trzon składni pochodzi z jednej rodziny: Go, Rust, Swift** (Michał, 2026-12-19, po zestawieniu,
-    skąd jest każdy element; zestawienie: `docs/syntax.md`). Każde odstępstwo od rodziny ma zapisany powód.
-    Dziś jest jedno: `and`, `or`, `not` zamiast `&&`, `||`, `!`, bo SQL jest częścią języka i te same słowa
-    mają działać w `sql( … )` i poza nim. Tym samym potwierdzone **[U]**: deklaracja `let`, typ po nazwie
-    (`from: date`), wartość domyślna parametru, `=` jako przypisanie oraz `==` i `!=` jako porównanie,
-    komentarze `//` i `/* */`, wstawka `{nazwa}` w napisie, pętla `for row in [Lines] { … }`.
+**[P] Czego nie ma:** klas, wskaźników, modułów z sekcjami, konsoli, plików, zbiorów, podzakresów, liczb
+zmiennoprzecinkowych, własnych rekordów, parametrów przez referencję, dynamicznego wykonywania kodu.
 
-61. **[U] Jedna zmienna na `let`** (Michał, 2026-12-19). Zapis `let a, b, c = 12;` odrzucony, bo w JavaScripcie
-    wartość dostaje tylko ostatnia nazwa; zapis `let a = 12, b = 12;` odłożony (zakaz można znieść bez psucia
-    skryptów). **[P]** Typ zmiennej wynika z wartości początkowej i jest ustalany raz (`let count = 0;` to
-    `int`, `let total = 0.00;` to `decimal`); można go podać jawnie (`let total: decimal = 0;`). Nie ma cichych
-    zamian między tekstem a liczbą; `int` wchodzi do rachunku z `decimal` bez pytania. Zmienną z `let` można
-    zmieniać, jak w JavaScripcie (w Rust i Swift `let` to wartość stała; drugiego słowa nie wprowadzamy).
-    **[U] Wartość początkowa jest zawsze wymagana** (Michał, 2026-12-19): każde `let` ma `=`, więc nie ma
-    zmiennych pustych przez zapomnienie; pustą zapisuje się wprost, z typem: `let total: decimal = null;`.
+#### 10
 
-62. **[U] Typy proste: `text`, `int`, `decimal`, `bool`, `date`, `datetime`** (Michał, 2026-12-19). Nazwy
-    dyktuje SQL, bo slogic powstaje dla bazy i formularza; SQL nie jest jednym z równorzędnych wzorów składni,
-    tylko częścią języka, i tam, gdzie mowa o danych, ma pierwszeństwo przed rodziną Go, Rust, Swift (ten sam
-    powód co przy `and`, `or`, `not`, pkt 60). `int` i `bool` to skróty przyjęte w C, PHP, Go i Rust. Typu
-    zmiennoprzecinkowego nie ma: pieniądze i ilości liczy się dokładnie, a kolumny `float` i `double` czyta
-    się jako `decimal`.
+**[P] Baza tylko przez zapytania z parametrami;** wartości nigdy nie są sklejane z tekstem zapytania. Kształt
+zapisu jest przedmiotem szkiców (`docs/sketches.md`).
 
-63. **[U] Otwarcie okna: `open [ProductForm](row.Id);`, `open [ProductForm](new);`, `open [CategoriesWindow];`**
-    (Michał, 2026-12-19: „na razie zostaje, z możliwością przyszłej zmiany, jeśli coś nie zadziała”). Nawias
-    mówi, który rekord: klucz istniejącego, `new` albo nic. Rozważone i odłożone: zamiar słowem przed oknem
-    (`edit [X](k)`, `new [X]`) i po oknie (`open [X] for k`). **[U] Tryb odczytu dopiskiem:
-    `open [ProductForm](row.Id) readonly;`** (Michał, 2026-12-19; pomysł trybu otwarcia jego). Zwykłe `open`
-    otwiera do edycji, bo okno powiązane z tabelą służy zwykle do zmiany danych. W trybie odczytu pola są
-    zablokowane, a czynności zmieniające dane (`save`, `delete`, `new`) niedostępne, bez żadnego wiersza
-    w skrypcie okna. Wskazanie rekordu (nawias) i tryb (dopisek) to dwie niezależne sprawy. Słowo `readonly`
-    jest tym samym co atrybut w sform. Odłożone: oba tryby jawnie (`for edit`, `for view`).
+#### 11
 
-64. **[U] Zdarzenie i przechwycenie zapisuje się z `in`** (Michał, 2026-12-19: „`in` jest ok, nie mam lepszego
-    pomysłu obecnie”): `on <zdarzenie> [in [Kontrolka]] [(argumenty)] { … }` oraz
-    `before|after <czynność> [in [Tabela]] [(row)] { … }`. Bez `in` dotyczy całego okna. Odrzucony zapis
-    z kropką (`on [New].click`), bo rozdziela `before` i nazwę czynności nazwą kontrolki.
+**[P] Jądro i wiązania.** Pakiety jądra (typy, kompilator, maszyna) nie importują sform. Wiązania (sform,
+baza, później np. `gogridgo`) to osobne pakiety tego repozytorium: każde daje kompilatorowi nazwy i typy,
+a maszynie wykonanie. To jest droga na „dodatkowe możliwości dostosowania, gdyby sform było za mało” (Michał).
 
-65. **[U] Po kropce dane pisze się bez znaku; znak tylko przy kolizji** (Michał, 2026-12-19): `row.Price`.
-    Gdy kolumna nazywa się jak słowo języka (`count`, `old`), słowo języka wygrywa, a kolumnę zapisuje się ze
-    znakiem jej pochodzenia: `row.@count` dla kolumny z bazy, `row.[count]` dla kolumny z pliku sform;
-    kompilator podpowiada ten zapis. Znaki mają stałe znaczenie (uwaga Michała): `[…]` to nazwa z pliku sform
-    (albo indeks), `@` to nazwa z bazy; żaden nie znaczy ogólnie „nazwa z zewnątrz”. Odrzucone: znak zawsze
-    (`row.@Price`: szum, a wiersz tabeli ma też kolumny, których w bazie nie ma), `@row.Price`, `row@Price`.
-    **Wielkość litery nie jest regułą** rozróżniającą dane od języka (zastępuje propozycję z pkt 54).
-66. **[U] Gdy trzeba wybrać, zrozumiałość ma pierwszeństwo przed zwięzłością** (Michał, 2026-12-19): zwięzły
-    zapis przyspiesza pisanie, zrozumiały ułatwia wejście do języka, a to drugie jest ważniejsze.
+#### 12
 
-67. **[U] Wielkość liter: nazwy odnajduje się bez względu na nią, a inna pisownia niż w deklaracji daje
-    ostrzeżenie** (Michał, 2026-12-19, po rozmowie o niefrasobliwości i o tabelach MyISAM, które po przeniesieniu
-    na Linuksa przestawały się otwierać). Trzy warstwy:
-    - słowa języka: wielkość liter bez znaczenia (`LET`, `Let`, `let`); standard to małe litery;
-    - nazwy z formularza i bazy: `[price]` znajduje pole `Price`; do bazy i do sform trafia zawsze pisownia
-      z deklaracji (kompilator zna ją z katalogu schematu i kontraktu formularza), więc skrypt nie zależy od
-      tego, jak litery traktuje baza ani system plików;
-    - zmienne: `total` i `Total` to jedna zmienna; zadeklarowanie obu to błąd.
+**[P] Bezpieczeństwo wykonania:** limity kroków i pamięci na jedno zdarzenie, żadnego wejścia i wyjścia poza
+wiązaniami (wzór: K6 gopasgo).
 
-    Pisownia inna niż w deklaracji to ostrzeżenie („napisano `[price]`, pole nazywa się `Price`”), nie błąd.
-    Gdy formularz albo baza mają dwie nazwy różniące się tylko wielkością liter, te dwie wymagają pisowni
-    dokładnej. Plik okna kompilator odszukuje bez względu na wielkość liter, a dwa pliki różniące się tylko nią
-    to błąd (zastępuje wymóg dokładnej zgodności z pkt 35). **[P]** Polecenie porządkujące poprawia pisownię samo.
+#### 13
 
-68. **[U] Pusta wartość poza `sql( … )` działa jak w C#, nie jak w SQL** (Michał, 2026-12-19: „SQL jest mylący,
-    idźmy w C#”; zmienia pkt 53). Reguła w jednym zdaniu: **puste jest równe tylko pustemu, nie jest ani większe,
-    ani mniejsze od niczego, a rachunek z pustym daje puste.**
-    - `==` i `!=` zawsze odpowiadają: `puste == puste` to prawda, `puste != 15 stycznia` to prawda;
-    - `<`, `>`, `<=`, `>=` z pustą wartością dają zwykły fałsz;
-    - każde porównanie daje prawdę albo fałsz, więc „nie wiadomo” poza zapytaniem nie istnieje:
-      `not ([Stock] > 0)` przy pustym stanie jest prawdą (w SQL nie byłoby);
-    - rachunek bez zmian: `puste + 1` to puste; tekst według pkt 55.
+**[P] Bez kompilatora odniesienia.** Języka broni specyfikacja i testy, dlatego ma być na tyle mały, żeby
+specyfikacja mieściła się na kilku stronach i każda reguła miała test.
 
-    Powód: reguła SQL zawodzi po cichu w regułach formularza (`[DueDate] != [DueDate].old` nie było spełnione,
-    gdy termin był pusty, a został wpisany), wymaga pojęcia „nie wiadomo” i myli także znających SQL. Koszt:
-    to samo porównanie wewnątrz `sql( … )` działa po staremu, według SQL. Ostrzeżenie kompilatora o wartości
-    mogącej być pustą w warunku zostaje. **[P]** Puste pole logiczne użyte jako warunek liczy się jak fałsz.
+#### 14
 
-69. **[U] Tabela na ekranie nazywa się `grid`, nie `table`** (Michał, 2026-12-19; decyzja zapadła w sesji SFORM
-    i stamtąd ją przekazano: element `<table>` w sform zmienia się na `<grid>`, bez aliasu). Powód: słowo
-    `table` znaczy co innego w SQL i w formularzu i myliło przy czytaniu `table [Products] for sql( … from
-    Products … )`; wzór Delphi: `TDBGrid` na formularzu, `TTable` w bazie. Wiązanie: `grid [Products] for
-    @Products;` albo `grid [Products] for sql( … );`; `form` i `detail` bez zmian. Odrzucone: nadawanie
-    kontrolkom innych nazw niż tabelom bazy tylko po to, żeby się nie myliły. Starsze punkty tego dokumentu
-    piszą jeszcze `table`. W sform: commit `c69354b`, ADR 0044 sform; zmieniły się też
-    nazwy w API Go (`Grid[R]`, `GridContract`, `Contract.Grids`, `Finder.Grid`). Przykłady poprawione.
+**[P] Z gopasgo bierzemy doświadczenie, nie kod:** limity, układ testów i fuzzerów, sposób wiązania gospodarza.
+Maszyny nie przenosimy wprost, bo pustość i `decimal` zmieniają reprezentację wartości. gopasgo zostaje
+Pascalem do programów samodzielnych.
 
-70. **[U] `sql( … )` może zmieniać dane (`insert`, `update`, `delete`), ale tylko jako polecenie**
-    (Michał, 2026-12-19): osobna instrukcja w bloku zdarzenia albo przechwycenia, np.
-    `sql(update Orders set Status = 'closed' where OrderDate < [Until]);`. Kompilator sprawdza ją jak `select`
-    (nazwy, typy, kolumny obowiązkowe). Zapytanie zmieniające dane jest błędem kompilacji wszędzie tam, gdzie
-    program wykonuje zapytanie sam albo gdzie oczekuje wartości: w wiązaniach (`grid`, `detail`, `form … for`),
-    w `rules` (tam nie ma żadnego zapytania), jako wartość w wyrażeniu (`let x = sql(update …)`, warunek `if`),
-    jako źródło pętli `for`. Powód: operacje zbiorcze (zamknięcie okresu, przeliczenie cen) są zwykłą potrzebą,
-    a zmiana danych ma się zdarzać tylko wtedy, gdy autor wprost ją zlecił, raz, w znanym momencie.
-    **[U]** (Michał, 2026-12-19) To dwa rozłączne przypadki, jak funkcja i procedura: `select` daje wartość
-    albo wiersze i stoi tam, gdzie są potrzebne; `insert`, `update`, `delete` nie dają nic i stoją same.
-    `select`, którego wynik nie jest użyty, to błąd. Jedno `sql( … )` dla obu; osobne słowo dla zmiany danych
-    (`exec( … )`) odrzucone, bo pierwsze słowo zapytania mówi to samo. `replace` nie wchodzi (nie ma go
-    w PostgreSQL), polecenia zmieniające schemat też nie (`create`, `alter`, `drop`).
-    **[P]** Liczbę zmienionych wierszy daje osobny zapis, do ustalenia.
+#### 15
 
-71. **[U] Przepisanie po nazwach: `fill`** (Michał, 2026-12-19; pomysł „rzutowania” wyniku zapytania na pola,
-    dwie postacie i cel jego). Cel stoi zawsze: wiersz siatki (`row`), grupa albo panel (`[Address]`) albo okno
-    (`[OrderForm]`); postaci bez celu nie ma.
-    - `fill <cel> from sql(select Price, Unit …);` wymaga listy kolumn; każda musi mieć pole w celu (literówka
-      to błąd kompilacji); `*` tutaj to błąd kompilacji.
-    - `fill matching <cel> from sql(select * …);` wypełnia te pola celu, których nazwy pasują, resztę pomija;
-      słowo `matching` jest jawną zgodą autora. Tak samo ze źródłem `@Customers([CustomerId])`, które nie ma
-      listy kolumn. Klucz wiersza docelowego nigdy nie jest nadpisywany.
+**[U] Średnik kończy instrukcję, odstępy i podział na wiersze nie mają znaczenia** (Michał, 2026-12-18), jak
+w C, PHP i Pascalu. Powody: znaczenie programu nie zależy od znaków niewidocznych (walidacja), odbiorcy znają
+średnik, kompilator po błędzie wznawia od następnego średnika. Odrzucone: koniec wiersza jako koniec
+instrukcji (BASIC, Go) i wcięcia (Python). **[P]** Bloki w klamrach (do potwierdzenia wobec `begin`/`end`).
 
-    Powód listy jako postaci domyślnej: przy `*` kolumna o przypadkowo pasującej nazwie (albo dopisana później
-    do tabeli) nadpisuje pole po cichu. Słowo `full` zastąpione przez `matching`, bo wypełniane są pola
-    pasujące, nie wszystkie. `fill` jest poleceniem, więc stoi w bloku.
+#### 16
 
-72. **[U] Jedno uruchomienie kodu to jedna transakcja** (Michał, 2026-12-19). Uruchomieniem jest zdarzenie
-    albo czynność z jej przechwyceniami (`save` razem z `before save` i `after save`), a w przyszłości także
-    start programu, zadanie okresowe i skrypt bez okna. Wszystko, co uruchomienie zmieniło w bazie, zatwierdza
-    się po udanym zakończeniu, a po `fail` albo błędzie jest cofane w całości: `fail` znaczy „zatrzymaj i nic
-    się nie stało”. Autor nie pisze nic. Polecenia stoją tylko w blokach `on`, `before`, `after` (góra pliku to
-    deklaracje, funkcję wywołuje blok), więc nie ma miejsca, w którym zmiana danych działałaby poza transakcją.
-    Same klamry nie oznaczają transakcji. **Odłożone:** jawny blok (roboczo `transaction { … }`) dla trzech
-    znanych przypadków: przetwarzanie zbiorcze w pętli (jeden błąd nie cofa reszty, krótkie blokady), zapis,
-    który ma przetrwać błąd (dziennik prób), nadawanie numerów dokumentów. Dodanie bloku nie psuje skryptów.
+**[U] Nazwa z formularza w nawiasach kwadratowych: `[Rate]`** (pomysł Michała, przyjęty 2026-12-18). Element
+formularza jest w kodzie jawnie odróżniony od zmiennej skryptu. `[` w miejscu, gdzie spodziewana jest wartość,
+zaczyna nazwę z formularza; `[` po wartości to indeks (`a[7]`, `[Lines][3]`), ze spacją czy bez, jak w C, PHP
+i Pascalu. Reguła „spacja przed nawiasem zmienia znaczenie” odrzucona. Zapomniany średnik (`x = a [Rate] = 1`)
+to błąd kompilacji, bo przypisanie nie jest wyrażeniem. **[P]** Skutek: lista nie jest zapisywana nawiasem
+kwadratowym (np. `list("PLN", "EUR")`).
 
-73. **[U] Pole łączy się z kolumną tylko wtedy, gdy nazywa się tak samo** (Michał, 2026-12-19), z dokładnością
-    do wielkości liter (pkt 67). Kolumna `issue_date` wymaga pola `issue_date`; kompilator nie usuwa
-    podkreślników ani niczego nie zgaduje („żadnych usuwań podkreślników”). Inną nazwę na ekranie daje `as`
-    w zapytaniu: `select issue_date as IssueDate`. Wzór: kontrolki powiązane z danymi w Delphi. **Odłożone:**
-    jawna lista par w wiązaniu (`form [OrderForm] for @Orders (IssueDate = issue_date, …);`) dla baz, których
-    nazw nie da się użyć wprost.
+#### 17
 
-74. **[U] Zakres SQL w pierwszej wersji** (Michał, 2026-12-19); wszystko poniżej działa tak samo w SQLite,
-    MariaDB/MySQL i PostgreSQL, bez adapterów.
-    - Wchodzi: `select` z listą kolumn, `as`, `distinct`; `from` z `inner join` i `left join`; `where`
-      z `and`, `or`, `not`, porównaniami, `like`, `in (…)`, `between`, `is null`; `group by`, `having`, `count`,
-      `sum`, `min`, `max`, `avg`; `order by`, `limit`; podzapytania w `where` i w liście kolumn;
-      `insert … values`, `update … set … where`, `delete … where`; `case when … then … else … end`; `||`.
-    - Nie wchodzi: `union`, `intersect`, `except`; `with`; funkcje okna; `insert … select`; `right join`,
-      `full join`; funkcje własne baz poza krótką listą wspólną (do ustalenia osobno).
+**[U] Zmienne skryptu są gołe** (`id`, `total`), bez `$` (Michał, 2026-12-18). Kontrolki odróżnia nawias,
+więc zmienna nie potrzebuje znaku. **[P]** Deklaracja słowem (`let`); zmienna o nazwie kolumny użyta
+w zapytaniu to błąd kompilacji.
 
-    Konstrukcja spoza zakresu to błąd kompilacji z jej nazwą. Zakres rozszerzamy, gdy pojawi się potrzeba.
+#### 18
 
-75. **[U] Funkcje własne autora są w pierwszej wersji, w obrębie jednego pliku** (Michał, 2026-12-19): autor
-    pisze funkcję raz i używa jej w blokach tego okna. Funkcję wywołuje blok, więc jej zapytania należą do
-    transakcji uruchomienia (pkt 72). Wspólne funkcje kilku okien i łączenie skryptów: osobna rozmowa,
-    zapowiedziana przez Michała. **[U] Słowo `function`** (Michał, 2026-12-19):
-    `function gross(net: decimal, rate: decimal): decimal { return net * (1 + rate / 100); }`. Rodzina różni
-    się tu sama (`func` w Go i Swift, `fn` w Rust), więc rozstrzyga zrozumiałość (pkt 66); słowo znane z PHP,
-    JavaScriptu i Delphi. **[P]** Typ wyniku po dwukropku, jak typ parametru; funkcja bez wyniku go nie ma;
-    wynik oddaje `return`.
+**[P] Do potwierdzenia przy nazwach:** nazwa bez kwalifikacji to zawsze formularz skryptu, inny formularz z tej
+samej strony to `[Formularz.Nazwa]`; z oknem otwieranym osobno skrypt rozmawia przez parametry i wynik.
 
-76. **[U] Okno oddaje wynik: `open` jest wyrażeniem, a okno zamyka się przez `close wartość;`** (Michał,
-    2026-12-19). W oknie wyboru: `on open in [Customers] (row) { close row.Id; }`; w oknie wywołującym:
-    `let id = open [CustomerPicker];`. Zamknięcie bez wartości (krzyżyk, Anuluj, samo `close;`) daje wartość
-    pustą, więc `id.isSet` obsługuje rezygnację. Okno działa jak funkcja: przyjmuje argumenty i oddaje wartość,
-    a kompilator sprawdza typ wyniku. `open` bez użycia wyniku zostaje zwykłym poleceniem. Odrzucony blok po
-    zamknięciu (`open … then (id) { … }`). **[P]** Typ wyniku okna wynika z jego instrukcji `close`; wszystkie
-    muszą oddawać ten sam typ. Związek z `result="…"` na przycisku w sform: do uzgodnienia z sesją SFORM.
+#### 19
 
-77. **[U] Kolumna liczona w siatce jest regułą dla wiersza; zdarzenia `on calc` nie ma** (Michał, 2026-12-19:
-    „reguła jako pierwszy wybór i jedyny”): `rules in [Lines] (row) { row.Value = row.Quantity * row.Price; }`.
-    Ten sam blok `rules` z dopiskiem `in [Siatka] (row)` znanym ze zdarzeń; te same zasady co w pkt 52 i 58
-    (samo wyrażenie, bez zapytań, cykle to błąd). Reguła wiersza może czytać pola okna, więc rachunek zależny
-    od przełącznika użytkownika (przypadek Michała) zapisuje się wyrażeniem warunkowym i przelicza po każdej
-    zmianie przełącznika. Uzasadnienia dla `on calc` nie znaleziono: dane z innej tabeli daje `join`
-    w zapytaniu wiązania albo polecenie w `on change`, a zdarzenie pozwalałoby na zapytanie dla każdego wiersza
-    przy każdym odświeżeniu.
+**[U] Podstawą dostępu do bazy jest SQL, z własnym parserem** (Michał, 2026-12-18: „każdy zna SQL, nikt nie
+zna naszego dialektu”; „lepiej teraz więcej pracy i niższy próg wejścia”). Nie tworzymy nowego języka
+zapytań podobnego do SQL. SQL jest zawsze dostępny; ewentualne skróty obok niego muszą być łatwe i intuicyjne.
+Zastępuje to propozycję własnej składni zapytań (wariant B1 ze szkiców) i zmienia pkt 10: parser SQL służy
+do sprawdzenia nazw tabel i kolumn ze schematem, wyznaczenia typów i pustości kolumn wyniku oraz znalezienia
+parametrów. Michał zastrzega, że może zmienić zdanie, „jeśli zostanie czymś oczarowany”.
 
-78. **[U] Okno dołącza się przez samo użycie nazwy; `uses` ani `import` dla okien nie ma** (Michał, 2026-12-19).
-    `open [ProductsWindow];` wystarcza: nazwa okna to nazwa pliku (pkt 35), więc kompilator sam znajduje
-    `ProductsWindow.sform.xml` i `ProductsWindow.slogic`, sprawdza parametry i dołącza okno. Menu aplikacji to
-    zwykły formularz z elementem `<menu>` sform (`Main.sform.xml`, `Main.slogic` z `on click in [Products]
-    { open [ProductsWindow]; }`): menu zna okna, okna nie wiedzą o menu. Słowo w rodzaju `uses` będzie
-    potrzebne tylko dla plików z funkcjami wspólnymi, których nie wskazuje żadne `open` (do omówienia).
-79. **[U] Kierunek: ogólne okno dla dowolnej tabeli** (Michał, 2026-12-19, „OK”): `form [Crud](t: table);
-    grid [Rows] for t;`, wywołanie `open [Crud](@Categories);`. Kolumny, typy, klucz i listy wyboru daje
-    katalog schematu. Wymaga typu `table` jako parametru i siatki w sform bez kolumn wypisanych w pliku
-    (do uzgodnienia z sesją SFORM). **Odłożone poza pierwszą wersję** (życzenie Michała): listowanie tabel
-    z katalogu w kodzie zamiast wypisywania ich nazw. Okno bez `for` nie ma związku z bazą
-    (`form [Calculator];`).
+#### 20
 
-80. **[U] Zmienna okna to `let` na górze pliku, poza blokami** (Michał, 2026-12-19). To samo słowo co w bloku;
-    o czasie życia decyduje miejsce: zmienna w bloku żyje do końca bloku, zmienna poza blokami od otwarcia do
-    zamknięcia okna. Każde otwarte okno ma własne zmienne. Reguły mogą je czytać, a zmiana zmiennej w bloku
-    przelicza reguły jak zmiana pola: `let unlocked = false; rules { [Lines].readonly = not unlocked; }
-    on click in [Unlock] { unlocked = true; }`. Odrzucone osobne słowo (`state`).
+**[P] SQL jest wpisany w język wprost, nie w napisie:** `let other = select Name from Customers where
+NIP = [NIP] and Id <> id;`. Nazwa w nawiasie i zmienna skryptu wewnątrz zapytania stają się parametrami;
+wartości nie da się skleić z tekstem zapytania, bo tekstu nie ma. Wzory: PL/SQL, PL/pgSQL, xBase.
 
-81. **[U] Jedno zdarzenie dla kontrolek kontenera: `on click in [Digits].* (b) { … }`** (Michał, 2026-12-19).
-    `[Kontener].*` oznacza wszystkie kontrolki wewnątrz kontenera, na dowolnej głębokości, które dane zdarzenie
-    zgłaszają; zapis z gwiazdką pokazuje, że chodzi o dzieci, nie o sam kontener (uwaga Michała). Blok dostaje
-    kontrolkę, której zdarzenie dotyczy (`b.caption`), jak blok siatki dostaje wiersz. Poziomów i ścieżek
-    w stylu XPath nie ma: nazwy w formularzu są jednoznaczne, więc wskazuje się po nazwie ten kontener,
-    o który chodzi (`[TwoCalc].*` to oba kalkulatory, `[Digits1].*` jeden). Kompilator zna z sform, które
-    kontrolki zgłaszają które zdarzenie, i zgłasza błąd, gdy w kontenerze nie ma żadnej takiej. Odrzucone:
-    `any button of [Digits]`, `each [Digits]`, tylko bezpośrednie dzieci. **Uwaga:** Michał chce, żeby
-    w sform każda kontrolka zgłaszała `click`, `hover`, `enter`, `exit` (przekazane sesji SFORM 2026-12-19);
-    gdy to nastąpi, samo zdarzenie przestanie wybierać rodzaj kontrolki i `[Kontener].*` z `click` obejmie
-    także pola, więc może być potrzebne zawężenie do rodzaju.
+#### 21
 
-82. **[U] Nadawca zdarzenia to argument bloku; udostępnia właściwości wspólne i daje się porównać**
-    (Michał, 2026-12-19). W `on click in [Digits].* (b) { … }` nazwa `b` oznacza kontrolkę, która zgłosiła
-    zdarzenie. Kompilator zna z pliku sform dokładną listę kontrolek, które łapie `[Digits].*`, więc nadawca
-    nie jest niewiadomą jak `Sender` w Delphi i rzutowania nie ma. Dozwolone: (1) właściwości, które mają
-    wszystkie złapane kontrolki (`b.caption`, `b.name`); gdy jedna z nich danej właściwości nie ma, to błąd
-    kompilacji wskazujący tę kontrolkę po nazwie; (2) porównanie z konkretną kontrolką: `if b == [Clear] { … }`.
-    Zmieniać wolno tylko atrybut, który każda złapana kontrolka ma w `var` (pkt 51); odczyt działa zawsze.
-    Sam kontener do `[Digits].*` nie należy: jego zdarzenie obsługuje osobny blok `on click in [Digits]`.
-    Odłożone: zawężenie do rodzaju przy wyborze (`[Digits].button`, pytanie 1a) oraz sprawdzenie rodzaju
-    w kodzie (`if b is button { … }`), które wymaga osobnej reguły typów.
+**[O] Formularz „data aware”** (pomysł Michała, 2026-12-18, na wzór `DataSource`/`Field` z Delphi): nazwy pól
+formularza równe nazwom kolumn, bez warstwy tłumaczącej. **[P]** Wiązanie deklaruje skrypt, nie plik sform
+(sform nie zna programu, ADR 0003 sform pkt 6): jedno zapytanie jako dane formularza, kontrolki o nazwach
+kolumn wiążą się same, a kompilator wypisuje pola bez kolumny i kolumny bez pola. Warstwą tłumaczącą, gdy
+jest potrzebna, jest alias SQL (`select client_since as Since`).
 
-83. **[U] Funkcję z pliku wspólnego wywołuje się z nazwą pliku: `Pricing.gross(net, rate)`** (Michał,
-    2026-12-19: „krótka, jasna”). Plik `Pricing.slogic` bez okna zawiera funkcje wspólne kilku okien. Dołącza
-    się go przez samo użycie nazwy, jak okno w `open [ProductForm];` (pkt 78); słowa `uses`, `import` ani
-    `include` nie ma. Przy wywołaniu widać, skąd funkcja pochodzi, a dwa pliki mogą mieć funkcje o tej samej
-    nazwie. Funkcję z własnego pliku okna wywołuje się gołą nazwą (`gross(…)`), więc zapis odróżnia jedną od
-    drugiej. Odrzucone: `uses Pricing;` z gołym wywołaniem (drugi sposób dołączania obok okien, nie widać
-    pochodzenia), widoczność wszystkich funkcji katalogu bez nazwy pliku.
+#### 22
 
-84. **[U] Plik wspólny zawiera tylko funkcje; funkcje mogą pytać bazę** (Michał, 2026-12-19). Funkcja z pliku
-    wspólnego może użyć `sql( … )` i `@Tabela(klucz)`; działa w transakcji tego uruchomienia, które ją wywołało
-    (pkt 72). W pliku wspólnym nie ma odwołań `[Kontrolka]`, bloków `on`, `before`, `after`, `rules` ani `let`
-    na górze pliku: wszystko z okna funkcja dostaje parametrem, więc plik da się zrozumieć bez znajomości okien.
-    Odrzucone: `let` na górze pliku wspólnego (stan dzielony między oknami), plik bez dostępu do bazy (odpada
-    np. numeracja dokumentów). Stałą wspólną zapisuje się funkcją bez parametrów (`Pricing.vatRate()`); osobne
-    słowo na wartość niezmienną jest odłożone.
+**[U] Bazy: SQLite, MariaDB/MySQL i PostgreSQL; język jest od bazy niezależny** (Michał, 2026-12-18). Na
+początek część wspólna, zgodna ze standardem SQL; różnice między bazami później albo przez adaptery, które je
+obsługują. Zastosowania: SQLite dla programów jednostanowiskowych, przenośnych i do testów; PostgreSQL m.in.
+dla QMS.Studio; MariaDB/MySQL dla hostingów i istniejących programów Michała.
 
-85. **[U] Kompilator zna bazę z pliku ze schematem w repozytorium** (Michał, 2026-12-19). Kompilacja nie łączy
-    się z bazą, więc daje ten sam wynik u każdego i w CI, a zmiana schematu jest w historii obok zmiany
-    skryptów. Przy starcie program porównuje bazę z plikiem i odmawia pracy, gdy się różnią. Plik powstaje
-    ręcznie albo poleceniem, które wypisuje go z istniejącej bazy; to polecenie pokrywa życzenie Michała
-    („w przyszłości chciałbym również czytać z bazy”, np. gdy nie ma skryptu tworzącego bazę, a jest do niej
-    dostęp). Odrzucone: odczyt z żywej bazy przy każdej kompilacji (wynik zależy od podłączonej bazy),
-    deklaracje tabel w skryptach. Format pliku i miejsce narzędzia czytającego bazę: pytania otwarte 10 i 12.
+#### 23
 
-86. **[U] Plik ze schematem jest neutralny wobec silnika: `create table` z sześcioma typami slogic** (Michał,
-    2026-12-19). Żaden z trzech silników nie obejmuje pozostałych i żaden nie jest ważniejszy, więc kompilator
-    pracuje na jednym zapisie wewnętrznym („super SQL”). Jest to standardowy `create table` (SQL-92) tam,
-    gdzie standard wystarcza i silniki go rozumieją; w miejscach, gdzie się różnią (klucz nadawany przez bazę,
-    typ logiczny, tekst bez limitu, data z godziną), plik ma jedno ustalone słowo i typy z pkt 62. Baza może
-    pochodzić z dwóch stron. **Baza własna:** plik pisze programista i on jest źródłem prawdy; narzędzie
-    wypisuje z niego `create table` wybranego silnika. **Baza z zewnątrz:** źródłem prawdy jest baza; plik
-    powstaje z jej katalogu (`information_schema`, w SQLite `pragma`), tabel nie tworzymy ani nie zmieniamy,
-    a dane czytamy i zapisujemy w postaci, którą baza narzuca. Dlatego plik zawsze podaje dialekt, z którego
-    powstał albo dla którego jest przeznaczony, i pamięta typ rodzimy kolumny tam, gdzie różni się on od
-    domyślnego odwzorowania typu slogic (np. data trzymana w SQLite jako tekst, wartość logiczna w MySQL jako
-    `tinyint(1)`). Odłożone: czytanie plików SQL w dialektach (kto ma tylko skrypt, wczytuje go do pustej
-    bazy i czyta z niej). Odrzucone: prawdziwy SQL docelowej bazy jako plik schematu, XML, własny zapis
-    niepodobny do SQL.
+**[U] Warunek i nagłówek pętli bez nawiasów, ciało w klamrach** (Michał, 2026-12-18: „chyba mi to pasuje”):
+`if x > 1 { … }`, `for c in … { … }`, `while … { … }`. **[U]** Klamry są obowiązkowe także przy jednej
+instrukcji (Michał, 2026-12-18); to one kończą warunek. Wzór: Go, Rust, Swift.
 
-87. **[U] Plik ze schematem podaje dialekt w pierwszym wierszu, a typ rodzimy dopiskiem `native` przy
-    wyjątkach** (Michał, 2026-12-19):
+#### 24
 
-    ```sql
-    schema for mysql;
+**[U] SQL jest w kodzie wyróżniony własnym ogranicznikiem** (uwaga Michała, 2026-12-18: pisany wprost jest
+trudniejszy do czytania; klamry zostają dla bloków). Zmienia to pkt 20: zapytanie nadal nie jest napisem
+i nadal jest sprawdzane, ale stoi w ograniczniku. Kandydaci: `sql( … )`, samo `( select … )`, osobna para
+znaków. **[U] Ogranicznikiem jest `sql( … )`** (Michał, 2026-12-19: „czytelny i w miarę krótki”):
+słowo mówi, że w środku obowiązują reguły SQL (także pustość, pkt 68), a zapytanie kończy się na nawiasie
+zamykającym ten pierwszy.
 
-    create table Products (
-        Id        int primary key auto,
-        Name      text not null,
-        Price     decimal(12,2),
-        Active    bool,
-        Withdrawn date native varchar(10)
-    );
-    ```
+#### 25
 
-    Kolumna bez dopisku ma odwzorowanie domyślne dla danego silnika (`bool` w MySQL to `tinyint(1)`); `native …`
-    stoi tylko tam, gdzie baza trzyma dane inaczej, więc plik własnej bazy zwykle nie ma go wcale. Plik
-    przyjmuje też standardowe nazwy typów jako równoważne naszym (`integer` obok `int`, `boolean` obok `bool`).
-    **[U]** Klucz nadawany przez bazę oznacza słowo `auto` (Michał, 2026-12-19); odrzucone `identity`,
-    `auto_increment` (słowo jednego silnika) i pełny zapis standardu. Odrzucone: czysty standard SQL jako plik wczytywany
-    wprost do baz (standardowe `generated … as identity` przyjmuje tylko PostgreSQL, a standardowego tekstu
-    bez limitu żaden z trzech silników; ocena z pamięci, do sprawdzenia na żywych bazach przy implementacji),
-    informacje w komentarzach o umówionej składni (literówka w komentarzu nie jest błędem, a narzędzia
-    komentarze gubią), typy rodzime w osobnym pliku, typ rodzimy przy każdej kolumnie.
+**[U] Wewnątrz SQL nie ma komentarzy SQL** (`--`, `#`); obowiązują komentarze języka (Michał, 2026-12-18).
+**[P]** Komentarze języka to `//` do końca wiersza i `/* … */`, także wewnątrz zapytania. Dzięki temu `#`
+i `--` nie mają w zapytaniu znaczenia i ogranicznik SQL jest jednoznaczny.
 
-88. **[U] W `sql( … )` kolumna przyjmuje `.isEmpty` i `.isSet`; reszta to czysty SQL** (pomysł Michała,
-    2026-12-19). `where LastName.isEmpty` znaczy „puste w dowolnej postaci” i mówi wprost, że autor `NULL`
-    od `''` nie rozróżnia i o tym wie. Kompilator zna kolumnę ze schematu i wysyła `LastName = ''` dla kolumny
-    `not null`, a `(LastName = '' or LastName is null)` dla kolumny przyjmującej `NULL`; `.isSet` to
-    zaprzeczenie. Dla liczb, dat i wartości logicznych `.isEmpty` to `is null`. Zapisy `LastName = ''`
-    i `LastName is null` zachowują dokładne znaczenie SQL, więc baza, która obie postaci rozróżnia (np. `NULL`
-    = „weź wartość domyślną”, `''` = „celowo puste”), jest obsługiwana bez strat; wolno też pisać pełne
-    `A = '' or A is null` (uwaga Michała). **Pusta zmienna tekstowa jako parametr** idzie do bazy jako `NULL`,
-    a przy zapisie do kolumny, która `NULL` nie przyjmuje, jako `''` (jak `save`, pkt 56); gdy taka zmienna stoi
-    w porównaniu `=`, kompilator ostrzega i podpowiada `.isEmpty`. Do czego służy `NULL` w slogic: jedno
-    znaczenie „nie wypełniono”, bo formularz nie zna różnicy między „nieznane” i „puste”. Ograniczenie: pole
-    formularza ma jeden stan pusty (pkt 55), więc okno tej różnicy nie pokaże ani nie pozwoli wybrać; nietknięta
-    wartość zostaje w bazie bez zmian. Odrzucone: zawsze `''`; ciche zrównanie `NULL` i `''` przez kompilator
-    w każdym odczycie kolumny tekstowej (gubi rozróżnienie i zmienia zapytanie za plecami autora).
+#### 26
 
-89. **[U] `decimal` w SQLite to liczba całkowita w najmniejszych jednostkach** (Michał, 2026-12-20). SQLite nie
-    ma dokładnego typu dziesiętnego (ułamki zapisuje zmiennoprzecinkowo), więc w bazie własnej kolumna
-    `decimal(12,2)` trzyma `19.99` jako `1999`. Kompilator zna skalę ze schematu i przelicza sam: w skrypcie
-    i w zapytaniu pisze się `19.99`, a `sum` i porównania liczone przez bazę są dokładne. Koszt: inne narzędzie
-    zobaczy w bazie `1999`; kompilator musi poprawnie przeliczać mnożenie, dzielenie i różne skale wewnątrz
-    zapytań. W bazie z zewnątrz obowiązuje postać zastana, zapisana przez `native` (pkt 87). Odrzucone: zapis
-    zmiennoprzecinkowy z zaokrągleniem przy odczycie (poprawność tylko praktyczna), tekst (baza sortuje go
-    jak napisy, a `sum` i tak liczy zmiennoprzecinkowo).
+**[U] Zasada ogólna: język ma być intuicyjny i podobny do innych wszędzie, gdzie to możliwe;** własne są
+tylko dwa „smaczki”: pola formularza i SQL (Michał, 2026-12-18).
 
-90. **[U] Funkcje dostępne w `sql( … )` w pierwszej wersji** (Michał, 2026-12-20), w zapisie standardu,
-    tłumaczone przez kompilator na zapis każdego silnika: puste wartości `coalesce(a, b)`, `nullif(a, b)`;
-    tekst `upper`, `lower`, `trim`, `length`, `substring(t from 1 for 3)`, `replace(t, a, b)`; liczby `abs`,
-    `round(n, 2)`; daty `current_date`, `current_timestamp`, `extract(year|month|day from d)`; zamiana typu
-    `cast(x as typ)` z sześcioma typami slogic; do tego funkcje zbiorcze z pkt 74. Nową funkcję dodaje się
-    przy potrzebie, razem z tłumaczeniem na trzy silniki. Poza listą: rachunek na datach (osobna decyzja),
-    funkcje własne silników (pkt 74), wyrażenia regularne, formatowanie liczb (należy do formularza).
+#### 27
 
-91. **[U] Rachunek na datach to funkcje `addDays`, `addMonths`, `addYears`, `daysBetween`** (Michał,
-    2026-12-20), te same w kodzie i w `sql( … )`: `[DueDate] = addDays([InvoiceDate], 14);`,
-    `sql(select count(*) from Invoices where addDays(IssueDate, 30) < current_date)`. Jednostka jest w nazwie.
-    Funkcja o własnej nazwie kosztuje tyle samo co standardowa: jedno tłumaczenie na każdy silnik, napisane
-    raz w kompilatorze (pytanie Michała o sens funkcji własnych). **[P]** Zachowanie na końcu miesiąca jest
-    jedno dla wszystkich silników (31 stycznia plus miesiąc to ostatni dzień lutego); kompilator wyrównuje
-    różnice silników. Odrzucone: `+` i `-` na datach (nie widać jednostki, nie da się dodać miesiąca), zapis
-    standardu `d + interval '30' day` (nowy rodzaj wartości dla jednego zastosowania).
-    **Uwaga Michała (2026-12-20):** obawa, że powstaje „esperanto”, czyli język łączący wiele innych, którego
-    nikt nie używa. Bez alternatywy; miarą jest krótka lista elementów własnych w `docs/syntax.md` (tabela 2)
-    i to, czy przykłady w `examples/` czyta się bez nauki.
+**[O] Krótkie odwołanie do bazy bez całego SQL** (pomysł Michała, 2026-12-18): np. `$(products.id)`,
+`$(name)`, obok pełnego `sql( … )`. Do ustalenia, co dokładnie znaczy (który wiersz) i gdzie jest granica,
+za którą trzeba już pisać SQL, żeby nie powstał drugi język zapytań (pkt 19).
 
-92. **[U] `sql( … )` zostaje jawną granicą między dwoma silnikami** (Michał, 2026-12-20). slogic pracuje na
-    danych okna, baza na wielu wierszach naraz; nawias `sql( … )` pokazuje na piśmie, gdzie pracuje baza.
-    Własny parser służy do małych dodatków wewnątrz SQL (`.isEmpty`, `addDays`, `[Pole]`, `$zmienna`), nie do
-    zastępowania go. Odrzucone: składnia w stylu ORM zamiast zapytań (przy złączeniach i sumach wymaga funkcji
-    bezimiennych, zapisu obiektu i nawigacji po powiązaniach, czyli więcej nowej składni niż reszta języka,
-    a SQL czytelnik już zna); brak rozróżnienia z kompilatorem decydującym, co idzie do bazy (jak LINQ: nie
-    wszystko da się przetłumaczyć, a autor nie widzi, gdzie pracuje baza). Część w stylu ORM już jest:
-    `form … for @T`, `detail`, `grid … for @T`, `@T(klucz)`, `save`, `delete`. Kolejne skróty dodaje się
-    pojedynczo, gdy prosty przypadek powtarza się w przykładach (kandydat: liczenie wierszy przed usunięciem).
-93. **[U] Znak `$` stoi przed zmienną zawsze, w kodzie i w `sql( … )`** (Michał, 2026-12-20; zmienia pkt 17).
-    Dotyczy wszystkiego, co powstaje w skrypcie: zmiennych z `let` (`let $id = …;`), parametrów funkcji
-    (`function gross($net: decimal, $rate: decimal): decimal`), argumentów bloków (`($row)`, `($b)`). Pole po
-    kropce jest gołe (`$row.Price`), nazwy funkcji też. Trzy źródła mają trzy znaki: `[x]` formularz, `@x`
-    baza, `$x` skrypt; gołe zostają słowa języka, funkcje i kolumny wewnątrz zapytania. `@` zostaje, bo
-    `Customers($id)` bez znaku wygląda jak wywołanie funkcji. `let` zostaje: `$` mówi „to zmienna”, `let` mówi
-    „odtąd istnieje” (chroni przed literówką, ustala typ i zasięg). Powód: większy przykład
-    (`examples/invoices/`) pokazał, że zmienna `id` przy tabeli z kolumną `Id` to zwykły przypadek, a bez
-    znaku jedynym wyjściem było przemianowanie zmiennej; `$` daje jeden zapis w kodzie i w zapytaniu. Koszt:
-    gęstsze reguły wiersza (`$row.Net = $row.Quantity * $row.Price;`) i drugie odstępstwo od rodziny Go, Rust,
-    Swift (pkt 60). Wcześniejsze punkty tego ADR piszą zmienne bez znaku; obowiązuje zapis stąd. Odrzucone:
-    `$` obowiązkowy tylko w zapytaniu i opcjonalny poza nim (przyjęte i cofnięte tego samego dnia: ta sama
-    nazwa wyglądała różnie kilka wierszy od siebie, powstawały dwie szkoły i trzeba było pamiętać, gdzie znak
-    jest konieczny); `$` opcjonalny wszędzie (w zapytaniu goła dwuznaczna nazwa byłaby cichą pułapką);
-    dwukropek `:id` w zapytaniu; błąd przy kolizji.
-94. **[U] Zdarzenia zgłasza tylko interfejs, nie kod** (Michał, 2026-12-20: „są sklejone z kontrolkami”;
-    „jeśli się nie sprawdzi, będziemy poprawiać”). Przypisanie z kodu (`[CustomerId] = id;`) nie uruchamia
-    `on change in [CustomerId]`: zdarzenie znaczy, że użytkownik coś zrobił. Kod robi to, co napisano, bez
-    łańcuchów i pętli zdarzeń. To, co ma obowiązywać zawsze, należy do reguł (`rules`), które przeliczają się
-    po każdym uruchomieniu kodu; czynność wspólną dla zdarzenia i dla kodu wynosi się do funkcji. Odrzucone:
-    każda zmiana wartości zgłasza `change` (zdarzenia wywołują się nawzajem, jak `OnChange` po przypisaniu
-    w Delphi).
+#### 28
 
-95. **[U] Jedna lista funkcji, ta sama w kodzie i w `sql( … )`** (Michał, 2026-12-20). Funkcje z pkt 90 i 91
-    (`round`, `length`, `upper`, `lower`, `trim`, `replace`, `abs`, `coalesce`, funkcje dat) działają w obu
-    miejscach z tym samym wynikiem. Części daty to `year(d)`, `month(d)`, `day(d)`; standardowe
-    `extract(year from d)` zostaje w zapytaniu jako zapis równoważny. Zasada jak przy `.isEmpty` i `addDays`:
-    jedno słowo, jedno znaczenie po obu stronach granicy. Koszt: każda funkcja ma wykonanie w slogic i w każdym
-    silniku, a wyniki muszą się zgadzać (zaokrąglanie połówek, wielkość liter poza ASCII); sprawdzają to testy
-    porównujące. Odrzucone: dwie osobne listy.
+**[P] Przykład odniesienia: `examples/shop/`** (2026-12-18, na prośbę Michała o zaczepienie rozmowy w kodzie):
+baza (`schema.sql`), plik programu (`app.slogic`) i trzy okna, każde jako para `*.sform.xml` + `*.slogic`:
+formularz z bazy i do bazy (`ProductForm`), przegląd dużej tabeli (`ProductsWindow`), tabela do edycji
+(`CategoriesWindow`). Pliki sform przechodzą `sform check`; plików slogic nic jeszcze nie sprawdza. Składnię
+oceniamy na tym przykładzie i poprawiamy go po każdej decyzji. Zasada Michała: proste zamiary mają mieć
+prosty zapis („pokaż w formularzu pierwszy wiersz tabeli”), złożone mają być jak najłatwiejsze do czytania.
 
-96. **[U] Bieżący rekord okna nazywa się w wierszu `form`: `form [CustomerForm] for @Customers ($record);`**
-    (Michał, 2026-12-20; zastępuje pkt 43). Nazwę nadaje autor, jak `($row)` w nagłówku bloku (może być
-    `($customer)`); fragment w nawiasie jest nieobowiązkowy i potrzebny tylko oknu, które sięga do rekordu
-    w kodzie. `$record` to wiązanie z rekordem, który okno pokazuje, nie kopia: `$record.Name` i `[Name]` to
-    ta sama wartość, ale `$record` sięga do każdej kolumny tabeli, także bez pola na formularzu (`close
-    $record.Id;`, `where CustomerId = $record.Id`). **[P]** Przez `$record` można też ustawić kolumnę bez pola
-    (`$record.ModifiedAt = today();`), zapisuje ją `save`. `$row` to wiersz, którego dotyczy blok (zmieniony,
-    usuwany, każdy po kolei w regule i w pętli), nie wiersz pod kursorem. Odrzucone: `Customers.Id` z pkt 43
-    (goła nazwa dla danej; w zapytaniu o tabelę okna, np. `select count(*) from Customers where … and Id !=
-    Customers.Id`, baza czyta ją jako kolumnę sprawdzanego wiersza); `@Customers.Price` na wzór `TDataSet`
-    z Delphi (tam nazwa oznaczała kursor, u nas `@Customers` oznacza tabelę: zawodzi, gdy tabela jest w oknie
-    dwa razy, gdy kod dotyczy wiersza innego niż ten pod kursorem i w oknie ogólnym; myli się
-    z `@Customers($id)`; `@` znaczyłoby raz bazę, raz okno).
-    **Druga droga, równorzędna** (Michał, 2026-12-20: „już jest i nie wymaga niczego”): pole niewidoczne
-    w pliku formularza, `<number name="Id" visible="false"/>`, i wtedy zwykłe `[Id]`, jak ukryte pole
-    formularza w HTML (`sform check` taki plik przyjmuje; nie sprawdzono, czy wartość trafia do przeglądarki).
-    Pasuje, gdy okno często sięga do kolumny; `$record` pasuje, gdy nie chcemy ruszać pliku formularza albo
-    kolumna jest poufna. Odrzucone: `[Id]` dla kolumny, której w pliku formularza nie ma (łamie regułę
-    „`[x]` to element sform”, daje `[x]` bez właściwości kontrolki i osłabia wykrywanie literówek).
+#### 29
 
-97. **[U] Wstawka w napisie zostaje w klamrach: `"Klient ma {$used} faktur"`** (Michał, 2026-12-20), mimo że
-    zmienna ma już znak `$`. Jedna reguła dla zmiennych, pól i działań (`{$current + 1}`, `{[Lines].count}`),
-    koniec wstawki jest zawsze widoczny (`"Masz {$used}."`), a `$` w zwykłym tekście nie wymaga oznaczania.
-    Odrzucone: `"Klient ma $used faktur"` jak w PHP (dwie postaci wstawki; nie wiadomo, czy kropka po nazwie
-    kończy zdanie, czy zaczyna pole).
+**[P] Trzy znaki szczególne:** `[Nazwa]` to nazwa z formularza, `@Nazwa` to nazwa z bazy (bez nawiasu: ścieżka
+nazw kończy się sama; `@Products`, `@Products.byKey(id)`, `@Products.byKey(id).Name`), `sql( … )` to całe zapytanie.
+W `$…` są tylko nazwy i klucz; warunek, kolejność i złączenie wymagają `sql( … )`.
 
-98. **[U] DuckDB nie wchodzi na listę obsługiwanych baz** (Michał, 2026-12-20, „na razie”). Powody: silnik
-    służy do analizy i raportów, nie do zapisu rekordów przez wielu użytkowników, a jego sterownik dla Go
-    wymaga cgo, którego rodzina go*go nie używa (oba z wiedzy Claude'a, niesprawdzone). Lista zostaje:
-    SQLite, MariaDB/MySQL, PostgreSQL.
+#### 30
 
-99. **Stan w sform: zdarzenia wspólne `click`, `enter`, `exit`, `hover`** (wiadomość sesji SFORM, 2026-12-20;
-    gosformgo `a544c5a`, ADR 0045 sform; decyzje Michała zapadły tam). Kontrolki z kursorem (pola, przyciski,
-    siatka, drzewo, kalendarz) zgłaszają wszystkie cztery; elementy bierne (`note`, `progress`, `history`)
-    `click` i `hover`; kontenery (`group`, `fields`, `row`, panele, `buttons`) tylko `enter` i `exit`;
-    `menuitem`, `submenu`, `tool` i czynność wiersza siatki zostają przy własnym kliknięciu. `hover` to jedno
-    zdarzenie po ok. 0,5 s spoczynku myszy, bez zdarzenia opuszczenia. Kolejność: `change` przed `exit`,
-    wyjście z pola przed kliknięciem przycisku. Strona wysyła zdarzenie tylko wtedy, gdy program go słucha.
-    Kontrakt podaje najbliższy nazwany kontener kontrolki (`Field.Parent`), z czego kompilator wyliczy
-    `[Kontener].*`. **Skutki dla slogic:** (1) `on click in [Digits].*` łapie teraz także pola leżące
-    w kontenerze, więc zawężenie do rodzaju (pytanie 1a) przestało być sprawą na później; (2) blok
-    `on click in [Kontener]` dla samego kontenera (pkt 82) nie ma czego obsłużyć, bo kontener `click` nie
-    zgłasza; (3) nadal brakuje wejścia dla programu bez struktury Go: przy starcie ma on podać listę
-    słuchanych zdarzeń (kompilator zna ją z bloków `on`) i dostawać zdarzenie jako kontrolka, zdarzenie,
-    argumenty; ADR 0045 sform zapisuje to jako następny krok do ustalenia ze slogic.
+**[P] Dane formularza i tabeli:** `data …;` wiąże formularz z wierszem albo ze zbiorem wierszy (wtedy formularz
+stoi na pierwszym, a `first`, `next`, `prior`, `last` zmieniają bieżący); `[Tabela].source = …;` daje źródło
+tabeli formularza, a tabela dopisuje do zapytania sortowanie, filtry i stronę. `save;` zapisuje dane formularza.
 
-100. **[U] Zawężenie do rodzaju kontrolki: `on click in [Digits].button ($b) { … }`** (Michał, 2026-12-20).
-     Po kropce zamiast gwiazdki stoi nazwa elementu sform (`button`, `edit`, `check` i pozostałe). Wszystkie
-     złapane kontrolki są jednego rodzaju, więc mają te same właściwości (`$b.caption` zawsze działa).
-     `[Digits].*` zostaje i znaczy „wszystko w kontenerze, co to zdarzenie zgłasza”. Z właściwością kontrolki
-     (`[Digits].visible`) zapis się nie myli, bo po `in` może stać tylko kontrolka albo wybór kontrolek.
-     Odrzucone: `on click in button of [Digits]` (nowe słowo i drugi kształt nagłówka), brak zawężenia.
-     Odłożone nadal: sprawdzenie rodzaju w kodzie (`if $b is button { … }`).
+#### 31
 
-101. **[U] Nazwę nadaje `as`; nowy rekord otwiera `new [Okno]`** (Michał, 2026-12-20; zmienia pkt 63, 64 i 96).
-     - **`as $nazwa` wszędzie, gdzie nadaje się nazwę:** `form [CustomerForm] for @Customers as $record;`
-       (nazwa rekordu tabeli, który okno pokazuje, jak alias tabeli w SQL), `on change in [Lines] as $row { … }`,
-       `rules in [Lines] as $row { … }`, `on click in [Digits].button as $b { … }`. Nawias okrągły zawiera
-       odtąd zawsze wartości: argumenty funkcji, klucz w `open [X](…)` i w `@T(…)`, parametry okna. Zastępuje
-       `($row)`, `($b)`, `($record)`. Powód (Michał): nawias z nazwą czytało się jak argument, a `open [X](k)`
-       i `new [X]($n)` miałyby zbyt podobny zapis przy różnym znaczeniu nawiasu; znaczący odstęp odrzucony.
-     - **`new [InvoiceForm];`** otwiera okno na nowym rekordzie i zastępuje `open [InvoiceForm](new);`, w którym
-       słowo języka stało w miejscu wartości. `open` zostaje dla istniejącego rekordu i okna bez rekordu.
-       `new;` bez nazwy okna to nadal nowy rekord w bieżącym oknie; `after new` otwieranego okna działa w obu
-       przypadkach. `let $id = new [CustomerForm];` oddaje wynik jak `open`.
-     - **Wartości początkowe:** `new [InvoiceForm] as $inv { $inv.CustomerId = $record.Id; }`. `$inv` to
-       rekord, który właśnie powstaje w otwieranym oknie; nazwa działa tylko w klamrach. Blok wykonuje się po
-       `after new` otwieranego okna i przed jego pokazaniem; wartości są w buforze okna, do bazy zapisuje je
-       dopiero `save` w tym oknie. Kompilator sprawdza kolumny i typy ze schematu. `as` bez bloku, wartość
-       zamiast nazwy i nazwa już zajęta to błędy. `open` nie ma bloku: istniejący rekord przychodzi z bazy.
+**[P] Pole wyboru zapisu (`<lookup>`) bez osobnego opisu:** powiązanie daje klucz obcy ze schematu bazy,
+kolumny listy i pole pokazywane daje plik sform, a skrypt podaje tylko wyjątki (np. zawężenie listy).
+Czwartego dokumentu nie ma.
+
+#### 32
+
+**[U] Okno zapisu deklaruje zamiar: `form ProductForm for @Products;`** (Michał, 2026-12-18: „chyba podoba mi
+się”). Czyta się „formularz dla tabeli”; zastępuje parę `form X(id: int?);` + `data @Products.byKey(id);`, w której
+parametr służył tylko jednemu wierszowi. Osobny wiersz `data …;` zostaje jako drugi zapis dla tych, którzy
+potrzebują miejsca (długie zapytanie): `form X;` i niżej `data sql( … );`.
+
+#### 33
+
+**[P] Otwarcie okna:** `open ProductForm(7);` (zapis o kluczu 7), `open ProductForm(new);` (nowy zapis),
+`open ProductForm;` (pierwszy zapis, dalej `next`, `prior`). Wartość sprawdza się z typem klucza tabeli.
+`let r = open …;` czeka na zamknięcie i dostaje wynik z `close(wynik);` albo z `result="…"` przycisku sform.
+
+#### 34
+
+**[P] Zwykłe parametry okna jak parametry funkcji, z wartościami domyślnymi:** `form SalesReport(from: date,
+to: date = today());`; można łączyć z `for`. Tabela bazy może być wartością (`form AnyTable(t: table);`,
+`open AnyTable(@Products);`), co daje jedno okno do edycji dowolnej tabeli bez makr.
+
+#### 35
+
+**[P] Nazwa pliku jak w Delphi:** `ProductForm.slogic` zaczyna się od `form ProductForm …;` i należy do
+`ProductForm.sform.xml` z `<form name="ProductForm">`; wielkość liter musi się zgadzać dokładnie (systemy
+plików różnią się w tym), niezgodność to błąd kompilacji. (Wymóg dokładnej wielkości liter zastąpiony przez pkt 67.) `form` jest pierwszą instrukcją pliku okna.
+
+#### 36
+
+**[U] Czynności na danych są słowami języka, a zdarzenia je przechwytują** (Michał, 2026-12-18, wzór Delphi:
+„zdarzenia to interceptory, bez których i tak proces zajdzie”, zatrzymuje `Abort`). Czynności: `save`, `delete`,
+`new`, `cancel`, `first`, `prior`, `next`, `last`, dostępne w oknie z danymi. `before save { … }` wykonuje się
+przed czynnością i `fail` ją zatrzymuje; `after save { … }` po udanej. Dotyczą czynności, nie przycisku: nie
+ma znaczenia, co ją uruchomiło. `save` nie zamyka okna (`after save { close; }`). Nazwa `save`, nie `post`.
+
+#### 37
+
+**[U] Przycisk nazywa czynność rodzajem: `<button type="save"/>`** (droga B; Michał, 2026-12-18), jak
+`type="submit"` w HTML: plik formularza mówi, że to czynność standardowa, a skrypt nie ma o przycisku ani
+wiersza. Znaczenie czynności leży w definicji języka, nie w plikach projektu. Atrybut jest w sform
+od 2026-12-18 (gosformgo `065fcc9`, ADR 0041 sform): na `<button>`, `<menuitem>` i `<tool>`, lista `save`,
+`delete`, `new`, `cancel`, `first`, `prior`, `next`, `last`; `type` z `onclick` to błąd; `save` rusza tylko przy
+poprawnym formularzu (ograniczenia z pliku), więc w `before save` pole z `required` jest niepuste. sform ma
+też `confirm="Pytanie?"` i `confirmdelete` (ADR 0040 sform): pytanie Tak/Nie przed czynnością bez kodu. Drogą zastępczą,
+działającą bez zmian w sform, jest `onclick="SaveClick"` i `on SaveClick { save; }`.
+
+#### 38
+
+**[U] Zdarzeń nie deklaruje się w pliku sform; obsługa pojawia się dopiero w skrypcie, albo wcale** (Michał,
+2026-12-18: „czy w ogóle potrzebujemy dopisywać onclick w sform, aby go obsłużyć? uważam, że nie”). Przycisk
+to `<button name="Calculate"/>`, a skrypt pisze `on click in [Calculate] { … }`. Znikają wymyślane nazwy
+procedur (`CalculateClick`) wpisywane w dwóch plikach. Uzasadnienie Michała: plik sform pokazuje część wizualną, a nie zamiary
+i oprogramowanie zdarzeń, więc zostaje schludny; `onclick` w pliku i tak nie dawał pewności, że przycisk coś
+robi; kontrolki mają wiele zdarzeń i deklarowanie wszystkich zaśmiecałoby formularz. O tym, co robi kontrolka,
+mówi slogic. sform ma zalążek tego samego: `<form events="by-name">`
+(ADR 0004 sform pkt 18, na razie tylko kliknięcie, nazwa `{Name}Click`).
+
+#### 39
+
+**[P] Jeden kształt zdarzeń i przechwyceń:** `on <zdarzenie> [in [Kontrolka]] [(argumenty)] { … }` oraz
+`before|after <czynność> [in [Tabela]] [(row)] { … }`. Część po nazwie jest opcjonalna: bez `in` chodzi
+o sam formularz i jego dane (`on show { … }`, `before save { … }`), bez nawiasu skrypt nie potrzebuje
+argumentów. Michał skłania się do tego zapisu („before i delete stanowią całość”), bez ostatecznej decyzji
+wobec `before [Lines].delete`. Kompilator sprawdza, że kontrolka istnieje i ma takie zdarzenie. **[P]**
+Ostrzeżenie kompilatora dla nazwanego przycisku bez obsługi, bez `type` i bez `result` (przycisk nic nie robi).
+
+#### 40
+
+**[U] Kontrolek sform nie przepisujemy na slogic** (Michał, 2026-12-18, po rozważeniu własnego pomysłu). Powody:
+język musiałby urosnąć do ogólnego (budowanie HTML, listy, własne typy, stan), kontrolka to w większości nie
+HTML (sprawdzanie pliku, wartości, walidacja, zachowanie w przeglądarce), a sform ma już przetestowane
+elementy. Furtka na później, bez terminu: (a) kontrolka złożona z istniejących, jak `TFrame` (fragment sform
+i plik slogic, użyta jako własny element), (b) kontrolka z własnym wyglądem przez szablon HTML wypełniany
+i zabezpieczany przez sform. Obie wymagają decyzji po stronie sform.
+
+#### 41
+
+**[U] Porządek słów `on`, `before`, `after`** (Michał, 2026-12-18: „zgoda na ten czas”). Czynność na danych
+(osiem słów z listy `type`: `save`, `delete`, `new`, `cancel`, `first`, `prior`, `next`, `last`) ma `before`
+i `after`, bo ma domyślny przebieg, w który się wchodzi. Wszystko inne to zdarzenie i ma tylko `on`
+(`on click`, `on change`, `on show`, `on calc`). Nie ma `after click` ani `on save`.
+
+#### 42
+
+**[U] Znakiem nazwy z bazy jest `@`, nie `$`** (uwaga Michała, 2026-12-18: `$` miesza się ze zmiennymi PHP).
+Zmienia pkt 29; w tym dokumencie i w przykładach zapis jest już poprawiony. **Wewnątrz `sql( … )` znaku nie
+ma:** tabele i kolumny pisze się jak w SQL. Zmienne sesji MySQL (`@x`) nie są dostępne.
+
+#### 43
+
+**[U] Bieżący rekord okna w zapytaniu to nazwa jego tabeli: `where OrderId = Orders.Id`** (pomysł Michała,
+2026-12-18), jak odwołanie podzapytania skorelowanego do wiersza zewnętrznego; okno `for @Orders` jest tym
+wierszem. Gdy zapytanie samo ma tę tabelę we `from`, nadaje jej alias, jak w SQL.
+
+#### 44
+
+**[U] Powiązanie master-detail to zwykłe `source` z takim zapytaniem** (Michał, 2026-12-18: „podoba mi się”):
+`[Lines].source = sql(select * from OrderLines where OrderId = Orders.Id);`. Kompilator czyta z `where`
+równości: nowy wiersz dostaje z nich wartości (także ze stałych, `Active = true`), a równość z bieżącym
+rekordem czyni tabelę podrzędną; klucz złożony to kolejne równości po `and`. Osobnej właściwości `detail`
+nie ma. **[P]** Zgodność z kluczem obcym ze schematu kompilator sprawdza i ostrzega; skrót
+`[Lines].source = @OrderLines;` z powiązaniem wziętym z klucza obcego jest możliwy później.
+
+#### 45
+
+**[U] Wiersz o kluczu: `@Products(klucz)`** (Michał, 2026-12-19, po wstrzymaniu 2026-12-18: „argumentem
+jest klucz, tak jak element tablicy”). W nawiasie stoi tylko wartość klucza; kolumnę klucza zna katalog
+schematu. Daje jeden wiersz: `@Products(row.ProductId).Price`. Jeden zapis z nawiasem to jedno zapytanie,
+więc kilka pól bierze się raz do zmiennej: `let p = @Products(row.ProductId);`, potem `p.Price`, `p.Unit`.
+Wyszukiwania po innych polach w nawiasie nie ma (`@Products(Name = x)` odrzucone: byłaby to osobna składnia
+zapytań, a warunek nie gwarantuje jednego wiersza); służy do tego pełne `sql( … )`. Nawias okrągły jak
+w `open [ProductForm](klucz)`; kwadratowy znaczy nazwę z formularza. Odrzucone: `.byKey(…)`.
+
+#### 46
+
+**[P] Kiedy tabela z zapytaniem jest edytowalna:** zapytanie czyta jedną tabelę i zwraca jej klucz główny.
+Kolumna obowiązkowa bez wartości domyślnej musi być w wyniku albo dostać wartość z równości w `where`;
+kompilator to sprawdza. Zapytanie ze złączeniem daje tabelę tylko do odczytu, a `editable`, `insertable`
+albo `deletable` na niej to błąd kompilacji. Przy nowym, niezapisanym rekordzie nadrzędnym wiersze czekają
+w oknie; `save` zapisuje rekord nadrzędny, potem wiersze z jego nowym kluczem, w jednej transakcji.
+**[P]** Polecenie kompilatora wypisujące, co zrozumiał z każdego źródła (tabela podrzędna czego, po jakich
+kolumnach, co dostaje nowy wiersz).
+
+#### 47
+
+**[U] Katalog schematu** (pomysł Michała, 2026-12-18): mechanizm, który zna tabele, kolumny, typy, klucze
+główne i obce przez całe życie programu i pozwala wiązać dane bez zapytań w skrypcie; SQL zostaje zapisem
+„po staremu” na przypadki nietypowe. **[P]** Źródłem przy kompilacji jest plik schematu w repozytorium
+(powtarzalność), a żywa baza jest z nim porównywana przy starcie programu (rozbieżność to jeden błąd na
+starcie). Czego katalog nie wie: która kolumna jest „nazwą” rekordu do pokazania zamiast klucza.
+
+#### 48
+
+**[U] Wiązanie z danymi ma jeden kształt: rzecz z ekranu, `for`, dane** (zapis Michała, 2026-12-18, po uwadze,
+że `[Lines].source = …` „sięga lewą ręką do prawej kieszeni”):
+`form [OrderForm] for @Orders;` (okno pokazuje jeden rekord), `detail [Lines] for @OrderLines;` (tabela na
+ekranie: wiersze należące do rekordu okna, klucz z katalogu, przy kilku kluczach `by OrderId`),
+`table [Categories] for @Categories;` (cała tabela bazy), a po `for` może stać `sql( … )`. Zastępuje to
+`.source =` (pkt 30, 44) i `data` z pkt 32; reguły o równościach w `where` z pkt 44 i o edytowalności z pkt 46
+zostają. Trzeci poziom: `detail [Parts] for @LineParts of [Lines];`. Odrzucone: `sub form` (tabela nie jest
+formularzem), osobna właściwość `.detail`, zapis `@OrderLines of @Orders` (parser nie potrzebuje mastera).
+
+#### 49
+
+**[U] Nazwa okna też stoi w nawiasie: `form [OrderForm] for @Orders;`** (Michał, 2026-12-18, dla symetrii:
+nazwa okna pochodzi z pliku sform). **[P]** Bez wyjątków, także `open [ProductForm](7);` i
+`start [ProductsWindow];`. Reguła nazw ma wtedy trzy przypadki i żadnego wyjątku: w nawiasie to, co z plików
+sform; z `@` to, co z bazy; gołe to zmienne i słowa języka.
+
+#### 50
+
+**[U] Atrybuty zapisane w pliku sform są z definicji stałe; zmienianie z programu wymaga jawnego ruchu
+w pliku** (Michał, 2026-12-18, zmiana wcześniejszej decyzji tego samego dnia po uwadze sesji SFORM: plik
+dotąd zawsze pokazywał, co jest stałe, a co pochodzi od programu, bo wartość od programu stoi w klamrach,
+`editable="{CanEdit}"`). Dzisiejsze pliki sform działają bez zmian. Te same nazwy co w pliku są w skrypcie
+właściwościami (`[Categories].deletable`), ale przypisanie do atrybutu, którego plik nie oddał programowi,
+to błąd kompilacji. Kto czyta sam plik, widzi, czym może rządzić skrypt (walidacja).
+Rozważone i odrzucone tego dnia: „wartość z pliku jest początkowa, a `const` ją zamraża” (odwrotna wartość
+domyślna), „skrypt tylko zawęża”, zapisy `editable="false:strict"`, `editablefixed`, `editable*`.
+
+#### 51
+
+**[U] Skrypt może zmieniać tylko te atrybuty, które plik formularza wymienia w `var`** (Michał, 2026-12-18:
+„wszystko ma być prosto i zrozumiale”). `var="all"` albo lista nazw na elemencie: `<table name="Categories"
+editable="true" deletable="false" var="deletable"/>`, `<number name="Rate" var="visible"/>`,
+`<form name="Scratch" var="all">` (obejmuje wszystko w środku; tak samo grupa). Jedna reguła dla każdego
+atrybutu, bez podziału na możliwości i stan. Atrybut z wartością w pliku zaczyna od niej, bez wartości od
+domyślnej. Przypisanie do atrybutu spoza `var` to błąd kompilacji. Znaczenie w sform jest ogólne: „program
+może zmieniać te atrybuty”. Klamry (`visible="{IsCompany}"`) zostają w sform dla programów w Go i dzisiejszych
+plików; slogic je obsługuje, ale przykłady i nauka języka pokazują tylko `var`. Odrzucone nazwy: `changeable`
+(końcówka `-able` znaczy w sform możliwość użytkownika), `logiccontrol` (sform nie zna slogic). Stan w sform:
+`var` działa od 2026-12-18 (gosformgo `d4e1326`, ADR 0043 sform; opis słownika i XSD: `22f6007`, ADR 0042).
+Tam: `var` działa w dół i tylko dodaje; klamrę przyjmuje każdy atrybut wartości, także `-able`, i jest ona
+liczona przy każdym rysowaniu, a przypisanie na takim atrybucie to błąd; stałe zawsze są `name`, `type`,
+`multiple`. Kompilator slogic bierze listę zmiennych atrybutów każdej kontrolki z `Contract.Variables`,
+a zdarzenia i wartości domyślne z `sform.Vocabulary()`, bez własnej kopii listy.
+
+#### 52
+
+**[U] Reguły** (Michał, 2026-12-18: „tak, wprowadź reguły”). Przypisanie właściwości kontrolki w bloku `rules`
+nie jest poleceniem wykonywanym raz, tylko stwierdzeniem obowiązującym zawsze:
+`[Rate].visible = [Currency] != "PLN";`. Program przelicza regułę po otwarciu okna i wczytaniu danych, po
+każdym zdarzeniu i czynności (przed odświeżeniem ekranu) oraz gdy skrypt ją odczytuje; autor nie wskazuje
+momentu. Reguła jest samym wyrażeniem: nie zapisuje, nie pyta użytkownika, nie zgłasza błędu, a jej
+przeliczenie nie jest zdarzeniem. Właściwość z regułą nie przyjmuje polecenia (błąd kompilacji); reguły
+zależne od siebie liczą się w kolejności zależności, a zależność w kółko to błąd kompilacji. Polecenia
+w blokach zostają dla stanu wynikającego z działań użytkownika („odblokuj po kliknięciu”). Powód: stan
+zależny od danych zapisany poleceniami trzeba powtarzać w każdym zdarzeniu, które może go zmienić, a pominięte
+miejsce to okno w złym stanie; wywoływanie `on change` dla każdej kontrolki przy starcie odrzucone (nadpisuje
+wczytane dane, daje komunikaty bez powodu). Odpowiada klamrom w sform (wartość liczona przy każdym rysowaniu),
+bez wymyślania nazwy. Atrybut musi być w `var` (pkt 51). **[U]** Reguły stoją tylko w bloku `rules { … }` (Michał, 2026-12-18;
+pomysł bloku jego): wszystkie reguły okna w jednym miejscu, w środku wolno tylko przypisania właściwości,
+kolejność wierszy nie ma znaczenia, bloków może być kilka. Pojedynczego słowa `rule` nie ma; przypisanie
+właściwości poza blokami to błąd z podpowiedzią. **[U] Reguła nie może zawierać zapytania do bazy** (Michał, 2026-12-19:
+„nie na początek”): przeliczana po każdym zdarzeniu łączyłaby się z bazą także przy przejściu między
+kontrolkami. Dane z bazy pobiera polecenie w zdarzeniu do zmiennej, a reguła czyta zmienną. Zakaz można
+później poluzować bez psucia skryptów.
+
+#### 53
+
+*(Porównania i zaprzeczenie zmienione przez pkt 68: reguły jak w C#, nie jak w SQL.)* **[U] Pusta wartość przechodzi przez obliczenia, a warunek z pustą wartością nie jest spełniony** (Michał,
+2026-12-18; zastępuje ścisłą pustość z pkt 6). Powód: pole obowiązkowe jest niepuste dopiero przy zapisie,
+a zdarzenia (`on change`, `on calc`) biegną, zanim użytkownik je wypełni; puste pole w trakcie pracy to stan
+zwykły, nie błąd. Reguły jak w SQL: rachunek na liczbach i datach z pustym składnikiem daje pusty wynik (dla tekstu inaczej, pkt 55)
+(`row.Value = row.Quantity * row.Price;` jest puste, dopóki brakuje składnika); warunek, którego wynik nie
+jest prawdą, prowadzi do `else` (`and`, `or`, `not` liczą się trójwartościowo, więc `pusty or true` to
+prawda, a zaprzeczenie pustego warunku też nie jest spełnione). `??` daje wartość zastępczą, `== null`
+sprawdza pustość. Obowiązkowości pilnuje zapis: sform nie dopuści `save` z pustym polem `required`, baza
+pustej wartości w kolumnie `not null`. Kompilator ostrzega (bez błędu), gdy wartość, która może być pusta,
+trafia do warunku `if`. Typy nadal łapią literówki w nazwach i niezgodność rodzajów wartości.
+
+#### 54
+
+**[U] Warunek musi być wartością logiczną;** data, liczba ani napis nie stoją same w `if` (błąd kompilacji
+z podpowiedzią). Reguły „niepuste znaczy prawda” nie ma, bo `if [Stock]` przy zerze znaczyłoby co innego niż
+w C i PHP. **Pustość sprawdza się kropką: `.isSet` i `.isEmpty`** (pomysł Michała, 2026-12-18); `x.isSet` to
+`not x.isEmpty`. Porównanie z `null` zostaje poprawne (`null` jest potrzebne do czyszczenia pola), ale
+przykłady pokazują zapis z kropką. **[P]** Po kropce wielka litera to dane (`[Customer].NIP`, `row.Price`),
+mała to język (`[Customer].visible`, `.isSet`, `.count`), więc kolizji nazw nie ma.
+
+#### 55
+
+**[U] W skrypcie jest jeden pusty tekst** (Michał, 2026-12-18): `NULL` i `''` z bazy stają się tym samym,
+a `.isEmpty`, `== ""` i `== null` znaczą dla tekstu to samo. W łączeniu pusty tekst zachowuje się jak pusty
+napis (nic nie dokłada, niczego nie kasuje); reguła „pusty składnik daje pusty wynik” dotyczy liczb i dat.
+
+#### 56
+
+**[U] `save` zapisuje tylko kolumny, których wartość różni się od wczytanej** (Michał, 2026-12-18). Pole
+nietknięte, także wpisane i z powrotem wyczyszczone, nie jest zapisywane, więc `NULL` zostaje `NULL`, a `''`
+zostaje `''`; okno bez zmian nie wykonuje zapisu. Pole naprawdę opróżnione trafia do bazy jako `NULL`, gdy
+kolumna na to pozwala, a jako `''`, gdy jest `not null`. Skutki uboczne: mniej kolizji przy jednoczesnej
+pracy, czysta historia zmian. Opiera się na śledzeniu zmian wartości w sform (ADR 0030 sform).
+
+#### 57
+
+**[U] Wartość sprzed zmiany: `[Price].old`** (Michał, 2026-12-18: „podoba mi się”; wzór `TField.OldValue`).
+Reguły porównują nową wartość z wczytaną: `if [Price] > [Price].old * 1.10 { fail … }`. W nowym rekordzie
+`.old` jest puste, więc taki warunek nie jest spełniony (pkt 53) i reguła sama nie dotyczy nowych rekordów.
+**[U]** `.changed` (Michał, 2026-12-19) to skrót zapisu `[DueDate] != [DueDate].old`; po pkt 68 oba dają
+to samo także dla pustych wartości. Przyjęte, bo pytanie „czy pole zmieniono” pada w regułach często,
+a zapis słowem jest bardziej zrozumiały (pkt 66).
+**[U]** (Michał, 2026-12-18) `.old` to wartość ostatnio wczytana z bazy albo ostatnio w niej zapisana, nie
+wartość sprzed ostatniego naciśnięcia klawisza: zmiana z a na b i z powrotem na a nie jest zmianą. Zdarzenie
+`on change` (coś się właśnie stało) to co innego niż właściwość `.changed` (różni się od zapisanego). Po `save`
+wartością `.old` staje się wartość zapisana; w tabeli edytowalnej dzieje się to dla wiersza przy jego zapisie.
+Nazwa `.old` potwierdzona przez Michała po rozważeniu `.initial`, `.genuine`, `.source`, `.saved`
+i `.original`; wzór: `OLD.kolumna` w wyzwalaczach SQL i `OldValue` w Delphi.
+
+#### 58
+
+**[U] Reguła może ustalać także wartość pola** (Michał, 2026-12-18): `rules { [GrossTotal] = [NetTotal] +
+[VatTotal]; }` daje pole wyliczane, zawsze aktualne. Pole z regułą na wartości musi być tylko do odczytu
+(inaczej wpis użytkownika byłby nadpisywany); kompilator tego wymaga. **[U] Reguły cykliczne są zabronione.**
+Kompilator buduje graf zależności (reguła czyta właściwość albo wartość ustalaną przez inną regułę), liczy
+reguły w kolejności zależności i zgłasza cykl jako błąd ze wskazaniem wszystkich reguł w pętli. Wykrywa też:
+dwie reguły dla tej samej właściwości, regułę i polecenie dla tej samej właściwości, atrybut spoza `var`,
+zły rodzaj wartości. Nie wykryje sprzeczności zależnych od danych (np. pole `required` ukryte regułą);
+**[P]** ostrzega, gdy pole wymagane ma regułę widoczności. Stan kontenera wygrywa ze stanem kontrolki
+w środku, jak w sform.
+
+#### 59
+
+**[U] Wyrażenie warunkowe: `if a { x } else { y }`** (Michał, 2026-12-19; zastępuje przyjęte tego samego
+dnia `if a then x else y`). Ta sama konstrukcja co instrukcja, w roli wartości, jak w Rust i Swift:
+`[TaxId].label = if [Kind] == "company" { "NIP" } else { "PESEL" };`. W roli wartości `else` jest
+obowiązkowe, a każda gałąź jest jednym wyrażeniem tego samego typu. Zapisy `a ? x : y` i `then` odrzucone.
+
+#### 60
+
+**[U] Trzon składni pochodzi z jednej rodziny: Go, Rust, Swift** (Michał, 2026-12-19, po zestawieniu,
+skąd jest każdy element; zestawienie: `docs/syntax.md`). Każde odstępstwo od rodziny ma zapisany powód.
+Dziś jest jedno: `and`, `or`, `not` zamiast `&&`, `||`, `!`, bo SQL jest częścią języka i te same słowa
+mają działać w `sql( … )` i poza nim. Tym samym potwierdzone **[U]**: deklaracja `let`, typ po nazwie
+(`from: date`), wartość domyślna parametru, `=` jako przypisanie oraz `==` i `!=` jako porównanie,
+komentarze `//` i `/* */`, wstawka `{nazwa}` w napisie, pętla `for row in [Lines] { … }`.
+
+#### 61
+
+**[U] Jedna zmienna na `let`** (Michał, 2026-12-19). Zapis `let a, b, c = 12;` odrzucony, bo w JavaScripcie
+wartość dostaje tylko ostatnia nazwa; zapis `let a = 12, b = 12;` odłożony (zakaz można znieść bez psucia
+skryptów). **[P]** Typ zmiennej wynika z wartości początkowej i jest ustalany raz (`let count = 0;` to
+`int`, `let total = 0.00;` to `decimal`); można go podać jawnie (`let total: decimal = 0;`). Nie ma cichych
+zamian między tekstem a liczbą; `int` wchodzi do rachunku z `decimal` bez pytania. Zmienną z `let` można
+zmieniać, jak w JavaScripcie (w Rust i Swift `let` to wartość stała; drugiego słowa nie wprowadzamy).
+**[U] Wartość początkowa jest zawsze wymagana** (Michał, 2026-12-19): każde `let` ma `=`, więc nie ma
+zmiennych pustych przez zapomnienie; pustą zapisuje się wprost, z typem: `let total: decimal = null;`.
+
+#### 62
+
+**[U] Typy proste: `text`, `int`, `decimal`, `bool`, `date`, `datetime`** (Michał, 2026-12-19). Nazwy
+dyktuje SQL, bo slogic powstaje dla bazy i formularza; SQL nie jest jednym z równorzędnych wzorów składni,
+tylko częścią języka, i tam, gdzie mowa o danych, ma pierwszeństwo przed rodziną Go, Rust, Swift (ten sam
+powód co przy `and`, `or`, `not`, pkt 60). `int` i `bool` to skróty przyjęte w C, PHP, Go i Rust. Typu
+zmiennoprzecinkowego nie ma: pieniądze i ilości liczy się dokładnie, a kolumny `float` i `double` czyta
+się jako `decimal`.
+
+#### 63
+
+**[U] Otwarcie okna: `open [ProductForm](row.Id);`, `open [ProductForm](new);`, `open [CategoriesWindow];`**
+(Michał, 2026-12-19: „na razie zostaje, z możliwością przyszłej zmiany, jeśli coś nie zadziała”). Nawias
+mówi, który rekord: klucz istniejącego, `new` albo nic. Rozważone i odłożone: zamiar słowem przed oknem
+(`edit [X](k)`, `new [X]`) i po oknie (`open [X] for k`). **[U] Tryb odczytu dopiskiem:
+`open [ProductForm](row.Id) readonly;`** (Michał, 2026-12-19; pomysł trybu otwarcia jego). Zwykłe `open`
+otwiera do edycji, bo okno powiązane z tabelą służy zwykle do zmiany danych. W trybie odczytu pola są
+zablokowane, a czynności zmieniające dane (`save`, `delete`, `new`) niedostępne, bez żadnego wiersza
+w skrypcie okna. Wskazanie rekordu (nawias) i tryb (dopisek) to dwie niezależne sprawy. Słowo `readonly`
+jest tym samym co atrybut w sform. Odłożone: oba tryby jawnie (`for edit`, `for view`).
+
+#### 64
+
+**[U] Zdarzenie i przechwycenie zapisuje się z `in`** (Michał, 2026-12-19: „`in` jest ok, nie mam lepszego
+pomysłu obecnie”): `on <zdarzenie> [in [Kontrolka]] [(argumenty)] { … }` oraz
+`before|after <czynność> [in [Tabela]] [(row)] { … }`. Bez `in` dotyczy całego okna. Odrzucony zapis
+z kropką (`on [New].click`), bo rozdziela `before` i nazwę czynności nazwą kontrolki.
+
+#### 65
+
+**[U] Po kropce dane pisze się bez znaku; znak tylko przy kolizji** (Michał, 2026-12-19): `row.Price`.
+Gdy kolumna nazywa się jak słowo języka (`count`, `old`), słowo języka wygrywa, a kolumnę zapisuje się ze
+znakiem jej pochodzenia: `row.@count` dla kolumny z bazy, `row.[count]` dla kolumny z pliku sform;
+kompilator podpowiada ten zapis. Znaki mają stałe znaczenie (uwaga Michała): `[…]` to nazwa z pliku sform
+(albo indeks), `@` to nazwa z bazy; żaden nie znaczy ogólnie „nazwa z zewnątrz”. Odrzucone: znak zawsze
+(`row.@Price`: szum, a wiersz tabeli ma też kolumny, których w bazie nie ma), `@row.Price`, `row@Price`.
+**Wielkość litery nie jest regułą** rozróżniającą dane od języka (zastępuje propozycję z pkt 54).
+
+#### 66
+
+**[U] Gdy trzeba wybrać, zrozumiałość ma pierwszeństwo przed zwięzłością** (Michał, 2026-12-19): zwięzły
+zapis przyspiesza pisanie, zrozumiały ułatwia wejście do języka, a to drugie jest ważniejsze.
+
+#### 67
+
+**[U] Wielkość liter: nazwy odnajduje się bez względu na nią, a inna pisownia niż w deklaracji daje
+ostrzeżenie** (Michał, 2026-12-19, po rozmowie o niefrasobliwości i o tabelach MyISAM, które po przeniesieniu
+na Linuksa przestawały się otwierać). Trzy warstwy:
+- słowa języka: wielkość liter bez znaczenia (`LET`, `Let`, `let`); standard to małe litery;
+- nazwy z formularza i bazy: `[price]` znajduje pole `Price`; do bazy i do sform trafia zawsze pisownia
+  z deklaracji (kompilator zna ją z katalogu schematu i kontraktu formularza), więc skrypt nie zależy od
+  tego, jak litery traktuje baza ani system plików;
+- zmienne: `total` i `Total` to jedna zmienna; zadeklarowanie obu to błąd.
+
+Pisownia inna niż w deklaracji to ostrzeżenie („napisano `[price]`, pole nazywa się `Price`”), nie błąd.
+Gdy formularz albo baza mają dwie nazwy różniące się tylko wielkością liter, te dwie wymagają pisowni
+dokładnej. Plik okna kompilator odszukuje bez względu na wielkość liter, a dwa pliki różniące się tylko nią
+to błąd (zastępuje wymóg dokładnej zgodności z pkt 35). **[P]** Polecenie porządkujące poprawia pisownię samo.
+
+#### 68
+
+**[U] Pusta wartość poza `sql( … )` działa jak w C#, nie jak w SQL** (Michał, 2026-12-19: „SQL jest mylący,
+idźmy w C#”; zmienia pkt 53). Reguła w jednym zdaniu: **puste jest równe tylko pustemu, nie jest ani większe,
+ani mniejsze od niczego, a rachunek z pustym daje puste.**
+- `==` i `!=` zawsze odpowiadają: `puste == puste` to prawda, `puste != 15 stycznia` to prawda;
+- `<`, `>`, `<=`, `>=` z pustą wartością dają zwykły fałsz;
+- każde porównanie daje prawdę albo fałsz, więc „nie wiadomo” poza zapytaniem nie istnieje:
+  `not ([Stock] > 0)` przy pustym stanie jest prawdą (w SQL nie byłoby);
+- rachunek bez zmian: `puste + 1` to puste; tekst według pkt 55.
+
+Powód: reguła SQL zawodzi po cichu w regułach formularza (`[DueDate] != [DueDate].old` nie było spełnione,
+gdy termin był pusty, a został wpisany), wymaga pojęcia „nie wiadomo” i myli także znających SQL. Koszt:
+to samo porównanie wewnątrz `sql( … )` działa po staremu, według SQL. Ostrzeżenie kompilatora o wartości
+mogącej być pustą w warunku zostaje. **[P]** Puste pole logiczne użyte jako warunek liczy się jak fałsz.
+
+#### 69
+
+**[U] Tabela na ekranie nazywa się `grid`, nie `table`** (Michał, 2026-12-19; decyzja zapadła w sesji SFORM
+i stamtąd ją przekazano: element `<table>` w sform zmienia się na `<grid>`, bez aliasu). Powód: słowo
+`table` znaczy co innego w SQL i w formularzu i myliło przy czytaniu `table [Products] for sql( … from
+Products … )`; wzór Delphi: `TDBGrid` na formularzu, `TTable` w bazie. Wiązanie: `grid [Products] for
+@Products;` albo `grid [Products] for sql( … );`; `form` i `detail` bez zmian. Odrzucone: nadawanie
+kontrolkom innych nazw niż tabelom bazy tylko po to, żeby się nie myliły. Starsze punkty tego dokumentu
+piszą jeszcze `table`. W sform: commit `c69354b`, ADR 0044 sform; zmieniły się też
+nazwy w API Go (`Grid[R]`, `GridContract`, `Contract.Grids`, `Finder.Grid`). Przykłady poprawione.
+
+#### 70
+
+**[U] `sql( … )` może zmieniać dane (`insert`, `update`, `delete`), ale tylko jako polecenie**
+(Michał, 2026-12-19): osobna instrukcja w bloku zdarzenia albo przechwycenia, np.
+`sql(update Orders set Status = 'closed' where OrderDate < [Until]);`. Kompilator sprawdza ją jak `select`
+(nazwy, typy, kolumny obowiązkowe). Zapytanie zmieniające dane jest błędem kompilacji wszędzie tam, gdzie
+program wykonuje zapytanie sam albo gdzie oczekuje wartości: w wiązaniach (`grid`, `detail`, `form … for`),
+w `rules` (tam nie ma żadnego zapytania), jako wartość w wyrażeniu (`let x = sql(update …)`, warunek `if`),
+jako źródło pętli `for`. Powód: operacje zbiorcze (zamknięcie okresu, przeliczenie cen) są zwykłą potrzebą,
+a zmiana danych ma się zdarzać tylko wtedy, gdy autor wprost ją zlecił, raz, w znanym momencie.
+**[U]** (Michał, 2026-12-19) To dwa rozłączne przypadki, jak funkcja i procedura: `select` daje wartość
+albo wiersze i stoi tam, gdzie są potrzebne; `insert`, `update`, `delete` nie dają nic i stoją same.
+`select`, którego wynik nie jest użyty, to błąd. Jedno `sql( … )` dla obu; osobne słowo dla zmiany danych
+(`exec( … )`) odrzucone, bo pierwsze słowo zapytania mówi to samo. `replace` nie wchodzi (nie ma go
+w PostgreSQL), polecenia zmieniające schemat też nie (`create`, `alter`, `drop`).
+**[P]** Liczbę zmienionych wierszy daje osobny zapis, do ustalenia.
+
+#### 71
+
+**[U] Przepisanie po nazwach: `fill`** (Michał, 2026-12-19; pomysł „rzutowania” wyniku zapytania na pola,
+dwie postacie i cel jego). Cel stoi zawsze: wiersz siatki (`row`), grupa albo panel (`[Address]`) albo okno
+(`[OrderForm]`); postaci bez celu nie ma.
+- `fill <cel> from sql(select Price, Unit …);` wymaga listy kolumn; każda musi mieć pole w celu (literówka
+  to błąd kompilacji); `*` tutaj to błąd kompilacji.
+- `fill matching <cel> from sql(select * …);` wypełnia te pola celu, których nazwy pasują, resztę pomija;
+  słowo `matching` jest jawną zgodą autora. Tak samo ze źródłem `@Customers([CustomerId])`, które nie ma
+  listy kolumn. Klucz wiersza docelowego nigdy nie jest nadpisywany.
+
+Powód listy jako postaci domyślnej: przy `*` kolumna o przypadkowo pasującej nazwie (albo dopisana później
+do tabeli) nadpisuje pole po cichu. Słowo `full` zastąpione przez `matching`, bo wypełniane są pola
+pasujące, nie wszystkie. `fill` jest poleceniem, więc stoi w bloku.
+
+#### 72
+
+**[U] Jedno uruchomienie kodu to jedna transakcja** (Michał, 2026-12-19). Uruchomieniem jest zdarzenie
+albo czynność z jej przechwyceniami (`save` razem z `before save` i `after save`), a w przyszłości także
+start programu, zadanie okresowe i skrypt bez okna. Wszystko, co uruchomienie zmieniło w bazie, zatwierdza
+się po udanym zakończeniu, a po `fail` albo błędzie jest cofane w całości: `fail` znaczy „zatrzymaj i nic
+się nie stało”. Autor nie pisze nic. Polecenia stoją tylko w blokach `on`, `before`, `after` (góra pliku to
+deklaracje, funkcję wywołuje blok), więc nie ma miejsca, w którym zmiana danych działałaby poza transakcją.
+Same klamry nie oznaczają transakcji. **Odłożone:** jawny blok (roboczo `transaction { … }`) dla trzech
+znanych przypadków: przetwarzanie zbiorcze w pętli (jeden błąd nie cofa reszty, krótkie blokady), zapis,
+który ma przetrwać błąd (dziennik prób), nadawanie numerów dokumentów. Dodanie bloku nie psuje skryptów.
+
+#### 73
+
+**[U] Pole łączy się z kolumną tylko wtedy, gdy nazywa się tak samo** (Michał, 2026-12-19), z dokładnością
+do wielkości liter (pkt 67). Kolumna `issue_date` wymaga pola `issue_date`; kompilator nie usuwa
+podkreślników ani niczego nie zgaduje („żadnych usuwań podkreślników”). Inną nazwę na ekranie daje `as`
+w zapytaniu: `select issue_date as IssueDate`. Wzór: kontrolki powiązane z danymi w Delphi. **Odłożone:**
+jawna lista par w wiązaniu (`form [OrderForm] for @Orders (IssueDate = issue_date, …);`) dla baz, których
+nazw nie da się użyć wprost.
+
+#### 74
+
+**[U] Zakres SQL w pierwszej wersji** (Michał, 2026-12-19); wszystko poniżej działa tak samo w SQLite,
+MariaDB/MySQL i PostgreSQL, bez adapterów.
+- Wchodzi: `select` z listą kolumn, `as`, `distinct`; `from` z `inner join` i `left join`; `where`
+  z `and`, `or`, `not`, porównaniami, `like`, `in (…)`, `between`, `is null`; `group by`, `having`, `count`,
+  `sum`, `min`, `max`, `avg`; `order by`, `limit`; podzapytania w `where` i w liście kolumn;
+  `insert … values`, `update … set … where`, `delete … where`; `case when … then … else … end`; `||`.
+- Nie wchodzi: `union`, `intersect`, `except`; `with`; funkcje okna; `insert … select`; `right join`,
+  `full join`; funkcje własne baz poza krótką listą wspólną (do ustalenia osobno).
+
+Konstrukcja spoza zakresu to błąd kompilacji z jej nazwą. Zakres rozszerzamy, gdy pojawi się potrzeba.
+
+#### 75
+
+**[U] Funkcje własne autora są w pierwszej wersji, w obrębie jednego pliku** (Michał, 2026-12-19): autor
+pisze funkcję raz i używa jej w blokach tego okna. Funkcję wywołuje blok, więc jej zapytania należą do
+transakcji uruchomienia (pkt 72). Wspólne funkcje kilku okien i łączenie skryptów: osobna rozmowa,
+zapowiedziana przez Michała. **[U] Słowo `function`** (Michał, 2026-12-19):
+`function gross(net: decimal, rate: decimal): decimal { return net * (1 + rate / 100); }`. Rodzina różni
+się tu sama (`func` w Go i Swift, `fn` w Rust), więc rozstrzyga zrozumiałość (pkt 66); słowo znane z PHP,
+JavaScriptu i Delphi. **[P]** Typ wyniku po dwukropku, jak typ parametru; funkcja bez wyniku go nie ma;
+wynik oddaje `return`.
+
+#### 76
+
+**[U] Okno oddaje wynik: `open` jest wyrażeniem, a okno zamyka się przez `close wartość;`** (Michał,
+2026-12-19). W oknie wyboru: `on open in [Customers] (row) { close row.Id; }`; w oknie wywołującym:
+`let id = open [CustomerPicker];`. Zamknięcie bez wartości (krzyżyk, Anuluj, samo `close;`) daje wartość
+pustą, więc `id.isSet` obsługuje rezygnację. Okno działa jak funkcja: przyjmuje argumenty i oddaje wartość,
+a kompilator sprawdza typ wyniku. `open` bez użycia wyniku zostaje zwykłym poleceniem. Odrzucony blok po
+zamknięciu (`open … then (id) { … }`). **[P]** Typ wyniku okna wynika z jego instrukcji `close`; wszystkie
+muszą oddawać ten sam typ. Związek z `result="…"` na przycisku w sform: do uzgodnienia z sesją SFORM.
+
+#### 77
+
+**[U] Kolumna liczona w siatce jest regułą dla wiersza; zdarzenia `on calc` nie ma** (Michał, 2026-12-19:
+„reguła jako pierwszy wybór i jedyny”): `rules in [Lines] (row) { row.Value = row.Quantity * row.Price; }`.
+Ten sam blok `rules` z dopiskiem `in [Siatka] (row)` znanym ze zdarzeń; te same zasady co w pkt 52 i 58
+(samo wyrażenie, bez zapytań, cykle to błąd). Reguła wiersza może czytać pola okna, więc rachunek zależny
+od przełącznika użytkownika (przypadek Michała) zapisuje się wyrażeniem warunkowym i przelicza po każdej
+zmianie przełącznika. Uzasadnienia dla `on calc` nie znaleziono: dane z innej tabeli daje `join`
+w zapytaniu wiązania albo polecenie w `on change`, a zdarzenie pozwalałoby na zapytanie dla każdego wiersza
+przy każdym odświeżeniu.
+
+#### 78
+
+**[U] Okno dołącza się przez samo użycie nazwy; `uses` ani `import` dla okien nie ma** (Michał, 2026-12-19).
+`open [ProductsWindow];` wystarcza: nazwa okna to nazwa pliku (pkt 35), więc kompilator sam znajduje
+`ProductsWindow.sform.xml` i `ProductsWindow.slogic`, sprawdza parametry i dołącza okno. Menu aplikacji to
+zwykły formularz z elementem `<menu>` sform (`Main.sform.xml`, `Main.slogic` z `on click in [Products]
+{ open [ProductsWindow]; }`): menu zna okna, okna nie wiedzą o menu. Słowo w rodzaju `uses` będzie
+potrzebne tylko dla plików z funkcjami wspólnymi, których nie wskazuje żadne `open` (do omówienia).
+
+#### 79
+
+**[U] Kierunek: ogólne okno dla dowolnej tabeli** (Michał, 2026-12-19, „OK”): `form [Crud](t: table);
+grid [Rows] for t;`, wywołanie `open [Crud](@Categories);`. Kolumny, typy, klucz i listy wyboru daje
+katalog schematu. Wymaga typu `table` jako parametru i siatki w sform bez kolumn wypisanych w pliku
+(do uzgodnienia z sesją SFORM). **Odłożone poza pierwszą wersję** (życzenie Michała): listowanie tabel
+z katalogu w kodzie zamiast wypisywania ich nazw. Okno bez `for` nie ma związku z bazą
+(`form [Calculator];`).
+
+#### 80
+
+**[U] Zmienna okna to `let` na górze pliku, poza blokami** (Michał, 2026-12-19). To samo słowo co w bloku;
+o czasie życia decyduje miejsce: zmienna w bloku żyje do końca bloku, zmienna poza blokami od otwarcia do
+zamknięcia okna. Każde otwarte okno ma własne zmienne. Reguły mogą je czytać, a zmiana zmiennej w bloku
+przelicza reguły jak zmiana pola: `let unlocked = false; rules { [Lines].readonly = not unlocked; }
+on click in [Unlock] { unlocked = true; }`. Odrzucone osobne słowo (`state`).
+
+#### 81
+
+**[U] Jedno zdarzenie dla kontrolek kontenera: `on click in [Digits].* (b) { … }`** (Michał, 2026-12-19).
+`[Kontener].*` oznacza wszystkie kontrolki wewnątrz kontenera, na dowolnej głębokości, które dane zdarzenie
+zgłaszają; zapis z gwiazdką pokazuje, że chodzi o dzieci, nie o sam kontener (uwaga Michała). Blok dostaje
+kontrolkę, której zdarzenie dotyczy (`b.caption`), jak blok siatki dostaje wiersz. Poziomów i ścieżek
+w stylu XPath nie ma: nazwy w formularzu są jednoznaczne, więc wskazuje się po nazwie ten kontener,
+o który chodzi (`[TwoCalc].*` to oba kalkulatory, `[Digits1].*` jeden). Kompilator zna z sform, które
+kontrolki zgłaszają które zdarzenie, i zgłasza błąd, gdy w kontenerze nie ma żadnej takiej. Odrzucone:
+`any button of [Digits]`, `each [Digits]`, tylko bezpośrednie dzieci. **Uwaga:** Michał chce, żeby
+w sform każda kontrolka zgłaszała `click`, `hover`, `enter`, `exit` (przekazane sesji SFORM 2026-12-19);
+gdy to nastąpi, samo zdarzenie przestanie wybierać rodzaj kontrolki i `[Kontener].*` z `click` obejmie
+także pola, więc może być potrzebne zawężenie do rodzaju.
+
+#### 82
+
+**[U] Nadawca zdarzenia to argument bloku; udostępnia właściwości wspólne i daje się porównać**
+(Michał, 2026-12-19). W `on click in [Digits].* (b) { … }` nazwa `b` oznacza kontrolkę, która zgłosiła
+zdarzenie. Kompilator zna z pliku sform dokładną listę kontrolek, które łapie `[Digits].*`, więc nadawca
+nie jest niewiadomą jak `Sender` w Delphi i rzutowania nie ma. Dozwolone: (1) właściwości, które mają
+wszystkie złapane kontrolki (`b.caption`, `b.name`); gdy jedna z nich danej właściwości nie ma, to błąd
+kompilacji wskazujący tę kontrolkę po nazwie; (2) porównanie z konkretną kontrolką: `if b == [Clear] { … }`.
+Zmieniać wolno tylko atrybut, który każda złapana kontrolka ma w `var` (pkt 51); odczyt działa zawsze.
+Sam kontener do `[Digits].*` nie należy: jego zdarzenie obsługuje osobny blok `on click in [Digits]`.
+Odłożone: zawężenie do rodzaju przy wyborze (`[Digits].button`, pytanie 1a) oraz sprawdzenie rodzaju
+w kodzie (`if b is button { … }`), które wymaga osobnej reguły typów.
+
+#### 83
+
+**[U] Funkcję z pliku wspólnego wywołuje się z nazwą pliku: `Pricing.gross(net, rate)`** (Michał,
+2026-12-19: „krótka, jasna”). Plik `Pricing.slogic` bez okna zawiera funkcje wspólne kilku okien. Dołącza
+się go przez samo użycie nazwy, jak okno w `open [ProductForm];` (pkt 78); słowa `uses`, `import` ani
+`include` nie ma. Przy wywołaniu widać, skąd funkcja pochodzi, a dwa pliki mogą mieć funkcje o tej samej
+nazwie. Funkcję z własnego pliku okna wywołuje się gołą nazwą (`gross(…)`), więc zapis odróżnia jedną od
+drugiej. Odrzucone: `uses Pricing;` z gołym wywołaniem (drugi sposób dołączania obok okien, nie widać
+pochodzenia), widoczność wszystkich funkcji katalogu bez nazwy pliku.
+
+#### 84
+
+**[U] Plik wspólny zawiera tylko funkcje; funkcje mogą pytać bazę** (Michał, 2026-12-19). Funkcja z pliku
+wspólnego może użyć `sql( … )` i `@Tabela(klucz)`; działa w transakcji tego uruchomienia, które ją wywołało
+(pkt 72). W pliku wspólnym nie ma odwołań `[Kontrolka]`, bloków `on`, `before`, `after`, `rules` ani `let`
+na górze pliku: wszystko z okna funkcja dostaje parametrem, więc plik da się zrozumieć bez znajomości okien.
+Odrzucone: `let` na górze pliku wspólnego (stan dzielony między oknami), plik bez dostępu do bazy (odpada
+np. numeracja dokumentów). Stałą wspólną zapisuje się funkcją bez parametrów (`Pricing.vatRate()`); osobne
+słowo na wartość niezmienną jest odłożone.
+
+#### 85
+
+**[U] Kompilator zna bazę z pliku ze schematem w repozytorium** (Michał, 2026-12-19). Kompilacja nie łączy
+się z bazą, więc daje ten sam wynik u każdego i w CI, a zmiana schematu jest w historii obok zmiany
+skryptów. Przy starcie program porównuje bazę z plikiem i odmawia pracy, gdy się różnią. Plik powstaje
+ręcznie albo poleceniem, które wypisuje go z istniejącej bazy; to polecenie pokrywa życzenie Michała
+(„w przyszłości chciałbym również czytać z bazy”, np. gdy nie ma skryptu tworzącego bazę, a jest do niej
+dostęp). Odrzucone: odczyt z żywej bazy przy każdej kompilacji (wynik zależy od podłączonej bazy),
+deklaracje tabel w skryptach. Format pliku i miejsce narzędzia czytającego bazę: pytania otwarte 10 i 12.
+
+#### 86
+
+**[U] Plik ze schematem jest neutralny wobec silnika: `create table` z sześcioma typami slogic** (Michał,
+2026-12-19). Żaden z trzech silników nie obejmuje pozostałych i żaden nie jest ważniejszy, więc kompilator
+pracuje na jednym zapisie wewnętrznym („super SQL”). Jest to standardowy `create table` (SQL-92) tam,
+gdzie standard wystarcza i silniki go rozumieją; w miejscach, gdzie się różnią (klucz nadawany przez bazę,
+typ logiczny, tekst bez limitu, data z godziną), plik ma jedno ustalone słowo i typy z pkt 62. Baza może
+pochodzić z dwóch stron. **Baza własna:** plik pisze programista i on jest źródłem prawdy; narzędzie
+wypisuje z niego `create table` wybranego silnika. **Baza z zewnątrz:** źródłem prawdy jest baza; plik
+powstaje z jej katalogu (`information_schema`, w SQLite `pragma`), tabel nie tworzymy ani nie zmieniamy,
+a dane czytamy i zapisujemy w postaci, którą baza narzuca. Dlatego plik zawsze podaje dialekt, z którego
+powstał albo dla którego jest przeznaczony, i pamięta typ rodzimy kolumny tam, gdzie różni się on od
+domyślnego odwzorowania typu slogic (np. data trzymana w SQLite jako tekst, wartość logiczna w MySQL jako
+`tinyint(1)`). Odłożone: czytanie plików SQL w dialektach (kto ma tylko skrypt, wczytuje go do pustej
+bazy i czyta z niej). Odrzucone: prawdziwy SQL docelowej bazy jako plik schematu, XML, własny zapis
+niepodobny do SQL.
+
+#### 87
+
+**[U] Plik ze schematem podaje dialekt w pierwszym wierszu, a typ rodzimy dopiskiem `native` przy
+wyjątkach** (Michał, 2026-12-19):
+
+```sql
+schema for mysql;
+
+create table Products (
+    Id        int primary key auto,
+    Name      text not null,
+    Price     decimal(12,2),
+    Active    bool,
+    Withdrawn date native varchar(10)
+);
+```
+
+Kolumna bez dopisku ma odwzorowanie domyślne dla danego silnika (`bool` w MySQL to `tinyint(1)`); `native …`
+stoi tylko tam, gdzie baza trzyma dane inaczej, więc plik własnej bazy zwykle nie ma go wcale. Plik
+przyjmuje też standardowe nazwy typów jako równoważne naszym (`integer` obok `int`, `boolean` obok `bool`).
+**[U]** Klucz nadawany przez bazę oznacza słowo `auto` (Michał, 2026-12-19); odrzucone `identity`,
+`auto_increment` (słowo jednego silnika) i pełny zapis standardu. Odrzucone: czysty standard SQL jako plik wczytywany
+wprost do baz (standardowe `generated … as identity` przyjmuje tylko PostgreSQL, a standardowego tekstu
+bez limitu żaden z trzech silników; ocena z pamięci, do sprawdzenia na żywych bazach przy implementacji),
+informacje w komentarzach o umówionej składni (literówka w komentarzu nie jest błędem, a narzędzia
+komentarze gubią), typy rodzime w osobnym pliku, typ rodzimy przy każdej kolumnie.
+
+#### 88
+
+**[U] W `sql( … )` kolumna przyjmuje `.isEmpty` i `.isSet`; reszta to czysty SQL** (pomysł Michała,
+2026-12-19). `where LastName.isEmpty` znaczy „puste w dowolnej postaci” i mówi wprost, że autor `NULL`
+od `''` nie rozróżnia i o tym wie. Kompilator zna kolumnę ze schematu i wysyła `LastName = ''` dla kolumny
+`not null`, a `(LastName = '' or LastName is null)` dla kolumny przyjmującej `NULL`; `.isSet` to
+zaprzeczenie. Dla liczb, dat i wartości logicznych `.isEmpty` to `is null`. Zapisy `LastName = ''`
+i `LastName is null` zachowują dokładne znaczenie SQL, więc baza, która obie postaci rozróżnia (np. `NULL`
+= „weź wartość domyślną”, `''` = „celowo puste”), jest obsługiwana bez strat; wolno też pisać pełne
+`A = '' or A is null` (uwaga Michała). **Pusta zmienna tekstowa jako parametr** idzie do bazy jako `NULL`,
+a przy zapisie do kolumny, która `NULL` nie przyjmuje, jako `''` (jak `save`, pkt 56); gdy taka zmienna stoi
+w porównaniu `=`, kompilator ostrzega i podpowiada `.isEmpty`. Do czego służy `NULL` w slogic: jedno
+znaczenie „nie wypełniono”, bo formularz nie zna różnicy między „nieznane” i „puste”. Ograniczenie: pole
+formularza ma jeden stan pusty (pkt 55), więc okno tej różnicy nie pokaże ani nie pozwoli wybrać; nietknięta
+wartość zostaje w bazie bez zmian. Odrzucone: zawsze `''`; ciche zrównanie `NULL` i `''` przez kompilator
+w każdym odczycie kolumny tekstowej (gubi rozróżnienie i zmienia zapytanie za plecami autora).
+
+#### 89
+
+**[U] `decimal` w SQLite to liczba całkowita w najmniejszych jednostkach** (Michał, 2026-12-20). SQLite nie
+ma dokładnego typu dziesiętnego (ułamki zapisuje zmiennoprzecinkowo), więc w bazie własnej kolumna
+`decimal(12,2)` trzyma `19.99` jako `1999`. Kompilator zna skalę ze schematu i przelicza sam: w skrypcie
+i w zapytaniu pisze się `19.99`, a `sum` i porównania liczone przez bazę są dokładne. Koszt: inne narzędzie
+zobaczy w bazie `1999`; kompilator musi poprawnie przeliczać mnożenie, dzielenie i różne skale wewnątrz
+zapytań. W bazie z zewnątrz obowiązuje postać zastana, zapisana przez `native` (pkt 87). Odrzucone: zapis
+zmiennoprzecinkowy z zaokrągleniem przy odczycie (poprawność tylko praktyczna), tekst (baza sortuje go
+jak napisy, a `sum` i tak liczy zmiennoprzecinkowo).
+
+#### 90
+
+**[U] Funkcje dostępne w `sql( … )` w pierwszej wersji** (Michał, 2026-12-20), w zapisie standardu,
+tłumaczone przez kompilator na zapis każdego silnika: puste wartości `coalesce(a, b)`, `nullif(a, b)`;
+tekst `upper`, `lower`, `trim`, `length`, `substring(t from 1 for 3)`, `replace(t, a, b)`; liczby `abs`,
+`round(n, 2)`; daty `current_date`, `current_timestamp`, `extract(year|month|day from d)`; zamiana typu
+`cast(x as typ)` z sześcioma typami slogic; do tego funkcje zbiorcze z pkt 74. Nową funkcję dodaje się
+przy potrzebie, razem z tłumaczeniem na trzy silniki. Poza listą: rachunek na datach (osobna decyzja),
+funkcje własne silników (pkt 74), wyrażenia regularne, formatowanie liczb (należy do formularza).
+
+#### 91
+
+**[U] Rachunek na datach to funkcje `addDays`, `addMonths`, `addYears`, `daysBetween`** (Michał,
+2026-12-20), te same w kodzie i w `sql( … )`: `[DueDate] = addDays([InvoiceDate], 14);`,
+`sql(select count(*) from Invoices where addDays(IssueDate, 30) < current_date)`. Jednostka jest w nazwie.
+Funkcja o własnej nazwie kosztuje tyle samo co standardowa: jedno tłumaczenie na każdy silnik, napisane
+raz w kompilatorze (pytanie Michała o sens funkcji własnych). **[P]** Zachowanie na końcu miesiąca jest
+jedno dla wszystkich silników (31 stycznia plus miesiąc to ostatni dzień lutego); kompilator wyrównuje
+różnice silników. Odrzucone: `+` i `-` na datach (nie widać jednostki, nie da się dodać miesiąca), zapis
+standardu `d + interval '30' day` (nowy rodzaj wartości dla jednego zastosowania).
+**Uwaga Michała (2026-12-20):** obawa, że powstaje „esperanto”, czyli język łączący wiele innych, którego
+nikt nie używa. Bez alternatywy; miarą jest krótka lista elementów własnych w `docs/syntax.md` (tabela 2)
+i to, czy przykłady w `examples/` czyta się bez nauki.
+
+#### 92
+
+**[U] `sql( … )` zostaje jawną granicą między dwoma silnikami** (Michał, 2026-12-20). slogic pracuje na
+danych okna, baza na wielu wierszach naraz; nawias `sql( … )` pokazuje na piśmie, gdzie pracuje baza.
+Własny parser służy do małych dodatków wewnątrz SQL (`.isEmpty`, `addDays`, `[Pole]`, `$zmienna`), nie do
+zastępowania go. Odrzucone: składnia w stylu ORM zamiast zapytań (przy złączeniach i sumach wymaga funkcji
+bezimiennych, zapisu obiektu i nawigacji po powiązaniach, czyli więcej nowej składni niż reszta języka,
+a SQL czytelnik już zna); brak rozróżnienia z kompilatorem decydującym, co idzie do bazy (jak LINQ: nie
+wszystko da się przetłumaczyć, a autor nie widzi, gdzie pracuje baza). Część w stylu ORM już jest:
+`form … for @T`, `detail`, `grid … for @T`, `@T(klucz)`, `save`, `delete`. Kolejne skróty dodaje się
+pojedynczo, gdy prosty przypadek powtarza się w przykładach (kandydat: liczenie wierszy przed usunięciem).
+
+#### 93
+
+**[U] Znak `$` stoi przed zmienną zawsze, w kodzie i w `sql( … )`** (Michał, 2026-12-20; zmienia pkt 17).
+Dotyczy wszystkiego, co powstaje w skrypcie: zmiennych z `let` (`let $id = …;`), parametrów funkcji
+(`function gross($net: decimal, $rate: decimal): decimal`), argumentów bloków (`($row)`, `($b)`). Pole po
+kropce jest gołe (`$row.Price`), nazwy funkcji też. Trzy źródła mają trzy znaki: `[x]` formularz, `@x`
+baza, `$x` skrypt; gołe zostają słowa języka, funkcje i kolumny wewnątrz zapytania. `@` zostaje, bo
+`Customers($id)` bez znaku wygląda jak wywołanie funkcji. `let` zostaje: `$` mówi „to zmienna”, `let` mówi
+„odtąd istnieje” (chroni przed literówką, ustala typ i zasięg). Powód: większy przykład
+(`examples/invoices/`) pokazał, że zmienna `id` przy tabeli z kolumną `Id` to zwykły przypadek, a bez
+znaku jedynym wyjściem było przemianowanie zmiennej; `$` daje jeden zapis w kodzie i w zapytaniu. Koszt:
+gęstsze reguły wiersza (`$row.Net = $row.Quantity * $row.Price;`) i drugie odstępstwo od rodziny Go, Rust,
+Swift (pkt 60). Wcześniejsze punkty tego ADR piszą zmienne bez znaku; obowiązuje zapis stąd. Odrzucone:
+`$` obowiązkowy tylko w zapytaniu i opcjonalny poza nim (przyjęte i cofnięte tego samego dnia: ta sama
+nazwa wyglądała różnie kilka wierszy od siebie, powstawały dwie szkoły i trzeba było pamiętać, gdzie znak
+jest konieczny); `$` opcjonalny wszędzie (w zapytaniu goła dwuznaczna nazwa byłaby cichą pułapką);
+dwukropek `:id` w zapytaniu; błąd przy kolizji.
+
+#### 94
+
+**[U] Zdarzenia zgłasza tylko interfejs, nie kod** (Michał, 2026-12-20: „są sklejone z kontrolkami”;
+„jeśli się nie sprawdzi, będziemy poprawiać”). Przypisanie z kodu (`[CustomerId] = id;`) nie uruchamia
+`on change in [CustomerId]`: zdarzenie znaczy, że użytkownik coś zrobił. Kod robi to, co napisano, bez
+łańcuchów i pętli zdarzeń. To, co ma obowiązywać zawsze, należy do reguł (`rules`), które przeliczają się
+po każdym uruchomieniu kodu; czynność wspólną dla zdarzenia i dla kodu wynosi się do funkcji. Odrzucone:
+każda zmiana wartości zgłasza `change` (zdarzenia wywołują się nawzajem, jak `OnChange` po przypisaniu
+w Delphi).
+
+#### 95
+
+**[U] Jedna lista funkcji, ta sama w kodzie i w `sql( … )`** (Michał, 2026-12-20). Funkcje z pkt 90 i 91
+(`round`, `length`, `upper`, `lower`, `trim`, `replace`, `abs`, `coalesce`, funkcje dat) działają w obu
+miejscach z tym samym wynikiem. Części daty to `year(d)`, `month(d)`, `day(d)`; standardowe
+`extract(year from d)` zostaje w zapytaniu jako zapis równoważny. Zasada jak przy `.isEmpty` i `addDays`:
+jedno słowo, jedno znaczenie po obu stronach granicy. Koszt: każda funkcja ma wykonanie w slogic i w każdym
+silniku, a wyniki muszą się zgadzać (zaokrąglanie połówek, wielkość liter poza ASCII); sprawdzają to testy
+porównujące. Odrzucone: dwie osobne listy.
+
+#### 96
+
+**[U] Bieżący rekord okna nazywa się w wierszu `form`: `form [CustomerForm] for @Customers ($record);`**
+(Michał, 2026-12-20; zastępuje pkt 43). Nazwę nadaje autor, jak `($row)` w nagłówku bloku (może być
+`($customer)`); fragment w nawiasie jest nieobowiązkowy i potrzebny tylko oknu, które sięga do rekordu
+w kodzie. `$record` to wiązanie z rekordem, który okno pokazuje, nie kopia: `$record.Name` i `[Name]` to
+ta sama wartość, ale `$record` sięga do każdej kolumny tabeli, także bez pola na formularzu (`close
+$record.Id;`, `where CustomerId = $record.Id`). **[P]** Przez `$record` można też ustawić kolumnę bez pola
+(`$record.ModifiedAt = today();`), zapisuje ją `save`. `$row` to wiersz, którego dotyczy blok (zmieniony,
+usuwany, każdy po kolei w regule i w pętli), nie wiersz pod kursorem. Odrzucone: `Customers.Id` z pkt 43
+(goła nazwa dla danej; w zapytaniu o tabelę okna, np. `select count(*) from Customers where … and Id !=
+Customers.Id`, baza czyta ją jako kolumnę sprawdzanego wiersza); `@Customers.Price` na wzór `TDataSet`
+z Delphi (tam nazwa oznaczała kursor, u nas `@Customers` oznacza tabelę: zawodzi, gdy tabela jest w oknie
+dwa razy, gdy kod dotyczy wiersza innego niż ten pod kursorem i w oknie ogólnym; myli się
+z `@Customers($id)`; `@` znaczyłoby raz bazę, raz okno).
+**Druga droga, równorzędna** (Michał, 2026-12-20: „już jest i nie wymaga niczego”): pole niewidoczne
+w pliku formularza, `<number name="Id" visible="false"/>`, i wtedy zwykłe `[Id]`, jak ukryte pole
+formularza w HTML (`sform check` taki plik przyjmuje; nie sprawdzono, czy wartość trafia do przeglądarki).
+Pasuje, gdy okno często sięga do kolumny; `$record` pasuje, gdy nie chcemy ruszać pliku formularza albo
+kolumna jest poufna. Odrzucone: `[Id]` dla kolumny, której w pliku formularza nie ma (łamie regułę
+„`[x]` to element sform”, daje `[x]` bez właściwości kontrolki i osłabia wykrywanie literówek).
+
+#### 97
+
+**[U] Wstawka w napisie zostaje w klamrach: `"Klient ma {$used} faktur"`** (Michał, 2026-12-20), mimo że
+zmienna ma już znak `$`. Jedna reguła dla zmiennych, pól i działań (`{$current + 1}`, `{[Lines].count}`),
+koniec wstawki jest zawsze widoczny (`"Masz {$used}."`), a `$` w zwykłym tekście nie wymaga oznaczania.
+Odrzucone: `"Klient ma $used faktur"` jak w PHP (dwie postaci wstawki; nie wiadomo, czy kropka po nazwie
+kończy zdanie, czy zaczyna pole).
+
+#### 98
+
+**[U] DuckDB nie wchodzi na listę obsługiwanych baz** (Michał, 2026-12-20, „na razie”). Powody: silnik
+służy do analizy i raportów, nie do zapisu rekordów przez wielu użytkowników, a jego sterownik dla Go
+wymaga cgo, którego rodzina go*go nie używa (oba z wiedzy Claude'a, niesprawdzone). Lista zostaje:
+SQLite, MariaDB/MySQL, PostgreSQL.
+
+#### 99
+
+**Stan w sform: zdarzenia wspólne `click`, `enter`, `exit`, `hover`** (wiadomość sesji SFORM, 2026-12-20;
+gosformgo `a544c5a`, ADR 0045 sform; decyzje Michała zapadły tam). Kontrolki z kursorem (pola, przyciski,
+siatka, drzewo, kalendarz) zgłaszają wszystkie cztery; elementy bierne (`note`, `progress`, `history`)
+`click` i `hover`; kontenery (`group`, `fields`, `row`, panele, `buttons`) tylko `enter` i `exit`;
+`menuitem`, `submenu`, `tool` i czynność wiersza siatki zostają przy własnym kliknięciu. `hover` to jedno
+zdarzenie po ok. 0,5 s spoczynku myszy, bez zdarzenia opuszczenia. Kolejność: `change` przed `exit`,
+wyjście z pola przed kliknięciem przycisku. Strona wysyła zdarzenie tylko wtedy, gdy program go słucha.
+Kontrakt podaje najbliższy nazwany kontener kontrolki (`Field.Parent`), z czego kompilator wyliczy
+`[Kontener].*`. **Skutki dla slogic:** (1) `on click in [Digits].*` łapie teraz także pola leżące
+w kontenerze, więc zawężenie do rodzaju (pytanie 1a) przestało być sprawą na później; (2) blok
+`on click in [Kontener]` dla samego kontenera (pkt 82) nie ma czego obsłużyć, bo kontener `click` nie
+zgłasza; (3) nadal brakuje wejścia dla programu bez struktury Go: przy starcie ma on podać listę
+słuchanych zdarzeń (kompilator zna ją z bloków `on`) i dostawać zdarzenie jako kontrolka, zdarzenie,
+argumenty; ADR 0045 sform zapisuje to jako następny krok do ustalenia ze slogic.
+
+#### 100
+
+**[U] Zawężenie do rodzaju kontrolki: `on click in [Digits].button ($b) { … }`** (Michał, 2026-12-20).
+Po kropce zamiast gwiazdki stoi nazwa elementu sform (`button`, `edit`, `check` i pozostałe). Wszystkie
+złapane kontrolki są jednego rodzaju, więc mają te same właściwości (`$b.caption` zawsze działa).
+`[Digits].*` zostaje i znaczy „wszystko w kontenerze, co to zdarzenie zgłasza”. Z właściwością kontrolki
+(`[Digits].visible`) zapis się nie myli, bo po `in` może stać tylko kontrolka albo wybór kontrolek.
+Odrzucone: `on click in button of [Digits]` (nowe słowo i drugi kształt nagłówka), brak zawężenia.
+Odłożone nadal: sprawdzenie rodzaju w kodzie (`if $b is button { … }`).
+
+#### 101
+
+**[U] Nazwę nadaje `as`; nowy rekord otwiera `new [Okno]`** (Michał, 2026-12-20; zmienia pkt 63, 64 i 96).
+- **`as $nazwa` wszędzie, gdzie nadaje się nazwę:** `form [CustomerForm] for @Customers as $record;`
+  (nazwa rekordu tabeli, który okno pokazuje, jak alias tabeli w SQL), `on change in [Lines] as $row { … }`,
+  `rules in [Lines] as $row { … }`, `on click in [Digits].button as $b { … }`. Nawias okrągły zawiera
+  odtąd zawsze wartości: argumenty funkcji, klucz w `open [X](…)` i w `@T(…)`, parametry okna. Zastępuje
+  `($row)`, `($b)`, `($record)`. Powód (Michał): nawias z nazwą czytało się jak argument, a `open [X](k)`
+  i `new [X]($n)` miałyby zbyt podobny zapis przy różnym znaczeniu nawiasu; znaczący odstęp odrzucony.
+- **`new [InvoiceForm];`** otwiera okno na nowym rekordzie i zastępuje `open [InvoiceForm](new);`, w którym
+  słowo języka stało w miejscu wartości. `open` zostaje dla istniejącego rekordu i okna bez rekordu.
+  `new;` bez nazwy okna to nadal nowy rekord w bieżącym oknie; `after new` otwieranego okna działa w obu
+  przypadkach. `let $id = new [CustomerForm];` oddaje wynik jak `open`.
+- **Wartości początkowe:** `new [InvoiceForm] as $inv { $inv.CustomerId = $record.Id; }`. `$inv` to
+  rekord, który właśnie powstaje w otwieranym oknie; nazwa działa tylko w klamrach. Blok wykonuje się po
+  `after new` otwieranego okna i przed jego pokazaniem; wartości są w buforze okna, do bazy zapisuje je
+  dopiero `save` w tym oknie. Kompilator sprawdza kolumny i typy ze schematu. `as` bez bloku, wartość
+  zamiast nazwy i nazwa już zajęta to błędy. `open` nie ma bloku: istniejący rekord przychodzi z bazy.
+- Potwierdzone po rozważeniu (Michał, 2026-12-20): zostaje `new [InvoiceForm] as $inv`. Odrzucone:
+  `$inv = new [InvoiceForm]` (`=` po `new [Okno]` znaczy już wynik okna z `close`, a przypisanie
+  sugeruje, że nazwa żyje po instrukcji), `new as $inv [InvoiceForm]` (`as` stałoby przed tym, co
+  nazywa, inaczej niż wszędzie indziej i niż w SQL).
 
 ## Kolejność prac
 
