@@ -44,3 +44,19 @@ The database file is created next to the program on the first run, from `schema.
 to start again.
 The form files pass `sform check`.
 Comments inside the files are in Polish for now.
+
+## Editing an example
+
+`tools/studio` is a prototype of a project editor (proposal: [docs/adr/0003-studio.md](../docs/adr/0003-studio.md),
+in Polish): the files of a program on the left, a live preview of the form with its source below, the script on the
+right, problems as you type, a property list and the running program. It writes files in the directory it is given,
+so work on a copy:
+
+```
+cp -R examples/products /tmp/products
+cd tools/studio
+GOWORK=$PWD/../../.work/go.work GOPROXY=off go run -tags sform . /tmp/products
+```
+
+The page is at `http://127.0.0.1:8779/` and answers the local machine only. A directory that does not exist yet
+starts a new program.

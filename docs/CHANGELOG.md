@@ -92,3 +92,9 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   of the start window until `app.slogic` has a way to give one.
 - 2026-12-20: `program "Name" version "1.0";` in `app.slogic` names the program and its version
   (ADR 0001 point 145); the application bar shows them. New error code `program.name`.
+- 2026-12-21: prototype of a project editor, `tools/studio` (proposal in ADR 0003): the files of a program,
+  a new window by name, editors with highlighting for slogic, sform and SQL, a live preview of the form,
+  problems as you type, the running program, a palette with drag and drop into the preview, a property list
+  and the events of a control. The code
+  that builds a program for a browser moved from `tools/demo/main.go` to the package `tools/demo/program`,
+  shared by both tools. New: `syntax.Keywords()`.

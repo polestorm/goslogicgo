@@ -1,5 +1,7 @@
 package syntax
 
+import "slices"
+
 import "strings"
 
 // Kind is the kind of a token.
@@ -78,6 +80,17 @@ var keywords = map[string]bool{
 	// czynności na danych (ADR 0001 pkt 36)
 	"save": true, "delete": true, "new": true, "cancel": true, "first": true, "prior": true, "next": true,
 	"last": true,
+}
+
+// Keywords returns the reserved words of the language in alphabetical order. Tools that colour or complete
+// source code read the list from here and keep no copy of their own.
+func Keywords() []string {
+	out := make([]string, 0, len(keywords))
+	for word := range keywords {
+		out = append(out, word)
+	}
+	slices.Sort(out)
+	return out
 }
 
 // Actions lists the data actions of the language in their fixed order.

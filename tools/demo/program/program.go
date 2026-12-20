@@ -1,0 +1,160 @@
+// Package program builds the web application of a slogic program with a SQLite database. The demo command and
+// the studio share it, so that both run a program the same way. The SQLite driver lives in this module and
+// not in the main one, which has no driver (ADR 0002, decision 2).
+package program
+
+import (
+	"crypto/rand"
+	"database/sql"
+	"database/sql/driver"
+	"fmt"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/polestorm/goslogicgo/check"
+	"github.com/polestorm/goslogicgo/run"
+	"github.com/polestorm/goslogicgo/sformbind"
+	"github.com/polestorm/goslogicgo/sqldb"
+	"github.com/polestorm/goslogicgo/syntax"
+	"modernc.org/sqlite"
+)
+
+// LIKE w SQLite zrównuje wielkość tylko liter a–z; własna funkcja like robi to dla każdego alfabetu,
+// więc „ż” znajduje „Żywność” (ADR 0001 pkt 139).
+func init() {
+	sqlite.MustRegisterDeterministicScalarFunction("like", 2, func(_ *sqlite.FunctionContext, args []driver.Value) (driver.Value, error) {
+		if args[0] == nil || args[1] == nil {
+			return nil, nil
+		}
+		return sqldb.Like(fmt.Sprint(textOf(args[0])), fmt.Sprint(textOf(args[1]))), nil
+	})
+}
+
+func textOf(v driver.Value) any {
+	if b, ok := v.([]byte); ok {
+		return string(b)
+	}
+	return v
+}
+
+// Program is a slogic program in a directory, ready to be built into a web application as often as its files
+// change. The database is opened by the first build that needs it and stays open until Close.
+type Program struct {
+	Dir   string
+	Debug bool                 // show the debugging log in forms with a <debug> element
+	Log   func(problem string) // receives the errors and warnings of a build; nil drops them
+	db    *sql.DB
+}
+
+// Build checks the program and returns its application. A program with errors gives an error and no handler.
+func (p *Program) Build() (http.Handler, error) {
+	fsys := os.DirFS(p.Dir)
+	loaded, problems, err := check.Load(fsys, check.Options{Forms: sformbind.Read})
+	if err != nil {
+		return nil, err
+	}
+	failed := false
+	for _, problem := range problems {
+		if p.Log != nil {
+			p.Log(problem.String())
+		}
+		failed = failed || !problem.Warning
+	}
+	if failed {
+		return nil, fmt.Errorf("the program in %s has errors", p.Dir)
+	}
+	opts := run.Options{Today: time.Now, Random: rand.Read}
+	if loaded.Schema != nil {
+		if loaded.Schema.Dialect != "sqlite" {
+			return nil, fmt.Errorf("demo runs SQLite programs, and the schema is for %s", loaded.Schema.Dialect)
+		}
+		// baza zostaje ta sama między budowami: zmiana pliku schematu nie zmienia istniejącej bazy
+		if p.db == nil {
+			if p.db, err = open(p.Dir, loaded); err != nil {
+				return nil, err
+			}
+		}
+		opts.Database = sqldb.New(p.db)
+	}
+	var trace *sformbind.Debug
+	if p.Debug {
+		trace = &sformbind.Debug{Now: time.Now, Dir: p.Dir}
+	}
+	app, err := sformbind.App(fsys, loaded, run.New(loaded, opts), "pl", trace)
+	if err != nil {
+		return nil, err
+	}
+	return app.Handler(), nil
+}
+
+// Close closes the database, when a build opened one.
+func (p *Program) Close() {
+	if p.db != nil {
+		p.db.Close()
+		p.db = nil
+	}
+}
+
+// open opens the database file of the program and creates its tables when the file is new.
+func open(dir string, loaded *check.Loaded) (*sql.DB, error) {
+	name := ""
+	for _, u := range loaded.Units {
+		for _, d := range u.Tree.Decls {
+			if decl, ok := d.(*syntax.DatabaseDecl); ok && decl.Path != nil {
+				for _, part := range decl.Path.Parts {
+					name += part.Text
+				}
+			}
+		}
+	}
+	if name == "" {
+		return nil, fmt.Errorf("app.slogic names no database file")
+	}
+	path := filepath.Join(dir, filepath.Base(name))
+	_, statErr := os.Stat(path)
+	db, err := sql.Open("sqlite", "file:"+path+"?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)")
+	if err != nil {
+		return nil, err
+	}
+	db.SetMaxOpenConns(1) // jedno połączenie: transakcje okien nie blokują się nawzajem na pliku
+	if statErr == nil {
+		return db, nil
+	}
+	if err := Create(db, dir, loaded); err != nil {
+		return nil, err
+	}
+	return db, nil
+}
+
+// Create makes the tables of the schema and runs seed.sql, when the program has one.
+func Create(db *sql.DB, dir string, loaded *check.Loaded) error {
+	for _, stmt := range sqldb.CreateSQLite(loaded.Schema) {
+		if _, err := db.Exec(stmt); err != nil {
+			return fmt.Errorf("%s: %w", stmt, err)
+		}
+	}
+	seed, err := os.ReadFile(filepath.Join(dir, "seed.sql"))
+	if err != nil {
+		return nil
+	}
+	for _, stmt := range strings.Split(string(seed), ";\n") {
+		if strings.TrimSpace(stmt) == "" {
+			continue
+		}
+		if _, err := db.Exec(stmt); err != nil {
+			return fmt.Errorf("seed.sql: %s: %w", strings.TrimSpace(stmt), err)
+		}
+	}
+	return nil
+}
+
+// WithFonts serves the font files of the binding at /fonts/ and everything else from the application.
+func WithFonts(app http.Handler) http.Handler {
+	mux := http.NewServeMux()
+	mux.Handle("/fonts/", http.FileServerFS(sformbind.Fonts))
+	mux.Handle("/", app)
+	return mux
+}

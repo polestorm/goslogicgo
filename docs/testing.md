@@ -71,6 +71,7 @@ Bez znacznika `slogic check` nie czyta zawartości formularzy, a CI nie uruchami
 | 2026-12-20 | drzewo robocze na `0a26656` | `tools/demo` na `examples/products` w Chrome, ręcznie | lista ze złączeniem i ceną brutto; okno produktu pokazuje kategorię w polu wyboru; zmiana kategorii na „Książki” zmienia VAT z 23 na 5 i brutto z 306,27 na 261,45; zapis wraca do listy z nową kategorią. Znaleziony i poprawiony błąd: puste pole daty nie było dla skryptu puste | jak wyżej |
 | 2026-12-20 | drzewo robocze na `257db8a` | `slogic run examples/hello` i `tools/demo` na `examples/login` w Chrome, ręcznie | hello: „Witaj, świecie!”, po wpisaniu imienia „Witaj, Michał!”; login: złe hasło daje komunikat „Nieprawidłowy login lub hasło” u góry okna, dobre otwiera okno „Witaj” z danymi użytkownika i czasem logowania. Znalezione: pole `<edit>` na kolumnie `datetime` przechodzi `slogic check`, a pada dopiero przy otwarciu okna | jak wyżej |
 | 2026-12-20 | drzewo robocze na `9552cc4` | `tools/demo` na `examples/orders` i `examples/shop` w Chrome, ręcznie | orders: zamówienie z dwiema pozycjami i wyliczoną wartością; nowa pozycja: szukanie „słu” w kolumnie wyboru, wybór towaru podpowiada cenę 259,00, ilość 2 daje wartość 518,00; usunięcie pozycji; po „Zapisz” lista pokazuje 2 916,00. shop: nowa kategoria „Kable” z domyślnym „Aktywna”, zapisana od razu i posortowana. Nie klikane: invoices (okno faktury), zmiana istniejącej pozycji, odmowa usunięcia kategorii |
+| 2026-12-21 | drzewo robocze na `30ea6d7`, gosformgo `4731538` z niezacommitowanym zwijaniem dziennika | `tools/studio` na kopii `examples/products` w Chrome, ręcznie | lista plików, kolory slogic i XML, wpisanie błędu w skrypcie (znacznik przy wierszu, wpis w „Problemy”), wstawienie `<check>` z palety (podgląd pokazuje pole od razu), zmiana `caption` i `readonly` z listy właściwości (tekst i podgląd), kliknięcie pola i etykiety w podglądzie (zaznaczony wiersz znacznika), zdarzenie `change` dopisane do skryptu, przeciągnięcie `check` z palety pod pole „Kod” w podglądzie (nowy wiersz w pliku, pole w podglądzie, właściwości `<check>`), przeciągnięcie obu rozdzielaczy i schowanie panelu problemów, nowe okno `NotesWindow`, zapis przyciskiem i Cmd+S, karta „Program” z listą produktów, `app.slogic` w jednym panelu. Nie sprawdzone: upuszczenie do środka kontenera w przeglądarce (tylko test), Safari, Windows |
 | 2026-12-20 | drzewo robocze na `015d064`, gosformgo `97c939d` | `tools/demo -watch -debug` na `examples/products`, ręcznie | `go build` w to samo miejsce przy działającym programie: po 4 s ten sam port odpowiada z nowej wersji (dziennik: „the program was built again: starting the new version”), numer procesu bez zmian; `/fonts/encode-sans-condensed-latin.woff2` daje 200 i 16600 B, arkusz okna nazywa krój w `--sf-figures`. W Chrome nie oglądane |
 | 2026-12-20 | drzewo robocze na `257db8a` | `sqlite3` 3.54.0, ręcznie: tekst `date` i `weekday` dla SQLite | `date(2026, 2, 3)` = 2026-02-03; `weekday` 20.12.2026 = 7, 21.12.2026 = 1; **`date(2026, 2, 30)` = 2026-03-02** (SQLite przesuwa, kod zgłasza błąd; pkt 137). Tekst dla MySQL i PostgreSQL nieuruchomiony | — |
 | 2026-12-20 | drzewo robocze na `257db8a` z decyzjami 134–140 | `tools/demo` na `examples/products` w Chrome, ręcznie | szukanie „SŁUCH” znajduje „Słuchawki nauszne” (pkt 139); brutto 306,27 jako liczba (pkt 138); zmiana stanu z 4 na 10 i zapis: po powrocie z okna wartość magazynu z reguły zmienia się z 3949,80 na 5443,80 (pkt 134 i 136) | jak wyżej |
@@ -86,3 +87,16 @@ cd tools/demo
 GOWORK=$PWD/../../.work/go.work go test -tags sform .
 GOWORK=$PWD/../../.work/go.work go run -tags sform . ../../examples/issues
 ```
+
+### Edytor projektu
+
+`tools/studio` jest trzecim modułem (ADR 0003); w `.work/go.work` dochodzi wiersz `../tools/studio`. Zależy od
+wydanego `gohighlightgo` v0.2.0, który Go bierze z pamięci modułów. Testy i uruchomienie:
+
+```
+cd tools/studio
+GOWORK=$PWD/../../.work/go.work GOPROXY=off go test -tags sform .
+GOWORK=$PWD/../../.work/go.work GOPROXY=off go run -tags sform . KATALOG_PROGRAMU
+```
+
+Edytor zapisuje pliki w podanym katalogu, więc do prób bierzemy kopię przykładu, a nie `examples/`.

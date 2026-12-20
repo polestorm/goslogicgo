@@ -1,0 +1,146 @@
+/* Edytor projektu slogic. Kolory składni daje highlight.css (gohighlightgo), tu jest tylko układ i ramy. */
+:root {
+  color-scheme: light dark;
+  --bg: #f4f5f7; --panel: #ffffff; --line: #d5d9e0; --text: #1c2330; --muted: #667085;
+  --accent: #0b6aa2; --accent-text: #ffffff; --mark: #e8f1f8; --error: #c0362c; --warn: #a15c00;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --w-files: 250px; --w-script: 42%; --h-preview: 46%; --h-problems: 120px;
+  --row: 1.5; --code: 13px;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #14171c; --panel: #1b1f26; --line: #303641; --text: #e3e7ee; --muted: #98a2b3;
+    --accent: #4aa3d8; --accent-text: #0b1017; --mark: #23303b; --error: #ff8a80; --warn: #f0b860; }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { display: flex; flex-direction: column; background: var(--bg); color: var(--text);
+  font: 14px/1.4 system-ui, "Segoe UI", sans-serif; overflow: hidden; }
+button, select, input { font: inherit; color: inherit; }
+button, select, #popout { background: var(--panel); border: 1px solid var(--line); border-radius: 4px;
+  padding: 2px 9px; cursor: pointer; text-decoration: none; color: var(--text); font-size: 13px; }
+button:hover, select:hover, #popout:hover { border-color: var(--accent); }
+button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+button.primary:disabled { opacity: .45; cursor: default; }
+.grow { flex: 1; }
+
+#bar { display: flex; align-items: center; gap: 10px; padding: 6px 10px; background: var(--panel);
+  border-bottom: 1px solid var(--line); flex: none; }
+.brand { letter-spacing: .01em; }
+#dir { color: var(--muted); font: 12px var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+#status { color: var(--muted); font-size: 13px; white-space: nowrap; }
+#status.bad { color: var(--error); }
+.views { display: inline-flex; }
+.views button { border-radius: 0; margin-left: -1px; color: var(--muted); }
+.views button:first-child { border-radius: 4px 0 0 4px; margin-left: 0; }
+.views button:last-child { border-radius: 0 4px 4px 0; }
+.views button[aria-pressed="true"] { background: var(--mark); color: var(--text); }
+
+#work { flex: 1; display: flex; min-height: 0; }
+#files { width: var(--w-files); flex: none; }
+#middle { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+#preview { height: var(--h-preview); flex: none; }
+#formpane { flex: 1; min-height: 0; }
+#scriptpane { width: var(--w-script); flex: none; min-width: 0; }
+#problems { height: var(--h-problems); flex: none; border-top: 1px solid var(--line); }
+.panel { display: flex; flex-direction: column; background: var(--panel); min-width: 0; min-height: 0; }
+.panel > h2 { display: flex; align-items: center; gap: 8px; margin: 0; padding: 4px 8px; font-size: 12px;
+  font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--line); flex: none; min-height: 30px;
+  text-transform: none; }
+.panel > .body { flex: 1; min-height: 0; overflow: auto; position: relative; }
+.file { font: 12px var(--mono); color: var(--text); }
+.file.dirty::after { content: " ●"; color: var(--accent); }
+
+/* Panele chowa przycisk w pasku; okno bez formularza albo bez skryptu chowa swój panel samo. */
+body.hide-files #files, body.hide-files .split[data-size="files"],
+body.hide-preview #preview, body.hide-preview .split[data-size="preview"],
+body.hide-form #formpane, body.hide-form .split[data-size="preview"],
+body.hide-script #scriptpane, body.hide-script .split[data-size="script"],
+body.hide-problems #problems, body.hide-problems .split[data-size="problems"],
+body.no-form #middle, body.no-form .split[data-size="script"],
+body.no-script #scriptpane, body.no-script .split[data-size="script"] { display: none; }
+body.hide-form #preview { height: auto; flex: 1; }
+body.hide-preview.hide-form #middle, body.hide-preview.hide-form .split[data-size="script"] { display: none; }
+body.no-form #scriptpane, body.hide-preview.hide-form #scriptpane { width: auto; flex: 1; }
+
+.split { flex: none; background: var(--line); }
+.split.col { width: 5px; cursor: col-resize; }
+.split.row { height: 5px; cursor: row-resize; }
+.split:hover, body.dragging .split.active { background: var(--accent); }
+body.dragging { user-select: none; }
+body.dragging iframe { pointer-events: none; }
+
+#files > .body { flex: 0 1 auto; max-height: 55%; }
+body.hide-props #files > .body, body.no-form #files > .body { flex: 1; max-height: none; }
+#props { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; border-top: 1px solid var(--line); }
+#props > h2 { display: flex; align-items: center; gap: 8px; margin: 0; padding: 4px 8px; font-size: 12px; font-weight: 600;
+  color: var(--muted); border-bottom: 1px solid var(--line); min-height: 30px; }
+#props > .body { flex: 1; overflow: auto; }
+body.hide-props #props, body.no-form #props { display: none; }
+.pad { padding: 8px 10px; }
+#events { padding: 5px 8px; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 12px; color: var(--muted); }
+#events[hidden] { display: none; }
+#events button { font: 11px var(--mono); padding: 1px 6px; }
+#events button.has { background: var(--mark); border-color: var(--accent); }
+#proplist table { border-collapse: collapse; width: 100%; font-size: 12px; }
+#proplist td { border-bottom: 1px solid var(--line); padding: 0; vertical-align: middle; }
+#proplist td:first-child { padding: 2px 6px 2px 10px; color: var(--muted); width: 45%; font-family: var(--mono); }
+#proplist tr.set td:first-child { color: var(--text); font-weight: 600; }
+#proplist tr.required td:first-child::after { content: " *"; color: var(--error); }
+#proplist input, #proplist select { width: 100%; border: 0; border-radius: 0; background: none; padding: 3px 6px; font-size: 12px; }
+#proplist input:focus, #proplist select:focus { background: var(--mark); outline: none; box-shadow: inset 0 0 0 1px var(--accent); }
+#proplist input::placeholder { color: var(--muted); opacity: .7; }
+
+#tree { list-style: none; margin: 0; padding: 6px 0; }
+#tree li > button { display: flex; width: 100%; text-align: left; border: 0; border-radius: 0; background: none;
+  padding: 3px 10px; gap: 6px; align-items: baseline; }
+#tree li > button:hover { background: var(--mark); }
+#tree li > button[aria-current="true"] { background: var(--mark); box-shadow: inset 3px 0 var(--accent); font-weight: 600; }
+#tree .kind { color: var(--muted); font-size: 11px; margin-left: auto; white-space: nowrap; }
+#tree .dot { color: var(--accent); }
+#tree .group { padding: 8px 10px 2px; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+#newunit { border-top: 1px solid var(--line); padding: 8px 10px; }
+#newunit label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 3px; }
+#newunit .line { display: flex; gap: 4px; }
+#newunit input { flex: 1; min-width: 0; padding: 2px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); }
+.hint { margin: 4px 0 0; font-size: 11px; color: var(--muted); }
+
+.tabs { display: inline-flex; }
+.tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--muted); padding: 2px 8px; }
+.tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+#palette { display: flex; gap: 4px; padding: 4px 8px; overflow-x: auto; border-bottom: 1px solid var(--line); flex: none; scrollbar-width: thin; }
+#palette button { font: 11px var(--mono); padding: 1px 7px; white-space: nowrap; cursor: grab; }
+#palette button.more { color: var(--muted); }
+body.program #palette, body.no-form #palette { display: none; }
+#preview .body { overflow: hidden; display: flex; flex-direction: column; }
+#frame { flex: 1; width: 100%; border: 0; background: #fff; }
+.note { margin: 0; padding: 5px 10px; font-size: 12px; background: var(--mark); color: var(--warn); border-bottom: 1px solid var(--line); }
+
+/* Edytor: pole tekstowe z przezroczystym tekstem leży na pokolorowanym <pre>; obie warstwy mają tę samą
+   czcionkę i odstępy, więc litery trafiają na siebie. */
+.ed { display: flex; overflow: hidden !important; font: var(--code)/var(--row) var(--mono); }
+.ed-gutter { flex: none; overflow: hidden; padding: 6px 0; text-align: right; color: var(--muted);
+  background: var(--bg); border-right: 1px solid var(--line); user-select: none; min-width: 3.2em; }
+.ed-gutter div { padding: 0 8px 0 6px; }
+.ed-gutter .err { color: var(--error); font-weight: 700; box-shadow: inset 3px 0 var(--error); }
+.ed-gutter .warn { color: var(--warn); font-weight: 700; box-shadow: inset 3px 0 var(--warn); }
+.ed-main { position: relative; flex: 1; min-width: 0; }
+.ed-main pre, .ed-main textarea { position: absolute; inset: 0; margin: 0; padding: 6px 10px; border: 0;
+  font: inherit; white-space: pre; tab-size: 4; letter-spacing: 0; }
+.ed-line { position: absolute; left: 0; right: 0; height: calc(var(--code) * var(--row)); background: var(--mark); pointer-events: none; }
+.ed-main pre { overflow: hidden; pointer-events: none; background: none; }
+.ed-main pre code { font: inherit; display: block; will-change: transform; }
+.ed-main textarea { width: 100%; height: 100%; resize: none; overflow: auto; background: transparent;
+  color: transparent; caret-color: var(--text); outline: none; }
+.ed-main textarea::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+.ed.empty .ed-main::after { content: "Wybierz plik z listy po lewej."; position: absolute; inset: 0; padding: 16px;
+  color: var(--muted); font: 14px system-ui, sans-serif; }
+
+#list { list-style: none; margin: 0; padding: 2px 0; font-size: 13px; }
+#list li button { display: flex; gap: 10px; width: 100%; text-align: left; border: 0; border-radius: 0; background: none; padding: 2px 10px; }
+#list li button:hover { background: var(--mark); }
+#list .where { font: 12px var(--mono); color: var(--muted); white-space: nowrap; }
+#list .code { font: 12px var(--mono); white-space: nowrap; color: var(--error); }
+#list .warn .code { color: var(--warn); }
+#list .none { padding: 4px 10px; color: var(--muted); }
+#count { font-weight: 400; }

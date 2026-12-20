@@ -13,6 +13,7 @@ import (
 	"github.com/polestorm/goslogicgo/run"
 	"github.com/polestorm/goslogicgo/sformbind"
 	"github.com/polestorm/goslogicgo/sqldb"
+	"github.com/polestorm/goslogicgo/tools/demo/program"
 )
 
 // app to program z examples/ na bazie SQLite w pamięci, z oknami bez przeglądarki.
@@ -122,7 +123,7 @@ func loadDir(t *testing.T, dir, example string) *app {
 	}
 	db.SetMaxOpenConns(1)
 	t.Cleanup(func() { db.Close() })
-	if err := create(db, dir, loaded); err != nil {
+	if err := program.Create(db, dir, loaded); err != nil {
 		t.Fatal(err)
 	}
 	today := func() time.Time { return time.Date(2026, 12, 20, 10, 0, 0, 0, time.UTC) }

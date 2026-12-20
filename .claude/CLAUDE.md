@@ -15,6 +15,9 @@ wspólne z `~/.claude/CLAUDE.md` (nie powtarzamy ich tutaj).
   do decyzji w `docs/adr/0001`), kryteria gotowości `docs/adr/0002`, przegląd zapisu `docs/syntax.md`. Przykłady:
   `examples/` (największy to `invoices/`); składnię oceniamy na nich i poprawiamy je po każdej decyzji, a
   `TestExamples` pilnuje, żeby się czytały. `docs/sketches.md` to starsze szkice sprzed tych decyzji.
+- Edytor projektu `tools/studio` (osobny moduł, strona pod 127.0.0.1:8779) to prototyp i propozycja: ADR 0003,
+  wymagania `requirements/studio.md` w stanie „szkic”. Uruchamianie programu dzieli z `tools/demo` przez pakiet
+  `tools/demo/program`. Testy: `cd tools/studio && GOWORK=$PWD/../../.work/go.work GOPROXY=off go test -tags sform .`
 - Nowy kod błędu dopisujemy w `syntax/errors.go`, `schema/schema.go` albo `check/check.go` i w `docs/errors.md` (pilnuje tego test).
 - Sesja: „SLOGIC” (wcześniej „XFORM”).
 - Przykłady gromadzimy w `examples/` (decyzja właściciela z 2026-12-18): posłużą do nauki języka. Każdy przykład
