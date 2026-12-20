@@ -1,9 +1,12 @@
 // Command slogic checks slogic source files and schema files (a file whose name ends in .sql is a schema file).
 //
 //	slogic check [-max-errors N] FILE|DIR...
+//	slogic run [-addr HOST:PORT] DIR
 //
 // A directory is checked as a whole program: names are compared with the schema file, windows with the form
 // files. It prints every problem as file:line:col: code: message and exits with 1 when any file has one.
+//
+// run serves a program as a web application; it needs a build with the form library (-tags sform).
 package main
 
 import (
@@ -19,6 +22,9 @@ import (
 )
 
 func main() {
+	if len(os.Args) >= 2 && os.Args[1] == "run" {
+		os.Exit(runProgram(os.Args[2:]))
+	}
 	if len(os.Args) < 2 || os.Args[1] != "check" {
 		fmt.Fprintln(os.Stderr, "usage: slogic check [-max-errors N] FILE|DIR...")
 		os.Exit(2)

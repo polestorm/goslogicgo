@@ -21,14 +21,19 @@ Control names are compared with the form files when the command is built with th
 
 ## Status
 
-Early: the language is designed and a program is checked as a whole, nothing runs yet.
+Early: the language is designed, a program is checked as a whole, and the smallest example runs.
 
 - Package `syntax` reads `.slogic` files, including the contents of `sql( … )`; package `schema` reads the schema
   file; package `check` compares a whole program directory with its schema: tables, columns, keys, windows and
   functions, and with the form files: controls, events and properties. It checks types, variables, rules and
   the results of functions and windows. Errors have stable codes ([docs/errors.md](docs/errors.md)). All
   programs under `examples/` pass.
-- Not there yet: translating queries to the SQL of each engine, and running a program. The plan is in [docs/roadmap.md](docs/roadmap.md).
+- `slogic run DIR` (in a build with the form library) serves a program that needs no database: the
+  calculator example works in a browser. The machine counts its steps, so a program stops at the same place on
+  every machine.
+- Queries are written for SQLite, MySQL and PostgreSQL with every value as a parameter (package `sqltext`);
+  only the SQLite text has been run on a database so far.
+- Not there yet: running queries from a program, records, actions, opening windows and grids. The plan is in [docs/roadmap.md](docs/roadmap.md).
 - No release and no fuzzing campaign yet; see [docs/test-log.md](docs/test-log.md).
 
 ## Documentation

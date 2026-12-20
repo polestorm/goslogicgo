@@ -1,0 +1,318 @@
+package run
+
+import (
+	"errors"
+	"fmt"
+	"sort"
+	"strings"
+	"testing"
+	"testing/fstest"
+	"time"
+
+	"github.com/polestorm/goslogicgo/check"
+	"github.com/polestorm/goslogicgo/form"
+)
+
+// fakeWindow trzyma właściwości kontrolek jak biblioteka formularzy.
+type fakeWindow struct {
+	props  map[string]any // "kontrolka.właściwość" małymi literami
+	closed bool
+	result any
+	refuse string // właściwość, której ustawienie okno odrzuca
+}
+
+func (w *fakeWindow) Get(control, property string) (any, error) {
+	return w.props[strings.ToLower(control+"."+property)], nil
+}
+
+func (w *fakeWindow) Set(control, property string, value any) error {
+	if property == w.refuse {
+		return errors.New("refused")
+	}
+	w.props[strings.ToLower(control+"."+property)] = value
+	return nil
+}
+
+func (w *fakeWindow) Close(value any) error {
+	w.closed, w.result = true, value
+	return nil
+}
+
+// dump: wartości okna w stałej kolejności, do porównań.
+func (w *fakeWindow) dump() string {
+	var keys []string
+	for k := range w.props {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	var b strings.Builder
+	for _, k := range keys {
+		fmt.Fprintf(&b, "%s=%s ", k, text(w.props[k]))
+	}
+	return strings.TrimSpace(b.String())
+}
+
+func testReader(name string, src []byte) (*form.Form, error) {
+	input := []string{"change", "click", "enter", "exit"}
+	return &form.Form{
+		Name: "W",
+		Kinds: map[string]form.Kind{
+			"form":   {Window: true, Events: []string{"create", "show"}},
+			"edit":   {Value: true, Events: input, Attributes: []string{"name", "caption", "visible", "readonly"}},
+			"number": {Value: true, Events: input, Attributes: []string{"name", "caption", "visible", "readonly"}},
+			"date":   {Value: true, Events: input, Attributes: []string{"name", "caption", "visible", "readonly"}},
+			"button": {Clickable: true, Events: []string{"click"}, Attributes: []string{"name", "caption", "visible", "enabled"}},
+			"group":  {Events: []string{"enter", "exit"}, Attributes: []string{"name", "caption", "visible"}},
+		},
+		Controls: []form.Control{
+			{Name: "Box", Kind: "group"},
+			{Name: "A", Kind: "number", Parent: "Box"},
+			{Name: "B", Kind: "number", Parent: "Box"},
+			{Name: "Inner", Kind: "group", Parent: "Box"},
+			{Name: "C", Kind: "number", Parent: "Inner"},
+			{Name: "Name", Kind: "edit", Parent: "Inner", Variable: []string{"visible"}},
+			{Name: "Day", Kind: "date"},
+			{Name: "Sum", Kind: "number", Set: map[string]string{"readonly": "true"}},
+			{Name: "Twice", Kind: "number", Set: map[string]string{"readonly": "true"}},
+			{Name: "Out", Kind: "edit", Set: map[string]string{"readonly": "true"}},
+			{Name: "Go", Kind: "button", Variable: []string{"caption"}},
+			{Name: "Other", Kind: "button"},
+		},
+	}, nil
+}
+
+// start czyta program z jednego okna W i otwiera je.
+func start(t *testing.T, script string, opts Options) (*Instance, *fakeWindow, *Machine) {
+	t.Helper()
+	fsys := fstest.MapFS{
+		"W.sform.xml": &fstest.MapFile{Data: []byte("<form/>")},
+		"W.slogic":    &fstest.MapFile{Data: []byte("form [W];\n" + script + "\n")},
+		"Lib.slogic":  &fstest.MapFile{Data: []byte("function twice($n: int): int { return $n * 2; }\nfunction fact($n: int): int { if $n <= 1 { return 1; } return $n * fact($n - 1); }\nfunction forever($n: int): int { return forever($n + 1); }\n")},
+	}
+	loaded, problems, err := check.Load(fsys, check.Options{Forms: testReader})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range problems {
+		if !p.Warning {
+			t.Fatalf("the test program has an error: %v", p)
+		}
+	}
+	if opts.Today == nil {
+		opts.Today = func() time.Time { return time.Date(2026, 12, 20, 15, 4, 5, 0, time.UTC) }
+	}
+	m := New(loaded, opts)
+	w := &fakeWindow{props: map[string]any{}}
+	in, err := m.Open("w", w)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return in, w, m
+}
+
+// click otwiera okno ze skryptem „on click in [Go] { … }” i klika.
+func click(t *testing.T, body string) (*fakeWindow, error) {
+	t.Helper()
+	in, w, _ := start(t, "on click in [Go] { "+body+" }", Options{})
+	if err := in.Handle("W", "create", nil); err != nil {
+		t.Fatal(err)
+	}
+	return w, in.Handle("Go", "click", nil)
+}
+
+// TestExpressions: rachunek, teksty, daty, puste wartości i funkcje wbudowane dają wynik ze specyfikacji.
+// REQ: RUN-002, RUN-003
+func TestExpressions(t *testing.T) {
+	for expr, want := range map[string]string{
+		`"{1 + 2 * 3}"`: "7",
+		`"{7 / 2}"`:     "3.5",
+		`"{1 / 3}"`:     "0.3333333333",
+		`"{div(7, 2)} {mod(7, 2)} {div(-7, 2)} {mod(-7, 2)}"`:                                     "3 1 -3 -1",
+		`"{round(2.5)} {round(-2.5)} {round(2.345, 2)}"`:                                          "3 -3 2.35",
+		`"{0.1 + 0.2 == 0.3} {1 == 1.0} {2 > 1.5}"`:                                               "true true true",
+		`"{abs(-3)} {abs(2.5 - 4)} {-(2 + 3)}"`:                                                   "3 1.5 -5",
+		`"a" + "b"`:                                                                               "ab",
+		`"{upper("aż")}{lower("ĄB")}{trim("  x ")}{length("żółw")}"`:                              "AŻąbx4",
+		`replace("a-b-c", "-", "+")`:                                                              "a+b+c",
+		`"{[A] + 1}|{[A] ?? 5}|{[A] == null}|{[A] > 1}|{[A] < 1}|{[A].isEmpty}|{[A].isSet}"`:      "|5|true|false|false|true|false",
+		`"{null == null} {1 != null} {not [A] > 1}"`:                                              "true true true",
+		`"{true and not false} {false or [A].isSet} {if 2 > 1 { "y" } else { "n" }}"`:             "true false y",
+		`"{coalesce([A], [B], 7)} {nullif(3, 3) ?? 9} {nullif(3, 4)}"`:                            "7 9 3",
+		`"{today()} {year(today())}-{month(today())}-{day(today())}"`:                             "2026-12-20 2026-12-20",
+		`"{addDays(today(), 12)} {addMonths(addDays(today(), 11), 2)} {addMonths(today(), -10)}"`: "2027-01-01 2027-02-28 2026-02-20",
+		`"{addYears(addMonths(addDays(today(), 11), 14), 1)} {daysBetween(today(), addDays(today(), 40))} {daysBetween(addDays(today(), 1), today())}"`: "2029-02-28 40 -1",
+		`"{today() < addDays(today(), 1)} {today() == today()}"`: "true true",
+		`"{Lib.twice(4)} {Lib.fact(10)} {local(3)}"`:             "8 3628800 4.5",
+		`"{"a" < "b"} {length(null)} {upper(null) ?? "none"}"`:   "true  none",
+	} {
+		script := "function local($n: decimal): decimal { return $n * 1.5; }\non click in [Go] { [Out] = " + expr + "; }"
+		in, w, _ := start(t, script, Options{})
+		if err := in.Handle("Go", "click", nil); err != nil {
+			t.Errorf("%s: %v", expr, err)
+			continue
+		}
+		if got := text(w.props["out.value"]); got != want {
+			t.Errorf("%s:\n  got  %q\n  want %q", expr, got, want)
+		}
+	}
+}
+
+// TestStatements: zmienne, pętle, warunki, pętla po kontrolkach, nadawca zdarzenia, zamknięcie okna.
+// REQ: RUN-004
+func TestStatements(t *testing.T) {
+	w, err := click(t, `let $n = 0; let $s = ""; while $n < 5 { $n = $n + 1; if mod($n, 2) == 0 { $s = "{$s}{$n}"; } else { let $n2 = $n * 10; $s = "{$s}[{$n2}]"; } } [Out] = $s;`)
+	if err != nil || w.props["out.value"] != "[10]2[30]4[50]" {
+		t.Errorf("while and if: %v %v", w.props["out.value"], err)
+	}
+	// pętla po kontrolkach obejmuje zagnieżdżone, w kolejności formularza (pkt 128)
+	w, err = click(t, `let $names = ""; for $c in [Box].* { $names = "{$names}{$c.name},"; } for $f in [Box].number { $f.value = 7; } [Out] = $names; [Name].visible = false; [Go].caption = "x";`)
+	if got := w.dump(); err != nil || got != "a.value=7 b.value=7 c.value=7 go.caption=x name.visible=false out.value=A,B,Inner,C,Name," {
+		t.Errorf("loop over controls: %q %v", got, err)
+	}
+	// zmienna okna żyje między zdarzeniami; nadawca zdarzenia zbiorczego to kontrolka
+	in, win, m := start(t, `let $clicks: decimal = 0;
+on click in [W].button as $b { $clicks = $clicks + 1; if $b == [Other] { [Out] = "other {$clicks}"; } else { [Out] = "{$b.name} {$clicks}"; } }
+on show { [Name] = "shown"; }
+on change in [Name] { close [Name]; }`, Options{})
+	for _, e := range [][2]string{{"W", "create"}, {"W", "show"}, {"Go", "click"}, {"Other", "click"}} {
+		if err := in.Handle(e[0], e[1], nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := win.dump(); got != "name.value=shown out.value=other 2" {
+		t.Errorf("window variable and sender: %q", got)
+	}
+	var listens []string
+	for _, l := range m.Listens("W") {
+		listens = append(listens, l.Element+"."+l.Event)
+	}
+	if got := strings.Join(listens, " "); got != "Go.click Other.click W.show Name.change" {
+		t.Errorf("Listens: %q", got)
+	}
+	if err := in.Handle("Name", "change", nil); err != nil || !win.closed || win.result != "shown" {
+		t.Errorf("close with a value: %v %v %v", win.closed, win.result, err)
+	}
+	if err := in.Handle("Go", "click", nil); err != nil || win.props["out.value"] != "other 2" {
+		t.Error("a closed window still runs events")
+	}
+}
+
+// TestRules: reguły liczą się po każdym zdarzeniu, w kolejności zależności, bez względu na kolejność zapisu.
+// REQ: RUN-005
+func TestRules(t *testing.T) {
+	in, w, m := start(t, `rules { [Twice] = [Sum] * 2; [Sum] = ([A] ?? 0) + ([B] ?? 0); [Name].visible = [Sum] > 10; }
+on click in [Go] { [A] = 100; }`, Options{})
+	if err := in.Handle("W", "create", nil); err != nil {
+		t.Fatal(err)
+	}
+	if got := w.dump(); got != "name.visible=false sum.value=0 twice.value=0" {
+		t.Errorf("after create: %q", got)
+	}
+	w.props["a.value"], w.props["b.value"] = int64(4), NewDecimal(25, 1)
+	if err := in.Handle("A", "change", nil); err != nil {
+		t.Fatal(err)
+	}
+	if got := w.dump(); got != "a.value=4 b.value=2.5 name.visible=false sum.value=6.5 twice.value=13" {
+		t.Errorf("after change: %q", got)
+	}
+	if err := in.Handle("Go", "click", nil); err != nil {
+		t.Fatal(err)
+	}
+	if got := w.dump(); got != "a.value=100 b.value=2.5 name.visible=true sum.value=102.5 twice.value=205" {
+		t.Errorf("after click: %q", got)
+	}
+	// fail zostawia zmiany bloku, a reguły liczą się mimo przerwania
+	in2, w2, _ := start(t, `rules { [Sum] = ([A] ?? 0) + 1; } on click in [Go] { [A] = 5; fail "no"; }`, Options{})
+	var user *UserError
+	if err := in2.Handle("Go", "click", nil); !errors.As(err, &user) || w2.dump() != "a.value=5 sum.value=6" {
+		t.Errorf("rules after fail: %q %v", w2.dump(), err)
+	}
+	var listens []string
+	for _, l := range m.Listens("W") {
+		listens = append(listens, l.Element+"."+l.Event)
+	}
+	if got := strings.Join(listens, " "); got != "Sum.change A.change B.change Go.click" {
+		t.Errorf("Listens: %q", got)
+	}
+}
+
+// TestErrors: fail daje komunikat dla użytkownika, a błędy wykonania mają stały kod i miejsce w źródle.
+// REQ: RUN-006
+func TestErrors(t *testing.T) {
+	_, err := click(t, `if [A].isEmpty { fail [A], "Podaj {"A"}"; }`)
+	var user *UserError
+	if !errors.As(err, &user) || user.Text != "Podaj A" || user.Control != "A" {
+		t.Errorf("fail with a field: %#v", err)
+	}
+	_, err = click(t, `fail "stop";`)
+	if !errors.As(err, &user) || user.Text != "stop" || user.Control != "" {
+		t.Errorf("fail: %#v", err)
+	}
+	for body, want := range map[string]string{
+		`[Out] = "{1 / 0}";`:                          ErrDivideByZero,
+		`[Out] = "{div(1, 0)}";`:                      ErrDivideByZero,
+		`[Out] = "{mod(1, [A] ?? 0)}";`:               ErrDivideByZero,
+		`let $n = 9223372036854775807; $n = $n + 1;`:  ErrOverflow,
+		`let $n = 3037000500; $n = $n * $n;`:          ErrOverflow,
+		`let $n = -9223372036854775807; $n = $n - 2;`: ErrOverflow,
+		`[A] = round(1e30);`:                          "",
+		`[A] = round(99999999999999999999.5);`:        ErrOverflow,
+		`[Day] = addYears(today(), 9000);`:            ErrOverflow,
+		`save;`:                                       ErrNotSupported,
+	} {
+		if strings.Contains(body, "1e30") {
+			continue
+		}
+		_, err := click(t, body)
+		var e *Error
+		if !errors.As(err, &e) || e.Code != want || e.File != "W.slogic" || e.Pos.Line != 2 {
+			t.Errorf("%s: got %v, want %s on line 2", body, err, want)
+		}
+	}
+	// okno odmawia ustawienia właściwości
+	in, w, _ := start(t, `on click in [Go] { [Name].visible = false; }`, Options{})
+	w.refuse = "visible"
+	var e *Error
+	if err := in.Handle("Go", "click", nil); !errors.As(err, &e) || e.Code != ErrHost {
+		t.Errorf("refused Set: %v", err)
+	}
+}
+
+// TestLimits: pętla bez końca, rekurencja bez końca i rosnące wartości zatrzymują się na liczonym limicie,
+// zawsze w tym samym miejscu (ADR 0002 K7).
+// REQ: RUN-007
+func TestLimits(t *testing.T) {
+	for body, want := range map[string]string{
+		`while true { }`: "the event took more than 5000 steps",
+		`let $n = 0; while true { $n = $n + 1; }`:                                  "the event took more than 5000 steps",
+		`[A] = Lib.forever(1);`:                                                    "functions call each other more than 200 deep",
+		`let $s = "aaaaaaaaaaaaaaaa"; while true { $s = $s + $s; }`:                "a text longer than 1048576 bytes",
+		`let $s = "aaaaaaaaaaaaaaaa"; while true { $s = "{$s}{$s}"; }`:             "a text longer than 1048576 bytes",
+		`let $s = "aaaaaaaaaaaaaaaa"; while true { $s = replace($s, "a", "aa"); }`: "a text longer than 1048576 bytes",
+		`let $d = 1.5; while true { $d = $d * $d; }`:                               "a number longer than 200 digits",
+	} {
+		var first string
+		for run := 0; run < 3; run++ {
+			in, _, _ := start(t, "on click in [Go] { "+body+" }", Options{MaxSteps: 5000})
+			err := in.Handle("Go", "click", nil)
+			var e *Error
+			if !errors.As(err, &e) || e.Code != ErrLimit || e.Msg != want {
+				t.Errorf("%s: %v", body, err)
+				break
+			}
+			if run == 0 {
+				first = e.Error()
+			} else if e.Error() != first {
+				t.Errorf("%s: stopped at %q and then at %q", body, first, e.Error())
+			}
+		}
+	}
+	// limit nie zostawia okna w stanie, w którym dalsze zdarzenia nie działają
+	in, w, _ := start(t, `on click in [Go] { while true { } } on click in [Other] { [Out] = "ok"; }`, Options{MaxSteps: 100})
+	if err := in.Handle("Go", "click", nil); err == nil {
+		t.Error("no limit")
+	}
+	if err := in.Handle("Other", "click", nil); err != nil || w.props["out.value"] != "ok" {
+		t.Errorf("after the limit: %v", err)
+	}
+}

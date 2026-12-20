@@ -1,0 +1,363 @@
+// Package run executes a checked slogic program. It knows neither the form library nor a database driver:
+// the windows it works on come through the Window interface, and it counts its own steps, so a program stops
+// at the same place on every machine (ADR 0002, K7).
+package run
+
+import (
+	"fmt"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/polestorm/goslogicgo/check"
+	"github.com/polestorm/goslogicgo/form"
+	"github.com/polestorm/goslogicgo/syntax"
+)
+
+// DefaultMaxSteps is the number of steps one event may take before the machine stops it.
+const DefaultMaxSteps = 1_000_000
+
+// Stable codes of the errors of a running program.
+const (
+	ErrLimit        = "run.limit"          // the event took more steps or more memory than allowed
+	ErrDivideByZero = "run.divide-by-zero" // division by zero
+	ErrOverflow     = "run.overflow"       // a whole number that does not fit
+	ErrHost         = "run.window"         // the window refused to read or to set something
+	ErrNotSupported = "run.not-supported"  // a part of the language this machine does not run yet
+	ErrInternal     = "run.internal"       // a program the check should have rejected
+)
+
+// Error is an error of a running program, with a stable code and the place in the source.
+type Error struct {
+	Code string
+	Msg  string
+	File string
+	Pos  syntax.Pos
+}
+
+func (e *Error) Error() string {
+	return fmt.Sprintf("%s:%d:%d: %s: %s", e.File, e.Pos.Line, e.Pos.Col, e.Code, e.Msg)
+}
+
+// UserError is what fail gives: a message for the user, with the control it belongs to or without one.
+type UserError struct {
+	Text    string
+	Control string
+}
+
+func (e *UserError) Error() string { return e.Text }
+
+// Window is one open window of the form library, as the machine sees it. Values pass as nil (empty), string,
+// int64, Decimal, bool and time.Time.
+type Window interface {
+	// Get reads a property of a control; the value of a field is the property "value".
+	Get(control, property string) (any, error)
+	// Set changes a property of a control.
+	Set(control, property string, value any) error
+	// Close closes the window; value is nil when it closes without a result.
+	Close(value any) error
+}
+
+// Listen names one event of a control the program wants to hear about.
+type Listen struct {
+	Element, Event string
+}
+
+// Options sets the limits of a Machine.
+type Options struct {
+	// MaxSteps is the number of steps one event may take; 0 means DefaultMaxSteps.
+	MaxSteps int
+	// Today gives the current date for today(). The machine never reads a clock itself; without Today a
+	// program that calls today() stops with an error.
+	Today func() time.Time
+}
+
+// Machine runs the windows of one program.
+type Machine struct {
+	prog *check.Loaded
+	opts Options
+}
+
+// New makes a machine for a program that Load returned without errors, read with a form reader.
+func New(prog *check.Loaded, opts Options) *Machine {
+	if opts.MaxSteps <= 0 {
+		opts.MaxSteps = DefaultMaxSteps
+	}
+	return &Machine{prog: prog, opts: opts}
+}
+
+// Start returns the name of the start window in lower case, or "" when the program names none.
+func (m *Machine) Start() string { return m.prog.Start }
+
+// window: plik okna albo nil.
+func (m *Machine) window(name string) *check.Unit {
+	u := m.prog.Unit(name)
+	if u == nil || u.Tree.Kind != syntax.WindowFile {
+		return nil
+	}
+	return u
+}
+
+// Listens lists the events of a window the program handles: those with a handler, and "change" of every
+// field a rule reads, because the rule has to be counted again.
+func (m *Machine) Listens(window string) []Listen {
+	u := m.window(window)
+	if u == nil || u.Form == nil {
+		return nil
+	}
+	var out []Listen
+	seen := map[Listen]bool{}
+	add := func(element, event string) {
+		l := Listen{element, strings.ToLower(event)}
+		if !seen[Listen{strings.ToLower(element), l.Event}] {
+			seen[Listen{strings.ToLower(element), l.Event}] = true
+			out = append(out, l)
+		}
+	}
+	for _, d := range u.Tree.Decls {
+		switch d := d.(type) {
+		case *syntax.HandlerDecl:
+			if d.When != "on" {
+				continue
+			}
+			if d.In == nil {
+				add(u.Form.Name, d.Event.Text)
+				continue
+			}
+			for _, ctl := range targets(u.Form, d.In) {
+				if k, _ := u.Form.Kind(ctl.Kind); form.Has(k.Events, d.Event.Text) {
+					add(ctl.Name, d.Event.Text)
+				}
+			}
+		case *syntax.RulesDecl:
+			if d.In != nil {
+				continue
+			}
+			for _, r := range d.Rules {
+				for _, name := range fieldsRead(r.Value) {
+					if ctl := u.Form.Control(name); ctl != nil {
+						if k, _ := u.Form.Kind(ctl.Kind); form.Has(k.Events, "change") {
+							add(ctl.Name, "change")
+						}
+					}
+				}
+			}
+		}
+	}
+	return out
+}
+
+// targets: kontrolki, których dotyczy „in [X]”, „in [X].*” albo „in [X].rodzaj”.
+func targets(f *form.Form, t *syntax.Target) []*form.Control {
+	if !t.All && t.Kind == nil {
+		if ctl := f.Control(t.Name.Text); ctl != nil {
+			return []*form.Control{ctl}
+		}
+		return nil
+	}
+	kind := ""
+	if t.Kind != nil {
+		kind = t.Kind.Text
+	}
+	return inside(f, t.Name.Text, kind)
+}
+
+// inside: kontrolki w pojemniku (także zagnieżdżone, pkt 128), wszystkie albo jednego rodzaju, w kolejności
+// pliku formularza.
+func inside(f *form.Form, box, kind string) []*form.Control {
+	var out []*form.Control
+	for i := range f.Controls {
+		ctl := &f.Controls[i]
+		if kind != "" && !strings.EqualFold(ctl.Kind, kind) {
+			continue
+		}
+		in := strings.EqualFold(box, f.Name)
+		for at, n := ctl.Parent, 0; !in && at != "" && n < 1000; n++ {
+			if strings.EqualFold(at, box) {
+				in = true
+				break
+			}
+			parent := f.Control(at)
+			if parent == nil {
+				break
+			}
+			at = parent.Parent
+		}
+		if in {
+			out = append(out, ctl)
+		}
+	}
+	return out
+}
+
+// fieldsRead: nazwy pól formularza czytanych przez wyrażenie.
+func fieldsRead(x syntax.Expr) []string {
+	var out []string
+	var walk func(x syntax.Expr)
+	walk = func(x syntax.Expr) {
+		switch x := x.(type) {
+		case *syntax.FormRef:
+			out = append(out, x.Name.Text)
+		case *syntax.MemberExpr:
+			walk(x.X)
+		case *syntax.ParenExpr:
+			walk(x.X)
+		case *syntax.UnaryExpr:
+			walk(x.X)
+		case *syntax.BinaryExpr:
+			walk(x.X)
+			walk(x.Y)
+		case *syntax.CondExpr:
+			walk(x.Cond)
+			walk(x.Then)
+			walk(x.Else)
+		case *syntax.CallExpr:
+			for _, a := range x.Args {
+				walk(a)
+			}
+		case *syntax.StringLit:
+			for _, p := range x.Parts {
+				if p.Expr != nil {
+					walk(p.Expr)
+				}
+			}
+		case *syntax.IndexExpr:
+			walk(x.X)
+			walk(x.Index)
+		}
+	}
+	walk(x)
+	return out
+}
+
+// Instance is one open window: its variables and the window of the form library behind it.
+type Instance struct {
+	m      *Machine
+	unit   *check.Unit
+	host   Window
+	vars   map[string]*variable // zmienne okna, nazwy małymi literami
+	closed bool
+	mu     sync.Mutex // jedno zdarzenie okna naraz
+}
+
+type variable struct{ v any }
+
+// Open makes the instance of a window the form library has just created. The caller then sends the events,
+// starting with "create".
+func (m *Machine) Open(window string, host Window) (*Instance, error) {
+	u := m.window(window)
+	if u == nil {
+		return nil, &Error{Code: ErrInternal, Msg: "the program has no window " + window}
+	}
+	if u.Form == nil {
+		return nil, &Error{Code: ErrInternal, File: u.File, Msg: "the program was read without its form files"}
+	}
+	return &Instance{m: m, unit: u, host: host, vars: map[string]*variable{}}, nil
+}
+
+// Handle runs one event of the window: the handlers the script has for it, and then the rules. The element
+// is the name of a control or of the form. A *UserError comes from fail; any other error is an *Error.
+func (in *Instance) Handle(element, event string, args map[string]any) (err error) {
+	in.mu.Lock()
+	defer in.mu.Unlock()
+	if in.closed {
+		return nil
+	}
+	x := &exec{in: in, unit: in.unit, left: in.m.opts.MaxSteps}
+	defer func() {
+		if r := recover(); r != nil {
+			stop, ok := r.(stopped)
+			if !ok {
+				panic(r)
+			}
+			err = stop.err
+			// fail zostawia to, co blok zdążył zmienić, więc reguły muszą policzyć się od nowa; błąd reguł
+			// nie zasłania komunikatu dla użytkownika
+			if _, user := err.(*UserError); user {
+				in.settle()
+			}
+		}
+	}()
+	event = strings.ToLower(event)
+	window := strings.EqualFold(element, in.unit.Form.Name)
+	if window && event == "create" {
+		for _, d := range in.unit.Tree.Decls {
+			if let, ok := d.(*syntax.LetStmt); ok {
+				v := x.eval(let.Value)
+				in.vars[strings.ToLower(let.Name.Text)] = &variable{x.typed(v, let.Type)}
+			}
+		}
+	}
+	for _, d := range in.unit.Tree.Decls {
+		h, ok := d.(*syntax.HandlerDecl)
+		if !ok || h.When != "on" || !strings.EqualFold(h.Event.Text, event) {
+			continue
+		}
+		if h.In == nil {
+			if !window {
+				continue
+			}
+		} else {
+			hit := false
+			for _, ctl := range targets(in.unit.Form, h.In) {
+				hit = hit || strings.EqualFold(ctl.Name, element)
+			}
+			if !hit {
+				continue
+			}
+		}
+		x.scopes = []map[string]*variable{{}}
+		if h.Arg != nil {
+			x.scopes[0][strings.ToLower(h.Arg.Text)] = &variable{control{element}}
+		}
+		flow := x.block(h.Body)
+		x.scopes = nil
+		if flow == flowClose {
+			in.closed = true
+			return x.host(h.Pos, in.host.Close(x.result))
+		}
+	}
+	x.rules()
+	return nil
+}
+
+// settle liczy reguły po przerwanym zdarzeniu, z własnym limitem kroków.
+func (in *Instance) settle() {
+	defer func() {
+		if r := recover(); r != nil {
+			if _, ok := r.(stopped); !ok {
+				panic(r)
+			}
+		}
+	}()
+	(&exec{in: in, unit: in.unit, left: in.m.opts.MaxSteps}).rules()
+}
+
+// rules liczy reguły okna. Sprawdzanie odrzuca zależności w kółko, więc wystarczy powtarzać przebieg, aż nic
+// się nie zmieni; liczba przebiegów nie przekroczy liczby reguł.
+func (x *exec) rules() {
+	var rules []*syntax.AssignStmt
+	for _, d := range x.in.unit.Tree.Decls {
+		if r, ok := d.(*syntax.RulesDecl); ok && r.In == nil {
+			rules = append(rules, r.Rules...)
+		}
+	}
+	x.scopes = []map[string]*variable{{}}
+	last := make([]any, len(rules))
+	for pass := 0; pass <= len(rules); pass++ {
+		changed := false
+		for i, r := range rules {
+			v := x.eval(r.Value)
+			if pass > 0 && same(last[i], v) {
+				continue
+			}
+			last[i] = v
+			changed = true
+			x.assign(r.Target, v)
+		}
+		if !changed {
+			break
+		}
+	}
+	x.scopes = nil
+}

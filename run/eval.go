@@ -1,0 +1,641 @@
+package run
+
+import (
+	"fmt"
+	"math"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/polestorm/goslogicgo/check"
+	"github.com/polestorm/goslogicgo/form"
+	"github.com/polestorm/goslogicgo/syntax"
+)
+
+// maxText ogranicza długość jednego tekstu; dłuższy zatrzymuje uruchomienie błędem run.limit.
+const maxText = 1 << 20
+
+// maxDepth ogranicza zagnieżdżenie wywołań funkcji.
+const maxDepth = 200
+
+// control to wartość „kontrolka”: nadawca zdarzenia albo element pętli po kontrolkach.
+type control struct{ name string }
+
+// stopped niesie błąd przez panic do Handle; nic innego nie jest tam łapane.
+type stopped struct{ err error }
+
+type flow int
+
+const (
+	flowNext flow = iota
+	flowReturn
+	flowClose
+)
+
+// exec to jedno uruchomienie: obsługa jednego zdarzenia razem z regułami.
+type exec struct {
+	in     *Instance
+	unit   *check.Unit // plik, którego kod właśnie biegnie
+	left   int         // pozostałe kroki
+	depth  int
+	pos    syntax.Pos
+	scopes []map[string]*variable
+	result any // wartość z return albo close
+}
+
+func (x *exec) fail(code, format string, args ...any) {
+	panic(stopped{&Error{Code: code, Msg: fmt.Sprintf(format, args...), File: x.unit.File, Pos: x.pos}})
+}
+
+// host zamienia błąd okna na błąd programu.
+func (x *exec) host(pos syntax.Pos, err error) error {
+	if err == nil {
+		return nil
+	}
+	return &Error{Code: ErrHost, Msg: err.Error(), File: x.unit.File, Pos: pos}
+}
+
+func (x *exec) step() {
+	if x.left--; x.left < 0 {
+		x.fail(ErrLimit, "the event took more than %d steps", x.in.m.opts.MaxSteps)
+	}
+}
+
+func (x *exec) lookup(name string) *variable {
+	key := strings.ToLower(name)
+	for i := len(x.scopes) - 1; i >= 0; i-- {
+		if v, ok := x.scopes[i][key]; ok {
+			return v
+		}
+	}
+	if v, ok := x.in.vars[key]; ok && x.unit == x.in.unit {
+		return v
+	}
+	x.fail(ErrInternal, "variable %s is not declared", name)
+	return nil
+}
+
+// typed dopasowuje wartość do typu z deklaracji: liczba całkowita w miejscu decimal staje się dziesiętna.
+func (x *exec) typed(v any, typ *syntax.Name) any {
+	if n, ok := v.(int64); ok && typ != nil && typ.Text == "decimal" {
+		return NewDecimal(n, 0)
+	}
+	return v
+}
+
+func (x *exec) block(b *syntax.Block) flow {
+	if b == nil {
+		return flowNext
+	}
+	// bez defer: błąd przerywa całe uruchomienie przez panic, a zasięgi i tak wtedy przepadają
+	x.scopes = append(x.scopes, map[string]*variable{})
+	f := flowNext
+	for _, s := range b.Stmts {
+		if f = x.stmt(s); f != flowNext {
+			break
+		}
+	}
+	x.scopes = x.scopes[:len(x.scopes)-1]
+	return f
+}
+
+func (x *exec) stmt(s syntax.Stmt) flow {
+	x.step()
+	switch s := s.(type) {
+	case *syntax.Block:
+		return x.block(s)
+	case *syntax.LetStmt:
+		x.pos = s.Pos
+		v := x.typed(x.eval(s.Value), s.Type)
+		x.scopes[len(x.scopes)-1][strings.ToLower(s.Name.Text)] = &variable{v}
+	case *syntax.AssignStmt:
+		x.pos = s.Pos
+		x.assign(s.Target, x.eval(s.Value))
+	case *syntax.IfStmt:
+		x.pos = s.Pos
+		if truth(x.eval(s.Cond)) {
+			return x.block(s.Then)
+		}
+		if s.Else != nil {
+			return x.stmt(s.Else)
+		}
+	case *syntax.WhileStmt:
+		for {
+			x.step()
+			x.pos = s.Pos
+			if !truth(x.eval(s.Cond)) {
+				break
+			}
+			if f := x.block(s.Body); f != flowNext {
+				return f
+			}
+		}
+	case *syntax.ForStmt:
+		x.pos = s.Pos
+		for _, item := range x.items(s.In) {
+			x.step()
+			x.scopes = append(x.scopes, map[string]*variable{strings.ToLower(s.Var.Text): {item}})
+			f := x.block(s.Body)
+			x.scopes = x.scopes[:len(x.scopes)-1]
+			if f != flowNext {
+				return f
+			}
+		}
+	case *syntax.ReturnStmt:
+		x.pos = s.Pos
+		x.result = nil
+		if s.Value != nil {
+			x.result = x.eval(s.Value)
+		}
+		return flowReturn
+	case *syntax.CloseStmt:
+		x.pos = s.Pos
+		x.result = nil
+		if s.Value != nil {
+			x.result = x.eval(s.Value)
+		}
+		return flowClose
+	case *syntax.FailStmt:
+		x.pos = s.Pos
+		e := &UserError{Text: text(x.eval(s.Message))}
+		if s.Field != nil {
+			if c, ok := x.ref(s.Field); ok {
+				e.Control = c.name
+			}
+		}
+		panic(stopped{e})
+	case *syntax.ExprStmt:
+		x.pos = s.Pos
+		x.eval(s.X)
+	case *syntax.ActionStmt:
+		x.pos = s.Pos
+		x.fail(ErrNotSupported, "this machine does not run %s yet", s.Action)
+	case *syntax.FillStmt:
+		x.pos = s.Pos
+		x.fail(ErrNotSupported, "this machine does not run fill yet")
+	}
+	return flowNext
+}
+
+// ref: kontrolka, którą wyrażenie nazywa ([Pole] albo zmienna z kontrolką), bez czytania jej wartości.
+func (x *exec) ref(e syntax.Expr) (control, bool) {
+	switch e := e.(type) {
+	case *syntax.ParenExpr:
+		return x.ref(e.X)
+	case *syntax.FormRef:
+		if ctl := x.in.unit.Form.Control(e.Name.Text); ctl != nil {
+			return control{ctl.Name}, true
+		}
+		return control{e.Name.Text}, true
+	case *syntax.VarRef:
+		c, ok := x.lookup(e.Name.Text).v.(control)
+		return c, ok
+	}
+	return control{}, false
+}
+
+// items: elementy pętli for. Na razie pętla idzie po kontrolkach pojemnika.
+func (x *exec) items(in syntax.Expr) []any {
+	if m, ok := in.(*syntax.MemberExpr); ok && m.Origin == "" && !m.Name.Quoted {
+		if box, isForm := m.X.(*syntax.FormRef); isForm {
+			kind := m.Name.Text
+			_, known := x.in.unit.Form.Kind(kind)
+			if kind == "*" {
+				kind, known = "", true
+			}
+			if known {
+				var out []any
+				for _, ctl := range inside(x.in.unit.Form, box.Name.Text, kind) {
+					out = append(out, control{ctl.Name})
+				}
+				return out
+			}
+		}
+	}
+	x.fail(ErrNotSupported, "this machine does not run a loop over rows yet")
+	return nil
+}
+
+func (x *exec) get(c control, property string) any {
+	v, err := x.in.host.Get(c.name, property)
+	if err != nil {
+		panic(stopped{x.host(x.pos, err)})
+	}
+	return fromHost(v)
+}
+
+func (x *exec) set(c control, property string, v any) {
+	if err := x.in.host.Set(c.name, property, v); err != nil {
+		panic(stopped{x.host(x.pos, err)})
+	}
+}
+
+// fromHost: pusty tekst z pola to wartość pusta, liczby całkowite mają jeden typ.
+func fromHost(v any) any {
+	switch v := v.(type) {
+	case string:
+		if v == "" {
+			return nil
+		}
+	case int:
+		return int64(v)
+	}
+	return v
+}
+
+func (x *exec) assign(target syntax.Expr, v any) {
+	switch t := target.(type) {
+	case *syntax.ParenExpr:
+		x.assign(t.X, v)
+		return
+	case *syntax.VarRef:
+		slot := x.lookup(t.Name.Text)
+		if c, ok := slot.v.(control); ok {
+			x.set(c, "value", v)
+			return
+		}
+		if _, dec := slot.v.(Decimal); dec {
+			if n, ok := v.(int64); ok {
+				v = NewDecimal(n, 0)
+			}
+		}
+		slot.v = v
+		return
+	case *syntax.FormRef:
+		c, _ := x.ref(t)
+		x.set(c, "value", v)
+		return
+	case *syntax.MemberExpr:
+		if c, ok := x.ref(t.X); ok && !t.Name.Quoted {
+			x.set(c, strings.ToLower(t.Name.Text), v)
+			return
+		}
+	}
+	x.fail(ErrNotSupported, "this machine cannot set this yet")
+}
+
+func (x *exec) eval(e syntax.Expr) any {
+	x.step()
+	switch e := e.(type) {
+	case nil:
+		return nil
+	case *syntax.ParenExpr:
+		return x.eval(e.X)
+	case *syntax.NullLit:
+		return nil
+	case *syntax.BoolLit:
+		return e.Value
+	case *syntax.NumberLit:
+		x.pos = e.Pos
+		if !e.Decimal {
+			n, err := strconv.ParseInt(e.Text, 10, 64)
+			if err != nil {
+				x.fail(ErrOverflow, "%s does not fit a whole number", e.Text)
+			}
+			return n
+		}
+		d, ok := ParseDecimal(e.Text)
+		if !ok {
+			x.fail(ErrLimit, "the number %s is too long", e.Text)
+		}
+		return d
+	case *syntax.StringLit:
+		var b strings.Builder
+		for _, p := range e.Parts {
+			if p.Expr == nil {
+				b.WriteString(p.Text)
+			} else {
+				b.WriteString(text(x.eval(p.Expr)))
+			}
+			if b.Len() > maxText {
+				x.pos = e.Pos
+				x.fail(ErrLimit, "a text longer than %d bytes", maxText)
+			}
+		}
+		return b.String()
+	case *syntax.VarRef:
+		v := x.lookup(e.Name.Text).v
+		return v
+	case *syntax.FormRef:
+		c, _ := x.ref(e)
+		return x.get(c, "value")
+	case *syntax.MemberExpr:
+		return x.member(e)
+	case *syntax.UnaryExpr:
+		v := x.eval(e.X)
+		x.pos = e.Pos
+		if e.Op == "not" {
+			return !truth(v)
+		}
+		switch v := v.(type) {
+		case int64:
+			if v == math.MinInt64 {
+				x.fail(ErrOverflow, "the number does not fit a whole number")
+			}
+			return -v
+		case Decimal:
+			return v.Neg()
+		}
+		return nil
+	case *syntax.BinaryExpr:
+		return x.binary(e)
+	case *syntax.CondExpr:
+		if truth(x.eval(e.Cond)) {
+			return x.eval(e.Then)
+		}
+		return x.eval(e.Else)
+	case *syntax.CallExpr:
+		return x.call(e)
+	case *syntax.SQLExpr:
+		x.pos = e.Pos
+		x.fail(ErrNotSupported, "this machine does not run queries yet")
+	case *syntax.OpenExpr:
+		x.pos = e.Pos
+		x.fail(ErrNotSupported, "this machine does not open windows yet")
+	case *syntax.NewExpr:
+		x.pos = e.Pos
+		x.fail(ErrNotSupported, "this machine does not open windows yet")
+	case *syntax.TableRef:
+		x.pos = e.Name.Pos
+		x.fail(ErrNotSupported, "this machine does not read tables yet")
+	}
+	x.fail(ErrNotSupported, "this machine does not run this expression yet")
+	return nil
+}
+
+func (x *exec) member(e *syntax.MemberExpr) any {
+	x.pos = e.Name.Pos
+	word := strings.ToLower(e.Name.Text)
+	if c, ok := x.ref(e.X); ok && !e.Name.Quoted && e.Origin == "" {
+		switch word {
+		case "value":
+			return x.get(c, "value")
+		case "name":
+			return c.name // nazwę zna program, okna o nią nie pytamy
+		case "isset":
+			return !empty(x.get(c, "value"))
+		case "isempty":
+			return empty(x.get(c, "value"))
+		case "old", "changed", "count":
+			x.fail(ErrNotSupported, "this machine does not give .%s yet", e.Name.Text)
+		}
+		if ctl := x.in.unit.Form.Control(c.name); ctl != nil {
+			if k, _ := x.in.unit.Form.Kind(ctl.Kind); form.Has(k.Attributes, word) {
+				return x.get(c, word)
+			}
+		}
+		x.fail(ErrNotSupported, "this machine does not read the record behind a field yet")
+	}
+	if !e.Name.Quoted && (word == "isset" || word == "isempty") {
+		return empty(x.eval(e.X)) == (word == "isempty")
+	}
+	x.fail(ErrNotSupported, "this machine does not read rows yet")
+	return nil
+}
+
+func (x *exec) binary(e *syntax.BinaryExpr) any {
+	switch e.Op {
+	case "and":
+		return truth(x.eval(e.X)) && truth(x.eval(e.Y))
+	case "or":
+		return truth(x.eval(e.X)) || truth(x.eval(e.Y))
+	case "??":
+		if v := x.eval(e.X); v != nil {
+			return v
+		}
+		return x.eval(e.Y)
+	case "==", "!=":
+		// [Pole] obok zmiennej z kontrolką znaczy kontrolkę, nie jej wartość
+		if a, ok := x.ref(e.X); ok {
+			if b, ok := x.ref(e.Y); ok {
+				_, av := e.X.(*syntax.VarRef)
+				_, bv := e.Y.(*syntax.VarRef)
+				if av || bv {
+					return strings.EqualFold(a.name, b.name) == (e.Op == "==")
+				}
+			}
+		}
+		return same(x.eval(e.X), x.eval(e.Y)) == (e.Op == "==")
+	}
+	a, b := x.eval(e.X), x.eval(e.Y)
+	x.pos = e.Pos
+	switch e.Op {
+	case "<", "<=", ">", ">=":
+		c, ok := compare(a, b)
+		if !ok {
+			return false
+		}
+		switch e.Op {
+		case "<":
+			return c < 0
+		case "<=":
+			return c <= 0
+		case ">":
+			return c > 0
+		}
+		return c >= 0
+	}
+	if a == nil || b == nil {
+		return nil // rachunek z pustym daje puste (pkt 68)
+	}
+	if s, ok := a.(string); ok && e.Op == "+" {
+		t, _ := b.(string)
+		if len(s)+len(t) > maxText {
+			x.fail(ErrLimit, "a text longer than %d bytes", maxText)
+		}
+		return s + t
+	}
+	if e.Op == "/" {
+		p, q := decimal(a), decimal(b)
+		if q.Sign() == 0 {
+			x.fail(ErrDivideByZero, "division by zero")
+		}
+		return x.sized(p.Quo(q))
+	}
+	m, mi := a.(int64)
+	n, ni := b.(int64)
+	if mi && ni {
+		var r int64
+		ok := true
+		switch e.Op {
+		case "+":
+			r = m + n
+			ok = (r > m) == (n > 0)
+		case "-":
+			r = m - n
+			ok = (r < m) == (n > 0)
+		case "*":
+			if m != 0 && n != 0 {
+				r = m * n
+				ok = r/n == m && !(m == -1 && n == math.MinInt64) && !(n == -1 && m == math.MinInt64)
+			}
+		}
+		if !ok {
+			x.fail(ErrOverflow, "the result of %s does not fit a whole number", e.Op)
+		}
+		return r
+	}
+	p, q := decimal(a), decimal(b)
+	switch e.Op {
+	case "+":
+		return x.sized(p.Add(q))
+	case "-":
+		return x.sized(p.Sub(q))
+	case "*":
+		return x.sized(p.Mul(q))
+	}
+	x.fail(ErrInternal, "operator %s", e.Op)
+	return nil
+}
+
+// sized pilnuje limitu pamięci dla liczb.
+func (x *exec) sized(d Decimal) Decimal {
+	if d.digits() > maxDigits {
+		x.fail(ErrLimit, "a number longer than %d digits", maxDigits)
+	}
+	return d
+}
+
+func decimal(v any) Decimal {
+	switch v := v.(type) {
+	case int64:
+		return NewDecimal(v, 0)
+	case Decimal:
+		return v
+	}
+	return Decimal{}
+}
+
+// truth: wartość jako warunek; pusta liczy się jak fałsz (pkt 115).
+func truth(v any) bool {
+	b, _ := v.(bool)
+	return b
+}
+
+// empty: „puste w dowolnej postaci” (pkt 88).
+func empty(v any) bool {
+	s, isText := v.(string)
+	return v == nil || isText && s == ""
+}
+
+// same: równość; puste jest równe tylko pustemu, liczby porównuje się co do wartości.
+func same(a, b any) bool {
+	if a == nil || b == nil {
+		return a == nil && b == nil
+	}
+	if c, ok := compare(a, b); ok {
+		return c == 0
+	}
+	if p, ok := a.(control); ok {
+		q, ok := b.(control)
+		return ok && strings.EqualFold(p.name, q.name)
+	}
+	return false
+}
+
+// compare porządkuje dwie niepuste wartości tego samego rodzaju; ok jest fałszem, gdy się nie da.
+func compare(a, b any) (int, bool) {
+	switch p := a.(type) {
+	case int64, Decimal:
+		switch b.(type) {
+		case int64, Decimal:
+			return decimal(p).Cmp(decimal(b)), true
+		}
+	case string:
+		if q, ok := b.(string); ok {
+			return strings.Compare(p, q), true
+		}
+	case bool:
+		if q, ok := b.(bool); ok {
+			switch {
+			case p == q:
+				return 0, true
+			case q:
+				return -1, true
+			}
+			return 1, true
+		}
+	case time.Time:
+		if q, ok := b.(time.Time); ok {
+			return p.Compare(q), true
+		}
+	}
+	return 0, false
+}
+
+// text: wartość wstawiana w tekst przez {…}.
+func text(v any) string {
+	switch v := v.(type) {
+	case string:
+		return v
+	case int64:
+		return strconv.FormatInt(v, 10)
+	case Decimal:
+		return v.String()
+	case bool:
+		if v {
+			return "true"
+		}
+		return "false"
+	case time.Time:
+		if h, m, s := v.Clock(); h == 0 && m == 0 && s == 0 {
+			return v.Format("2006-01-02")
+		}
+		return v.Format("2006-01-02 15:04:05")
+	case control:
+		return v.name
+	}
+	return ""
+}
+
+func (x *exec) call(e *syntax.CallExpr) any {
+	args := make([]any, len(e.Args))
+	for i, a := range e.Args {
+		args[i] = x.eval(a)
+	}
+	x.pos = e.Name.Pos
+	unit := x.unit
+	if e.File != nil {
+		unit = x.in.m.prog.Unit(e.File.Text)
+	}
+	if unit != nil {
+		if fn := unit.Funcs[strings.ToLower(e.Name.Text)]; fn != nil {
+			return x.function(unit, fn, args)
+		}
+	}
+	return x.builtin(e, args)
+}
+
+func (x *exec) function(unit *check.Unit, fn *syntax.FuncDecl, args []any) any {
+	if x.depth >= maxDepth {
+		x.fail(ErrLimit, "functions call each other more than %d deep", maxDepth)
+	}
+	scope := map[string]*variable{}
+	for i, p := range fn.Params {
+		var v any
+		switch {
+		case i < len(args):
+			v = args[i]
+		case p.Default != nil:
+			v = x.eval(p.Default)
+		}
+		typ := p.Type
+		scope[strings.ToLower(p.Name.Text)] = &variable{x.typed(v, &typ)}
+	}
+	saved, savedUnit, savedPos := x.scopes, x.unit, x.pos
+	x.scopes, x.unit = []map[string]*variable{scope}, unit
+	x.depth++
+	x.result = nil
+	f := x.block(fn.Body)
+	x.depth--
+	x.scopes, x.unit, x.pos = saved, savedUnit, savedPos
+	if f == flowClose {
+		x.fail(ErrInternal, "close inside a function")
+	}
+	v := x.result
+	x.result = nil
+	if fn.Result != nil {
+		return x.typed(v, fn.Result)
+	}
+	return nil
+}

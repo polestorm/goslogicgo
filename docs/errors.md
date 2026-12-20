@@ -104,3 +104,27 @@ Reported by package `check` (`slogic check DIR`), together with the errors of ev
 | `name.no-list` | A lookup on a column that has no foreign key, in a form that gives no `source`. |
 | `warn.idle-button` | Warning: a button with no `type`, no `result` and no `on click`. |
 | `warn.spelling` | Warning: a name written in other letter case than where it is declared. |
+
+## Errors of a running program
+
+The machine (package `run`) stops the event and reports one of these. What `fail` says is not in the list: it
+is a message for the user, shown as the script wrote it.
+
+| Code | When |
+|---|---|
+| `run.limit` | The event took more steps than allowed, functions called each other too deep, or a text or a number grew too long. The limit is counted, never timed, so the program stops at the same place on every machine. |
+| `run.divide-by-zero` | `/`, `div` or `mod` by zero. |
+| `run.overflow` | A whole number or a date that does not fit. |
+| `run.window` | The window refused to read or to set a property, or the machine was given no date for `today()`. |
+| `run.not-supported` | A part of the language the machine does not run yet: queries, records, actions, opening windows, loops over rows. |
+| `run.internal` | A program that the check should have rejected. |
+
+## Errors of writing a query
+
+Package `sqltext` writes the query of `sql( … )` for one engine.
+
+| Code | When |
+|---|---|
+| `sqltext.no-query` | The expression has no parsed query. |
+| `sqltext.unsupported` | A part of a query the package cannot write for the engine. |
+

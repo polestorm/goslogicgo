@@ -61,6 +61,7 @@ func TestTypesAccepted(t *testing.T) {
 		"order":      `on click in [Save] { let $id = new [F]; let $p = Lib.pick(); sql(delete from Free where Id = 1); save; open [F]; }`,
 		"senders":    `on change in [Lines] as $row { $row.A = $row.Qty; } on change in [Name] as $s { let $v = $s.value; } on click in [Box].* as $b { if $b == [Save] { let $n = $b.caption; } } before delete in [Lines] as $row { if $row.Qty > 0 { fail [Name], "no {$row.Qty}"; } }`,
 		"dates":      `on click in [Save] { let $d = addDays($rec.Day, 3); let $n = daysBetween($d, today()) + year($d); let $c = if $n > 0 { 1 } else { 2.5 }; let $late = $d < today(); }`,
+		"writes":     `on click in [Save] { let $n = 2; sql(insert into Orders (CustomerId, Total, Paid, Day, Qty) values ([CustomerId], $n, true, '2026-01-31', $n * 2)); sql(update Orders set Total = Total + 1, Qty = Qty * 2, Day = null, Paid = Qty > 1 where Id = $rec.Id); sql(update Lines set Price = round(Price * 1.1, 2) where OrderId = $rec.Id); }`,
 		"window var": `let $total: decimal = 0; rules { [Net] = $total; } on click in [Save] { $total = $total + 1; }`,
 	} {
 		if got := typeCodes(t, typesProgram("", body)); got != "" {
@@ -78,7 +79,7 @@ func TestTypesAccepted(t *testing.T) {
 }
 
 // TestTypes: pomyłki w typach, zmiennych, funkcjach, oknach i regułach dają błąd ze stałym kodem.
-// REQ: TYPE-002, TYPE-003, TYPE-004, TYPE-005, TYPE-006, TYPE-007
+// REQ: TYPE-002, TYPE-003, TYPE-004, TYPE-005, TYPE-006, TYPE-007, TYPE-011
 func TestTypes(t *testing.T) {
 	block := func(s string) string { return "on click in [Save] { " + s + " }" }
 	cases := []struct{ name, body, want string }{
@@ -128,6 +129,10 @@ func TestTypes(t *testing.T) {
 		{"query in a rule", `rules { [Net] = sql(select count(*) from Free); }`, "rule.query"},
 		{"row of a table in a rule", `rules { [Net] = @Customers(1).Id; }`, "rule.query"},
 		{"rule for a field the user can change", `rules { [Name] = "a"; }`, "rule.not-readonly"},
+		{"insert of a text into a number", block(`sql(insert into Free (Id, A) values (1, 'a'));`), "type.mismatch"},
+		{"insert of a variable of another type", block(`let $t = "a"; sql(insert into Free (Id, A) values (1, $t));`), "type.mismatch"},
+		{"update with a decimal into an int", block(`sql(update Free set A = 1.5 where Id = 1);`), "type.narrowing"},
+		{"update with a field of another type", block(`sql(update Free set A = [Name] where Id = 1);`), "type.mismatch"},
 		{"write then wait", block(`sql(delete from Free where Id = 1); let $id = new [F];`), "run.write-before-window"},
 		{"save then wait", block(`save; let $id = open [F](1);`), "run.write-before-window"},
 		{"write in a function then wait", block(`Lib.log("a"); let $id = new [F];`), "run.write-before-window"},

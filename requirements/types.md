@@ -17,3 +17,4 @@ Status: przyjęte
 | TYPE-008 | Siatka, której formularz pozwala zmieniać wiersze (`editable`, `insertable`, `deletable` równe `true`), a jej zapytanie łączy tabele albo nie zwraca klucza głównego, daje `grid.read-only` (pkt 119). |
 | TYPE-009 | Pole wyboru: `source` wskazujące inną tabelę niż klucz obcy daje `name.source-mismatch`, `source` spoza schematu `name.unknown-table`, a kolumna bez klucza obcego i bez `source` daje `name.no-list` (pkt 117). |
 | TYPE-010 | Reguła na wartości pola albo kolumny, którą użytkownik może zmienić, daje `rule.not-readonly` (pkt 58); pole w wyłączonym pojemniku i kolumna `readonly` są w porządku. Pole liczbowe z `decimals="0"` jest typu `int`, z innym `decimals` typu `decimal`. |
+| TYPE-011 | Wartość wpisywana przez `insert` i `update` pasuje do typu kolumny według tych samych reguł co przypisanie (`type.mismatch`, `type.narrowing`); tekst wpisywany do kolumny daty sprawdza baza. |

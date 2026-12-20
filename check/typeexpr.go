@@ -405,17 +405,51 @@ func (t *typeCheck) sqlValues(x *syntax.SQLExpr) {
 	for _, v := range sqlValues(x.Query) {
 		t.value(v)
 	}
+	t.writtenValues(x.Query)
+}
+
+// writtenValues: wartość wpisywana przez insert i update musi pasować do typu kolumny.
+func (t *typeCheck) writtenValues(q syntax.Query) {
+	var table *schema.Table
+	var sources []sqlSource
+	one := func(col syntax.Name, value syntax.SQLNode) {
+		c := table.Column(col.Text)
+		if c == nil || value == nil {
+			return
+		}
+		to, from := schemaType(c.Type), t.sqlNode(sources, value)
+		if lit, ok := value.(*syntax.SQLLiteral); ok && lit.Kind == "text" && (to.k == kDate || to.k == kDateTime) {
+			return // data zapisana jako tekst: sprawdzi ją baza
+		}
+		if from.loose() || from.k == kNull || from.k == kNone {
+			return
+		}
+		t.assign(col.Pos, to, from, "column "+c.Name.Text)
+	}
+	switch q := q.(type) {
+	case *syntax.InsertQuery:
+		if table = t.tableOf(&q.Table); table == nil || len(q.Columns) != len(q.Values) {
+			return
+		}
+		for i, col := range q.Columns {
+			one(col, q.Values[i])
+		}
+	case *syntax.UpdateQuery:
+		if table = t.tableOf(&q.Table); table == nil {
+			return
+		}
+		sources = []sqlSource{{name: q.Table.Text, table: table}}
+		for _, set := range q.Set {
+			one(set.Column, set.Value)
+		}
+	}
 }
 
 // selectColumns: nazwy i typy kolumn wyniku zapytania; open, gdy lista może być niepełna.
 func (t *typeCheck) selectColumns(q *syntax.SelectQuery) ([]column, bool) {
-	type source struct {
-		name  string
-		table *schema.Table
-	}
-	var sources []source
+	var sources []sqlSource
 	add := func(src syntax.TableSource) {
-		s := source{name: src.Table.Text, table: t.tableOf(&src.Table)}
+		s := sqlSource{name: src.Table.Text, table: t.tableOf(&src.Table)}
 		if src.Alias != nil {
 			s.name = src.Alias.Text
 		}
@@ -427,90 +461,7 @@ func (t *typeCheck) selectColumns(q *syntax.SelectQuery) ([]column, bool) {
 	for _, j := range q.Joins {
 		add(j.Source)
 	}
-	var node func(n syntax.SQLNode) typ
-	node = func(n syntax.SQLNode) typ {
-		switch n := n.(type) {
-		case *syntax.SQLColumn:
-			for _, s := range sources {
-				if s.table == nil || n.Table != nil && !strings.EqualFold(n.Table.Text, s.name) {
-					continue
-				}
-				if c := s.table.Column(n.Name.Text); c != nil {
-					return schemaType(c.Type)
-				}
-			}
-		case *syntax.SQLLiteral:
-			switch n.Kind {
-			case "number":
-				if strings.Contains(n.Text, ".") {
-					return typ{k: kDecimal}
-				}
-				return typ{k: kInt}
-			case "text":
-				return typ{k: kText}
-			case "bool":
-				return typ{k: kBool}
-			}
-		case *syntax.SQLParen:
-			return node(n.X)
-		case *syntax.SQLUnary:
-			if n.Op == "not" {
-				return typ{k: kBool}
-			}
-			return node(n.X)
-		case *syntax.SQLBinary:
-			switch n.Op {
-			case "||":
-				return typ{k: kText}
-			case "/":
-				return typ{k: kDecimal}
-			case "+", "-", "*":
-				a, b := node(n.X), node(n.Y)
-				if a.numeric() && b.numeric() {
-					return widen(a, b)
-				}
-				return typ{}
-			}
-			return typ{k: kBool}
-		case *syntax.SQLIsNull, *syntax.SQLEmpty, *syntax.SQLIn, *syntax.SQLBetween, *syntax.SQLLike, *syntax.SQLExists:
-			return typ{k: kBool}
-		case *syntax.SQLCase:
-			if len(n.Whens) > 0 {
-				return node(n.Whens[0].Then)
-			}
-		case *syntax.SQLCast:
-			return typ{k: simpleTypes[castTypes[strings.ToLower(n.Type.Text)]]}
-		case *syntax.SQLSubquery:
-			if cols, open := t.selectColumns(n.Query); len(cols) == 1 && !open {
-				return cols[0].t
-			}
-		case *syntax.SQLCall:
-			first := typ{}
-			if len(n.Args) > 0 {
-				first = node(n.Args[0])
-			}
-			switch n.Func {
-			case "count", "length", "year", "month", "day", "daysbetween", "div", "mod":
-				return typ{k: kInt}
-			case "avg":
-				return typ{k: kDecimal}
-			case "upper", "lower", "trim", "replace", "substring":
-				return typ{k: kText}
-			case "today", "current_date":
-				return typ{k: kDate}
-			case "current_timestamp":
-				return typ{k: kDateTime}
-			case "round":
-				if len(n.Args) > 1 {
-					return typ{k: kDecimal}
-				}
-				return typ{k: kInt}
-			case "sum", "min", "max", "abs", "coalesce", "nullif", "adddays", "addmonths", "addyears":
-				return first
-			}
-		}
-		return typ{}
-	}
+	node := func(n syntax.SQLNode) typ { return t.sqlNode(sources, n) }
 	var cols []column
 	open := false
 	for _, item := range q.Items {
@@ -544,4 +495,102 @@ func (t *typeCheck) selectColumns(q *syntax.SelectQuery) ([]column, bool) {
 var castTypes = map[string]string{
 	"text": "text", "varchar": "text", "int": "int", "integer": "int", "decimal": "decimal", "numeric": "decimal",
 	"bool": "bool", "boolean": "bool", "date": "date", "datetime": "datetime", "timestamp": "datetime",
+}
+
+// sqlSource: tabela zapytania pod nazwą, pod którą zapytanie ją widzi.
+type sqlSource struct {
+	name  string
+	table *schema.Table
+}
+
+// sqlNode: typ wyrażenia wewnątrz zapytania; nieznany, gdy nie da się go ustalić na pewno.
+func (t *typeCheck) sqlNode(sources []sqlSource, n syntax.SQLNode) typ {
+	node := func(n syntax.SQLNode) typ { return t.sqlNode(sources, n) }
+	switch n := n.(type) {
+	case *syntax.SQLColumn:
+		for _, s := range sources {
+			if s.table == nil || n.Table != nil && !strings.EqualFold(n.Table.Text, s.name) {
+				continue
+			}
+			if c := s.table.Column(n.Name.Text); c != nil {
+				return schemaType(c.Type)
+			}
+		}
+	case *syntax.SQLLiteral:
+		switch n.Kind {
+		case "number":
+			if strings.Contains(n.Text, ".") {
+				return typ{k: kDecimal}
+			}
+			return typ{k: kInt}
+		case "text":
+			return typ{k: kText}
+		case "bool":
+			return typ{k: kBool}
+		}
+	case *syntax.SQLParen:
+		return node(n.X)
+	case *syntax.SQLUnary:
+		if n.Op == "not" {
+			return typ{k: kBool}
+		}
+		return node(n.X)
+	case *syntax.SQLBinary:
+		switch n.Op {
+		case "||":
+			return typ{k: kText}
+		case "/":
+			return typ{k: kDecimal}
+		case "+", "-", "*":
+			a, b := node(n.X), node(n.Y)
+			if a.numeric() && b.numeric() {
+				return widen(a, b)
+			}
+			return typ{}
+		}
+		return typ{k: kBool}
+	case *syntax.SQLIsNull, *syntax.SQLEmpty, *syntax.SQLIn, *syntax.SQLBetween, *syntax.SQLLike, *syntax.SQLExists:
+		return typ{k: kBool}
+	case *syntax.SQLCase:
+		if len(n.Whens) > 0 {
+			return node(n.Whens[0].Then)
+		}
+	case *syntax.SQLCast:
+		return typ{k: simpleTypes[castTypes[strings.ToLower(n.Type.Text)]]}
+	case *syntax.SQLSubquery:
+		if cols, open := t.selectColumns(n.Query); len(cols) == 1 && !open {
+			return cols[0].t
+		}
+	case *syntax.SQLCall:
+		first := typ{}
+		if len(n.Args) > 0 {
+			first = node(n.Args[0])
+		}
+		switch n.Func {
+		case "count", "length", "year", "month", "day", "daysbetween", "div", "mod":
+			return typ{k: kInt}
+		case "avg":
+			return typ{k: kDecimal}
+		case "upper", "lower", "trim", "replace", "substring":
+			return typ{k: kText}
+		case "today", "current_date":
+			return typ{k: kDate}
+		case "current_timestamp":
+			return typ{k: kDateTime}
+		case "round":
+			if len(n.Args) > 1 {
+				return typ{k: kDecimal}
+			}
+			return typ{k: kInt}
+		case "sum", "min", "max", "abs", "coalesce", "nullif", "adddays", "addmonths", "addyears":
+			return first
+		}
+	case *syntax.SQLValue:
+		quiet := t.quiet
+		t.quiet = true
+		v := t.value(n.Expr)
+		t.quiet = quiet
+		return v
+	}
+	return typ{}
 }

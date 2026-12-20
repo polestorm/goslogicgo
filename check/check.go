@@ -83,13 +83,46 @@ type Options struct {
 // Program checks the program in the given directory. The problems are ordered by file name and by place.
 // The second result is an error of reading the directory itself.
 func Program(dir fs.FS, opts Options) ([]Problem, error) {
+	_, problems, err := Load(dir, opts)
+	return problems, err
+}
+
+// Unit is one source file of a checked program.
+type Unit struct {
+	File  string                      // the name of the file inside the program directory
+	Name  string                      // the name of the window or of the shared file, as the file spells it
+	Tree  *syntax.File                // the parsed file
+	Form  *form.Form                  // the form of a window; nil for another file and without a form reader
+	Funcs map[string]*syntax.FuncDecl // the functions of the file by name in lower case
+}
+
+// Loaded is a program read from its directory, for the machine that runs it. A program with errors must not
+// be run: Load returns it only so that tools can look at what was read.
+type Loaded struct {
+	Units  []*Unit        // the source files in the order of their names
+	Schema *schema.Schema // nil for a program without a database
+	Start  string         // the name of the start window in lower case, or empty
+}
+
+// Unit returns the window or the shared file of that name, whatever the case of its letters, or nil.
+func (l *Loaded) Unit(name string) *Unit {
+	for _, u := range l.Units {
+		if strings.EqualFold(u.Name, name) {
+			return u
+		}
+	}
+	return nil
+}
+
+// Load reads and checks the program in dir like Program and also returns what it read.
+func Load(dir fs.FS, opts Options) (*Loaded, []Problem, error) {
 	max := opts.MaxErrors
 	if max <= 0 {
 		max = syntax.DefaultMaxErrors
 	}
 	entries, err := fs.ReadDir(dir, ".")
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	p := &program{dir: dir, max: max, windows: map[string]string{}, files: map[string]*sourceFile{}, errs: map[string][]*syntax.Error{}}
 	var names []string
@@ -108,7 +141,7 @@ func Program(dir fs.FS, opts Options) ([]Problem, error) {
 	for _, name := range names {
 		src, err := fs.ReadFile(dir, name)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		tree, errs := syntax.Parse(src, syntax.Options{MaxErrors: max})
 		f := &sourceFile{name: name, tree: tree, funcs: map[string]*syntax.FuncDecl{}}
@@ -168,7 +201,31 @@ func Program(dir fs.FS, opts Options) ([]Problem, error) {
 		}
 		return out[i].Warning && out[i].Msg < out[j].Msg
 	})
-	return out, nil
+	loaded := &Loaded{Schema: p.schema}
+	windows := 0
+	for _, f := range p.order {
+		u := &Unit{File: f.name, Name: strings.TrimSuffix(f.name, f.name[len(f.name)-len(".slogic"):]), Tree: f.tree, Funcs: f.funcs}
+		if d := f.form(); d != nil {
+			u.Name = d.Name.Text
+			u.Form = p.forms[strings.ToLower(d.Name.Text)]
+			windows++
+			if loaded.Start == "" {
+				loaded.Start = strings.ToLower(d.Name.Text)
+			}
+		}
+		loaded.Units = append(loaded.Units, u)
+	}
+	if windows != 1 {
+		loaded.Start = "" // przy kilku oknach okno startowe nazywa app.slogic (pkt 102)
+	}
+	for _, f := range p.order {
+		for _, d := range f.tree.Decls {
+			if start, ok := d.(*syntax.StartDecl); ok {
+				loaded.Start = strings.ToLower(start.Window.Text)
+			}
+		}
+	}
+	return loaded, out, nil
 }
 
 type sourceFile struct {

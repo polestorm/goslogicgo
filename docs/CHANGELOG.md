@@ -36,3 +36,13 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   `check.Program` uses them: `grid.read-only`, `name.source-mismatch`, `name.no-list`, `rule.not-readonly`, and
   the type of a number field from `decimals`. `Problem.Warning` marks a warning: `warn.idle-button` and
   `warn.spelling`. Warnings do not change the exit code of `slogic check`.
+- 2026-12-20: insert and update values are checked against the types of their columns.
+- 2026-12-20: the machine. Package `run` executes a checked program on a window given through an interface:
+  exact decimal arithmetic, expressions, statements, functions, window rules, `fail`, `close`, and counted
+  limits of steps and memory. `check.Load` returns the program that was read. With the tag `sform`,
+  `sformbind.App` makes a program an sform application and `slogic run DIR` serves it; the calculator example
+  works in a browser. Queries, records, actions, opening windows and grids do not run yet.
+- 2026-12-20: package `sqltext` writes the query of `sql( … )` for SQLite, MySQL and PostgreSQL. Every value
+  and every text literal is a parameter; names are quoted in their declared spelling. The SQLite text was run
+  on a local database, the MySQL and PostgreSQL text was not run yet.
+

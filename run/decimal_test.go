@@ -1,0 +1,54 @@
+package run
+
+import "testing"
+
+func dec(t *testing.T, s string) Decimal {
+	t.Helper()
+	d, ok := ParseDecimal(s)
+	if !ok {
+		t.Fatalf("ParseDecimal(%q)", s)
+	}
+	return d
+}
+
+// TestDecimal: rachunek dziesiętny jest dokładny, dzielenie ma 10 miejsc, połówka idzie od zera (pkt 113).
+// REQ: RUN-001
+func TestDecimal(t *testing.T) {
+	for _, c := range []struct{ got, want string }{
+		{dec(t, "0.1").Add(dec(t, "0.2")).String(), "0.3"},
+		{dec(t, "1.50").Mul(dec(t, "2")).String(), "3"},
+		{dec(t, "1").Sub(dec(t, "1.07")).String(), "-0.07"},
+		{dec(t, "1").Quo(dec(t, "3")).String(), "0.3333333333"},
+		{dec(t, "2").Quo(dec(t, "3")).String(), "0.6666666667"},
+		{dec(t, "-2").Quo(dec(t, "3")).String(), "-0.6666666667"},
+		{dec(t, "1").Quo(dec(t, "-8")).String(), "-0.125"},
+		{dec(t, "2.5").Round(0).String(), "3"},
+		{dec(t, "-2.5").Round(0).String(), "-3"},
+		{dec(t, "2.345").Round(2).String(), "2.35"},
+		{dec(t, "2.344").Round(2).String(), "2.34"},
+		{dec(t, "1250").Round(-2).String(), "1300"},
+		{dec(t, "0.004").Round(2).String(), "0"},
+		{dec(t, "-0.00").String(), "0"},
+		{dec(t, "100").String(), "100"},
+		{NewDecimal(1999, 2).String(), "19.99"},
+		{dec(t, "123.45").Mul(dec(t, "23")).Quo(dec(t, "100")).Round(2).String(), "28.39"},
+	} {
+		if c.got != c.want {
+			t.Errorf("got %s, want %s", c.got, c.want)
+		}
+	}
+	if dec(t, "1.0").Cmp(dec(t, "1")) != 0 || dec(t, "-1").Cmp(dec(t, "0.5")) >= 0 {
+		t.Error("Cmp")
+	}
+	if n, ok := dec(t, "42.0").Int64(); !ok || n != 42 {
+		t.Error("Int64 of a whole number")
+	}
+	if _, ok := dec(t, "42.5").Int64(); ok {
+		t.Error("Int64 of a fraction")
+	}
+	for _, bad := range []string{"", "-", ".", "1e5", "1,5", "--1", "1.-5", "abc"} {
+		if _, ok := ParseDecimal(bad); ok {
+			t.Errorf("ParseDecimal(%q) accepted", bad)
+		}
+	}
+}

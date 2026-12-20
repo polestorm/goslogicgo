@@ -74,3 +74,16 @@ w całości (`docs/syntax.md`); poniżej zostały pytania o działanie i o proje
      która wchodzi do `int` i do `decimal`; `let $x = sql(select …)` z jedną kolumną daje wartość, a z kilkoma
      wiersz; kolumna nazwana `Value` na wierszu wymaga cudzysłowu (`$row."Value"`, skutek pkt 131, przykład
      `orders` został tak poprawiony).
+10e. **Rozstrzygnięcia, które przyjęła maszyna (P)** (2026-12-20, do potwierdzenia przez Michała): `div` i `mod`
+     liczb ujemnych obcinają ku zeru (`div(-7, 2)` to -3, `mod(-7, 2)` to -1), jak w silnikach baz; teksty
+     porównuje się bajt po bajcie, bez reguł języka; limit to milion kroków na zdarzenie, 200 poziomów wywołań,
+     tekst do 1 MiB i liczba do 200 cyfr; liczba całkowita ma 64 bity, a przekroczenie zatrzymuje zdarzenie
+     błędem `run.overflow`; pusty tekst odczytany z pola jest wartością pustą; `fail [Pole], "…"` niesie nazwę
+     pola, ale sform nie ma jeszcze wejścia, które postawiłoby na nim kursor.
+10f. **Liczby dziesiętne w SQLite** (2026-12-20, wynik pomiaru w `docs/testing.md`): SQLite nie ma typu
+     dziesiętnego, więc `/` i `round` w zapytaniu liczą na ułamkach binarnych i `round(2.675, 2)` daje 2,67
+     zamiast 2,68. W kodzie skryptu rachunek jest dokładny. Możliwości: (a) przyjąć i opisać różnicę dla
+     SQLite, (b) trzymać kwoty w SQLite jako liczby całkowite w najmniejszej jednostce i przeliczać w `sqltext`,
+     (c) rejestrować w połączeniu własne funkcje dziesiętne (wymaga sterownika, który na to pozwala).
+     Dotyczy też pkt 113 (10 miejsc po przecinku) i 114.
+
