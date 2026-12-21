@@ -66,6 +66,8 @@ func (c *fileCheck) run() {
 			c.block(d.Body)
 		case *syntax.StartDecl:
 			c.window(d.Window)
+		case *syntax.LoginDecl:
+			c.window(d.Window)
 		}
 	}
 	c.idleButtons()
@@ -167,6 +169,9 @@ func (c *fileCheck) stmt(s syntax.Stmt) {
 		c.expr(s.Message)
 	case *syntax.CloseStmt:
 		c.expr(s.Value)
+	case *syntax.LoginStmt:
+		c.expr(s.Key)
+		c.expr(s.Name)
 	case *syntax.FillStmt:
 		c.expr(s.Target)
 		c.expr(s.Source)

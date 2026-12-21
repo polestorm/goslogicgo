@@ -131,6 +131,13 @@ type StartDecl struct {
 	Window Name
 }
 
+// LoginDecl names the window where a person signs in: login [LoginWindow]; in app.slogic. A program that has
+// it shows every other window only to a person who is signed in.
+type LoginDecl struct {
+	Pos    Pos
+	Window Name
+}
+
 // ProgramDecl names the program and, when it has one, its version: program "Invoices" version "1.0";
 type ProgramDecl struct {
 	Pos     Pos
@@ -152,6 +159,7 @@ func (*RulesDecl) declNode()    {}
 func (*HandlerDecl) declNode()  {}
 func (*DatabaseDecl) declNode() {}
 func (*StartDecl) declNode()    {}
+func (*LoginDecl) declNode()    {}
 func (*ProgramDecl) declNode()  {}
 func (*LetStmt) declNode()      {}
 
@@ -219,6 +227,18 @@ type CloseStmt struct {
 	Value Expr
 }
 
+// LoginStmt signs a person in: login $user.Id as $user.Name; Key tells people apart, Name is shown to them.
+type LoginStmt struct {
+	Pos  Pos
+	Key  Expr
+	Name Expr
+}
+
+// LogoutStmt signs the person out and ends the block: logout;
+type LogoutStmt struct {
+	Pos Pos
+}
+
 // ActionStmt runs a data action of the current window: save; delete; new; …
 type ActionStmt struct {
 	Pos    Pos
@@ -248,6 +268,8 @@ func (*WhileStmt) stmtNode()  {}
 func (*ReturnStmt) stmtNode() {}
 func (*FailStmt) stmtNode()   {}
 func (*CloseStmt) stmtNode()  {}
+func (*LoginStmt) stmtNode()  {}
+func (*LogoutStmt) stmtNode() {}
 func (*ActionStmt) stmtNode() {}
 func (*FillStmt) stmtNode()   {}
 func (*ExprStmt) stmtNode()   {}
@@ -344,6 +366,13 @@ type AskExpr struct {
 	Skip    bool       // the question offers not to be asked again
 }
 
+// UserExpr reads the person who is signed in: user.id, user.name, user.isEmpty, user.isSet. Field is the
+// word after the dot, in lower case.
+type UserExpr struct {
+	Pos   Pos
+	Field Name
+}
+
 // CondExpr is a conditional expression: if c { x } else { y }.
 type CondExpr struct {
 	Pos  Pos
@@ -398,6 +427,7 @@ func (*CallExpr) exprNode()   {}
 func (*SQLExpr) exprNode()    {}
 func (*OpenExpr) exprNode()   {}
 func (*AskExpr) exprNode()    {}
+func (*UserExpr) exprNode()   {}
 func (*NewExpr) exprNode()    {}
 func (*CondExpr) exprNode()   {}
 func (*UnaryExpr) exprNode()  {}

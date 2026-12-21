@@ -54,6 +54,11 @@ type Program struct {
 	// user closed the last page of a program that runs in the mode "window"; the tool ends the process there.
 	Mode string
 	Quit func()
+	// Owner, when set, tells the browsers of a program that signs people in apart: it becomes sform.App.Owner
+	// and returns a *sformbind.Session as the value. Sessions, when set, hears after every build whether the
+	// program signs people in. Without Owner such a program runs, but nobody can sign in.
+	Owner    func(r *http.Request) (key string, value any, ok bool)
+	Sessions func(used bool)
 	// Settings, when not empty, is the directory where the program keeps what its users set up: answers
 	// not to be asked again and the layout of tables.
 	Settings string
@@ -100,6 +105,12 @@ func (p *Program) Build() (http.Handler, error) {
 	app, err := sformbind.App(fsys, loaded, run.New(loaded, opts), "pl", trace)
 	if err != nil {
 		return nil, err
+	}
+	if p.Sessions != nil {
+		p.Sessions(loaded.Sessions)
+	}
+	if loaded.Sessions && p.Owner != nil {
+		app.Owner = p.Owner
 	}
 	if p.Settings != "" {
 		app.Settings = sform.FileSettings(p.Settings)

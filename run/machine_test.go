@@ -390,3 +390,62 @@ func TestLimits(t *testing.T) {
 		t.Errorf("after the limit: %v", err)
 	}
 }
+
+// sessionWindow to okno gospodarza, który wie, kto jest zalogowany.
+type sessionWindow struct {
+	*fakeWindow
+	key  any
+	name string
+	outs int
+}
+
+func (w *sessionWindow) Login(key any, name string) error { w.key, w.name = key, name; return nil }
+func (w *sessionWindow) Logout() error                    { w.key, w.name, w.outs = nil, "", w.outs+1; return nil }
+func (w *sessionWindow) User() (any, string)              { return w.key, w.name }
+
+// TestLogin: login podaje gospodarzowi osobę, user.* ją czytają, logout wylogowuje i kończy blok; gospodarz bez
+// osób odmawia.
+// REQ: RUN-031
+func TestLogin(t *testing.T) {
+	in, _, m := start(t, `on click in [Go] { [C] = 1; login 7 as "Anna {1 + 1}"; [C] = 2; }
+on click in [Other] { [A] = user.id; [Name] = user.name; if user.isSet { [B] = 1; logout; [B] = 2; } }`, Options{})
+	if err := in.Handle("Go", "click", nil); err == nil || !strings.Contains(err.Error(), ErrNotSupported) {
+		t.Errorf("a host without sessions: %v", err)
+	}
+	w := &sessionWindow{fakeWindow: &fakeWindow{props: map[string]any{}}}
+	in, err := m.Open("w", w)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := in.Handle("Go", "click", nil); err != nil {
+		t.Fatal(err)
+	}
+	if got := w.dump(); got != "c.value=1" || w.key != int64(7) || w.name != "Anna 2" || w.closed {
+		t.Errorf("after login: %s, key %v, name %q, closed by the machine %v", got, w.key, w.name, w.closed)
+	}
+	if in, err = m.Open("w", w); err != nil {
+		t.Fatal(err)
+	}
+	if err := in.Handle("Other", "click", nil); err != nil {
+		t.Fatal(err)
+	}
+	if got := w.dump(); got != "a.value=7 b.value=1 c.value=1 name.value=Anna 2" || w.outs != 1 || w.key != nil || w.closed {
+		t.Errorf("after logout: %s, outs %d, key %v, closed by the machine %v", got, w.outs, w.key, w.closed)
+	}
+
+	_, _, m = start(t, `on click in [Go] { if user.isEmpty { [C] = 5; } [Name] = user.name ?? "none"; }
+on click in [Other] { let $k: int = null; login $k as "x"; }`, Options{})
+	w = &sessionWindow{fakeWindow: &fakeWindow{props: map[string]any{}}}
+	if in, err = m.Open("w", w); err != nil {
+		t.Fatal(err)
+	}
+	if err := in.Handle("Go", "click", nil); err != nil {
+		t.Fatal(err)
+	}
+	if got := w.dump(); got != "c.value=5 name.value=none" {
+		t.Errorf("nobody signed in: %s", got)
+	}
+	if err := in.Handle("Other", "click", nil); err == nil || !strings.Contains(err.Error(), ErrLogin) {
+		t.Errorf("login with an empty key: %v", err)
+	}
+}

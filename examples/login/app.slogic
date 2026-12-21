@@ -1,6 +1,8 @@
-// Program „Logowanie”: okno logowania sprawdza hasło ze skrótem w bazie i otwiera okno powitalne.
+// Program „Logowanie”: okno logowania sprawdza hasło ze skrótem w bazie i loguje osobę; reszta programu jest
+// dostępna tylko dla zalogowanych.
 
 program "Logowanie" version "0.1";
 database "login.db" schema "schema.sql";
 
-start [LoginWindow];
+start [HomeWindow];
+login [LoginWindow];   // bez zalogowanej osoby każde inne okno prowadzi tutaj

@@ -24,7 +24,24 @@ type app struct {
 	db *sql.DB
 	// queries: ile zapytań select maszyna wysłała
 	queries int
+	// zalogowana osoba i liczba zmian osoby (login, logout)
+	userKey  any
+	userName string
+	restarts int
 }
+
+// Login, Logout i User: okno testowe zna zalogowaną osobę programu, jak gospodarz z sesjami.
+func (w *window) Login(key any, name string) error {
+	w.a.userKey, w.a.userName, w.a.restarts = key, name, w.a.restarts+1
+	return nil
+}
+
+func (w *window) Logout() error {
+	w.a.userKey, w.a.userName, w.a.restarts = nil, "", w.a.restarts+1
+	return nil
+}
+
+func (w *window) User() (any, string) { return w.a.userKey, w.a.userName }
 
 // window trzyma właściwości kontrolek jak biblioteka formularzy i otwiera kolejne okna tej samej maszyny.
 type window struct {
@@ -440,45 +457,53 @@ func TestLogin(t *testing.T) {
 			t.Errorf("%s/%s: %v", c[0], c[1], err)
 		}
 	}
-	if len(w.opened) != 0 || a.scalar(`select count(*) from "Users" where "LastLogin" is not null`) != int64(0) {
-		t.Fatal("a refused login opened a window or left a trace")
+	if a.userKey != nil || a.scalar(`select count(*) from "Users" where "LastLogin" is not null`) != int64(0) {
+		t.Fatal("a refused login signed somebody in or left a trace")
 	}
-	// login bez względu na wielkość liter i spacje; hasło z polskimi literami; w oknie powitalnym zmiana hasła
-	w.next = func(home *window) {
-		if home.props["fullname.value"] != "Ewa Dąbrowska" {
-			t.Errorf("home window: %v", home.props)
-		}
-		home.props["newpassword.value"], home.props["repeatpassword.value"] = "krótkie", "krótkie"
-		if err := home.in.Handle("ChangePassword", "click", nil); !errors.As(err, &user) || user.Control != "NewPassword" {
-			t.Errorf("short password: %v", err)
-		}
-		home.props["newpassword.value"], home.props["repeatpassword.value"] = "nowe-hasło-2027", "nowe-haslo-2027"
-		if err := home.in.Handle("ChangePassword", "click", nil); !errors.As(err, &user) || user.Control != "RepeatPassword" {
-			t.Errorf("different passwords: %v", err)
-		}
-		home.props["repeatpassword.value"] = "nowe-hasło-2027"
-		home.must("ChangePassword", "click", nil)
-		home.must("SignOut", "click", nil)
-	}
+	// login bez względu na wielkość liter i spacje; hasło z polskimi literami
 	if err := try(" Ewa ", "zażółć gęślą"); err != nil {
 		t.Fatal(err)
 	}
-	if len(w.opened) != 1 || w.props["password.value"] != nil {
-		t.Errorf("after signing in: %v %v", w.opened, w.props)
+	if a.userName != "Ewa Dąbrowska" || a.userKey == nil || a.restarts != 1 || w.closed {
+		t.Errorf("after signing in: %v %q, restarts %d, closed by the machine %v", a.userKey, a.userName, a.restarts, w.closed)
 	}
 	if got := a.scalar(`select "Login" from "Users" where "LastLogin" is not null`); got != "ewa" {
 		t.Errorf("last login: %v", got)
+	}
+	// okno startowe czyta zalogowaną osobę; zmiana hasła i wylogowanie
+	home, err := a.open("HomeWindow", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if home.props["fullname.value"] != "Ewa Dąbrowska" || home.props["lastlogin.value"] == nil {
+		t.Errorf("home window: %v", home.props)
+	}
+	home.props["newpassword.value"], home.props["repeatpassword.value"] = "krótkie", "krótkie"
+	if err := home.in.Handle("ChangePassword", "click", nil); !errors.As(err, &user) || user.Control != "NewPassword" {
+		t.Errorf("short password: %v", err)
+	}
+	home.props["newpassword.value"], home.props["repeatpassword.value"] = "nowe-hasło-2027", "nowe-haslo-2027"
+	if err := home.in.Handle("ChangePassword", "click", nil); !errors.As(err, &user) || user.Control != "RepeatPassword" {
+		t.Errorf("different passwords: %v", err)
+	}
+	home.props["repeatpassword.value"] = "nowe-hasło-2027"
+	home.must("ChangePassword", "click", nil)
+	home.must("SignOut", "click", nil)
+	if a.userKey != nil || a.restarts != 2 {
+		t.Errorf("after signing out: %v, restarts %d", a.userKey, a.restarts)
 	}
 	stored, _ := a.scalar(`select "Password" from "Users" where "Login" = 'ewa'`).(string)
 	if !strings.HasPrefix(stored, "pbkdf2-sha256$600000$") || strings.Contains(stored, "nowe") {
 		t.Errorf("stored password: %v", stored)
 	}
-	w.next = func(home *window) { home.must("SignOut", "click", nil) }
+	if w, err = a.open("LoginWindow", nil); err != nil {
+		t.Fatal(err)
+	}
 	if err := try("ewa", "zażółć gęślą"); !errors.As(err, &user) {
 		t.Errorf("the old password still works: %v", err)
 	}
-	if err := try("ewa", "nowe-hasło-2027"); err != nil {
-		t.Errorf("the new password: %v", err)
+	if err := try("ewa", "nowe-hasło-2027"); err != nil || a.userName != "Ewa Dąbrowska" {
+		t.Errorf("the new password: %v, %q", err, a.userName)
 	}
 }
 

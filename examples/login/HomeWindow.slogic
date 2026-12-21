@@ -1,15 +1,20 @@
-// Okno po zalogowaniu: rekord zalogowanego użytkownika i lista kont (bez zapisów haseł).
+// Okno startowe, dostępne po zalogowaniu: dane zalogowanej osoby i lista kont (bez zapisów haseł).
 
-form [HomeWindow] for @Users as $record;
+form [HomeWindow];
 
 grid [Users] for sql(select Id, Login, FullName, Role, Active from Users);
 
 on create {
-    sql(update Users set LastLogin = current_timestamp where Id = $record.Id);
-    [LastLogin] = sql(select LastLogin from Users where Id = $record.Id);
+    // user.id to klucz podany w login; w zapytaniu stoi zmienna, bo sql( … ) czyta nazwy z kropką jako kolumny
+    let $id = user.id;
+    let $me = sql(select FullName, Role from Users where Id = $id);
+    [FullName]  = $me.FullName;
+    [Role]      = $me.Role;
+    [LastLogin] = sql(select LastLogin from Users where Id = $id);
 }
 
-on click in [SignOut] { close; }
+// logout zamyka okna tej osoby i wraca do okna logowania.
+on click in [SignOut] { logout; }
 
 // Zmiana hasła: passwordHash losuje sól i oddaje zapis, który trafia do bazy; samo hasło nie jest zapisywane.
 on click in [ChangePassword] {
@@ -19,8 +24,9 @@ on click in [ChangePassword] {
     if [NewPassword] != [RepeatPassword] {
         fail [RepeatPassword], "Hasła się różnią";
     }
+    let $id   = user.id;
     let $hash = passwordHash([NewPassword]);
-    sql(update Users set Password = $hash where Id = $record.Id);
+    sql(update Users set Password = $hash where Id = $id);
     [NewPassword]    = null;
     [RepeatPassword] = null;
 }

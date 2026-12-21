@@ -1715,6 +1715,40 @@ Stan: zrobione 2026-12-21 (pakiet `schema`: `Table.Checks`, `Schema.Indexes`; `s
 indeksy i, czego wcześniej brakowało, `unique (a, b)` tabeli). Zapis dla MySQL i PostgreSQL powstanie razem
 z uruchamianiem tych silników.
 
+#### 150
+
+**[U] Zalogowana osoba: `login`, `logout`, `user` i wiersz `login [Okno];`** (Michał, 2026-12-21).
+
+- **Polecenie w skrypcie, nie deklaracja.** Skrypt sam sprawdza hasło w swojej tabeli i pisze
+  `login $user.Id as $user.FullName;`; `logout;` wylogowuje; `user.id`, `user.name`, `user.isEmpty`, `user.isSet`
+  czytają bieżącą osobę. Odrzucone na teraz: deklaracja w `app.slogic` z gotowym oknem logowania (sztywna, dużo
+  pracy); może dojść później jako skrót zbudowany na poleceniu.
+- **Nazwy `login` i `logout`** (słowa zastrzeżone). Odrzucone: `signin`/`signout`, jedno słowo `user`.
+- **Ochrona okien wierszem `login [LoginWindow];` w `app.slogic`.** Bez zalogowanej osoby każde inne okno
+  prowadzi do okna logowania; po `login` program otwiera okno startowe; `logout` zamyka okna i wraca do
+  logowania. Odrzucone: pilnowanie w każdym skrypcie (łatwo zapomnieć o oknie) i oznaczanie każdego okna osobno.
+  Powód: okno dawało się otworzyć z adresu z pominięciem logowania.
+
+Ustalenia wykonania, do potwierdzenia [P]:
+
+- `login` i `logout` kończą blok i nie stoją w funkcji (`type.logout`); zmiany danych bloku zapisują się przed
+  nimi. Po obu program zaczyna od początku (okna tej przeglądarki się zamykają).
+- Typ `user.id` to typ klucza z poleceń `login` programu (`int` albo `text`, wszędzie ten sam); `user.id`
+  w programie bez `login` to `type.no-login`.
+- Okno logowania nie może być oknem startowym (`program.login`).
+- Osoba jest zalogowana w sesji przeglądarki (ciasteczko, identyfikator wymieniany przy logowaniu i wylogowaniu),
+  nie globalnie: ta sama osoba w dwóch przeglądarkach to dwie sesje. Sesje żyją w pamięci narzędzia: 12 godzin
+  bez żądań albo koniec procesu wylogowuje.
+- Ustawienia użytkownika (pkt 148) idą za osobą (`user:<klucz>`); bez osoby są wspólne.
+- `user.id` nie działa wewnątrz `sql( … )`, bo tam nazwa z kropką jest kolumną; podaje się go przez zmienną.
+- Bez wiersza `login [Okno];` polecenie `login` działa, ale niczego nie chroni.
+- Poza zakresem: role i uprawnienia, blokada po wielu nieudanych próbach, sesje trwalsze niż proces.
+
+Stan: zrobione 2026-12-21 (parser, sprawdzanie, maszyna z interfejsem `run.Session`, wiązanie w `sformbind` na
+`App.Owner`, `Guard`, `SettingsOwner`, `Window.Restart` i `Window.Owner` z sform ADR 0058; sesje w `session.go`
+obu narzędzi; przykład `login`). Sprawdzone w Chrome: gość trafia do logowania także z adresu okna, po
+zalogowaniu pasek pokazuje nazwę, wylogowanie wraca do logowania.
+
 ## Kolejność prac
 
 1. Szkice programów i wybór składni (`docs/sketches.md`), wspólnie z Michałem.

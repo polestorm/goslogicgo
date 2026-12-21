@@ -31,6 +31,7 @@ func Parse(src []byte, opts Options) (*File, []*Error) {
 	case first.Kind == Keyword && first.Word == "function":
 		file.Kind = SharedFile
 	case first.Kind == Ident && (first.Word == "database" || first.Word == "start" || first.Word == "runmode"),
+		first.Kind == Keyword && first.Word == "login" && len(toks) > 1 && toks[1].Kind == LBracket,
 		// "program P;" zaczyna też plik Pascala: nasz wiersz ma po słowie tekst w cudzysłowie
 		first.Kind == Ident && first.Word == "program" && len(toks) > 1 && toks[1].Kind == String:
 		file.Kind = AppFile
@@ -228,16 +229,16 @@ func (p *parser) parseFile(file *File) {
 		_, isDatabase := decl.(*DatabaseDecl)
 		_, isStart := decl.(*StartDecl)
 		switch decl.(type) {
-		case *ProgramDecl, *RunModeDecl:
+		case *ProgramDecl, *RunModeDecl, *LoginDecl:
 			isStart = true // ta sama reguła miejsca: tylko plik programu
 		}
 		switch {
 		case file.Kind == SharedFile && !isFunc:
 			p.report(pos, ErrMisplaced, "a file of shared functions holds functions only")
 		case file.Kind == AppFile && !isDatabase && !isStart:
-			p.report(pos, ErrMisplaced, "the program file holds only program, database, runmode and start")
+			p.report(pos, ErrMisplaced, "the program file holds only program, database, runmode, start and login")
 		case file.Kind == WindowFile && (isDatabase || isStart):
-			p.report(pos, ErrMisplaced, "program, database, runmode and start belong in the program file, not in a window file")
+			p.report(pos, ErrMisplaced, "program, database, runmode, start and login [Window] belong in the program file, not in a window file")
 		case isForm && hasForm:
 			p.report(pos, ErrMisplaced, "a window file has one form line, at its start")
 		}
@@ -288,6 +289,12 @@ func (p *parser) parseDecl() Decl {
 		p.advance()
 		mode := p.advance()
 		d := &RunModeDecl{Pos: t.Pos, Mode: Name{Pos: mode.Pos, Text: mode.Word}}
+		p.expect(Semicolon)
+		return d
+	}
+	if t.Kind == Keyword && t.Word == "login" && p.peekTok(1).Kind == LBracket {
+		p.advance()
+		d := &LoginDecl{Pos: t.Pos, Window: p.parseFormName()}
 		p.expect(Semicolon)
 		return d
 	}
@@ -592,6 +599,20 @@ func (p *parser) parseStmt() Stmt {
 			}
 			p.expect(Semicolon)
 			return s
+		case "login":
+			p.advance()
+			s := &LoginStmt{Pos: t.Pos, Key: p.parseExpr()}
+			if t := p.tok(); t.Kind != Keyword || t.Word != "as" {
+				p.unexpected("\"as\" and the name of the person: login $user.Id as $user.Name;")
+			}
+			p.advance()
+			s.Name = p.parseExpr()
+			p.expect(Semicolon)
+			return s
+		case "logout":
+			p.advance()
+			p.expect(Semicolon)
+			return &LogoutStmt{Pos: t.Pos}
 		case "close":
 			p.advance()
 			s := &CloseStmt{Pos: t.Pos}
@@ -855,6 +876,18 @@ func (p *parser) parsePrimary() Expr {
 				Name: Name{Text: fn.Text, Pos: fn.Pos},
 				Args: p.parseArgs(),
 			}
+		}
+		if t.Word == "user" && p.peekTok(1).Kind == Dot {
+			// zalogowana osoba (pkt 150): user.id, user.name, user.isEmpty, user.isSet
+			p.advance()
+			p.advance()
+			f := p.tok()
+			switch {
+			case f.Kind == Ident && (f.Word == "id" || f.Word == "name" || f.Word == "isempty" || f.Word == "isset"):
+				p.advance()
+				return &UserExpr{Pos: t.Pos, Field: Name{Text: f.Word, Pos: f.Pos}}
+			}
+			p.unexpected("id, name, isEmpty or isSet after user.")
 		}
 		p.fail(t.Pos, ErrBareName,
 			"%q is not a value: a variable is $%s, a form control is [%s], a table is @%s", t.Text, t.Text, t.Text, t.Text)

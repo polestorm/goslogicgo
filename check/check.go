@@ -26,6 +26,9 @@ const (
 	ErrSchemaFile        = "program.schema-file"     // the schema file named in app.slogic cannot be read
 	ErrRunMode           = "program.runmode"         // runmode in app.slogic names an unknown mode or stands twice
 	ErrProgramName       = "program.name"            // the name or version in app.slogic is empty, composed or repeated
+	ErrLogin             = "program.login"           // login [Window] in app.slogic stands twice or names the start window
+	ErrNoLogin           = "type.no-login"           // user.id in a program where no login statement gives it a type
+	ErrLogout            = "type.logout"             // login or logout inside a function
 	ErrFileName          = "program.file-name"       // form [Name] in a file with another name
 	ErrFormFile          = "program.form-file"       // a form file that the form library does not accept
 	ErrUnknownTable      = "name.unknown-table"      // a table, or a table or alias of a query, that does not exist
@@ -110,6 +113,12 @@ type Loaded struct {
 	// "server". A program that does not say is shown in the browser. The tool that starts the program acts on
 	// it; the machine does not.
 	RunMode string
+	// Login is the name of the window where a person signs in (login [Window]; in app.slogic), in lower case,
+	// or empty: then the program shows its windows to everybody.
+	Login string
+	// Sessions says that the program signs people in (it has a login window or a login statement), so its host
+	// has to tell browsers apart.
+	Sessions bool
 	// Columns gives the columns of the result of every select of the program whose types the check worked
 	// out, in the order of the query. A column without a name of its own, such as count(*), has an empty Name.
 	Columns map[*syntax.SelectQuery][]Column
@@ -259,8 +268,14 @@ func Load(dir fs.FS, opts Options) (*Loaded, []Problem, error) {
 				loaded.Name, loaded.Version = literal(d.Name), literal(d.Version)
 			case *syntax.RunModeDecl:
 				loaded.RunMode = strings.ToLower(d.Mode.Text)
+			case *syntax.LoginDecl:
+				loaded.Login = strings.ToLower(d.Window.Text)
 			}
 		}
+	}
+	loaded.Sessions = loaded.Login != ""
+	for _, f := range p.order {
+		loaded.Sessions = loaded.Sessions || hasLogin(f.tree)
 	}
 	return loaded, out, nil
 }
@@ -294,6 +309,8 @@ type program struct {
 	schema      *schema.Schema
 	effectOf    map[*syntax.FuncDecl]effect      // skutki funkcji (pkt 133)
 	results     map[string]typ                   // okno małymi literami → typ wyniku
+	userKeyDone bool                             // userKey już policzony albo właśnie liczony
+	userKeyType typ                              // typ klucza zalogowanej osoby (pkt 150)
 	hasDatabase bool                             // app.slogic ma wiersz database
 	columns     map[*syntax.SelectQuery][]Column // typy kolumn wyniku każdego select (pkt 138)
 	rules       map[*syntax.AssignStmt]Rule      // zależności reguł okien
@@ -327,7 +344,7 @@ func (p *program) report(file string, pos syntax.Pos, code, format string, args 
 // readApp czyta app.slogic: bazę ze schematem i okno startowe, i pilnuje reguł z ADR 0001 pkt 102.
 func (p *program) readApp() {
 	app := p.files["app"]
-	hasStart, hasProgram, hasRunMode := false, false, false
+	hasStart, hasProgram, hasRunMode, hasLogin := false, false, false, false
 	if app != nil {
 		for _, d := range app.tree.Decls {
 			switch d := d.(type) {
@@ -354,6 +371,11 @@ func (p *program) readApp() {
 					p.report(app.name, d.Pos, ErrRunMode, "the program file says runmode once")
 				}
 				hasRunMode = true
+			case *syntax.LoginDecl:
+				if hasLogin {
+					p.report(app.name, d.Pos, ErrLogin, "the program file names the login window once")
+				}
+				hasLogin = true
 			case *syntax.DatabaseDecl:
 				p.hasDatabase = true
 				path := literal(d.Schema)
@@ -366,6 +388,21 @@ func (p *program) readApp() {
 				p.schema = s
 				p.errs[path] = append(p.errs[path], errs...)
 			}
+		}
+	}
+	if app != nil {
+		// okno logowania nie może być oknem startowym: po zalogowaniu program zaczyna od startowego
+		var start, login *syntax.Name
+		for _, d := range app.tree.Decls {
+			switch d := d.(type) {
+			case *syntax.StartDecl:
+				start = &d.Window
+			case *syntax.LoginDecl:
+				login = &d.Window
+			}
+		}
+		if login != nil && (start != nil && strings.EqualFold(start.Text, login.Text) || start == nil && len(p.windows) == 1) {
+			p.report(app.name, login.Pos, ErrLogin, "the login window is not the start window: after login the program opens the start window")
 		}
 	}
 	if len(p.windows) > 1 && !hasStart {

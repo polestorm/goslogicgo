@@ -73,6 +73,7 @@ Reported by package `check` (`slogic check DIR`), together with the errors of ev
 | `program.schema-file` | The schema file named in `app.slogic` cannot be read. |
 | `program.runmode` | `runmode …;` names a mode other than `browser`, `window` and `server`, or the line stands twice. |
 | `program.name` | The name or the version in `program "…" version "…";` is empty or holds `{…}`, or the line stands twice. |
+| `program.login` | `login [Window];` stands twice in `app.slogic`, or names the start window. |
 | `program.file-name` | `form [Name]` stands in a file with another name. |
 | `program.form-file` | A form file that the form library does not accept; the message gives its reason. |
 | `name.unknown-table` | A table the schema does not have, or a table or alias the query does not have. |
@@ -96,6 +97,8 @@ Reported by package `check` (`slogic check DIR`), together with the errors of ev
 | `type.null-needs-type` | `let $x = null;` without a type. |
 | `type.return` | `return` that does not fit the function, or a function with a result that may end without `return`. |
 | `type.close` | A window that closes with values of different types. |
+| `type.no-login` | `user.id` in a program where no `login` statement says what the key of a person is. |
+| `type.logout` | `login` or `logout` inside a function; they end the event of a window. |
 | `rule.duplicate` | Two rules for one property. |
 | `rule.assigned` | A command that sets a property a rule sets. |
 | `rule.cycle` | Rules that depend on each other in a circle; the message lists them. |
@@ -119,7 +122,8 @@ is a message for the user, shown as the script wrote it.
 | `run.divide-by-zero` | `/`, `div` or `mod` by zero. |
 | `run.overflow` | A whole number or a date that does not fit. |
 | `run.window` | The window refused to read or to set a property, or the machine was given no date for `today()`. |
-| `run.not-supported` | A part of the language the machine does not run yet: editing the rows of a grid, `fill`, `first`/`prior`/`next`/`last`, loops over the rows of a grid, `detail … of [Grid]` (rows that belong to a row of another grid). |
+| `run.not-supported` | A part of the language the machine does not run yet: editing the rows of a grid, `fill`, `first`/`prior`/`next`/`last`, loops over the rows of a grid, `detail … of [Grid]` (rows that belong to a row of another grid). Also `login`, `logout` and `user` in a host that does not know who is signed in. |
+| `run.login` | `login` with an empty key. |
 | `run.no-database` | The program asks the database, and the machine was given none. |
 | `run.database` | The database refused a query or a transaction; the event's changes are rolled back. |
 | `run.conflict` | Someone else changed the record since the window read it; `save` or `delete` wrote nothing. A message for the user, with the changed fields. |

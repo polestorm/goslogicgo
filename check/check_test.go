@@ -167,6 +167,18 @@ func TestProgramRules(t *testing.T) {
 		{"runmode twice", fstest.MapFS{
 			"A.sform.xml": file("<form/>"), "app.slogic": file("runmode window;\nrunmode server;\n"),
 		}, "app.slogic program.runmode"},
+		{"login twice", fstest.MapFS{
+			"A.sform.xml": file("<form/>"), "B.sform.xml": file("<form/>"), "app.slogic": file("start [B];\nlogin [A];\nlogin [A];\n"),
+		}, "app.slogic program.login"},
+		{"login names the start window", fstest.MapFS{
+			"A.sform.xml": file("<form/>"), "B.sform.xml": file("<form/>"), "app.slogic": file("start [A];\nlogin [A];\n"),
+		}, "app.slogic program.login"},
+		{"login names a missing window", fstest.MapFS{
+			"A.sform.xml": file("<form/>"), "B.sform.xml": file("<form/>"), "app.slogic": file("start [A];\nlogin [C];\n"),
+		}, "app.slogic program.unknown-window"},
+		{"login in a window file", fstest.MapFS{
+			"A.sform.xml": file("<form/>"), "A.slogic": file("form [A];\nlogin [A];\n"),
+		}, "A.slogic syntax.misplaced"},
 		{"start names a missing window", fstest.MapFS{
 			"A.sform.xml": file("<form/>"), "B.sform.xml": file("<form/>"), "app.slogic": file("start [C];\n"),
 		}, "app.slogic program.unknown-window"},
@@ -222,7 +234,7 @@ func TestLimitAndOrder(t *testing.T) {
 	}
 }
 
-// REQ: NAME-006
+// REQ: NAME-006, NAME-012
 func TestProgramName(t *testing.T) {
 	file := func(s string) *fstest.MapFile { return &fstest.MapFile{Data: []byte(s)} }
 	dir := fstest.MapFS{
@@ -243,6 +255,15 @@ func TestProgramName(t *testing.T) {
 	if loaded, errs, _ = Load(dir, Options{}); len(errs) > 0 || loaded.RunMode != "window" {
 		t.Errorf("runmode window: %q %v", loaded.RunMode, errs)
 	}
+	if loaded.Login != "" {
+		t.Errorf("login window of a program that names none: %q", loaded.Login)
+	}
+	dir["B.sform.xml"] = file("<form/>")
+	dir["app.slogic"] = file("program \"Faktury\";\nstart [A];\nlogin [B];\n")
+	if loaded, errs, _ = Load(dir, Options{}); len(errs) > 0 || loaded.Login != "b" || !loaded.Sessions {
+		t.Errorf("login window: %q, sessions %v, %v", loaded.Login, loaded.Sessions, errs)
+	}
+	delete(dir, "B.sform.xml")
 	dir["app.slogic"] = file("program \"Faktury\";\n")
 	if loaded, errs, _ = Load(dir, Options{}); len(errs) > 0 || loaded.Name != "Faktury" || loaded.Version != "" {
 		t.Errorf("without a version: %q %q %v", loaded.Name, loaded.Version, errs)

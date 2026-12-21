@@ -13,4 +13,6 @@ Sole w `seed.sql` są stałe, żeby plik się nie zmieniał; `passwordHash` losu
 | `ewa` | `zażółć gęślą` |  |
 | `tomasz` | `dawne-haslo` | konto wyłączone |
 
-Okno po zalogowaniu pozwala zmienić hasło: nowy zapis robi `passwordHash`.
+Okno logowania kończy się poleceniem `login`, a `login [LoginWindow];` w `app.slogic` zamyka resztę programu
+przed osobami niezalogowanymi. Okno startowe czyta zalogowaną osobę przez `user.id`, pozwala zmienić hasło (nowy
+zapis robi `passwordHash`) i wylogować się (`logout`).

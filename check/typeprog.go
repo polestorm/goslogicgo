@@ -129,6 +129,9 @@ func (p *program) effects(file *sourceFile, fn *syntax.FuncDecl) effect {
 			expr(s.Message)
 		case *syntax.CloseStmt:
 			expr(s.Value)
+		case *syntax.LoginStmt:
+			expr(s.Key)
+			expr(s.Name)
 		case *syntax.ActionStmt:
 			if s.Action == "save" || s.Action == "delete" {
 				e.writes = true
@@ -503,4 +506,63 @@ func (t *typeCheck) ruleCycles() {
 			visit(key)
 		}
 	}
+}
+
+// userKey: typ klucza zalogowanej osoby, czyli user.id (pkt 150). Daje go polecenie login; wszystkie polecenia
+// programu muszą podawać ten sam typ. Liczony cichym przebiegiem po plikach, które mają login.
+func (p *program) userKey() typ {
+	if p.userKeyDone {
+		return p.userKeyType
+	}
+	p.userKeyDone = true // plik z login, który sam czyta user.id, nie pętli sprawdzania
+	var out typ
+	for _, f := range p.order {
+		if !hasLogin(f.tree) {
+			continue
+		}
+		t := &typeCheck{c: p.newFileCheck(f), silent: true}
+		t.run()
+		for _, v := range t.logins {
+			out = join(out, v)
+		}
+	}
+	p.userKeyType = out
+	return out
+}
+
+// hasLogin: plik zawiera polecenie login (szukane po drzewie, bez sprawdzania typów).
+func hasLogin(tree *syntax.File) bool {
+	found := false
+	var block func(b *syntax.Block)
+	block = func(b *syntax.Block) {
+		if b == nil {
+			return
+		}
+		for _, s := range b.Stmts {
+			switch s := s.(type) {
+			case *syntax.LoginStmt:
+				found = true
+			case *syntax.Block:
+				block(s)
+			case *syntax.IfStmt:
+				block(s.Then)
+				if s.Else != nil {
+					block(&syntax.Block{Stmts: []syntax.Stmt{s.Else}})
+				}
+			case *syntax.ForStmt:
+				block(s.Body)
+			case *syntax.WhileStmt:
+				block(s.Body)
+			}
+		}
+	}
+	for _, d := range tree.Decls {
+		switch d := d.(type) {
+		case *syntax.FuncDecl:
+			block(d.Body)
+		case *syntax.HandlerDecl:
+			block(d.Body)
+		}
+	}
+	return found
 }

@@ -27,6 +27,7 @@ const (
 	ErrOverflow     = "run.overflow"       // a whole number that does not fit
 	ErrHost         = "run.window"         // the window refused to read or to set something
 	ErrNotSupported = "run.not-supported"  // a part of the language this machine does not run yet
+	ErrLogin        = "run.login"          // login with an empty key
 	ErrInternal     = "run.internal"       // a program the check should have rejected
 )
 
@@ -71,6 +72,18 @@ type Window interface {
 	Refresh(grid string) error
 	// Ask shows the question and waits for the answer; true means that the user agreed.
 	Ask(q Question) (bool, error)
+}
+
+// Session is what a window offers on top of Window when its host knows who is signed in. A host without it
+// runs programs that do not use login, logout and user.
+type Session interface {
+	// Login makes the person with the key (an int64 or a string) and the name the user of this session. The
+	// host closes the windows of the session and starts the program again for that person.
+	Login(key any, name string) error
+	// Logout signs the person out; the host closes the windows of the session and starts the program again.
+	Logout() error
+	// User returns the key and the name of the person who is signed in; the key is nil when nobody is.
+	User() (key any, name string)
 }
 
 // Question is what the expression ask shows to the user.
@@ -392,6 +405,9 @@ func (in *Instance) Handle(element, event string, args map[string]any) (err erro
 	}
 	if flow == flowClose {
 		in.closed = true
+		if x.gone {
+			return nil // po login i logout okna zamyka gospodarz
+		}
 		return x.host(x.pos, in.host.Close(x.result))
 	}
 	return nil

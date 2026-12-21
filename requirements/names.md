@@ -17,3 +17,4 @@ Status: przyjęte
 | NAME-009 | Blok `on` musi nazywać zdarzenie, które zgłasza kontrolka, rodzaj z `[Kontener].rodzaj` albo samo okno (`name.unknown-event`, `name.unknown-kind`); `grid`, `detail`, `rules in` i `before`/`after … in` wymagają kontrolki z wierszami (`name.not-a-grid`). |
 | NAME-010 | Słowo po kropce za kontrolką jest słowem języka albo atrybutem jej rodzaju (`name.unknown-property`); przypisanie do atrybutu wymaga `var` w pliku formularza (`name.not-variable`); nazwa w cudzysłowie i kolumna pola wyboru nie są zgłaszane. |
 | NAME-011 | Plik formularza odrzucony przez czytnik daje `program.form-file` z jego powodem. |
+| NAME-012 | `login [Okno];` w `app.slogic` nazywa okno logowania: okno musi istnieć (`program.unknown-window`), wiersz stoi raz (`program.login`), a `Loaded.Login` podaje nazwę; w pliku okna wiersz jest nie na miejscu. |

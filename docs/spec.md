@@ -23,7 +23,7 @@ Nawias `sql( … )` jest granicą między nimi widoczną na piśmie.
 
 | Plik | Zawartość |
 |---|---|
-| `app.slogic` | nazwa programu, jego baza i okno startowe: `program "Sklep" version "1.0";` ([145](adr/0001-scope-and-language.md#145)) `database "shop.sqlite.db" schema "schema.sql";` `start [MainWindow];` ([125](adr/0001-scope-and-language.md#125)) `runmode window;` ([147](adr/0001-scope-and-language.md#147)); potrzebny tylko wtedy, gdy ma co powiedzieć ([102](adr/0001-scope-and-language.md#102)) |
+| `app.slogic` | nazwa programu, jego baza i okno startowe: `program "Sklep" version "1.0";` ([145](adr/0001-scope-and-language.md#145)) `database "shop.sqlite.db" schema "schema.sql";` `start [MainWindow];` ([125](adr/0001-scope-and-language.md#125)) `runmode window;` ([147](adr/0001-scope-and-language.md#147)) `login [LoginWindow];` ([150](adr/0001-scope-and-language.md#150)); potrzebny tylko wtedy, gdy ma co powiedzieć ([102](adr/0001-scope-and-language.md#102)) |
 | `Nazwa.sform.xml` | wygląd okna (format sform); logiki w nim nie ma |
 | `Nazwa.slogic` | logika okna `Nazwa`; zaczyna się instrukcją `form [Nazwa] …;` ([35](adr/0001-scope-and-language.md#35)) |
 | `Nazwa.slogic` bez okna | plik wspólny: same funkcje ([83](adr/0001-scope-and-language.md#83), [84](adr/0001-scope-and-language.md#84)) |
@@ -261,6 +261,31 @@ if ask "Usunąć tabelę?" yes "Usuń" no "Anuluj" skip { … }  // własne teks
 - Pytanie pada przed zmianą danych: `ask` po zmianie danych w tym samym bloku jest błędem, tak jak czekanie na
   okno ([133](adr/0001-scope-and-language.md#133)). Reguła nie pyta ([52](adr/0001-scope-and-language.md#52)).
 - Samo `ask "…";` bez użycia odpowiedzi jest błędem.
+
+### Zalogowana osoba
+
+```
+login [LoginWindow];                      // app.slogic: okno logowania
+
+login $user.Id as $user.FullName;         // skrypt: ta osoba jest zalogowana
+logout;                                   // nikt nie jest zalogowany
+let $id = user.id;                        // klucz podany w login
+[Hello] = "Witaj, {user.name}";
+if user.isEmpty { … }                     // także user.isSet
+```
+
+- Hasło sprawdza skrypt, w swojej tabeli i po swojemu (`passwordVerify`); `login klucz as nazwa;` mówi programowi,
+  kto jest zalogowany. Klucz to `int` albo `text`, zawsze tego samego typu, i ten typ ma `user.id`; nazwę widać
+  na pasku aplikacji ([150](adr/0001-scope-and-language.md#150)).
+- `login` i `logout` kończą blok i stoją tylko w zdarzeniu okna, nie w funkcji. Zmiany danych z bloku zapisują się
+  przed nimi. Potem okna tej przeglądarki zamykają się, a program zaczyna od początku: po `login` od okna
+  startowego, po `logout` od okna logowania.
+- `login [Okno];` w `app.slogic` chroni program: bez zalogowanej osoby każde inne okno, także wpisane z adresu,
+  prowadzi do okna logowania. Okno logowania nie jest oknem startowym. Bez tego wiersza okna są dostępne dla
+  każdego, a `login` tylko nazywa osobę.
+- Osoba jest zalogowana w jednej przeglądarce; ta sama osoba w drugiej loguje się osobno. Ustawienia użytkownika
+  (pkt 148) idą za osobą.
+- Wewnątrz `sql( … )` nazwa z kropką jest kolumną, więc klucz osoby podaje się przez zmienną: `let $id = user.id;`.
 
 ## 10. Zdarzenia i czynności
 

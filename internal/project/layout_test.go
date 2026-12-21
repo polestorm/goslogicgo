@@ -194,7 +194,7 @@ func TestSharedToolFiles(t *testing.T) {
 		_, rest, _ := strings.Cut(string(src), "package main\n")
 		return rest
 	}
-	for _, name := range []string{"show.go"} {
+	for _, name := range []string{"show.go", "session.go"} {
 		if body(filepath.Join("cmd", "slogic", name)) != body(filepath.Join("tools", "demo", name)) {
 			t.Errorf("%s differs between cmd/slogic and tools/demo", name)
 		}

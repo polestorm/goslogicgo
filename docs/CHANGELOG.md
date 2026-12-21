@@ -126,3 +126,8 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 - 2026-12-21: the schema file takes `check ( … )` with a simple condition, `constraint Name` and
   `create [unique] index`; a SQLite database made from the schema keeps them, and now also `unique (a, b)` of a
   table, which was read but not written before. New code `schema.check`.
+- 2026-12-21: a program can sign people in: `login key as name;` and `logout;` in a script, `user.id`, `user.name`,
+  `user.isEmpty` and `user.isSet`, and `login [Window];` in `app.slogic`, which sends everybody who is not signed in
+  to that window. `slogic run` and `tools/demo` keep a session for every browser. The `login` example uses it.
+  New codes `program.login`, `type.no-login`, `type.logout`, `run.login`.
+- 2026-12-21: a date field with `as="datetime"` has the type datetime in the check.

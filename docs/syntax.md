@@ -84,6 +84,7 @@ mniejsze od niczego, a rachunek z pustym daje puste. Wewnątrz `sql( … )` obow
 | Klucz złożony | `@Counters("FV", 2026)`, `open [CounterForm]("FV", 2026)` | własny | U |
 | Pętla po kontrolkach kontenera | `for $e in [Inputs].number { $e.value = null; }` | własny | U |
 | Pytanie do użytkownika | `if ask "Usunąć?" { … }`, `ask "…" answers okcancel`, `ask "…" yes "Usuń" no "Anuluj" skip` | `MessageDlg` w Delphi; opcje jak atrybut `confirm` w sform | U |
+| Zalogowana osoba | `login $u.Id as $u.Name;`, `logout;`, `user.id`, `user.name`, `user.isEmpty`; w `app.slogic` `login [LoginWindow];` | sesja użytkownika w aplikacjach sieciowych | U |
 | Wynik okna | `let $id = open [CustomerPicker];`, w oknie: `close $row.Id;` | wywołanie funkcji, `ModalResult` w Delphi | U |
 | Reguły | `rules { [Rate].visible = …; }`, dla wiersza: `rules in [Lines] as $row { $row."Value" = …; }` | arkusz kalkulacyjny | U |
 | Pustość | `.isSet`, `.isEmpty` | własny | U |

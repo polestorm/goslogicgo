@@ -269,3 +269,23 @@ func TestFormAttributes(t *testing.T) {
 		}
 	}
 }
+
+// TestLoginTypes: login daje typ kluczowi osoby, user.* mają swoje typy, a pomyłki swoje kody.
+// REQ: TYPE-020
+func TestLoginTypes(t *testing.T) {
+	for _, c := range []struct{ name, body, want string }{
+		{"a program with login", `on click in [Save] { let $n: int = user.id; let $t: text = user.name; if user.isEmpty or not user.isSet { logout; } login $rec.Id as "x {$rec.Id}"; }`, ""},
+		{"a text key", `on click in [Save] { login "k" as "x"; let $t: text = user.id; }`, ""},
+		{"user.id without login", `on click in [Save] { let $n = user.id; let $t = user.name; let $b = user.isSet; }`, "type.no-login"},
+		{"a key that is a bool", `on click in [Save] { login true as "x"; }`, "type.mismatch"},
+		{"a name that is a number", `on click in [Save] { login 1 as 2; }`, "type.mismatch"},
+		{"keys of two types", `on click in [Save] { login 1 as "a"; } on click in [Name] { login "k" as "a"; }`, "type.mismatch"},
+		{"user.id of the wrong type", `on click in [Save] { login 1 as "a"; let $t: text = user.id; }`, "type.mismatch"},
+		{"logout in a function", `function f() { logout; } on click in [Save] { f(); }`, "type.logout"},
+		{"login in a function", `function f() { login 1 as "a"; } on click in [Save] { f(); }`, "type.logout"},
+	} {
+		if got := typeCodes(t, typesProgram("", c.body)); got != c.want {
+			t.Errorf("%s:\n  got  %q\n  want %q", c.name, got, c.want)
+		}
+	}
+}

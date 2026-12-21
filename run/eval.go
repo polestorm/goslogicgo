@@ -41,6 +41,33 @@ type exec struct {
 	pos    syntax.Pos
 	scopes []map[string]*variable
 	result any // wartość z return albo close
+	// gone: blok skończył się na login albo logout, więc okno zamyka gospodarz, nie maszyna
+	gone bool
+}
+
+// leave kończy blok zmianą osoby (login, logout): zapisuje dane zmienione w bloku, bo potem okna już nie ma,
+// i oddaje sprawę gospodarzowi, który zaczyna program od początku.
+func (x *exec) leave(pos syntax.Pos, change func(Session) error) {
+	if x.depth > 0 {
+		x.fail(ErrInternal, "login or logout inside a function")
+	}
+	h := x.session()
+	if err := x.in.end(true); err != nil {
+		x.fail(ErrDatabase, "%v", err)
+	}
+	if err := change(h); err != nil {
+		panic(stopped{x.host(pos, err)})
+	}
+	x.result, x.gone = nil, true
+}
+
+// session oddaje gospodarza, który wie, kto jest zalogowany; bez niego login, logout i user nie działają.
+func (x *exec) session() Session {
+	s, ok := x.in.host.(Session)
+	if !ok {
+		x.fail(ErrNotSupported, "this host does not know who is signed in, so it runs no login, logout or user")
+	}
+	return s
 }
 
 func (x *exec) fail(code, format string, args ...any) {
@@ -170,6 +197,20 @@ func (x *exec) stmt(s syntax.Stmt) flow {
 		if s.Value != nil {
 			x.result = x.eval(s.Value)
 		}
+		return flowClose
+	case *syntax.LoginStmt:
+		x.pos = s.Pos
+		key, name := x.eval(s.Key), x.eval(s.Name)
+		switch key.(type) {
+		case int64, string:
+		default:
+			x.fail(ErrLogin, "login needs the key of the person, and it is empty")
+		}
+		x.leave(s.Pos, func(h Session) error { return h.Login(key, text(name)) })
+		return flowClose
+	case *syntax.LogoutStmt:
+		x.pos = s.Pos
+		x.leave(s.Pos, Session.Logout)
 		return flowClose
 	case *syntax.FailStmt:
 		x.pos = s.Pos
@@ -422,6 +463,20 @@ func (x *exec) eval(e syntax.Expr) any {
 		return x.call(e)
 	case *syntax.SQLExpr:
 		return x.sql(e)
+	case *syntax.UserExpr:
+		key, name := x.session().User()
+		switch e.Field.Text {
+		case "id":
+			return key
+		case "name":
+			if key == nil {
+				return nil
+			}
+			return name
+		case "isset":
+			return key != nil
+		}
+		return key == nil
 	case *syntax.AskExpr:
 		return x.ask(e)
 	case *syntax.OpenExpr:

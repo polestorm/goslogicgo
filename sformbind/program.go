@@ -519,5 +519,14 @@ func App(dir fs.FS, loaded *check.Loaded, m *run.Machine, lang string, debug ...
 	if err := app.AddProgram(program, forms...); err != nil {
 		return nil, err
 	}
+	if loaded.Sessions && len(forms) > 0 {
+		login := ""
+		for _, f := range forms {
+			if strings.EqualFold(f.Contract.FormName, loaded.Login) {
+				login = f.Contract.FormName
+			}
+		}
+		signIn(app, loaded, forms[0].Contract.FormName, login)
+	}
 	return app, nil
 }

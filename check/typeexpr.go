@@ -60,6 +60,18 @@ func (t *typeCheck) expr(x syntax.Expr) typ {
 		t.wait(x.Pos, x.Window)
 		t.open(x.Window, x.Args, x.As, x.Body)
 		return t.c.p.windowResult(x.Window.Text)
+	case *syntax.UserExpr:
+		switch x.Field.Text {
+		case "id":
+			v := t.c.p.userKey()
+			if v.loose() {
+				t.report(x.Pos, ErrNoLogin, "user.id has no type: no login in the program says what the key of a person is")
+			}
+			return v
+		case "name":
+			return typ{k: kText}
+		}
+		return typ{k: kBool}
 	case *syntax.AskExpr:
 		t.asks(x.Pos)
 		for _, s := range []*syntax.StringLit{x.Text, x.Yes, x.No} {

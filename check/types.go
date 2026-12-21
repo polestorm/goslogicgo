@@ -193,6 +193,7 @@ type typeCheck struct {
 	grids   map[string]typ // siatka małymi literami → jej wiersze
 	fn      *syntax.FuncDecl
 	closes  []typ
+	logins  []typ                      // typy kluczy z poleceń login tego pliku
 	written bool                       // blok zmienił już dane (pkt 133)
 	inRule  bool                       // sprawdzana jest wartość reguły (pkt 136)
 	waited  map[syntax.Pos]bool        // zgłoszone już czekania na okno
@@ -429,6 +430,9 @@ func controlType(ctl *form.Control) typ {
 			return typ{k: kDecimal}
 		}
 	}
+	if v.k == kDate && strings.EqualFold(ctl.Set["as"], "datetime") {
+		return typ{k: kDateTime} // pole daty pokazujące także godzinę
+	}
 	return v
 }
 
@@ -631,6 +635,27 @@ func (t *typeCheck) stmt(s syntax.Stmt) {
 		if v := t.value(s.Message); !v.loose() && v.k != kText {
 			t.report(exprPos(s.Message), ErrTypeMismatch, "the message of fail is a text, and this is %s; write \"{…}\"", v)
 		}
+	case *syntax.LoginStmt:
+		if t.fn != nil {
+			t.report(s.Pos, ErrLogout, "login ends the event of a window, so it does not stand in a function")
+		}
+		key := t.value(s.Key)
+		key.ctl = nil
+		if !key.loose() && key.k != kInt && key.k != kText {
+			t.report(exprPos(s.Key), ErrTypeMismatch, "the key of the person in login is an int or a text, and this is %s", key)
+		} else if !key.loose() {
+			t.logins = append(t.logins, key)
+			if all := t.c.p.userKey(); !all.loose() && all.k != key.k {
+				t.report(exprPos(s.Key), ErrTypeMismatch, "login gives the person a key of the type %s here and %s elsewhere; every login gives the same type", key, all)
+			}
+		}
+		if v := t.value(s.Name); !v.loose() && v.k != kText {
+			t.report(exprPos(s.Name), ErrTypeMismatch, "the name of the person in login is a text, and this is %s; write \"{…}\"", v)
+		}
+	case *syntax.LogoutStmt:
+		if t.fn != nil {
+			t.report(s.Pos, ErrLogout, "logout ends the event of a window, so it does not stand in a function")
+		}
 	case *syntax.CloseStmt:
 		if s.Value != nil {
 			v := t.value(s.Value)
@@ -776,6 +801,8 @@ func exprPos(x syntax.Expr) syntax.Pos {
 	case *syntax.SQLExpr:
 		return x.Pos
 	case *syntax.AskExpr:
+		return x.Pos
+	case *syntax.UserExpr:
 		return x.Pos
 	case *syntax.OpenExpr:
 		return x.Pos
