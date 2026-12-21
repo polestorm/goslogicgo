@@ -49,7 +49,8 @@ Comments inside the files are in Polish for now.
 
 `tools/studio` is a prototype of a project editor (proposal: [docs/adr/0003-studio.md](../docs/adr/0003-studio.md),
 in Polish): the files of a program on the left, a live preview of the form with its source below, the script on the
-right, problems as you type, a property list and the running program. It writes files in the directory it is given,
+right, problems as you type, a property list and the running program. Its database view edits the tables of
+the schema file, shows the rows of the database and makes a list window and a record window from a table. It writes files in the directory it is given,
 so work on a copy:
 
 ```

@@ -11,6 +11,10 @@
 <header id="bar">
   <strong class="brand">slogic studio</strong>
   <span id="dir" title="Katalog programu"></span>
+  <span class="tabs" id="areas" role="tablist" aria-label="Część programu">
+    <button type="button" role="tab" data-area="windows" aria-selected="true">Okna</button>
+    <button type="button" role="tab" data-area="database" aria-selected="false">Baza danych</button>
+  </span>
   <span class="grow"></span>
   <span id="status" role="status"></span>
   <span class="views" role="group" aria-label="Widoczne panele">
@@ -72,6 +76,61 @@
   <section id="scriptpane" class="panel" data-panel="script">
     <h2><span class="file" id="scriptname"></span></h2>
     <div class="body ed" id="scripted"></div>
+  </section>
+</main>
+<main id="dbwork">
+  <aside id="tables" class="panel">
+    <h2>Tabele <span id="dialect" class="file"></span></h2>
+    <div class="body">
+      <ul id="tablelist" class="picker"></ul>
+      <div class="pad"><button type="button" id="newtable">Nowa tabela</button></div>
+    </div>
+  </aside>
+  <div class="split col" data-size="files"></div>
+  <section id="dbmiddle">
+    <div id="nodb" class="pad" hidden>
+      <p>Program nie ma jeszcze bazy danych.</p>
+      <p><button type="button" id="createdb" class="primary">Utwórz bazę SQLite</button></p>
+      <p class="hint">Powstanie plik <code>schema.sql</code>, a <code>app.slogic</code> dostanie wiersz <code>database … schema …;</code>. Plik bazy założy się sam przy pierwszym uruchomieniu programu.</p>
+    </div>
+    <div id="designer" class="panel">
+      <h2>
+        <label for="tablename">Tabela</label>
+        <input id="tablename" spellcheck="false" maxlength="64" aria-label="Nazwa tabeli">
+        <span class="grow"></span>
+        <button type="button" id="generate" title="Tworzy okno listy i okno rekordu tej tabeli">Utwórz okna z tabeli</button>
+        <button type="button" id="droptable">Usuń tabelę</button>
+      </h2>
+      <div class="body">
+        <table id="columns">
+          <thead><tr>
+            <th>Kolumna</th><th>Typ</th><th title="Limit długości tekstu albo precyzja liczby, np. 12,2">Rozmiar</th>
+            <th title="Klucz główny">Klucz</th><th title="Klucz nadaje baza">Auto</th><th title="Wartość wymagana (not null)">Wymag.</th>
+            <th title="Wartości nie mogą się powtarzać">Unik.</th><th title="Wartość domyślna: 0, 'tekst', true, current_date">Domyślna</th>
+            <th title="Klucz obcy: tabela, na którą wskazuje kolumna">Wskazuje na</th><th title="Co baza robi z wierszem, gdy znika wskazany rekord">Przy usunięciu</th><th></th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+        <div class="pad"><button type="button" id="addcolumn">Dodaj kolumnę</button>
+          <span class="hint" id="designnote"></span></div>
+      </div>
+    </div>
+    <div class="split row" data-size="preview" data-reverse></div>
+    <div id="datapane" class="panel">
+      <h2>Dane <span id="datacount"></span><span class="grow"></span>
+        <button type="button" id="reloaddata">Odśwież</button>
+        <button type="button" id="rebuild" title="Zakłada plik bazy od nowa ze schematu i z seed.sql; dotychczasowy plik zostaje obok z dopiskiem .bak">Załóż bazę od nowa</button>
+      </h2>
+      <div class="body">
+        <p id="datanote" class="note" hidden></p>
+        <table id="data"></table>
+      </div>
+    </div>
+  </section>
+  <div class="split col" data-size="script" data-reverse></div>
+  <section id="schemapane" class="panel">
+    <h2><span class="file" id="schemaname"></span></h2>
+    <div class="body ed" id="schemaed"></div>
   </section>
 </main>
 <div class="split row" data-size="problems" data-reverse></div>

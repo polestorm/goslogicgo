@@ -73,7 +73,7 @@ func (p *Program) Build() (http.Handler, error) {
 		}
 		// baza zostaje ta sama między budowami: zmiana pliku schematu nie zmienia istniejącej bazy
 		if p.db == nil {
-			if p.db, err = open(p.Dir, loaded); err != nil {
+			if p.db, err = Open(p.Dir, loaded); err != nil {
 				return nil, err
 			}
 		}
@@ -98,8 +98,9 @@ func (p *Program) Close() {
 	}
 }
 
-// open opens the database file of the program and creates its tables when the file is new.
-func open(dir string, loaded *check.Loaded) (*sql.DB, error) {
+// Open opens the database file the program names in app.slogic, inside dir, and creates its tables from the
+// schema (and fills them from seed.sql) when the file is new.
+func Open(dir string, loaded *check.Loaded) (*sql.DB, error) {
 	name := ""
 	for _, u := range loaded.Units {
 		for _, d := range u.Tree.Decls {

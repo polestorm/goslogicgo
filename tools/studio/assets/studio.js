@@ -155,6 +155,12 @@ class Editor {
     this.insert(text);
   }
 
+  // patch podmienia kawałek tekstu bez zabierania kursora z miejsca, w którym pracuje autor (edytor tabel).
+  patch(start, end, text) {
+    this.area.setRangeText(text, start, end, 'preserve');
+    this.changed();
+  }
+
   // insert wpisuje tekst tak, jak wpisałby go autor, więc cofanie (Ctrl+Z) działa.
   insert(text) {
     this.area.focus();
@@ -203,6 +209,7 @@ class Editor {
 
 const formEditor = new Editor($('#formed'), $('#formname'));
 const scriptEditor = new Editor($('#scripted'), $('#scriptname'));
+const schemaEditor = new Editor($('#schemaed'), $('#schemaname'));
 
 // --- Pliki ------------------------------------------------------------------------------------------------
 
@@ -318,15 +325,16 @@ async function select(selection) {
   }
 }
 
-function edited() {
+function edited(changed) {
   tree();
+  if (changed && changed === schemaEditor.buffer) describe();
   clearTimeout(edited.timer);
   edited.timer = setTimeout(check, 250);
 }
 
 async function saveAll() {
   const files = dirty();
-  if (!files.length) return;
+  if (!files.length) return true;
   try {
     for (const b of files) {
       const text = b.text;
@@ -336,10 +344,13 @@ async function saveAll() {
     status('Zapisano: ' + files.map(b => b.name).join(', '));
     formEditor.retitle();
     scriptEditor.retitle();
+    schemaEditor.retitle();
     tree();
     if (state.mode === 'program') preview(true);
+    return true;
   } catch (error) {
     status('Nie zapisano: ' + error.message, true);
+    return false;
   }
 }
 
@@ -358,6 +369,7 @@ async function check() {
     problems();
     formEditor.mark();
     scriptEditor.mark();
+    schemaEditor.mark();
     if (state.mode === 'program') preview();
     if (wanted) {
       const note = $('#previewnote');
@@ -399,11 +411,11 @@ function preview(reload) {
   }
 }
 
-for (const tab of document.querySelectorAll('.tabs button')) {
+for (const tab of document.querySelectorAll('#preview .tabs button')) {
   tab.addEventListener('click', () => {
     state.mode = tab.dataset.mode;
     document.body.classList.toggle('program', state.mode === 'program');
-    for (const other of document.querySelectorAll('.tabs button')) {
+    for (const other of document.querySelectorAll('#preview .tabs button')) {
       other.setAttribute('aria-selected', other === tab ? 'true' : 'false');
     }
     state.shown = null;
@@ -445,6 +457,12 @@ function problems() {
 async function jump(p) {
   if (!p.file) return;
   const shown = () => [formEditor, scriptEditor].find(e => e.buffer && e.buffer.name === p.file);
+  if (schemaEditor.buffer && schemaEditor.buffer.name === p.file) {
+    area('database');
+    if (p.line) schemaEditor.goto(p.line, p.col);
+    return;
+  }
+  area('windows');
   if (!shown()) {
     const project = state.project;
     const unit = project.units.find(u => u.form === p.file || u.script === p.file);
@@ -714,6 +732,332 @@ $('#newunit').addEventListener('submit', async event => {
     const unit = state.project.units.find(u => u.name === name);
     if (unit) await select({ form: unit.form || '', script: unit.script || '' });
     status('Utworzono okno ' + name);
+  } catch (error) {
+    status(error.message, true);
+  }
+});
+
+// --- Baza danych ------------------------------------------------------------------------------------------
+
+// Okno bazy pracuje tak samo jak lista właściwości formularza: źródłem prawdy jest tekst pliku schematu,
+// a edytor tabel prosi serwer o przepisanie jednego polecenia create table.
+const db = { info: null, table: '', seq: 0 };
+const TYPES = ['text', 'int', 'decimal', 'bool', 'date', 'datetime'];
+
+function area(name) {
+  document.body.classList.toggle('area-database', name === 'database');
+  for (const tab of document.querySelectorAll('#areas button')) {
+    tab.setAttribute('aria-selected', tab.dataset.area === name ? 'true' : 'false');
+  }
+  if (name === 'database') openDatabase();
+}
+for (const tab of document.querySelectorAll('#areas button')) tab.addEventListener('click', () => area(tab.dataset.area));
+
+async function openDatabase() {
+  try {
+    const info = await api('/api/schema');
+    document.body.classList.toggle('no-db', !info.file);
+    $('#nodb').hidden = !!info.file;
+    if (!info.file) {
+      schemaEditor.show(null);
+      db.info = info;
+      tables();
+      return;
+    }
+    const b = await buffer(info.file);
+    if (schemaEditor.buffer !== b) schemaEditor.show(b);
+    schemaEditor.mark();
+    await describe();
+    data();
+  } catch (error) {
+    status(error.message, true);
+  }
+}
+
+// describe czyta tabele z tekstu w edytorze schematu i rysuje edytor tabeli od nowa.
+async function describe() {
+  const b = schemaEditor.buffer, seq = ++db.seq;
+  if (!b) return;
+  try {
+    const info = await api('/api/schema', { text: b.text });
+    if (seq !== db.seq) return;
+    db.info = info;
+    if (!info.tables.some(t => t.name === db.table)) db.table = info.tables.length ? info.tables[0].name : '';
+    tables();
+    design();
+  } catch (error) {
+    status(error.message, true);
+  }
+}
+
+function tables() {
+  const list = $('#tablelist'), info = db.info;
+  list.textContent = '';
+  $('#dialect').textContent = info.dialect || '';
+  for (const t of info.tables) {
+    const li = document.createElement('li'), button = document.createElement('button');
+    button.type = 'button';
+    button.setAttribute('aria-current', t.name === db.table ? 'true' : 'false');
+    const name = document.createElement('span'), kind = document.createElement('span');
+    name.textContent = t.name;
+    kind.className = 'kind';
+    kind.textContent = t.columns.length + ' kol.';
+    button.append(name, kind);
+    button.addEventListener('click', () => { db.table = t.name; tables(); design(); data(); });
+    li.append(button);
+    list.append(li);
+  }
+  document.body.classList.toggle('no-table', !!info.file && !db.table);
+}
+
+const current = () => db.info && db.info.tables.find(t => t.name === db.table);
+
+// alter zmienia tabelę w tekście schematu. Zmiany idą jedna po drugiej: każda czeka na poprzednią i liczy się
+// od tabeli odczytanej z tekstu po niej, bo szybkie zmiany (pisanie w liście wyboru) inaczej trafiałyby
+// w nieaktualne miejsce pliku. mutate dostaje kopię tabeli i ją zmienia albo zwraca null, żeby tabelę usunąć;
+// name mówi, o którą tabelę chodzi (pusta: nowa tabela, wtedy mutate ją zwraca).
+function alter(name, mutate) {
+  alter.queue = (alter.queue || Promise.resolve()).then(async () => {
+    const editor = schemaEditor;
+    if (!editor.buffer) return;
+    try {
+      let table = null;
+      if (name) {
+        const found = db.info.tables.find(t => t.name === name) || current();
+        if (!found) return;
+        name = found.name;
+        table = JSON.parse(JSON.stringify(found));
+      }
+      const result = mutate(table);
+      if (result !== undefined) table = result;
+      const change = await api('/api/table', { text: editor.buffer.text, original: name, table });
+      const before = db.table;
+      if (table) db.table = table.name;
+      editor.patch(change.start, change.end, change.text);
+      await describe();
+      if (db.table !== before) data();
+    } catch (error) {
+      status(error.message, true);
+    }
+  });
+  return alter.queue;
+}
+
+function design() {
+  const table = current(), body = $('#columns tbody');
+  // po przerysowaniu kursor wraca do tej samej komórki, więc Tab prowadzi przez tabelę jak w arkuszu
+  const active = document.activeElement && document.activeElement.closest('#columns') ? document.activeElement.dataset.cell : '';
+  body.textContent = '';
+  if (!table) return;
+  const nameBox = $('#tablename');
+  if (document.activeElement !== nameBox) nameBox.value = table.name;
+  const hasBoth = db.info.windows.includes((table.name + 'Window').toLowerCase());
+  $('#generate').disabled = hasBoth;
+  $('#generate').title = hasBoth ? 'Program ma już okno ' + table.name + 'Window' : 'Tworzy okno listy i okno rekordu tej tabeli';
+  const others = db.info.tables.filter(t => t.columns.some(c => c.key)).map(t => t.name);
+  const change = (index, field, value) => alter(table.name, next => {
+    const column = next.columns[index];
+    if (!column) return;
+    column[field] = value;
+    if (field === 'type') column.size = '';
+    if (field === 'type' && value !== 'int') column.auto = false;
+    if (field === 'key' && !value) column.auto = false;
+    if (field === 'auto' && value) { column.key = true; column.type = 'int'; column.size = ''; }
+    if (field === 'refTable') {
+      column.refColumn = '';
+      if (!value) column.onDelete = '';
+      // kolumna wskazująca na rekord ma typ jego klucza
+      const target = db.info.tables.find(t => t.name === value);
+      const key = target && target.columns.find(c => c.key);
+      if (key) { column.type = key.type; column.size = key.size; }
+    }
+  });
+  table.columns.forEach((column, index) => {
+    const tr = document.createElement('tr');
+    const cell = (control, cls) => {
+      const td = document.createElement('td');
+      if (cls) td.className = cls;
+      td.append(control);
+      tr.append(td);
+      return control;
+    };
+    const text = (field, placeholder, disabled) => {
+      const input = document.createElement('input');
+      input.value = column[field] || '';
+      input.spellcheck = false;
+      input.placeholder = placeholder || '';
+      input.disabled = !!disabled;
+      input.dataset.cell = index + ':' + field;
+      input.setAttribute('aria-label', field);
+      input.addEventListener('change', () => change(index, field, input.value.trim()));
+      return cell(input);
+    };
+    const choice = (field, values, disabled) => {
+      const select = document.createElement('select');
+      for (const value of values) {
+        const option = document.createElement('option');
+        option.value = value;
+        option.textContent = value || '—';
+        select.append(option);
+      }
+      select.value = column[field] || '';
+      select.disabled = !!disabled;
+      select.dataset.cell = index + ':' + field;
+      select.setAttribute('aria-label', field);
+      select.addEventListener('change', () => change(index, field, select.value));
+      return cell(select);
+    };
+    const box = (field, disabled) => {
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.checked = !!column[field];
+      input.disabled = !!disabled;
+      input.dataset.cell = index + ':' + field;
+      input.setAttribute('aria-label', field);
+      input.addEventListener('change', () => change(index, field, input.checked));
+      return cell(input, 'box');
+    };
+    text('name');
+    choice('type', TYPES);
+    text('size', column.type === 'decimal' ? '12,2' : column.type === 'text' ? 'bez limitu' : '', column.type !== 'decimal' && column.type !== 'text');
+    box('key');
+    box('auto', column.type !== 'int');
+    box('notNull', column.key);
+    box('unique');
+    text('default');
+    choice('refTable', [''].concat(others));
+    choice('onDelete', ['', 'cascade', 'set null', 'restrict'], !column.refTable);
+    const acts = document.createElement('td');
+    acts.className = 'acts';
+    const act = (label, title, run, disabled) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = label;
+      button.title = title;
+      button.disabled = !!disabled;
+      button.addEventListener('click', () => alter(table.name, next => { run(next.columns); }));
+      acts.append(button);
+    };
+    act('↑', 'Wyżej', list => list.splice(index - 1, 0, list.splice(index, 1)[0]), index === 0);
+    act('↓', 'Niżej', list => list.splice(index + 1, 0, list.splice(index, 1)[0]), index === table.columns.length - 1);
+    act('✕', 'Usuń kolumnę', list => list.splice(index, 1), table.columns.length === 1);
+    tr.append(acts);
+    body.append(tr);
+  });
+  if (active) {
+    const again = body.querySelector('[data-cell="' + active + '"]');
+    if (again && !again.disabled) again.focus();
+  }
+  const used = db.info.problems.length;
+  $('#designnote').textContent = used ? 'Plik schematu ma błędy: tabela pokazuje to, co dało się odczytać.' : '';
+}
+
+const blank = (name, more) => Object.assign({ name, type: 'text', size: '', notNull: false, unique: false, key: false,
+  auto: false, default: '', refTable: '', refColumn: '', onDelete: '', native: '' }, more);
+
+$('#tablename').addEventListener('change', event => {
+  const table = current(), name = event.target.value.trim();
+  if (!table || !name || name === table.name) return;
+  alter(table.name, next => { next.name = name; });
+});
+$('#addcolumn').addEventListener('click', () => {
+  const table = current();
+  if (table) alter(table.name, next => {
+    let n = 1;
+    while (next.columns.some(c => c.name === 'Column' + n)) n++;
+    next.columns.push(blank('Column' + n));
+  });
+});
+$('#newtable').addEventListener('click', () => {
+  alter('', () => {
+    let n = 1;
+    while (db.info.tables.some(t => t.name === 'Table' + n)) n++;
+    return { name: 'Table' + n, columns: [blank('Id', { type: 'int', key: true, auto: true, notNull: true }), blank('Name', { notNull: true })] };
+  });
+});
+$('#droptable').addEventListener('click', () => {
+  const table = current();
+  if (table) alter(table.name, () => null);
+});
+
+// data pokazuje wiersze wybranej tabeli z pliku bazy; plik powstaje przy pierwszym podglądzie.
+async function data() {
+  const grid = $('#data'), note = $('#datanote');
+  grid.textContent = '';
+  $('#datacount').textContent = '';
+  note.hidden = true;
+  if (!db.table) return;
+  const say = text => { note.textContent = text; note.hidden = false; };
+  if (schemaEditor.buffer && schemaEditor.buffer.text !== schemaEditor.buffer.saved) {
+    say('Dane pochodzą z pliku bazy, a schemat ma niezapisane zmiany. Zapisz (Ctrl+S), a potem załóż bazę od nowa, żeby zobaczyć nowe tabele.');
+  }
+  try {
+    const result = await api('/api/data?table=' + encodeURIComponent(db.table));
+    if (result.stale) say('Schemat zmienił się po założeniu pliku bazy. Jeśli zmieniły się tabele, załóż bazę od nowa.');
+    $('#datacount').textContent = result.total > result.rows.length ? '(pierwsze ' + result.rows.length + ' z ' + result.total + ')' : '(wiersze: ' + result.total + ')';
+    const head = grid.createTHead().insertRow();
+    for (const name of result.columns) {
+      const th = document.createElement('th');
+      th.textContent = name;
+      head.append(th);
+    }
+    const body = grid.createTBody();
+    for (const row of result.rows) {
+      const tr = body.insertRow();
+      for (const value of row) {
+        const td = tr.insertCell();
+        td.textContent = value;
+        td.title = value;
+        if (value === '∅') td.className = 'null';
+      }
+    }
+  } catch (error) {
+    say(error.message);
+  }
+}
+$('#reloaddata').addEventListener('click', data);
+$('#rebuild').addEventListener('click', async () => {
+  if (await saveAll() === false) return;
+  try {
+    const result = await api('/api/rebuild', {});
+    status(result.kept ? 'Baza założona od nowa; poprzednia została jako ' + result.kept : 'Baza założona');
+    data();
+  } catch (error) {
+    status(error.message, true);
+  }
+});
+
+// forget porzuca wczytany tekst pliku, który serwer właśnie zmienił na dysku.
+function forget(name) {
+  state.buffers.delete(name);
+}
+
+$('#createdb').addEventListener('click', async () => {
+  if (await saveAll() === false) return;
+  try {
+    await api('/api/database', {});
+    forget('app.slogic');
+    await loadProject();
+    if (state.selected) await select(state.selected);
+    await openDatabase();
+    status('Program ma bazę: schema.sql');
+  } catch (error) {
+    status(error.message, true);
+  }
+});
+
+$('#generate').addEventListener('click', async () => {
+  const table = current();
+  if (!table) return;
+  if (await saveAll() === false) return;
+  try {
+    const result = await api('/api/generate', { table: table.name });
+    forget('app.slogic');
+    await loadProject();
+    const unit = state.project.units.find(u => u.form === result.created[0]);
+    area('windows');
+    if (unit) await select({ form: unit.form || '', script: unit.script || '' });
+    status('Utworzono: ' + result.created.join(', '));
   } catch (error) {
     status(error.message, true);
   }

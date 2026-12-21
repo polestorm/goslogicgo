@@ -95,6 +95,8 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 - 2026-12-21: prototype of a project editor, `tools/studio` (proposal in ADR 0003): the files of a program,
   a new window by name, editors with highlighting for slogic, sform and SQL, a live preview of the form,
   problems as you type, the running program, a palette with drag and drop into the preview, a property list
-  and the events of a control. The code
+  and the events of a control. A database view: a new SQLite database for a program, a table designer that
+  rewrites one `create table` of the schema file, a preview of the rows, and a list window and a record window
+  made from a table. The code
   that builds a program for a browser moved from `tools/demo/main.go` to the package `tools/demo/program`,
   shared by both tools. New: `syntax.Keywords()`.

@@ -41,6 +41,8 @@ i zachowuje komentarze oraz formatowanie (gosformgo, ADR 0006 pkt 28–29).
 | kliknięcie elementu w podglądzie zaznacza jego znacznik w pliku i odwrotnie | działa |
 | zdarzenia kontrolki: kliknięcie prowadzi do bloku `on … in [Nazwa]` albo go dopisuje | działa |
 | zmiana kolejności elementów myszą w podglądzie | nie ma (pkt 9) |
+| okno bazy: tworzenie bazy SQLite, edytor tabel, podgląd wierszy, zakładanie bazy od nowa | działa (pkt 13–16) |
+| okno listy i okno rekordu tworzone z tabeli | działa (pkt 17) |
 | usuwanie i zmiana nazwy okna albo kontrolki | nie ma (pkt 10) |
 | podpowiadanie nazw w skrypcie | nie ma (pkt 11) |
 
@@ -111,6 +113,39 @@ i zachowuje komentarze oraz formatowanie (gosformgo, ADR 0006 pkt 28–29).
 
 12. **[P] Dalsze drobiazgi:** szukanie w pliku i w projekcie, skok do definicji funkcji i okna, wybór stylu
     podglądu, podgląd schematu bazy jako tabel.
+
+
+## Okno bazy danych (dopisane 2026-12-21, na polecenie Michała; decyzje podjęte samodzielnie, do potwierdzenia)
+
+Drugie okno edytora („Baza danych” obok „Okna”) pokazuje plik schematu jako tabele do klikania, wiersze z pliku
+bazy i przycisk tworzący okna z tabeli.
+
+13. **[P] Źródłem prawdy jest tekst pliku schematu**, tak jak w formularzach (pkt 1). Edytor tabel prosi serwer
+    o przepisanie jednego polecenia `create table`; reszta pliku zostaje. Polecenie zmienionej tabeli jest
+    zapisywane w układzie przykładów (wyrównane kolumny), więc komentarze *wewnątrz* tego polecenia giną;
+    komentarze między poleceniami zostają.
+14. **[P] Edytor tabel zna to, co zna plik schematu, i nic więcej:** sześć typów slogic, rozmiar, klucz, `auto`,
+    `not null`, `unique`, wartość domyślną, klucz obcy z `on delete`. `native` i `unique (a, b)` tabeli edytor
+    przepisuje, ale ich nie pokazuje. Kolumna wskazująca na tabelę dostaje typ jej klucza.
+15. **[P] Nowa baza to SQLite.** „Utwórz bazę” zakłada `schema.sql` i dopisuje do `app.slogic` wiersz
+    `database "<katalog>.db" schema "schema.sql";`. Innych silników edytor nie zakłada, bo nie ma jak ich
+    uruchomić; istniejący schemat dla MySQL albo PostgreSQL da się edytować, bez podglądu danych.
+16. **[P] Podgląd danych czyta plik bazy programu** (do 200 wierszy), a nie tekst w edytorze. Gdy schemat się
+    zmienił, edytor **nie migruje bazy**: mówi o tym i daje „Załóż bazę od nowa” (ze schematu i z `seed.sql`),
+    zostawiając dotychczasowy plik obok jako `.bak` z datą. Migracje to osobny temat języka i tu go nie otwieram.
+17. **[P] „Utwórz okna z tabeli” pisze zwykłe pliki**, takie jak w przykładzie `contacts`: `<Tabela>Window`
+    (siatka `List`, pole `Search`, przycisk `New`) i `<Rekord>Form` (pole dla każdej kolumny, `Save`, `Delete`,
+    `Cancel`). To jednorazowy punkt wyjścia: po utworzeniu okna nie są związane z tabelą i późniejsza zmiana
+    schematu ich nie zmienia (zgłosi ją lista problemów). Istniejących plików edytor nie nadpisuje. Nazwa okna
+    rekordu to nazwa tabeli bez końcówki liczby mnogiej (`Customers` → `CustomerForm`), tytuły pól powstają
+    z nazw kolumn (`PayDays` → „Pay days”); teksty przycisków są po polsku, jak w przykładach.
+18. **[P] Dane edytuje program, nie edytor.** Okno bazy pokazuje wiersze, a dopisuje się je w oknach
+    utworzonych z tabeli, bo te sprawdzają to, co sprawdza program. Edycja komórek w podglądzie byłaby drugą,
+    gorszą drogą do tych samych danych.
+
+Pytania do Michała z tej części: czy okna z tabeli mają mieć angielskie, czy polskie teksty przycisków; czy
+tytuły pól brać z nazw kolumn, czy schemat ma dostać miejsce na tytuł kolumny (zmiana formatu pliku); czy
+edytor ma kiedyś migrować bazę (`alter table`), czy zawsze zakładać ją od nowa.
 
 ## Pytania do Michała
 

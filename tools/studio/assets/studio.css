@@ -21,7 +21,7 @@ button, select, #popout { background: var(--panel); border: 1px solid var(--line
 button:hover, select:hover, #popout:hover { border-color: var(--accent); }
 button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
-button.primary:disabled { opacity: .45; cursor: default; }
+button:disabled { opacity: .45; cursor: default; }
 .grow { flex: 1; }
 
 #bar { display: flex; align-items: center; gap: 10px; padding: 6px 10px; background: var(--panel);
@@ -144,3 +144,43 @@ body.program #palette, body.no-form #palette { display: none; }
 #list .warn .code { color: var(--warn); }
 #list .none { padding: 4px 10px; color: var(--muted); }
 #count { font-weight: 400; }
+
+/* Okno bazy danych: tabele po lewej, edytor tabeli nad podglądem danych, plik schematu po prawej. */
+#dbwork { flex: 1; display: none; min-height: 0; }
+body.area-database #dbwork { display: flex; }
+body.area-database #work, body.area-database .views { display: none; }
+#areas { margin-left: 8px; }
+#tables { width: var(--w-files); flex: none; }
+#dbmiddle { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--panel); }
+#designer { flex: 1; min-height: 0; }
+#datapane { height: var(--h-preview); flex: none; }
+#schemapane { width: var(--w-script); flex: none; min-width: 0; }
+body.no-db #designer, body.no-db #datapane, body.no-db #schemapane, body.no-db #dbmiddle > .split,
+body.no-db #dbwork > .split[data-size="script"], body.no-table #designer, body.no-table #datapane,
+body.no-table #dbmiddle > .split { display: none; }
+#nodb code { font: 12px var(--mono); }
+.picker { list-style: none; margin: 0; padding: 6px 0; }
+.picker button { display: flex; width: 100%; text-align: left; border: 0; border-radius: 0; background: none; padding: 3px 10px; gap: 6px; align-items: baseline; }
+.picker button:hover { background: var(--mark); }
+.picker button[aria-current="true"] { background: var(--mark); box-shadow: inset 3px 0 var(--accent); font-weight: 600; }
+.picker .kind { color: var(--muted); font-size: 11px; margin-left: auto; }
+#designer h2 input { font: 13px var(--mono); padding: 2px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); width: 16em; }
+#columns, #data { border-collapse: collapse; font-size: 12px; }
+#columns { width: 100%; }
+#columns th, #data th { text-align: left; font-weight: 600; color: var(--muted); padding: 4px 6px; border-bottom: 1px solid var(--line);
+  position: sticky; top: 0; background: var(--panel); white-space: nowrap; z-index: 1; }
+#columns td { border-bottom: 1px solid var(--line); padding: 0; }
+#columns input:not([type="checkbox"]), #columns select { width: 100%; min-width: 4.5em; border: 0; border-radius: 0; background: none; padding: 4px 6px; font: 12px var(--mono); }
+#columns input:not([type="checkbox"]):focus, #columns select:focus { background: var(--mark); outline: none; box-shadow: inset 0 0 0 1px var(--accent); }
+#columns td.box { text-align: center; width: 3.2em; }
+#columns td.acts { white-space: nowrap; width: 1%; padding: 0 4px; }
+#columns td.acts button { border: 0; background: none; padding: 1px 5px; color: var(--muted); }
+#columns td.acts button:hover { color: var(--text); background: var(--mark); }
+#columns input:disabled, #columns select:disabled { opacity: .35; }
+#data td { padding: 2px 8px; border-bottom: 1px solid var(--line); font-family: var(--mono); white-space: nowrap; max-width: 28em; overflow: hidden; text-overflow: ellipsis; }
+#data td.null { color: var(--muted); }
+#datacount { font-weight: 400; margin-left: 6px; }
+body.no-db #newtable { display: none; }
+.brand, #areas button, .views button { white-space: nowrap; }
+#status { overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+#dir { flex: 0 1 auto; }
