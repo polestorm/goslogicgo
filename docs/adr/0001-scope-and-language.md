@@ -1694,6 +1694,27 @@ Do tego czasu wiersza `settings` nie wprowadzamy.
 Stan: magazyn plikowy zrobiony 2026-12-21 (`settingsDir` w `show.go`, pole `Settings` w `program.Program`);
 magazyn w bazie czeka na użytkowników.
 
+#### 149
+
+**[U] Plik schematu przyjmuje indeksy, nazwane ograniczenia i proste `check`** (Michał, 2026-12-21). Powód:
+prawdziwe skrypty SQL prawie zawsze je mają, a import (edytor, sesja STUDIO) gubiłby je po cichu.
+
+- `check ( … )` przy kolumnie i w tabeli, z warunkiem ograniczonym do tego, co znaczy to samo w trzech silnikach:
+  porównania kolumn i wartości, `and`, `or`, `not`, `in`, `between`, `is null`. Funkcje i arytmetyka to
+  `schema.unsupported`; kolumna, której tabela nie ma, to `schema.check`. Odrzucone: warunek przekazywany bazie
+  bez czytania (schemat przestałby być neutralny) i warunek pisany wyrażeniem slogic (duża praca, a import nie
+  zawsze umiałby przepisać warunek z dialektu); droga do tego drugiego zostaje otwarta.
+- Warunku pilnuje baza. Odmowa wraca do programu jako błąd bazy, bez wskazania pola [P]; komunikat przy polu
+  wymagałby sprawdzania warunku przez maszynę przed zapisem.
+- `constraint Nazwa` przed kluczem głównym, `unique`, kluczem obcym i `check`. Model zachowuje tylko nazwę
+  `check`, bo ta wraca w komunikacie bazy; pozostałe nazwy niczego w programie nie zmieniają [P].
+- `create [unique] index Nazwa on Tabela (kolumny);` po tabeli. Bez kierunku, wyrażeń i warunku.
+- Nadal poza plikiem: `on update`, klucz obcy z kilku kolumn, indeks zapisany wewnątrz tabeli.
+
+Stan: zrobione 2026-12-21 (pakiet `schema`: `Table.Checks`, `Schema.Indexes`; `sqldb.CreateSQLite` pisze warunki,
+indeksy i, czego wcześniej brakowało, `unique (a, b)` tabeli). Zapis dla MySQL i PostgreSQL powstanie razem
+z uruchamianiem tych silników.
+
 ## Kolejność prac
 
 1. Szkice programów i wybór składni (`docs/sketches.md`), wspólnie z Michałem.

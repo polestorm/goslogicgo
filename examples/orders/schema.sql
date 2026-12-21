@@ -27,6 +27,10 @@ create table OrderLines (
     Id        int           primary key auto,
     OrderId   int           not null references Orders (Id) on delete cascade,
     ProductId int           not null references Products (Id),
-    Quantity  decimal(12,3) not null,
-    Price     decimal(12,2) not null
+    Quantity  decimal(12,3) not null check (Quantity > 0),
+    Price     decimal(12,2) not null,
+    constraint LinePrice check (Price >= 0)   -- nazwa wraca w komunikacie bazy
 );
+
+-- Indeks przyspiesza czytanie pozycji jednego zamówienia.
+create index OrderLinesByOrder on OrderLines (OrderId);

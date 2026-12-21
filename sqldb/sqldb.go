@@ -124,7 +124,66 @@ func CreateSQLite(s *schema.Schema) []string {
 			}
 			parts = append(parts, "PRIMARY KEY ("+strings.Join(key, ", ")+")")
 		}
+		for _, u := range t.Unique {
+			parts = append(parts, "UNIQUE ("+columnList(u, quote)+")")
+		}
+		for _, c := range t.Checks {
+			def := "CHECK (" + condSQLite(c.Cond, quote) + ")"
+			if c.Name.Text != "" {
+				def = "CONSTRAINT " + quote(c.Name.Text) + " " + def
+			}
+			parts = append(parts, def)
+		}
 		out = append(out, fmt.Sprintf("CREATE TABLE %s (%s)", quote(t.Name.Text), strings.Join(parts, ", ")))
 	}
+	for _, x := range s.Indexes {
+		unique := ""
+		if x.Unique {
+			unique = "UNIQUE "
+		}
+		out = append(out, fmt.Sprintf("CREATE %sINDEX %s ON %s (%s)", unique, quote(x.Name.Text), quote(x.Table.Name.Text),
+			columnList(x.Columns, quote)))
+	}
 	return out
+}
+
+func columnList(cols []*schema.Column, quote func(string) string) string {
+	var names []string
+	for _, c := range cols {
+		names = append(names, quote(c.Name.Text))
+	}
+	return strings.Join(names, ", ")
+}
+
+// condSQLite pisze warunek check dla SQLite; każdy węzeł w nawiasach, więc pierwszeństwo działań nie ma znaczenia.
+func condSQLite(c *schema.Cond, quote func(string) string) string {
+	arg := func(i int) string { return condSQLite(c.Args[i], quote) }
+	switch c.Op {
+	case "column":
+		return quote(c.Column.Text)
+	case "value":
+		switch c.Value.Kind {
+		case "text":
+			return "'" + strings.ReplaceAll(c.Value.Text, "'", "''") + "'"
+		case "bool":
+			if c.Value.Text == "true" {
+				return "1"
+			}
+			return "0"
+		}
+		return c.Value.Text
+	case "not":
+		return "(NOT " + arg(0) + ")"
+	case "is null", "is not null":
+		return "(" + arg(0) + " " + strings.ToUpper(c.Op) + ")"
+	case "in", "not in":
+		var list []string
+		for i := 1; i < len(c.Args); i++ {
+			list = append(list, arg(i))
+		}
+		return "(" + arg(0) + " " + strings.ToUpper(c.Op) + " (" + strings.Join(list, ", ") + "))"
+	case "between", "not between":
+		return "(" + arg(0) + " " + strings.ToUpper(c.Op) + " " + arg(1) + " AND " + arg(2) + ")"
+	}
+	return "(" + arg(0) + " " + strings.ToUpper(c.Op) + " " + arg(1) + ")"
 }

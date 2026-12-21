@@ -93,6 +93,7 @@ type Table struct {
 	Columns    []*Column
 	PrimaryKey []*Column   // in the order of the key
 	Unique     [][]*Column // unique (a, b) written as a table constraint
+	Checks     []*Check    // check ( … ) of the table and of its columns, in the order of the file
 }
 
 // Column returns the column with the given name, compared without regard to case, or nil.
@@ -109,6 +110,7 @@ func (t *Table) Column(name string) *Column {
 type Schema struct {
 	Dialect string // one of Dialects; empty after an error in the first statement
 	Tables  []*Table
+	Indexes []*Index // create index, in the order of the file
 }
 
 // Table returns the table with the given name, compared without regard to case, or nil.
@@ -134,4 +136,5 @@ const (
 	ErrAuto             = "schema.auto"              // auto on a column that is not a single int primary key
 	ErrDecimal          = "schema.decimal"           // decimal without precision and scale
 	ErrOnDelete         = "schema.on-delete"         // on delete set null on a column that cannot be empty
+	ErrCheck            = "schema.check"             // a check that names a column the table does not have
 )

@@ -123,3 +123,6 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   decision record 0003 and the `STUDIO` requirements are no longer here.
 - 2026-12-21: the machine answers `run.not-supported` to `detail … of [Grid]` (rows that belong to a row of another
   grid) instead of an internal error: the form is in the language, the machine does not run it yet.
+- 2026-12-21: the schema file takes `check ( … )` with a simple condition, `constraint Name` and
+  `create [unique] index`; a SQLite database made from the schema keeps them, and now also `unique (a, b)` of a
+  table, which was read but not written before. New code `schema.check`.

@@ -51,7 +51,7 @@ Reported by package `schema`. A schema file can also give `syntax.bad-char`, `sy
 | `schema.no-dialect` | The file does not start with `schema for sqlite;`, `schema for mysql;` or `schema for postgresql;`. |
 | `schema.unknown-dialect` | An engine other than those three. |
 | `schema.unexpected` | A token other than the one the grammar needs here. |
-| `schema.unsupported` | A statement other than `create table`, or a constraint the schema file does not have (`check`, `on delete`, an engine's own word for `auto`, and others). |
+| `schema.unsupported` | A statement other than `create table` and `create index`, or something the schema file does not have: `on update`, an engine's own word for `auto`, a function or arithmetic in a `check`, an index with a condition, and others. |
 | `schema.unknown-type` | A column type outside the list. |
 | `schema.duplicate` | A table or a column named twice (names are compared without regard to case). |
 | `schema.primary-key` | A second primary key, or a key or constraint naming a column the table does not have. |
@@ -59,6 +59,7 @@ Reported by package `schema`. A schema file can also give `syntax.bad-char`, `sy
 | `schema.auto` | `auto` on a column that is not an `int` column forming the whole primary key. |
 | `schema.decimal` | `decimal` without its precision, or with a scale larger than the precision. |
 | `schema.on-delete` | `on delete set null` on a column that cannot be empty. |
+| `schema.check` | A `check` that names a column the table does not have. |
 
 ## Program directory
 

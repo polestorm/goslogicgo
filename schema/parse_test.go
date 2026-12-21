@@ -136,12 +136,21 @@ func TestErrors(t *testing.T) {
 		{"reference without key", head + "create table U (Id int); create table T (A int references U);", "unknown-reference"},
 		{"forward reference", head + "create table T (A int references U); create table U (Id int primary key);", ""},
 		{"engine word for auto", head + "create table T (Id int primary key auto_increment);", "unsupported"},
-		{"check", head + "create table T (A int check (A > 0));", "unsupported"},
+		{"check with a function", head + "create table T (A text check (length(A) > 0));", "unsupported"},
+		{"check with arithmetic", head + "create table T (A int, check (A + 1 > 0));", "unsupported"},
+		{"check with null", head + "create table T (A int check (A <> null));", "unsupported"},
+		{"check of a missing column", head + "create table T (A int, check (B > 0), C int);", "check"},
+		{"constraint with nothing", head + "create table T (A int, constraint X, B int);", "unexpected"},
 		{"on delete", head + "create table U (Id int primary key); create table T (A int references U on delete cascade, B int references U (Id) on delete set null, C int references U on delete restrict);", ""},
 		{"on update", head + "create table U (Id int primary key); create table T (A int references U on update cascade);", "unsupported"},
 		{"on delete what", head + "create table U (Id int primary key); create table T (A int references U on delete nothing);", "unexpected"},
 		{"set null on not null", head + "create table U (Id int primary key); create table T (A int references U on delete set null not null);", "on-delete"},
-		{"create index", head + "create index I on T (A);", "unsupported"},
+		{"create view", head + "create view V as select 1;", "unsupported"},
+		{"index before its table", head + "create index I on T (A);", "unknown-reference"},
+		{"index of a missing column", head + "create table T (A int);\ncreate index I on T (B);", "unknown-reference"},
+		{"index named twice", head + "create table T (A int);\ncreate index I on T (A);\ncreate unique index i on T (A);", "duplicate"},
+		{"index with a condition", head + "create table T (A int);\ncreate index I on T (A) where A > 0;", "unsupported"},
+		{"index with an order", head + "create table T (A int);\ncreate index I on T (A desc);", "unexpected"},
 		{"insert", head + "insert into T values (1);", "unsupported"},
 		{"double quotes", head + "create table T (A text default \"x\");", "unexpected"},
 		{"missing comma", head + "create table T (A int B text);", "unexpected"},
@@ -171,7 +180,7 @@ func TestErrors(t *testing.T) {
 // TestErrorLimit: po limicie błędów czytanie się kończy, a ostatni wpis mówi o limicie.
 // REQ: SCH-005
 func TestErrorLimit(t *testing.T) {
-	src := head + strings.Repeat("create index I on T (A);\n", 50)
+	src := head + strings.Repeat("create view V;\n", 50)
 	for _, c := range []struct{ max, want int }{{0, syntax.DefaultMaxErrors}, {3, 3}, {200, 50}} {
 		_, errs := Parse([]byte(src), Options{MaxErrors: c.max})
 		n := len(errs)
@@ -221,4 +230,83 @@ func FuzzParse(f *testing.F) {
 			}
 		}
 	})
+}
+
+// TestChecksAndIndexes: model oddaje warunki check (tabeli i kolumn, z nazwą po constraint) oraz indeksy;
+// nazwa ograniczenia przy kluczu jest czytana i niczego nie zmienia.
+// REQ: SCH-007
+func TestChecksAndIndexes(t *testing.T) {
+	s, errs := Parse([]byte(head+`create table Lines (
+    Id       int constraint LinesKey primary key auto,
+    OrderId  int not null constraint LinesOrder references Lines,
+    Quantity decimal(12,3) not null check (Quantity > 0),
+    State    text not null constraint LinesState check (State in ('new', 'sent') or State is null),
+    Rate     int check (not (Rate not between 0 and 100)),
+    Paid     bool,
+    constraint LinesPair unique (OrderId, State),
+    constraint LinesPaid check (Paid = true and Rate >= -1 or Quantity <> 2.5)
+);
+create index LinesByOrder on Lines (OrderId);
+create unique index LinesByState on Lines (State, Rate);
+`), Options{})
+	if len(errs) > 0 {
+		t.Fatal(errs)
+	}
+	l := s.Table("Lines")
+	if len(l.Columns) != 6 || len(l.PrimaryKey) != 1 || l.Column("OrderId").References == nil || len(l.Unique) != 1 {
+		t.Fatalf("lines: %+v", l)
+	}
+	var got []string
+	for _, c := range l.Checks {
+		got = append(got, c.Name.Text+": "+condText(c.Cond))
+	}
+	want := []string{
+		": (Quantity > 0)",
+		"LinesState: ((State in new sent) or (State is null))",
+		": (not (Rate not between 0 100))",
+		"LinesPaid: (((Paid = true) and (Rate >= -1)) or (Quantity <> 2.5))",
+	}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Errorf("checks:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+	if len(s.Indexes) != 2 {
+		t.Fatalf("indexes: %+v", s.Indexes)
+	}
+	a, b := s.Indexes[0], s.Indexes[1]
+	if a.Name.Text != "LinesByOrder" || a.Table != l || a.Unique || len(a.Columns) != 1 || a.Columns[0] != l.Column("OrderId") {
+		t.Errorf("first index: %+v", a)
+	}
+	if !b.Unique || len(b.Columns) != 2 || b.Columns[1] != l.Column("Rate") {
+		t.Errorf("second index: %+v", b)
+	}
+}
+
+// condText zapisuje warunek z nawiasami wokół każdego węzła, żeby test widział kształt drzewa.
+func condText(c *Cond) string {
+	switch c.Op {
+	case "column":
+		return c.Column.Text
+	case "value":
+		return c.Value.Text
+	}
+	var args []string
+	for _, a := range c.Args {
+		args = append(args, condText(a))
+	}
+	if len(args) == 1 && c.Op != "not" {
+		return "(" + args[0] + " " + c.Op + ")"
+	}
+	if c.Op == "not" {
+		return "(not " + args[0] + ")"
+	}
+	return "(" + args[0] + " " + c.Op + " " + strings.Join(args[1:], " ") + ")"
+}
+
+// TestDeepCheck: bardzo głęboko zagnieżdżony warunek to błąd, nie przepełnienie stosu.
+// REQ: SCH-007
+func TestDeepCheck(t *testing.T) {
+	src := head + "create table T (A int, check (" + strings.Repeat("(", 5000) + "A > 0" + strings.Repeat(")", 5000) + "));"
+	if _, errs := Parse([]byte(src), Options{}); codes(errs) != "unsupported" {
+		t.Errorf("got %q", codes(errs))
+	}
 }

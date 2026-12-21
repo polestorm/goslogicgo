@@ -11,6 +11,7 @@ import (
 
 	"github.com/polestorm/goslogicgo/check"
 	"github.com/polestorm/goslogicgo/run"
+	"github.com/polestorm/goslogicgo/schema"
 	"github.com/polestorm/goslogicgo/sformbind"
 	"github.com/polestorm/goslogicgo/sqldb"
 	"github.com/polestorm/goslogicgo/tools/demo/program"
@@ -777,5 +778,65 @@ func TestShopCategories(t *testing.T) {
 	w.must("Categories", "delete", map[string]any{"row": "4", "values": map[string]any{"Name": "Kable i przewody", "Active": true}})
 	if got := a.scalar(`select count(*) from "Categories"`); got != int64(3) {
 		t.Errorf("after the delete: %v", got)
+	}
+}
+
+// TestSchemaChecksAndIndexes: warunki check, unique tabeli i indeksy z pliku schematu trafiają do bazy SQLite
+// i baza ich pilnuje.
+// REQ: SCH-007
+func TestSchemaChecksAndIndexes(t *testing.T) {
+	s, errs := schema.Parse([]byte(`schema for sqlite;
+create table Lines (
+    Id       int primary key auto,
+    Code     text not null,
+    Part     int not null,
+    Quantity decimal(12,3) not null check (Quantity > 0),
+    State    text constraint LinesState check (State in ('new', 'it''s') or State is null),
+    Paid     bool not null default false,
+    unique (Code, Part),
+    check (not (Paid = true and Quantity not between 1 and 10))
+);
+create index LinesByState on Lines (State);
+create unique index LinesByPart on Lines (Part, Code);
+`), schema.Options{})
+	if len(errs) > 0 {
+		t.Fatal(errs)
+	}
+	db, err := sql.Open("sqlite", ":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	db.SetMaxOpenConns(1)
+	for _, stmt := range sqldb.CreateSQLite(s) {
+		if _, err := db.Exec(stmt); err != nil {
+			t.Fatalf("%s: %v", stmt, err)
+		}
+	}
+	insert := `insert into "Lines" ("Code", "Part", "Quantity", "State", "Paid") values (?, ?, ?, ?, ?)`
+	cases := []struct {
+		name string
+		args []any
+		ok   bool
+	}{
+		{"a good row", []any{"A", 1, 2.5, "new", 1}, true},
+		{"an empty state", []any{"A", 2, 0.5, nil, 0}, true},
+		{"a text with an apostrophe", []any{"A", 3, 1, "it's", 0}, true},
+		{"quantity not above zero", []any{"B", 1, 0, "new", 0}, false},
+		{"a state outside the list", []any{"B", 2, 1, "old", 0}, false},
+		{"paid and outside the range", []any{"B", 3, 11, "new", 1}, false},
+		{"the same code and part twice", []any{"A", 1, 1, "new", 0}, false},
+	}
+	for _, c := range cases {
+		if _, err := db.Exec(insert, c.args...); (err == nil) != c.ok {
+			t.Errorf("%s: %v", c.name, err)
+		}
+	}
+	var n int
+	if err := db.QueryRow(`select count(*) from sqlite_master where type = 'index' and name in ('LinesByState', 'LinesByPart')`).Scan(&n); err != nil || n != 2 {
+		t.Errorf("indexes in the database: %d, %v", n, err)
+	}
+	if _, err := db.Exec(insert, "B", 4, 1, "nope", 0); err == nil || !strings.Contains(err.Error(), "LinesState") {
+		t.Errorf("the error of a named check should carry its name: %v", err)
 	}
 }

@@ -59,6 +59,7 @@ type parser struct {
 	max      int
 	overflow bool
 	schema   *Schema
+	checks   []*Check // warunki check tabeli, którą parser właśnie czyta
 }
 
 func (p *parser) tok() syntax.Token { return p.toks[p.i] }
@@ -221,16 +222,24 @@ func (p *parser) parseFile() {
 					"a schema file starts with the engine: schema for %s;", strings.Join(Dialects, " | "))
 			case p.w("create"):
 				p.advance()
-				if !p.w("table") {
-					t := p.tok()
-					p.fail(t.Pos, ErrUnsupported, "the schema file holds tables only, found create %s", t.Text)
+				unique := p.w("unique")
+				if unique {
+					p.advance()
 				}
-				p.advance()
-				p.parseTable()
+				switch {
+				case p.w("index"):
+					p.parseIndex(unique)
+				case p.w("table") && !unique:
+					p.advance()
+					p.parseTable()
+				default:
+					t := p.tok()
+					p.fail(t.Pos, ErrUnsupported, "the schema file holds tables and indexes only, found create %s", t.Text)
+				}
 				p.expect(syntax.Semicolon)
 			default:
 				t := p.tok()
-				p.fail(t.Pos, ErrUnsupported, "the schema file holds create table statements only, found %s", describe(t))
+				p.fail(t.Pos, ErrUnsupported, "the schema file holds create table and create index statements only, found %s", describe(t))
 			}
 		})
 	}
@@ -248,6 +257,7 @@ func (p *parser) parseTable() {
 		p.schema.Tables = append(p.schema.Tables, t)
 	}
 	p.expect(syntax.LParen)
+	p.checks = nil
 	var keyPos syntax.Pos // miejsce pierwszego klucza głównego
 	setKey := func(pos syntax.Pos, cols []*Column) {
 		if t.PrimaryKey != nil {
@@ -269,7 +279,18 @@ func (p *parser) parseTable() {
 	var later []deferred
 	for {
 		failed := p.guarded(false, func() {
+			// nazwę po constraint zachowuje tylko check; przy kluczach nie zmienia niczego w programie
+			var named syntax.Name
+			if p.w("constraint") {
+				p.advance()
+				named = p.name("the name of a constraint")
+				if !p.w("primary") && !p.w("unique") && !p.w("foreign") && !p.w("check") {
+					p.unexpected("primary key, unique, foreign key or check")
+				}
+			}
 			switch {
+			case p.w("check"):
+				p.checks = append(p.checks, p.parseCheck(named))
 			case p.w("primary"):
 				pos := p.advance().Pos
 				p.expectW("key")
@@ -286,7 +307,7 @@ func (p *parser) parseTable() {
 				}
 				p.expectW("references")
 				later = append(later, deferred{pos: pos, names: names, kind: "foreign", ref: p.reference()})
-			case p.w("constraint"), p.w("check"), p.w("index"), p.w("key"):
+			case p.w("index"), p.w("key"):
 				t := p.tok()
 				p.fail(t.Pos, ErrUnsupported, "%s is not supported in the schema file", t.Word)
 			default:
@@ -311,6 +332,10 @@ func (p *parser) parseTable() {
 		p.advance()
 	}
 	p.expect(syntax.RParen)
+	t.Checks, p.checks = p.checks, nil
+	for _, c := range t.Checks {
+		p.checkColumns(t, c.Cond)
+	}
 
 	for _, d := range later {
 		var cols []*Column
@@ -429,6 +454,7 @@ func (p *parser) parseColumn() *Column {
 		p.fail(t.Pos, ErrUnexpected, "the type %s takes no numbers in parentheses", t.Text)
 	}
 
+	var named syntax.Name
 	for !p.at(syntax.Comma) && !p.at(syntax.RParen) {
 		w := p.tok()
 		switch {
@@ -457,8 +483,15 @@ func (p *parser) parseColumn() *Column {
 		case p.w("native"):
 			p.advance()
 			c.Native = p.parseNative()
-		case p.w("check"), p.w("collate"), p.w("generated"), p.w("auto_increment"), p.w("autoincrement"),
-			p.w("identity"), p.w("comment"), p.w("constraint"):
+		case p.w("constraint"):
+			// nazwa ograniczenia kolumny: liczy się to, co stoi po niej
+			p.advance()
+			named = p.name("the name of a constraint")
+			continue
+		case p.w("check"):
+			p.checks = append(p.checks, p.parseCheck(named))
+		case p.w("collate"), p.w("generated"), p.w("auto_increment"), p.w("autoincrement"),
+			p.w("identity"), p.w("comment"):
 			hint := ""
 			if w.Word == "auto_increment" || w.Word == "autoincrement" || w.Word == "identity" || w.Word == "generated" {
 				hint = "; a key given by the database is written auto"
@@ -467,6 +500,7 @@ func (p *parser) parseColumn() *Column {
 		default:
 			p.unexpected("\",\" or \")\"")
 		}
+		named = syntax.Name{}
 	}
 	return c
 }

@@ -446,8 +446,16 @@ create table Products (
 - Klucz obcy może mówić, co baza robi z wierszem, gdy znika rekord, na który wskazuje: `on delete cascade`
   (usuwa go), `on delete set null` (czyści kolumnę) albo `on delete restrict` (odmawia; tak samo działa brak
   zapisu). Usuwa baza, więc `before delete in [Siatka]` nie uruchamia się przy usuwaniu rekordu okna ([126](adr/0001-scope-and-language.md#126)).
-- Plik nie przyjmuje: `check`, `on update`, nazwanych ograniczeń (`constraint`), indeksów, klucza obcego
-  z kilku kolumn ani poleceń innych niż `create table`. Każde daje błąd z nazwą.
+- `check ( warunek )` stoi przy kolumnie albo w tabeli. Warunek jest prosty, żeby znaczył to samo w każdym
+  silniku: porównania kolumn i wartości (`=`, `<>`, `<`, `<=`, `>`, `>=`), `and`, `or`, `not`, `in ( … )`,
+  `between … and …`, `is null`, `is not null` i nawiasy. Funkcje i działania arytmetyczne to błąd. Warunku pilnuje
+  baza; program dostaje jej odmowę jako błąd bazy ([149](adr/0001-scope-and-language.md#149)).
+- Przed kluczem, `unique`, kluczem obcym i `check` może stać `constraint Nazwa`. Nazwę `check` plik zachowuje
+  (wraca w komunikacie bazy); przy pozostałych jest czytana i niczego nie zmienia.
+- Indeks: `create index Nazwa on Tabela (a, b);` albo `create unique index …`, po tabeli, której dotyczy. Sama
+  lista kolumn, bez kierunku, wyrażeń i warunku.
+- Plik nie przyjmuje: `on update`, klucza obcego z kilku kolumn, indeksu zapisanego wewnątrz tabeli (`index`,
+  `key`) ani poleceń innych niż `create table` i `create index`. Każde daje błąd z nazwą.
 - W SQLite własnej bazy `decimal` jest liczbą całkowitą w najmniejszych jednostkach; kompilator przelicza sam ([89](adr/0001-scope-and-language.md#89)).
 
 ## 14. Funkcje

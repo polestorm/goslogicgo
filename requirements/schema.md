@@ -12,3 +12,4 @@ Status: przyjęte
 | SCH-004 | Błąd w jednej kolumnie nie gubi następnych kolumn, a błąd w jednej tabeli następnych tabel. |
 | SCH-005 | Limit błędów działa jak w plikach slogic: 20, zmienialny, z wpisem o przekroczeniu. |
 | SCH-006 | Klucz obcy przyjmuje `on delete cascade`, `set null` i `restrict` i oddaje je w modelu; `on update` jest odrzucane, a `set null` na kolumnie, która nie może być pusta, daje `schema.on-delete` (pkt 126). |
+| SCH-007 | Plik przyjmuje `check ( … )` przy kolumnie i w tabeli, z prostym warunkiem (porównania kolumn i wartości, `and`, `or`, `not`, `in`, `between`, `is null`), nazwę po `constraint` przed kluczem, `unique`, kluczem obcym i `check` oraz `create [unique] index Nazwa on Tabela (kolumny)`; model oddaje warunki i indeksy, a baza SQLite tworzona ze schematu ich pilnuje. Funkcja, działanie arytmetyczne albo nieznana kolumna w warunku to błąd z kodem (pkt 149). |
