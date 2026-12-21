@@ -12,7 +12,7 @@
   </row>
   <grid name="Holidays" sortable="true">
     <column field="Day" caption="Dzień" sorted="asc"/>
-    <column field="Name" caption="Święto" grow="true"/>
+    <column field="Name" caption="Święto" width="fill"/>
     <column field="Movable" caption="Ruchome"/>
   </grid>
   <group name="Work" caption="Dni robocze">

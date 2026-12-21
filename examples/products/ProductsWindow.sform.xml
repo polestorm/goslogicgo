@@ -13,7 +13,7 @@
   </row>
   <grid name="Products" sortable="true" pagesize="20">
     <column field="Code" caption="Kod" sorted="asc"/>
-    <column field="Name" caption="Nazwa" grow="true"/>
+    <column field="Name" caption="Nazwa" width="fill"/>
     <column field="Category" caption="Kategoria"/>
     <column field="Net" caption="Netto" format="money"/>
     <column field="Gross" caption="Brutto" format="money"/>

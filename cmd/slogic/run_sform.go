@@ -39,7 +39,7 @@ func runProgram(args []string) int {
 	if *debugFlag {
 		trace = &sformbind.Debug{Now: time.Now, Dir: flags.Arg(0)}
 	}
-	store := newSessions()
+	store := NewSessions("/")
 	build := func() (http.Handler, error) {
 		loaded, problems, err := check.Load(dir, check.Options{Forms: sformbind.Read})
 		if err != nil {
@@ -63,9 +63,9 @@ func runProgram(args []string) int {
 			return nil, err
 		}
 		// program, który loguje osoby, rozróżnia przeglądarki po sesji (pkt 150)
-		store.on.Store(loaded.Sessions)
+		store.Use(loaded.Sessions)
 		if loaded.Sessions {
-			app.Owner = store.owner
+			app.Owner = store.Owner
 		}
 		if d := settingsDir(flags.Arg(0)); d != "" {
 			// zgody „nie pokazuj więcej” i układ tabel przetrwają zamknięcie programu
@@ -105,7 +105,7 @@ func runProgram(args []string) int {
 	if mode == "" {
 		mode = "browser"
 	}
-	if err := listenAndShow(*addr, mode, flags.Arg(0), store.wrap(withFonts(handler))); err != nil {
+	if err := listenAndShow(*addr, mode, flags.Arg(0), store.Wrap(withFonts(handler))); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}

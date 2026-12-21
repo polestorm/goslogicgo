@@ -36,8 +36,8 @@ func main() {
 func serve(dir, addr, mode string, watch, debug bool) error {
 	log := func(line string) { fmt.Fprintln(os.Stderr, line) }
 	p := &program.Program{Dir: dir, Debug: debug, Log: log, Mode: mode, Quit: quit, Settings: settingsDir(dir)}
-	store := newSessions()
-	p.Owner, p.Sessions = store.owner, store.on.Store
+	store := program.NewSessions("/")
+	p.Owner, p.Sessions = store.Owner, store.Use
 	defer p.Close()
 	var handler http.Handler
 	var err error
@@ -60,5 +60,5 @@ func serve(dir, addr, mode string, watch, debug bool) error {
 	if mode == "" {
 		mode = shown
 	}
-	return listenAndShow(addr, mode, dir, store.wrap(program.WithFonts(handler)))
+	return listenAndShow(addr, mode, dir, store.Wrap(program.WithFonts(handler)))
 }

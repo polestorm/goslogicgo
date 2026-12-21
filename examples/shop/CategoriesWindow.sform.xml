@@ -6,7 +6,7 @@
     <close/>
   </appbar>
   <grid name="Categories" editable="true" insertable="true" deletable="true" sortable="true" confirmdelete="Usunąć kategorię?">
-    <column field="Name" caption="Nazwa" sorted="asc" grow="true"/>
+    <column field="Name" caption="Nazwa" sorted="asc" width="fill"/>
     <column field="Active" caption="Aktywna"/>
   </grid>
   <buttons>

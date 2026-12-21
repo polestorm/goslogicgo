@@ -13,7 +13,7 @@
   </row>
   <grid name="Issues" sortable="true" pagesize="20">
     <column field="Number" caption="Numer" sorted="desc"/>
-    <column field="Title" caption="Tytuł" grow="true"/>
+    <column field="Title" caption="Tytuł" width="fill"/>
     <column field="Status" caption="Stan"/>
     <column field="Due" caption="Termin"/>
     <column field="Owner" caption="Właściciel"/>

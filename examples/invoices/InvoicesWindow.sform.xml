@@ -6,13 +6,13 @@
     <close confirm="Czy na pewno zamknąć program?" confirmskip="true"/>
   </appbar>
   <row>
-    <edit name="Search" placeholder="Szukaj numeru lub klienta" grow="true" update="typing"/>
+    <edit name="Search" placeholder="Szukaj numeru lub klienta" width="fill" update="typing"/>
     <check name="OnlyUnpaid" caption="Tylko niezapłacone"/>
   </row>
   <grid name="Invoices" sortable="true" filterable="true" pagesize="50">
     <column field="Number" caption="Numer"/>
     <column field="IssueDate" caption="Data" sorted="desc"/>
-    <column field="Customer" caption="Klient" grow="true"/>
+    <column field="Customer" caption="Klient" width="fill"/>
     <column field="Gross" caption="Brutto" type="number" format="money"/>
     <column field="DueDate" caption="Termin"/>
     <column field="Status" caption="Stan"/>

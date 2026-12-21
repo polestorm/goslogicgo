@@ -10,7 +10,7 @@
   <date name="LastLogin" caption="Logowanie" as="datetime" readonly="true"/>
   <grid name="Users">
     <column field="Login" caption="Login" sorted="asc"/>
-    <column field="FullName" caption="Imię i nazwisko" grow="true"/>
+    <column field="FullName" caption="Imię i nazwisko" width="fill"/>
     <column field="Role" caption="Rola"/>
     <column field="Active" caption="Aktywne"/>
   </grid>

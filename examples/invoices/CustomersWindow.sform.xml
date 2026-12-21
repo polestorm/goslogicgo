@@ -6,7 +6,7 @@
     <close confirm="Czy na pewno zamknąć program?" confirmskip="true"/>
   </appbar>
   <grid name="Customers" sortable="true" filterable="true" pagesize="50">
-    <column field="Name" caption="Nazwa" sorted="asc" grow="true"/>
+    <column field="Name" caption="Nazwa" sorted="asc" width="fill"/>
     <column field="TaxId" caption="NIP"/>
     <column field="City" caption="Miasto"/>
     <column field="PayDays" caption="Termin (dni)" type="number"/>

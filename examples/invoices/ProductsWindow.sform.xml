@@ -7,7 +7,7 @@
   </appbar>
   <grid name="Products" editable="true" insertable="true" deletable="true" sortable="true" confirmdelete="Usunąć towar?">
     <column field="Code" caption="Kod" sorted="asc" required="true" type="edit" maxlength="20"/>
-    <column field="Name" caption="Nazwa" grow="true" required="true"/>
+    <column field="Name" caption="Nazwa" width="fill" required="true"/>
     <column field="Price" caption="Cena netto" type="number" format="money" required="true" min="0"/>
     <column field="VatRate" caption="VAT %" type="number" required="true" min="0"/>
   </grid>

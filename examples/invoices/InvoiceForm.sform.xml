@@ -11,7 +11,7 @@
       <edit name="Number" caption="Numer" readonly="true" placeholder="nada się przy zapisie"/>
       <date name="IssueDate" caption="Data wystawienia" required="true"/>
       <row caption="Klient">
-        <lookup name="CustomerId" required="true" grow="true">
+        <lookup name="CustomerId" required="true" width="fill">
           <column field="Name" caption="Nazwa"/>
           <column field="City" caption="Miasto"/>
         </lookup>
@@ -28,7 +28,7 @@
 
   <!-- var oddaje skryptowi wskazane atrybuty: zapłaconej faktury nie da się zmieniać. -->
   <grid name="Lines" caption="Pozycje" editable="true" insertable="true" deletable="true" var="editable insertable deletable">
-    <column field="ProductId" caption="Towar" grow="true" required="true" type="lookup">
+    <column field="ProductId" caption="Towar" width="fill" required="true" type="lookup">
       <column field="Code" caption="Kod"/>
       <column field="Name" caption="Nazwa"/>
     </column>

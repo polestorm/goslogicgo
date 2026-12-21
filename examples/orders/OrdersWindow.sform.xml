@@ -9,7 +9,7 @@
   <grid name="Orders" sortable="true" filterable="true" pagesize="50">
     <column field="Number" caption="Numer"/>
     <column field="OrderDate" caption="Data" sorted="desc"/>
-    <column field="Customer" caption="Klient" grow="true"/>
+    <column field="Customer" caption="Klient" width="fill"/>
     <column field="Total" caption="Wartość" type="number" format="money"/>
   </grid>
   <buttons>

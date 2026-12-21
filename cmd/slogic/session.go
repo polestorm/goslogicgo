@@ -20,15 +20,16 @@ const (
 	sessionIdle   = 12 * time.Hour
 )
 
-// sessions trzyma sesje przeglądarek programu, który loguje osoby (ADR 0001 pkt 150): każda przeglądarka ma
-// swoją, rozpoznawaną po ciasteczku. Sesje żyją w pamięci, więc przepadają razem z procesem.
-type sessions struct {
+// Sessions keeps the browser sessions of a program that signs people in (ADR 0001 point 150): every browser has
+// one of its own, known by a cookie. They live in memory, so they end with the process.
+type Sessions struct {
 	// on: program loguje osoby; bez tego wrap przepuszcza żądania bez ciasteczka (program może zacząć logować
 	// po zmianie plików przy -watch)
 	on   atomic.Bool
 	mu   sync.Mutex
 	byID map[string]*browser
 	now  func() time.Time
+	path string
 }
 
 type browser struct {
@@ -36,11 +37,22 @@ type browser struct {
 	seen    time.Time
 }
 
-func newSessions() *sessions { return &sessions{byID: map[string]*browser{}, now: time.Now} }
+// NewSessions makes an empty store. path is the path of the cookie: "/" for a program served at the root, or
+// the prefix it is served under, so that its sessions do not mix with the cookies of whatever serves it.
+func NewSessions(path string) *Sessions {
+	if path == "" {
+		path = "/"
+	}
+	return &Sessions{byID: map[string]*browser{}, now: time.Now, path: path}
+}
 
-// owner jest funkcją sform.App.Owner: klucz to identyfikator sesji, wartość to sesja. Żądanie bez znanej sesji
-// nie ma właściciela; nie powinno się zdarzyć, bo wrap nadaje sesję przed aplikacją.
-func (s *sessions) owner(r *http.Request) (string, any, bool) {
+// Use says whether the program signs people in; without it Wrap passes requests through and sets no cookie. A
+// program may start to sign people in when its files change, so the tool says it after every build.
+func (s *Sessions) Use(used bool) { s.on.Store(used) }
+
+// Owner is the function for sform.App.Owner: the key is the identifier of the session, the value is the
+// *sformbind.Session. A request without a known session has no owner; Wrap gives every request one first.
+func (s *Sessions) Owner(r *http.Request) (string, any, bool) {
 	c, err := r.Cookie(sessionCookie)
 	if err != nil {
 		return "", nil, false
@@ -54,9 +66,9 @@ func (s *sessions) owner(r *http.Request) (string, any, bool) {
 	return c.Value, b.session, true
 }
 
-// wrap nadaje przeglądarce sesję, zanim żądanie trafi do aplikacji, a po zalogowaniu i wylogowaniu wymienia
-// identyfikator: ciasteczko podłożone przed zalogowaniem nic potem nie daje.
-func (s *sessions) wrap(app http.Handler) http.Handler {
+// Wrap gives the browser a session before the request reaches the application, and a new identifier after a
+// person signed in or out: a cookie planted before signing in is worth nothing after it.
+func (s *Sessions) Wrap(app http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !s.on.Load() {
 			app.ServeHTTP(w, r)
@@ -88,10 +100,16 @@ func (s *sessions) wrap(app http.Handler) http.Handler {
 		s.mu.Unlock()
 		if fresh {
 			// żądanie niesie już nowe ciasteczko, żeby aplikacja zobaczyła właściciela od pierwszej strony
+			others := r.Cookies()
 			r = r.Clone(r.Context())
 			r.Header.Del("Cookie")
 			r.AddCookie(&http.Cookie{Name: sessionCookie, Value: id})
-			setSessionCookie(w, id)
+			for _, c := range others { // cudze ciasteczka zostają, nasze nieznane znika
+				if c.Name != sessionCookie {
+					r.AddCookie(c)
+				}
+			}
+			s.setCookie(w, id)
 		}
 		app.ServeHTTP(&rotating{ResponseWriter: w, s: s, id: id, b: b}, r)
 	})
@@ -101,7 +119,7 @@ func (s *sessions) wrap(app http.Handler) http.Handler {
 // wylogowała: nagłówki odpowiedzi jeszcze nie wyszły, więc ciasteczko da się ustawić.
 type rotating struct {
 	http.ResponseWriter
-	s    *sessions
+	s    *Sessions
 	id   string
 	b    *browser
 	done bool
@@ -120,7 +138,7 @@ func (w *rotating) rotate() {
 	delete(w.s.byID, w.id)
 	w.s.byID[id] = w.b
 	w.s.mu.Unlock()
-	setSessionCookie(w.ResponseWriter, id)
+	w.s.setCookie(w.ResponseWriter, id)
 }
 
 func (w *rotating) WriteHeader(code int) {
@@ -143,8 +161,8 @@ func (w *rotating) Flush() {
 
 func (w *rotating) Unwrap() http.ResponseWriter { return w.ResponseWriter }
 
-func setSessionCookie(w http.ResponseWriter, id string) {
-	http.SetCookie(w, &http.Cookie{Name: sessionCookie, Value: id, Path: "/", HttpOnly: true, SameSite: http.SameSiteLaxMode})
+func (s *Sessions) setCookie(w http.ResponseWriter, id string) {
+	http.SetCookie(w, &http.Cookie{Name: sessionCookie, Value: id, Path: s.path, HttpOnly: true, SameSite: http.SameSiteLaxMode})
 }
 
 func newSessionID() string {

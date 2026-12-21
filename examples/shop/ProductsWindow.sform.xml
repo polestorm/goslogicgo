@@ -7,12 +7,12 @@
     <close/>
   </appbar>
   <row>
-    <edit name="Search" placeholder="Szukaj kodu lub nazwy" grow="true" update="typing"/>
+    <edit name="Search" placeholder="Szukaj kodu lub nazwy" width="fill" update="typing"/>
     <check name="OnlyAvailable" caption="Tylko dostępne" value="true"/>
   </row>
   <grid name="Products" sortable="true" filterable="true" pagesize="50">
     <column field="Code" caption="Kod" sorted="asc"/>
-    <column field="Name" caption="Nazwa" grow="true"/>
+    <column field="Name" caption="Nazwa" width="fill"/>
     <column field="Category" caption="Kategoria"/>
     <column field="Price" caption="Cena" type="number" format="money"/>
     <column field="Stock" caption="Stan" type="number" format="quantity"/>

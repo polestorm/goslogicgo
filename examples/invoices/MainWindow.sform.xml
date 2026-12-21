@@ -18,7 +18,7 @@
   </menu>
   <grid name="Overdue" caption="Faktury po terminie" sortable="true">
     <column field="Number" caption="Numer"/>
-    <column field="Customer" caption="Klient" grow="true"/>
+    <column field="Customer" caption="Klient" width="fill"/>
     <column field="DueDate" caption="Termin" sorted="asc"/>
     <column field="DaysLate" caption="Dni po terminie" type="number"/>
   </grid>

@@ -131,3 +131,6 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   to that window. `slogic run` and `tools/demo` keep a session for every browser. The `login` example uses it.
   New codes `program.login`, `type.no-login`, `type.logout`, `run.login`.
 - 2026-12-21: a date field with `as="datetime"` has the type datetime in the check.
+- 2026-12-21: the session store of a program that signs people in is `program.Sessions` in `tools/demo/program`
+  (`NewSessions(path)`, `Owner`, `Use`, `Wrap`), so that the editor can use it; the cookie takes a path.
+- 2026-12-21: the examples write `width="fill"` where gosformgo used to take `grow="true"`.

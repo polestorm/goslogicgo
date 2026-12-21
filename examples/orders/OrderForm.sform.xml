@@ -22,7 +22,7 @@
 
   <!-- Kolumna wyboru nie podaje źródła listy: daje je klucz obcy ProductId w schemacie. -->
   <grid name="Lines" caption="Pozycje" editable="true" insertable="true" deletable="true">
-    <column field="ProductId" caption="Towar" grow="true" required="true" type="lookup">
+    <column field="ProductId" caption="Towar" width="fill" required="true" type="lookup">
       <column field="Code" caption="Kod"/>
       <column field="Name" caption="Nazwa"/>
     </column>

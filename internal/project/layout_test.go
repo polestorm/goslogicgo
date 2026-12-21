@@ -186,17 +186,25 @@ func TestErrorCodesDocumented(t *testing.T) {
 // TestSharedToolFiles: pliki, które cmd/slogic i tools/demo mają każde u siebie (to dwa moduły, a biblioteka
 // nie importuje os ani os/exec), są takie same od wiersza „package”.
 func TestSharedToolFiles(t *testing.T) {
+	// treść pliku od wiersza „package”, bez niego: pakiety nazywają się różnie
 	body := func(path string) string {
 		src, err := os.ReadFile(path)
 		if err != nil {
 			t.Fatal(err)
 		}
-		_, rest, _ := strings.Cut(string(src), "package main\n")
+		_, rest, _ := strings.Cut(string(src), "\npackage ")
+		if strings.HasPrefix(string(src), "package ") {
+			rest = strings.TrimPrefix(string(src), "package ")
+		}
+		_, rest, _ = strings.Cut(rest, "\n")
 		return rest
 	}
-	for _, name := range []string{"show.go", "session.go"} {
-		if body(filepath.Join("cmd", "slogic", name)) != body(filepath.Join("tools", "demo", name)) {
-			t.Errorf("%s differs between cmd/slogic and tools/demo", name)
+	for _, pair := range [][2]string{
+		{filepath.Join("cmd", "slogic", "show.go"), filepath.Join("tools", "demo", "show.go")},
+		{filepath.Join("cmd", "slogic", "session.go"), filepath.Join("tools", "demo", "program", "session.go")},
+	} {
+		if body(pair[0]) != body(pair[1]) {
+			t.Errorf("%s and %s differ", pair[0], pair[1])
 		}
 	}
 }
