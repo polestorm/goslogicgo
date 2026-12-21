@@ -35,7 +35,7 @@ func main() {
 
 func serve(dir, addr, mode string, watch, debug bool) error {
 	log := func(line string) { fmt.Fprintln(os.Stderr, line) }
-	p := &program.Program{Dir: dir, Debug: debug, Log: log, Mode: mode, Quit: quit}
+	p := &program.Program{Dir: dir, Debug: debug, Log: log, Mode: mode, Quit: quit, Settings: settingsDir(dir)}
 	defer p.Close()
 	var handler http.Handler
 	var err error

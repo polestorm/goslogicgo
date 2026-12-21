@@ -117,5 +117,7 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   last window (needs `App.LastPageClosed` of gosformgo).
 - 2026-12-21: in `runmode window` the close button of the application bar closes the window and ends the program
   (`App.QuitCloses` of gosformgo); the `invoices` example asks before it closes.
+- 2026-12-21: `slogic run` and `tools/demo` keep what the user set up (answers not to be asked again, the layout of
+  tables) in files under the user's configuration directory, one directory per program directory.
 - 2026-12-21: the project editor moved to its own repository, `gostudiogo`, with its commit history; `tools/studio`,
   decision record 0003 and the `STUDIO` requirements are no longer here.

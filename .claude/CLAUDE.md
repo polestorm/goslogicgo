@@ -26,8 +26,10 @@ wspólne z `~/.claude/CLAUDE.md` (nie powtarzamy ich tutaj).
   to osobny katalog z wpisem w `examples/README.md`; nowy zapis składni pokazujemy na przykładzie.
 - Sąsiedzi: `../gostudiogo` (sesja STUDIO; edytor zależy od slogic, slogic o nim nie wie), `../gosformgo` (sesja SFORM, dawniej GUI; slogic od niego zależy, sform o slogic nie wie), `../gopasgo` (sesja
   PASCAL; niezależny, źródło doświadczeń, nie zależność).
-- Commit i push tylko na prośbę właściciela.
+- Commit, push i przebudowa aplikacji testowych („c+p+d”) po każdej skończonej pracy, bez pytania (decyzja
+  właściciela z 2026-12-21). Przed commitem jak zawsze `gofmt`, `go vet` i testy, także `tools/demo` i gostudiogo.
 
 ## Odstępstwa od reguł wspólnych
 
 - Bez tabeli porównania z konkurencją (ADR 0002 pkt 1).
+- Commit i push bez pytania po każdej skończonej pracy (decyzja właściciela z 2026-12-21).

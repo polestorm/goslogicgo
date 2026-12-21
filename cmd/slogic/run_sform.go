@@ -10,6 +10,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/polestorm/gosformgo/sform"
 	"github.com/polestorm/goslogicgo/check"
 	"github.com/polestorm/goslogicgo/run"
 	"github.com/polestorm/goslogicgo/sformbind"
@@ -59,6 +60,10 @@ func runProgram(args []string) int {
 		app, err := sformbind.App(dir, loaded, m, *lang, trace)
 		if err != nil {
 			return nil, err
+		}
+		if d := settingsDir(flags.Arg(0)); d != "" {
+			// zgody „nie pokazuj więcej” i układ tabel przetrwają zamknięcie programu
+			app.Settings = sform.FileSettings(d)
 		}
 		if *modeFlag == "window" || *modeFlag == "" && loaded.RunMode == "window" {
 			// program biurkowy kończy się, gdy użytkownik zamknął jego ostatnie okno

@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/polestorm/gosformgo/sform"
 	"github.com/polestorm/goslogicgo/check"
 	"github.com/polestorm/goslogicgo/run"
 	"github.com/polestorm/goslogicgo/sformbind"
@@ -53,7 +54,10 @@ type Program struct {
 	// user closed the last page of a program that runs in the mode "window"; the tool ends the process there.
 	Mode string
 	Quit func()
-	db   *sql.DB
+	// Settings, when not empty, is the directory where the program keeps what its users set up: answers
+	// not to be asked again and the layout of tables.
+	Settings string
+	db       *sql.DB
 }
 
 // Build checks the program and returns its application. A program with errors gives an error and no handler.
@@ -96,6 +100,9 @@ func (p *Program) Build() (http.Handler, error) {
 	app, err := sformbind.App(fsys, loaded, run.New(loaded, opts), "pl", trace)
 	if err != nil {
 		return nil, err
+	}
+	if p.Settings != "" {
+		app.Settings = sform.FileSettings(p.Settings)
 	}
 	mode := p.Mode
 	if mode == "" {

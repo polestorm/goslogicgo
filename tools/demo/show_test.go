@@ -57,4 +57,7 @@ func TestInstance(t *testing.T) {
 	if a, b := instanceFile("."), instanceFile(t.TempDir()); a == "" || a == b {
 		t.Errorf("instance files: %q %q", a, b)
 	}
+	if a, b := settingsDir("."), settingsDir(t.TempDir()); a == "" || a == b {
+		t.Errorf("settings directories: %q %q", a, b)
+	}
 }

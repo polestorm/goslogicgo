@@ -101,9 +101,9 @@ func listen(addr string, spare bool) (net.Listener, error) {
 	return nil, err
 }
 
-// instanceFile daje ścieżkę pliku instancji dla katalogu programu, w katalogu podręcznym użytkownika;
-// pusty tekst, gdy takiego katalogu nie ma (program działa wtedy bez pilnowania jednej instancji).
-func instanceFile(dir string) string {
+// programKey to skrót katalogu programu: pod nim leży plik instancji i ustawienia użytkownika. Pusty tekst, gdy
+// katalogu nie da się ustalić.
+func programKey(dir string) string {
 	abs, err := filepath.Abs(dir)
 	if err != nil {
 		return ""
@@ -111,12 +111,30 @@ func instanceFile(dir string) string {
 	if real, err := filepath.EvalSymlinks(abs); err == nil {
 		abs = real
 	}
+	sum := sha256.Sum256([]byte(abs))
+	return hex.EncodeToString(sum[:8])
+}
+
+// instanceFile daje ścieżkę pliku instancji dla katalogu programu, w katalogu podręcznym użytkownika;
+// pusty tekst, gdy takiego katalogu nie ma (program działa wtedy bez pilnowania jednej instancji).
+func instanceFile(dir string) string {
+	key := programKey(dir)
 	cache, err := os.UserCacheDir()
-	if err != nil {
+	if key == "" || err != nil {
 		return ""
 	}
-	sum := sha256.Sum256([]byte(abs))
-	return filepath.Join(cache, "slogic", "instances", hex.EncodeToString(sum[:8])+".json")
+	return filepath.Join(cache, "slogic", "instances", key+".json")
+}
+
+// settingsDir daje katalog ustawień użytkownika dla programu (ADR 0001 pkt 148), w katalogu ustawień użytkownika
+// systemu; pusty tekst, gdy takiego katalogu nie ma (program działa wtedy bez pamiętania ustawień).
+func settingsDir(dir string) string {
+	key := programKey(dir)
+	config, err := os.UserConfigDir()
+	if key == "" || err != nil {
+		return ""
+	}
+	return filepath.Join(config, "slogic", "settings", key)
 }
 
 // runningInstance czyta plik instancji i pyta zapisany adres o żeton: plik po programie, który się

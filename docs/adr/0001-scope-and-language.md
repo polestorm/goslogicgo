@@ -1668,6 +1668,32 @@ Stan: zrobione 2026-12-21: parser, sprawdzanie (`program.runmode`),
 `check.Loaded.RunMode`, flaga `-runmode`, otwieranie, zapasowe porty, jedna instancja i koniec po zamknięciu okna w `slogic run`
 i w `tools/demo` (plik `show.go`, taki sam w obu).
 
+#### 148
+
+**[U] Ustawienia użytkownika leżą w plikach, poza katalogiem programu** (Michał, 2026-12-21).
+
+Ustawienia użytkownika to to, co użytkownik ustawił sobie w programie, a co nie jest danymi: zgody „Nie pokazuj
+więcej tego komunikatu”, układ tabel, stan przypiętych formularzy. Zapisuje je sform przez `App.Settings`, pod
+kluczem „właściciel i formularz”; narzędzia (`slogic run`, `tools/demo`) podają mu magazyn plikowy
+(`sform.FileSettings`).
+
+- Miejsce: katalog ustawień użytkownika systemu (`os.UserConfigDir`), w nim `slogic/settings/<klucz>/`. Program na
+  wspólnym dysku ma więc osobne ustawienia dla każdego użytkownika systemu.
+- Klucz programu to skrót ścieżki jego katalogu, ten sam co w pliku instancji (pkt 147): każda kopia programu ma
+  własne ustawienia, a przeniesienie katalogu je gubi (Michał, 2026-12-21).
+- Język nie ma dziś wiersza ustawień: magazyn plikowy działa zawsze, w każdym `runmode`. W trybie `server` pliki
+  leżą po stronie serwera i są wspólne dla wszystkich, dopóki język nie zna użytkownika.
+
+**[U] Magazyn w bazie programu tylko na wyraźne polecenie autora** (Michał, 2026-12-21). Bez osobnego wiersza
+w `app.slogic` slogic nigdy nie dotyka struktury bazy: baza może nie być nasza, a konto może nie mieć uprawnień.
+Żaden tryb domyślny ani `auto` nie wybiera bazy. Gdy dojdzie pojęcie użytkownika, wiersz `settings database;`
+będzie zgodą autora: narzędzie założy wtedy tabelę ustawień pod zastrzeżoną nazwą, jeśli jej nie ma, a gdy konto
+nie może tworzyć tabel, program nie ruszy i poda gotowy SQL dla administratora (bez cichego przejścia na pliki).
+Do tego czasu wiersza `settings` nie wprowadzamy.
+
+Stan: magazyn plikowy zrobiony 2026-12-21 (`settingsDir` w `show.go`, pole `Settings` w `program.Program`);
+magazyn w bazie czeka na użytkowników.
+
 ## Kolejność prac
 
 1. Szkice programów i wybór składni (`docs/sketches.md`), wspólnie z Michałem.
