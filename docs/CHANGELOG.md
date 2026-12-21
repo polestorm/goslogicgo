@@ -112,3 +112,6 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   `check.Loaded.RunMode` carries it (`browser` when the file does not say). `slogic run` and `tools/demo` now open
   the browser after they start to listen, or an Edge or Chrome application window for `window`; `-runmode`
   overrides the file, and `-runmode server` keeps the old behaviour of opening nothing. New code `program.runmode`.
+- 2026-12-21: in `runmode window` a program takes one of the next twenty ports when its port is taken and runs
+  once per directory: a second start opens the window of the running program and ends. It ends a few seconds after the user closed its
+  last window (needs `App.LastPageClosed` of gosformgo).

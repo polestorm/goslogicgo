@@ -1653,12 +1653,18 @@ runmode window;
 
 Bez wiersza program działa jak z `runmode browser` (Michał, 2026-12-21).
 
-Otwarte: zakres `window` (wolny port, jedna instancja, koniec programu po zamknięciu
-okna).
+**[U] `window` działa jak program biurkowy** (Michał, 2026-12-21, „tak” na zakres jak w ksefbridge):
 
-Stan: zrobione 2026-12-21 bez zakresu `window` z listy otwartych: parser, sprawdzanie (`program.runmode`),
-`check.Loaded.RunMode`, flaga `-runmode` i otwieranie w `slogic run` i w `tools/demo`. `window` otwiera dziś
-okno aplikacji i nic więcej.
+- gdy port z adresu jest zajęty, program bierze jeden z dwudziestu następnych; w pozostałych trybach adres jest
+  dokładny;
+- program działa raz na katalog: drugie uruchomienie otwiera okno pierwszego i się kończy. Plik instancji leży
+  w katalogu podręcznym użytkownika i liczy się tylko wtedy, gdy zapisany adres odpowiada zapisanym żetonem;
+- program kończy się kilka sekund po zamknięciu ostatniego okna. Sygnał daje sform (`App.LastPageClosed`, jego
+  ADR 0053); przeładowanie strony i przejście między oknami programu go nie wywołują.
+
+Stan: zrobione 2026-12-21: parser, sprawdzanie (`program.runmode`),
+`check.Loaded.RunMode`, flaga `-runmode`, otwieranie, zapasowe porty, jedna instancja i koniec po zamknięciu okna w `slogic run`
+i w `tools/demo` (plik `show.go`, taki sam w obu).
 
 ## Kolejność prac
 

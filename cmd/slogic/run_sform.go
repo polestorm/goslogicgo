@@ -60,6 +60,10 @@ func runProgram(args []string) int {
 		if err != nil {
 			return nil, err
 		}
+		if *modeFlag == "window" || *modeFlag == "" && loaded.RunMode == "window" {
+			// program biurkowy kończy się, gdy użytkownik zamknął jego ostatnie okno
+			app.LastPageClosed = func(any) { quit() }
+		}
 		return app.Handler(), nil
 	}
 	var handler http.Handler
@@ -87,7 +91,7 @@ func runProgram(args []string) int {
 	if mode == "" {
 		mode = "browser"
 	}
-	if err := listenAndShow(*addr, mode, withFonts(handler)); err != nil {
+	if err := listenAndShow(*addr, mode, flags.Arg(0), withFonts(handler)); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}

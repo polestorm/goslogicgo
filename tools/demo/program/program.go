@@ -49,7 +49,11 @@ type Program struct {
 	// RunMode is what the program read by the first successful build says about how to show it (runmode in
 	// app.slogic): "browser", "window" or "server".
 	RunMode string
-	db      *sql.DB
+	// Mode, when not empty, replaces what app.slogic says. Quit, when set, is called a few seconds after the
+	// user closed the last page of a program that runs in the mode "window"; the tool ends the process there.
+	Mode string
+	Quit func()
+	db   *sql.DB
 }
 
 // Build checks the program and returns its application. A program with errors gives an error and no handler.
@@ -92,6 +96,13 @@ func (p *Program) Build() (http.Handler, error) {
 	app, err := sformbind.App(fsys, loaded, run.New(loaded, opts), "pl", trace)
 	if err != nil {
 		return nil, err
+	}
+	mode := p.Mode
+	if mode == "" {
+		mode = loaded.RunMode
+	}
+	if mode == "window" && p.Quit != nil {
+		app.LastPageClosed = func(any) { p.Quit() }
 	}
 	return app.Handler(), nil
 }

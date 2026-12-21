@@ -1,41 +1,186 @@
 package main
 
 import (
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"runtime"
+	"strconv"
+	"syscall"
+	"time"
 )
+
+// Ten plik jest taki sam w cmd/slogic i w tools/demo (poza wierszami przed „package”), bo to dwa moduły,
+// a biblioteka nie importuje os/exec; pilnuje tego test w internal/project.
 
 // openedEnv zaznacza w środowisku, że okno już otwarto: proces zastąpiony nową wersją programu
 // (restartOnRebuild) nie otwiera go drugi raz.
 const openedEnv = "SLOGIC_OPENED"
+
+// instancePath to adres, pod którym działający program potwierdza, że jest tym z pliku instancji.
+const instancePath = "/~slogic-instance"
+
+// sparePorts: tyle kolejnych portów próbuje program w trybie window, gdy pierwszy jest zajęty.
+const sparePorts = 20
 
 // validRunMode: wartości flagi -runmode i wiersza runmode w app.slogic (ADR 0001 pkt 147).
 func validRunMode(mode string) bool {
 	return mode == "browser" || mode == "window" || mode == "server"
 }
 
+// instance to zapis działającego programu w trybie window: drugie uruchomienie tego samego katalogu
+// otwiera okno pierwszego i się kończy.
+type instance struct {
+	URL   string `json:"url"`
+	Token string `json:"token"`
+}
+
 // listenAndShow słucha pod adresem, pokazuje program według trybu i obsługuje żądania. Okno otwiera dopiero
-// po zajęciu portu, żeby nie pokazać strony programu, który nie wystartował. To samo jest w cmd/slogic
-// i w tools/demo, bo to dwa moduły, a biblioteka nie importuje os/exec.
-func listenAndShow(addr, mode string, handler http.Handler) error {
-	l, err := net.Listen("tcp", addr)
+// po zajęciu portu, żeby nie pokazać strony programu, który nie wystartował. W trybie window program działa
+// raz na katalog i przy zajętym porcie bierze jeden z następnych; w pozostałych trybach adres jest dokładny.
+func listenAndShow(addr, mode, dir string, handler http.Handler) error {
+	window := mode == "window"
+	file := ""
+	if window {
+		file = instanceFile(dir)
+		if in, ok := runningInstance(file); ok {
+			fmt.Println("already running:", in.URL)
+			return show(in.URL, true)
+		}
+	}
+	l, err := listen(addr, window)
 	if err != nil {
 		return err
 	}
 	url := "http://" + l.Addr().String() + "/"
 	fmt.Println(url)
+	if window && file != "" {
+		in := instance{URL: url, Token: token()}
+		if writeInstance(file, in) == nil {
+			handler = withInstance(handler, in.Token)
+			instanceToRemove = file
+			go quitOnSignal()
+		}
+	}
 	if mode != "server" && os.Getenv(openedEnv) == "" {
 		os.Setenv(openedEnv, "1")
-		if err := show(url, mode == "window"); err != nil {
+		if err := show(url, window); err != nil {
 			fmt.Fprintln(os.Stderr, "cannot open the browser:", err)
 		}
 	}
 	return http.Serve(l, handler)
+}
+
+// listen zajmuje port z adresu, a gdy spare i port jest zajęty, jeden z następnych.
+func listen(addr string, spare bool) (net.Listener, error) {
+	l, err := net.Listen("tcp", addr)
+	if err == nil || !spare {
+		return l, err
+	}
+	host, port, splitErr := net.SplitHostPort(addr)
+	first, convErr := strconv.Atoi(port)
+	if splitErr != nil || convErr != nil || first == 0 {
+		return nil, err
+	}
+	for n := first + 1; n < first+sparePorts && n < 65536; n++ {
+		if l, next := net.Listen("tcp", net.JoinHostPort(host, strconv.Itoa(n))); next == nil {
+			return l, nil
+		}
+	}
+	return nil, err
+}
+
+// instanceFile daje ścieżkę pliku instancji dla katalogu programu, w katalogu podręcznym użytkownika;
+// pusty tekst, gdy takiego katalogu nie ma (program działa wtedy bez pilnowania jednej instancji).
+func instanceFile(dir string) string {
+	abs, err := filepath.Abs(dir)
+	if err != nil {
+		return ""
+	}
+	if real, err := filepath.EvalSymlinks(abs); err == nil {
+		abs = real
+	}
+	cache, err := os.UserCacheDir()
+	if err != nil {
+		return ""
+	}
+	sum := sha256.Sum256([]byte(abs))
+	return filepath.Join(cache, "slogic", "instances", hex.EncodeToString(sum[:8])+".json")
+}
+
+// runningInstance czyta plik instancji i pyta zapisany adres o żeton: plik po programie, który się
+// skończył, albo adres zajęty przez kogoś innego nie liczą się jako działający program.
+func runningInstance(file string) (instance, bool) {
+	var in instance
+	data, err := os.ReadFile(file)
+	if file == "" || err != nil || json.Unmarshal(data, &in) != nil || in.URL == "" || in.Token == "" {
+		return in, false
+	}
+	client := http.Client{Timeout: time.Second}
+	resp, err := client.Get(in.URL + instancePath[1:])
+	if err != nil {
+		return in, false
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(io.LimitReader(resp.Body, 100))
+	return in, resp.StatusCode == http.StatusOK && string(body) == in.Token
+}
+
+func writeInstance(file string, in instance) error {
+	if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
+		return err
+	}
+	data, err := json.Marshal(in)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(file, data, 0o600)
+}
+
+// withInstance odpowiada żetonem pod instancePath, a resztę oddaje programowi.
+func withInstance(app http.Handler, token string) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == instancePath {
+			io.WriteString(w, token)
+			return
+		}
+		app.ServeHTTP(w, r)
+	})
+}
+
+// instanceToRemove to plik instancji tego procesu albo pusty tekst.
+var instanceToRemove string
+
+// quit kończy program w trybie window: po zamknięciu ostatniego okna albo po sygnale. Otwarte strumienie
+// stron nie pozwoliłyby serwerowi skończyć łagodnie, więc proces po prostu wychodzi.
+func quit() {
+	if instanceToRemove != "" {
+		os.Remove(instanceToRemove)
+	}
+	os.Exit(0)
+}
+
+// quitOnSignal sprząta plik instancji, gdy program jest zatrzymywany.
+func quitOnSignal() {
+	stop := make(chan os.Signal, 1)
+	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
+	<-stop
+	quit()
+}
+
+func token() string {
+	b := make([]byte, 16)
+	rand.Read(b)
+	return hex.EncodeToString(b)
 }
 
 // show otwiera adres: w oknie aplikacji (Edge albo Chrome z --app=, bez pasków i kart), a gdy window jest

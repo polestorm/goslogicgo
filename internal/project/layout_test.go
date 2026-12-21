@@ -182,3 +182,21 @@ func TestErrorCodesDocumented(t *testing.T) {
 		}
 	}
 }
+
+// TestSharedToolFiles: pliki, które cmd/slogic i tools/demo mają każde u siebie (to dwa moduły, a biblioteka
+// nie importuje os ani os/exec), są takie same od wiersza „package”.
+func TestSharedToolFiles(t *testing.T) {
+	body := func(path string) string {
+		src, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, rest, _ := strings.Cut(string(src), "package main\n")
+		return rest
+	}
+	for _, name := range []string{"show.go"} {
+		if body(filepath.Join("cmd", "slogic", name)) != body(filepath.Join("tools", "demo", name)) {
+			t.Errorf("%s differs between cmd/slogic and tools/demo", name)
+		}
+	}
+}
