@@ -10,7 +10,7 @@
   <lookup name="CategoryId" caption="Kategoria" required="true">
     <column field="Name" caption="Nazwa"/>
   </lookup>
-  <number name="Price" caption="Cena" decimals="2" required="true" min="0"/>
+  <number name="Price" caption="Cena" format="money" required="true" min="0"/>
   <!-- var oddaje skryptowi wskazany atrybut; wszystko inne zapisane w pliku jest stałe. -->
   <number name="Stock" caption="Stan" decimals="3" var="readonly"/>
   <date name="Withdrawn" caption="Wycofany od"/>

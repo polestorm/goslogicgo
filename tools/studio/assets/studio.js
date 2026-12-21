@@ -1127,6 +1127,8 @@ for (const split of document.querySelectorAll('.split')) {
     if (first) await select({ form: first.form || '', script: first.script || '' });
     else if (project.app) await select({ form: '', script: 'app.slogic' });
     else check();
+    // adres z #database otwiera od razu okno bazy (odnośnik ze spisu aplikacji)
+    if (location.hash === '#database') area('database');
   } catch (error) {
     status(error.message, true);
   }

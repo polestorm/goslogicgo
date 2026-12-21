@@ -20,7 +20,7 @@
     <column field="Stock" caption="Stan" format="quantity"/>
   </grid>
   <row>
-    <number name="StockValue" caption="Wartość magazynu netto" decimals="2" readonly="true"/>
+    <number name="StockValue" caption="Wartość magazynu netto" format="money" readonly="true"/>
   </row>
   <buttons>
     <button name="New" caption="Nowy produkt"/>

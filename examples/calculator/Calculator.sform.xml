@@ -7,11 +7,11 @@
     <close/>
   </appbar>
   <group as="area" name="Inputs">
-    <number name="Net" caption="Netto" decimals="2"/>
+    <number name="Net" caption="Netto" format="money"/>
     <number name="Rate" caption="Stawka VAT (%)" decimals="0"/>
   </group>
-  <number name="Vat" caption="VAT" decimals="2" readonly="true"/>
-  <number name="Gross" caption="Brutto" decimals="2" readonly="true"/>
+  <number name="Vat" caption="VAT" format="money" readonly="true"/>
+  <number name="Gross" caption="Brutto" format="money" readonly="true"/>
   <buttons>
     <button name="Clear" caption="Wyczyść"/>
   </buttons>

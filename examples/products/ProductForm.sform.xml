@@ -13,12 +13,12 @@
     <column field="Vat" caption="VAT %"/>
   </lookup>
   <row>
-    <number name="Net" caption="Netto" decimals="2" required="true" min="0"/>
+    <number name="Net" caption="Netto" format="money" required="true" min="0"/>
     <number name="Stock" caption="Stan" decimals="0" min="0"/>
   </row>
   <row>
     <number name="Vat" caption="VAT %" decimals="0" readonly="true"/>
-    <number name="Gross" caption="Brutto" decimals="2" readonly="true"/>
+    <number name="Gross" caption="Brutto" format="money" readonly="true"/>
   </row>
   <date name="Withdrawn" caption="Wycofany od"/>
   <buttons>
