@@ -30,7 +30,7 @@ func Parse(src []byte, opts Options) (*File, []*Error) {
 		file.Kind = WindowFile
 	case first.Kind == Keyword && first.Word == "function":
 		file.Kind = SharedFile
-	case first.Kind == Ident && (first.Word == "database" || first.Word == "start"),
+	case first.Kind == Ident && (first.Word == "database" || first.Word == "start" || first.Word == "runmode"),
 		// "program P;" zaczyna też plik Pascala: nasz wiersz ma po słowie tekst w cudzysłowie
 		first.Kind == Ident && first.Word == "program" && len(toks) > 1 && toks[1].Kind == String:
 		file.Kind = AppFile
@@ -227,16 +227,17 @@ func (p *parser) parseFile(file *File) {
 		_, isFunc := decl.(*FuncDecl)
 		_, isDatabase := decl.(*DatabaseDecl)
 		_, isStart := decl.(*StartDecl)
-		if _, isProgram := decl.(*ProgramDecl); isProgram {
+		switch decl.(type) {
+		case *ProgramDecl, *RunModeDecl:
 			isStart = true // ta sama reguła miejsca: tylko plik programu
 		}
 		switch {
 		case file.Kind == SharedFile && !isFunc:
 			p.report(pos, ErrMisplaced, "a file of shared functions holds functions only")
 		case file.Kind == AppFile && !isDatabase && !isStart:
-			p.report(pos, ErrMisplaced, "the program file holds only program, database and start")
+			p.report(pos, ErrMisplaced, "the program file holds only program, database, runmode and start")
 		case file.Kind == WindowFile && (isDatabase || isStart):
-			p.report(pos, ErrMisplaced, "program, database and start belong in the program file, not in a window file")
+			p.report(pos, ErrMisplaced, "program, database, runmode and start belong in the program file, not in a window file")
 		case isForm && hasForm:
 			p.report(pos, ErrMisplaced, "a window file has one form line, at its start")
 		}
@@ -280,6 +281,13 @@ func (p *parser) parseDecl() Decl {
 			p.advance()
 			d.Version = p.parseStringLit(p.expect(String))
 		}
+		p.expect(Semicolon)
+		return d
+	}
+	if next := p.peekTok(1); t.Kind == Ident && t.Word == "runmode" && (next.Kind == Ident || next.Kind == Keyword) {
+		p.advance()
+		mode := p.advance()
+		d := &RunModeDecl{Pos: t.Pos, Mode: Name{Pos: mode.Pos, Text: mode.Word}}
 		p.expect(Semicolon)
 		return d
 	}

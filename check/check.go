@@ -24,6 +24,7 @@ const (
 	ErrUnknownWindow     = "program.unknown-window"  // a window without its .sform.xml file
 	ErrNoDatabase        = "program.no-database"     // a table or a query in a program without database …;
 	ErrSchemaFile        = "program.schema-file"     // the schema file named in app.slogic cannot be read
+	ErrRunMode           = "program.runmode"         // runmode in app.slogic names an unknown mode or stands twice
 	ErrProgramName       = "program.name"            // the name or version in app.slogic is empty, composed or repeated
 	ErrFileName          = "program.file-name"       // form [Name] in a file with another name
 	ErrFormFile          = "program.form-file"       // a form file that the form library does not accept
@@ -105,6 +106,10 @@ type Loaded struct {
 	Start  string         // the name of the start window in lower case, or empty
 	// Name and Version are what app.slogic says about the program (program "…" version "…";), or empty.
 	Name, Version string
+	// RunMode is how the program wants to be shown (runmode …; in app.slogic): "browser", "window" or
+	// "server". A program that does not say is shown in the browser. The tool that starts the program acts on
+	// it; the machine does not.
+	RunMode string
 	// Columns gives the columns of the result of every select of the program whose types the check worked
 	// out, in the order of the query. A column without a name of its own, such as count(*), has an empty Name.
 	Columns map[*syntax.SelectQuery][]Column
@@ -228,7 +233,7 @@ func Load(dir fs.FS, opts Options) (*Loaded, []Problem, error) {
 		}
 		return out[i].Warning && out[i].Msg < out[j].Msg
 	})
-	loaded := &Loaded{Schema: p.schema, Columns: p.columns, Rules: p.rules}
+	loaded := &Loaded{Schema: p.schema, Columns: p.columns, Rules: p.rules, RunMode: "browser"}
 	windows := 0
 	for _, f := range p.order {
 		u := &Unit{File: f.name, Name: strings.TrimSuffix(f.name, f.name[len(f.name)-len(".slogic"):]), Tree: f.tree, Funcs: f.funcs}
@@ -252,6 +257,8 @@ func Load(dir fs.FS, opts Options) (*Loaded, []Problem, error) {
 				loaded.Start = strings.ToLower(d.Window.Text)
 			case *syntax.ProgramDecl:
 				loaded.Name, loaded.Version = literal(d.Name), literal(d.Version)
+			case *syntax.RunModeDecl:
+				loaded.RunMode = strings.ToLower(d.Mode.Text)
 			}
 		}
 	}
@@ -320,7 +327,7 @@ func (p *program) report(file string, pos syntax.Pos, code, format string, args 
 // readApp czyta app.slogic: bazę ze schematem i okno startowe, i pilnuje reguł z ADR 0001 pkt 102.
 func (p *program) readApp() {
 	app := p.files["app"]
-	hasStart, hasProgram := false, false
+	hasStart, hasProgram, hasRunMode := false, false, false
 	if app != nil {
 		for _, d := range app.tree.Decls {
 			switch d := d.(type) {
@@ -337,6 +344,16 @@ func (p *program) readApp() {
 					p.report(app.name, d.Pos, ErrProgramName, "the program file names the program once")
 				}
 				hasProgram = true
+			case *syntax.RunModeDecl:
+				switch strings.ToLower(d.Mode.Text) {
+				case "browser", "window", "server":
+				default:
+					p.report(app.name, d.Mode.Pos, ErrRunMode, "runmode is browser, window or server, found %q", d.Mode.Text)
+				}
+				if hasRunMode {
+					p.report(app.name, d.Pos, ErrRunMode, "the program file says runmode once")
+				}
+				hasRunMode = true
 			case *syntax.DatabaseDecl:
 				p.hasDatabase = true
 				path := literal(d.Schema)

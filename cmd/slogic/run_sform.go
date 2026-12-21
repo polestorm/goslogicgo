@@ -21,12 +21,18 @@ func runProgram(args []string) int {
 	addr := flags.String("addr", "127.0.0.1:8770", "address to listen on")
 	lang := flags.String("lang", "pl", "language of the texts of the form library")
 	watch := flags.Bool("watch", false, "read the program again when its files change")
+	modeFlag := flags.String("runmode", "", "how to show the program: browser, window or server; app.slogic says it otherwise")
 	debugFlag := flags.Bool("debug", false, "show the debugging log in forms with a <debug> element")
 	flags.Parse(args)
 	if flags.NArg() != 1 {
-		fmt.Fprintln(os.Stderr, "usage: slogic run [-addr HOST:PORT] [-lang LANG] [-watch] [-debug] DIR")
+		fmt.Fprintln(os.Stderr, "usage: slogic run [-addr HOST:PORT] [-lang LANG] [-runmode MODE] [-watch] [-debug] DIR")
 		return 2
 	}
+	if *modeFlag != "" && !validRunMode(*modeFlag) {
+		fmt.Fprintln(os.Stderr, "slogic run: -runmode is browser, window or server")
+		return 2
+	}
+	declared := "" // tryb z app.slogic, z pierwszego udanego budowania
 	dir := os.DirFS(flags.Arg(0))
 	var trace *sformbind.Debug
 	if *debugFlag {
@@ -45,6 +51,9 @@ func runProgram(args []string) int {
 		if failed {
 			return nil, fmt.Errorf("the program in %s has errors", flags.Arg(0))
 		}
+		if declared == "" {
+			declared = loaded.RunMode
+		}
 		// zegar czyta polecenie, nie maszyna: maszyna dostaje datę z zewnątrz
 		m := run.New(loaded, run.Options{Today: time.Now, Random: rand.Read})
 		app, err := sformbind.App(dir, loaded, m, *lang, trace)
@@ -55,22 +64,30 @@ func runProgram(args []string) int {
 	}
 	var handler http.Handler
 	var err error
+	mode := ""
 	if *watch {
 		var w *sformbind.Watcher[http.Handler]
 		if w, err = sformbind.NewWatcher(dir, build, func(line string) { fmt.Fprintln(os.Stderr, line) }); err == nil {
+			mode = declared // przed startem obserwatora: jego budowania biegną już obok
 			go w.Run(500 * time.Millisecond)
 			go restartOnRebuild()
 			handler = http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) { w.Current().ServeHTTP(rw, r) })
 		}
 	} else {
 		handler, err = build()
+		mode = declared
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}
-	fmt.Printf("http://%s/\n", *addr)
-	if err := http.ListenAndServe(*addr, withFonts(handler)); err != nil {
+	if *modeFlag != "" {
+		mode = *modeFlag
+	}
+	if mode == "" {
+		mode = "browser"
+	}
+	if err := listenAndShow(*addr, mode, withFonts(handler)); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}

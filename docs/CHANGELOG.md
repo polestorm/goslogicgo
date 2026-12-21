@@ -108,3 +108,7 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 - 2026-12-21: the expression `ask "…"` asks the user in the middle of a block and gives true or false (ADR 0001
   point 146). Options mirror the `confirm` attribute of sform: `answers yesno|okcancel`, `yes "…"`, `no "…"`,
   `skip`. New in the API: `run.Question` and the method `Ask` of `run.Window`; `ask` is a reserved word.
+- 2026-12-21: `runmode browser|window|server;` in `app.slogic` says how the program wants to be shown, and
+  `check.Loaded.RunMode` carries it (`browser` when the file does not say). `slogic run` and `tools/demo` now open
+  the browser after they start to listen, or an Edge or Chrome application window for `window`; `-runmode`
+  overrides the file, and `-runmode server` keeps the old behaviour of opening nothing. New code `program.runmode`.

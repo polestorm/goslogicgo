@@ -23,7 +23,7 @@ Nawias `sql( … )` jest granicą między nimi widoczną na piśmie.
 
 | Plik | Zawartość |
 |---|---|
-| `app.slogic` | nazwa programu, jego baza i okno startowe: `program "Sklep" version "1.0";` ([145](adr/0001-scope-and-language.md#145)) `database "shop.sqlite.db" schema "schema.sql";` `start [MainWindow];` ([125](adr/0001-scope-and-language.md#125)); potrzebny tylko wtedy, gdy ma co powiedzieć ([102](adr/0001-scope-and-language.md#102)) |
+| `app.slogic` | nazwa programu, jego baza i okno startowe: `program "Sklep" version "1.0";` ([145](adr/0001-scope-and-language.md#145)) `database "shop.sqlite.db" schema "schema.sql";` `start [MainWindow];` ([125](adr/0001-scope-and-language.md#125)) `runmode window;` ([147](adr/0001-scope-and-language.md#147)); potrzebny tylko wtedy, gdy ma co powiedzieć ([102](adr/0001-scope-and-language.md#102)) |
 | `Nazwa.sform.xml` | wygląd okna (format sform); logiki w nim nie ma |
 | `Nazwa.slogic` | logika okna `Nazwa`; zaczyna się instrukcją `form [Nazwa] …;` ([35](adr/0001-scope-and-language.md#35)) |
 | `Nazwa.slogic` bez okna | plik wspólny: same funkcje ([83](adr/0001-scope-and-language.md#83), [84](adr/0001-scope-and-language.md#84)) |
@@ -38,6 +38,10 @@ Kiedy `app.slogic` jest potrzebny ([102](adr/0001-scope-and-language.md#102)):
 - `start [Nazwa];` jest obowiązkowe, gdy katalog ma więcej niż jeden plik `.sform.xml`. Przy jednym oknie to ono
   jest startowe. Kompilator nigdy nie wybiera okna sam.
 - `database …;` jest obowiązkowe, gdy któryś plik używa `@` albo `sql( … )`.
+- `runmode browser;`, `runmode window;` albo `runmode server;` mówi, jak program chce być pokazany po uruchomieniu:
+  w karcie domyślnej przeglądarki, w oknie aplikacji bez pasków i kart (Edge albo Chrome; gdy żadnej nie ma, jak
+  `browser`) albo wcale (program tylko słucha). Bez tego wiersza jest to `browser`. Flaga `-runmode` polecenia
+  uruchamiającego ma pierwszeństwo ([147](adr/0001-scope-and-language.md#147)).
 - `program "Nazwa" version "1.0";` jest nieobowiązkowe, najwyżej raz; `version` można pominąć. Oba teksty są
   stałe (bez `{…}`) i niepuste. Pasek aplikacji pokazuje je jako „Nazwa 1.0”; bez tego wiersza nazwą jest tytuł
   okna startowego ([145](adr/0001-scope-and-language.md#145)).

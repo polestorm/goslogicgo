@@ -138,6 +138,13 @@ type ProgramDecl struct {
 	Version *StringLit // nil without a version
 }
 
+// RunModeDecl says how the program wants to be shown when whoever starts it does not say: runmode window;
+type RunModeDecl struct {
+	Pos  Pos
+	Mode Name // browser, window or server; the check reports another word
+}
+
+func (*RunModeDecl) declNode()  {}
 func (*FormDecl) declNode()     {}
 func (*BindDecl) declNode()     {}
 func (*FuncDecl) declNode()     {}

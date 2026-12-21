@@ -1632,6 +1632,34 @@ let $go = ask "Usunąć tabelę?" yes "Usuń" no "Anuluj" skip;
 
 Stan: zrobione 2026-12-21 (parser, sprawdzanie, maszyna, wiązanie z `Window.Confirm` w sform).
 
+#### 147
+
+**[U] Sposób pokazania programu: wiersz `runmode` w `app.slogic`** (Michał, 2026-12-21).
+
+```
+runmode window;
+```
+
+- Wartości: `browser` (karta w domyślnej przeglądarce), `window` (okno aplikacji bez pasków i kart: Edge albo
+  Chrome z `--app=`, a gdy żadnej nie ma, jak `browser`), `server` (program niczego nie otwiera, tylko słucha).
+- Wiersz mówi, jak program chce być pokazany, gdy uruchamiający nie powie inaczej; flaga uruchomienia go
+  nadpisuje. Ten sam katalog programu działa więc na biurku i na serwerze bez zmiany źródeł.
+- Słowo jest rzeczownikiem, jak `program` i `database`, i pasuje do wszystkich trzech wartości. Odrzucone: `show`
+  (czasownik), `display`, `ui`, `gui` (nie pasują do `server`), `interface` (w innych językach znaczy typ),
+  `environment` (kojarzy się z dev/test/prod), `output`, dopisek do `start`, sama flaga bez wiersza w języku,
+  osobny plik ustawień.
+- Otwieranie okna należy do narzędzi (`cmd/slogic`, `tools/demo`), nie do pakietów biblioteki, które nie importują
+  `os/exec`.
+
+Bez wiersza program działa jak z `runmode browser` (Michał, 2026-12-21).
+
+Otwarte: zakres `window` (wolny port, jedna instancja, koniec programu po zamknięciu
+okna).
+
+Stan: zrobione 2026-12-21 bez zakresu `window` z listy otwartych: parser, sprawdzanie (`program.runmode`),
+`check.Loaded.RunMode`, flaga `-runmode` i otwieranie w `slogic run` i w `tools/demo`. `window` otwiera dziś
+okno aplikacji i nic więcej.
+
 ## Kolejność prac
 
 1. Szkice programów i wybór składni (`docs/sketches.md`), wspólnie z Michałem.

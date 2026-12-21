@@ -161,6 +161,12 @@ func TestProgramRules(t *testing.T) {
 		{"program without a name", fstest.MapFS{
 			"A.sform.xml": file("<form/>"), "app.slogic": file("program \"\" version \"1\";\n"),
 		}, "app.slogic program.name"},
+		{"runmode unknown", fstest.MapFS{
+			"A.sform.xml": file("<form/>"), "app.slogic": file("runmode desktop;\n"),
+		}, "app.slogic program.runmode"},
+		{"runmode twice", fstest.MapFS{
+			"A.sform.xml": file("<form/>"), "app.slogic": file("runmode window;\nrunmode server;\n"),
+		}, "app.slogic program.runmode"},
 		{"start names a missing window", fstest.MapFS{
 			"A.sform.xml": file("<form/>"), "B.sform.xml": file("<form/>"), "app.slogic": file("start [C];\n"),
 		}, "app.slogic program.unknown-window"},
@@ -229,6 +235,13 @@ func TestProgramName(t *testing.T) {
 	}
 	if loaded.Name != "Faktury" || loaded.Version != "1.0" {
 		t.Errorf("name %q, version %q", loaded.Name, loaded.Version)
+	}
+	if loaded.RunMode != "browser" {
+		t.Errorf("runmode of a program that does not say: %q", loaded.RunMode)
+	}
+	dir["app.slogic"] = file("program \"Faktury\";\nrunmode Window;\n")
+	if loaded, errs, _ = Load(dir, Options{}); len(errs) > 0 || loaded.RunMode != "window" {
+		t.Errorf("runmode window: %q %v", loaded.RunMode, errs)
 	}
 	dir["app.slogic"] = file("program \"Faktury\";\n")
 	if loaded, errs, _ = Load(dir, Options{}); len(errs) > 0 || loaded.Name != "Faktury" || loaded.Version != "" {

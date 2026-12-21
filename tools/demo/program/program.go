@@ -46,7 +46,10 @@ type Program struct {
 	Dir   string
 	Debug bool                 // show the debugging log in forms with a <debug> element
 	Log   func(problem string) // receives the errors and warnings of a build; nil drops them
-	db    *sql.DB
+	// RunMode is what the program read by the first successful build says about how to show it (runmode in
+	// app.slogic): "browser", "window" or "server".
+	RunMode string
+	db      *sql.DB
 }
 
 // Build checks the program and returns its application. A program with errors gives an error and no handler.
@@ -65,6 +68,9 @@ func (p *Program) Build() (http.Handler, error) {
 	}
 	if failed {
 		return nil, fmt.Errorf("the program in %s has errors", p.Dir)
+	}
+	if p.RunMode == "" {
+		p.RunMode = loaded.RunMode
 	}
 	opts := run.Options{Today: time.Now, Random: rand.Read}
 	if loaded.Schema != nil {
