@@ -100,3 +100,8 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   made from a table. The code
   that builds a program for a browser moved from `tools/demo/main.go` to the package `tools/demo/program`,
   shared by both tools. New: `syntax.Keywords()`.
+- 2026-12-21: project editor: a Run button (F9) saves, checks and opens the program in its own tab; save and
+  copy buttons on the title bar of each text editor; panel buttons look pressed and are underlined; icon
+  buttons with hints. A form file with an error dims the preview and puts an exclamation mark on it; it no longer takes a row for a note.
+  The problems bar has a copy button. Dropping a table asks first; the question has an optional "do not show
+  this again" box, remembered by the browser, and the table list offers to bring the questions back.

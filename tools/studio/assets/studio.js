@@ -25,10 +25,38 @@ const state = {
   dragged: '',          // zapis kontrolki przeciąganej z palety
 };
 
+// Układ paneli pamięta przeglądarka.
+const layout = JSON.parse(localStorage.getItem('studio-layout') || '{}');
+layout.hidden = layout.hidden || {};
+layout.sizes = layout.sizes || {};
+const remember = () => localStorage.setItem('studio-layout', JSON.stringify(layout));
+
 function status(text, bad) {
   const el = $('#status');
   el.textContent = text;
   el.classList.toggle('bad', !!bad);
+}
+
+// Ikony przycisków: proste rysunki własne, w siatce 24 × 24.
+const ICONS = {
+  save: '<path d="M4 4h12l4 4v12H4z"/><path d="M8 4v5h7V4"/><path d="M8 20v-6h8v6"/>',
+  copy: '<rect x="9" y="9" width="11" height="11" rx="1"/><path d="M5 15V5h10"/>',
+  refresh: '<path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/>',
+  external: '<path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v6H4V6h6"/>',
+  play: '<path d="M7 4l13 8-13 8z"/>',
+};
+const icon = name => '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' + ICONS[name] + '</svg>';
+for (const el of document.querySelectorAll('[data-icon]')) el.innerHTML = icon(el.dataset.icon);
+
+function tool(name, title, action) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'tool';
+  button.title = title;
+  button.setAttribute('aria-label', title);
+  button.innerHTML = icon(name);
+  button.addEventListener('click', action);
+  return button;
 }
 
 // --- Edytor -----------------------------------------------------------------------------------------------
@@ -52,6 +80,12 @@ class Editor {
     this.area.addEventListener('input', () => this.changed());
     this.area.addEventListener('scroll', () => this.scrolled());
     this.area.addEventListener('keydown', event => this.key(event));
+    // przyciski w pasku tytułu: zapis tego jednego pliku i skopiowanie całego tekstu
+    const grow = document.createElement('span');
+    grow.className = 'grow';
+    this.saver = tool('save', 'Zapisz ten plik', () => this.buffer && saveAll([this.buffer]));
+    this.copier = tool('copy', 'Skopiuj cały tekst pliku', () => this.copy());
+    title.parentElement.append(grow, this.saver, this.copier);
     this.show(null);
   }
 
@@ -81,7 +115,20 @@ class Editor {
 
   retitle() {
     this.title.textContent = this.buffer ? this.buffer.name : '';
-    this.title.classList.toggle('dirty', !!this.buffer && this.buffer.text !== this.buffer.saved);
+    const dirty = !!this.buffer && this.buffer.text !== this.buffer.saved;
+    this.title.classList.toggle('dirty', dirty);
+    this.saver.disabled = !dirty;
+    this.copier.disabled = !this.buffer;
+  }
+
+  async copy() {
+    if (!this.buffer) return;
+    try {
+      await navigator.clipboard.writeText(this.buffer.text);
+      status('Skopiowano: ' + this.buffer.name);
+    } catch (error) {
+      status('Nie skopiowano: ' + error.message, true);
+    }
   }
 
   async paint() {
@@ -332,8 +379,9 @@ function edited(changed) {
   edited.timer = setTimeout(check, 250);
 }
 
-async function saveAll() {
-  const files = dirty();
+// saveAll zapisuje zmienione pliki; z listą tylko podane.
+async function saveAll(only) {
+  const files = Array.isArray(only) ? only.filter(b => b.text !== b.saved) : dirty();
   if (!files.length) return true;
   try {
     for (const b of files) {
@@ -379,20 +427,40 @@ async function check() {
         $('#frame').src = result.preview;
         $('#popout').href = result.preview;
         note.hidden = true;
+        stale('');
       } else if (result.previewError) {
-        note.textContent = 'Podgląd pokazuje ostatnią poprawną wersję. ' + result.previewError;
-        note.hidden = false;
+        stale(result.previewError);
       }
+    } else if (state.mode === 'form') {
+      // tekst wrócił do pokazanej wersji (np. po cofnięciu błędnej zmiany): podgląd znów jest aktualny
+      stale('');
     }
   } catch (error) {
     status(error.message, true);
   }
 }
 
+// stale mówi, że podgląd formularza pokazuje starszą wersję, bo plik ma błąd: zamiast paska z tekstem jest
+// wykrzyknik na podglądzie, a treść błędu jest w jego podpowiedzi i na liście problemów. Pusty tekst zdejmuje znak.
+function stale(message) {
+  const mark = $('#stale');
+  mark.hidden = !message;
+  document.body.classList.toggle('stale', !!message);
+  mark.title = message ? 'Plik formularza ma błąd; podgląd pokazuje ostatnią poprawną wersję.\n' + message : '';
+  mark.setAttribute('aria-label', mark.title);
+}
+// kliknięcie wykrzyknika prowadzi do błędu w pliku
+$('#stale').addEventListener('click', () => {
+  const form = formEditor.buffer;
+  const problem = state.problems.find(p => !p.warning && form && p.file === form.name) || state.problems.find(p => !p.warning);
+  if (problem) jump(problem);
+});
+
 // preview ustawia ramkę według trybu: podgląd formularza powstaje przy sprawdzaniu, program ma stały adres.
 function preview(reload) {
   const frame = $('#frame'), note = $('#previewnote');
   if (state.mode === 'program') {
+    stale('');
     const broken = state.problems.some(p => !p.warning);
     note.hidden = dirty().length === 0 && !broken;
     note.textContent = broken ? 'Program ma błędy: działa ostatnia poprawna wersja z dysku.' :
@@ -451,6 +519,23 @@ function problems() {
     li.append(button);
     list.append(li);
   }
+}
+
+// Pasek listy problemów ma po prawej przycisk kopiujący całą listę jako tekst, po jednym problemie w wierszu.
+{
+  const grow = document.createElement('span');
+  grow.className = 'grow';
+  const copier = tool('copy', 'Skopiuj listę problemów', async () => {
+    const lines = state.problems.map(p =>
+      p.file + (p.line ? ':' + p.line + ':' + p.col : '') + ': ' + (p.warning ? 'warning' : 'error') + ' ' + p.code + ': ' + p.message);
+    try {
+      await navigator.clipboard.writeText(lines.length ? lines.join('\n') + '\n' : 'Program jest poprawny.\n');
+      status(lines.length ? 'Skopiowano problemy: ' + lines.length : 'Skopiowano: program jest poprawny');
+    } catch (error) {
+      status('Nie skopiowano: ' + error.message, true);
+    }
+  });
+  $('#problems > h2').append(grow, copier);
 }
 
 // jump otwiera plik problemu i stawia kursor w jego miejscu.
@@ -698,10 +783,73 @@ $('#frame').addEventListener('load', () => {
   inspect();
 });
 
+// --- Pytanie przed czynnością -----------------------------------------------------------------------------
+
+// Odpowiedzi „nie pytaj więcej” pamięta przeglądarka, osobno dla każdego pytania (klucz, nie tekst).
+const skipped = JSON.parse(localStorage.getItem('studio-skipped') || '{}');
+function rememberSkipped() {
+  localStorage.setItem('studio-skipped', JSON.stringify(skipped));
+  $('#asked').hidden = Object.keys(skipped).length === 0;
+}
+rememberSkipped();
+$('#askreset').addEventListener('click', () => {
+  for (const key of Object.keys(skipped)) delete skipped[key];
+  rememberSkipped();
+  status('Edytor znów pyta przed czynnościami');
+});
+
+// confirmed pyta przed czynnością i zwraca true, gdy autor się zgodził. Z kluczem okienko ma pole „Nie pokazuj
+// więcej tego komunikatu”: zapamiętuje ono tylko zgodę, więc anulowanie niczego nie zmienia. Domyślny jest
+// przycisk „Anuluj”, żeby Enter nie potwierdzał odruchowo.
+function confirmed(key, question, yes) {
+  if (key && skipped[key]) return Promise.resolve(true);
+  const dialog = $('#ask'), once = $('#askonce');
+  $('#askquestion').textContent = question;
+  $('#askyes').textContent = yes;
+  $('#askskip').hidden = !key;
+  once.checked = false;
+  return new Promise(resolve => {
+    dialog.addEventListener('close', () => {
+      const agreed = dialog.returnValue === 'yes';
+      if (agreed && key && once.checked) {
+        skipped[key] = true;
+        rememberSkipped();
+      }
+      resolve(agreed);
+    }, { once: true });
+    dialog.returnValue = '';
+    dialog.showModal();
+    $('#askno').focus();
+  });
+}
+
 // --- Polecenia --------------------------------------------------------------------------------------------
 
-$('#save').addEventListener('click', saveAll);
+$('#save').addEventListener('click', () => saveAll());
+
+// run działa jak F9 w Delphi: zapisuje wszystko, sprawdza program i otwiera go w osobnej karcie. Program z
+// błędami nie rusza; błędy są na liście problemów.
+async function run() {
+  if (await saveAll() === false) return;
+  await check();
+  const errors = state.problems.filter(p => !p.warning);
+  if (errors.length) {
+    status('Program ma błędy (' + errors.length + '): nie uruchomiono', true);
+    if (layout.hidden.problems) $('.views button[data-view="problems"]').click();
+    return;
+  }
+  status('Uruchomiono program');
+  // ta sama karta przy każdym uruchomieniu; gdy przeglądarka nie pozwoli jej otworzyć, program pokazuje podgląd
+  if (!window.open('/run/', 'studio-run')) $('#preview .tabs button[data-mode="program"]').click();
+}
+$('#run').addEventListener('click', run);
+
 document.addEventListener('keydown', event => {
+  if (event.key === 'F9' && !document.body.classList.contains('area-database')) {
+    event.preventDefault();
+    run();
+    return;
+  }
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
     event.preventDefault();
     saveAll();
@@ -975,9 +1123,10 @@ $('#newtable').addEventListener('click', () => {
     return { name: 'Table' + n, columns: [blank('Id', { type: 'int', key: true, auto: true, notNull: true }), blank('Name', { notNull: true })] };
   });
 });
-$('#droptable').addEventListener('click', () => {
+$('#droptable').addEventListener('click', async () => {
   const table = current();
-  if (table) alter(table.name, () => null);
+  if (!table) return;
+  if (await confirmed('drop-table', 'Usunąć tabelę „' + table.name + '” ze schematu?', 'Usuń tabelę')) alter(table.name, () => null);
 });
 
 // data pokazuje wiersze wybranej tabeli z pliku bazy; plik powstaje przy pierwszym podglądzie.
@@ -1065,10 +1214,6 @@ $('#generate').addEventListener('click', async () => {
 
 // --- Układ: chowanie paneli i rozdzielacze ----------------------------------------------------------------
 
-const layout = JSON.parse(localStorage.getItem('studio-layout') || '{}');
-layout.hidden = layout.hidden || {};
-layout.sizes = layout.sizes || {};
-const remember = () => localStorage.setItem('studio-layout', JSON.stringify(layout));
 
 for (const button of document.querySelectorAll('.views button')) {
   const view = button.dataset.view;

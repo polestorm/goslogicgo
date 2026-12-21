@@ -34,7 +34,19 @@ button:disabled { opacity: .45; cursor: default; }
 .views button { border-radius: 0; margin-left: -1px; color: var(--muted); }
 .views button:first-child { border-radius: 4px 0 0 4px; margin-left: 0; }
 .views button:last-child { border-radius: 0 4px 4px 0; }
-.views button[aria-pressed="true"] { background: var(--mark); color: var(--text); }
+/* Przycisk panelu jest dwustanowy: włączony wygląda na wciśnięty i ma pod sobą kreskę, wyłączony jest płaski. */
+.views button { position: relative; }
+.views button[aria-pressed="true"] { background: var(--mark); color: var(--text); border-color: var(--accent); z-index: 1;
+  box-shadow: inset 0 2px 3px rgb(0 0 0 / .16); }
+.views button[aria-pressed="true"]::after { content: ""; position: absolute; left: 2px; right: 2px; bottom: -5px; height: 2px;
+  background: var(--accent); border-radius: 1px; }
+/* Przyciski z samą ikoną: opis daje podpowiedź (title). */
+.icon { display: block; width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+button.tool, #popout.tool { padding: 3px 5px; background: none; border-color: transparent; color: var(--muted); }
+button.tool:hover:not(:disabled), #popout.tool:hover { color: var(--text); border-color: var(--line); background: var(--panel); }
+#run { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; font-weight: 600; }
+#run .icon { fill: currentColor; stroke: none; color: #2e9e5b; width: 12px; height: 12px; }
+body.area-database #run { display: none; }
 
 #work { flex: 1; display: flex; min-height: 0; }
 #files { width: var(--w-files); flex: none; }
@@ -114,6 +126,12 @@ body.hide-props #props, body.no-form #props { display: none; }
 body.program #palette, body.no-form #palette { display: none; }
 #preview .body { overflow: hidden; display: flex; flex-direction: column; }
 #frame { flex: 1; width: 100%; border: 0; background: #fff; }
+/* Podgląd starszy niż tekst pliku (plik ma błąd): przygaszony, z czerwonym wykrzyknikiem w rogu. */
+body.stale #frame { opacity: .55; }
+#stale { position: absolute; top: 10px; left: 10px; width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 2px solid #fff;
+  background: var(--error); color: #fff; font: 700 22px/1 system-ui, sans-serif; box-shadow: 0 2px 8px rgb(0 0 0 / .35); }
+#stale:hover { border-color: #fff; filter: brightness(1.1); }
+#stale[hidden] { display: none; }
 .note { margin: 0; padding: 5px 10px; font-size: 12px; background: var(--mark); color: var(--warn); border-bottom: 1px solid var(--line); }
 
 /* Edytor: pole tekstowe z przezroczystym tekstem leży na pokolorowanym <pre>; obie warstwy mają tę samą
@@ -184,3 +202,16 @@ body.no-db #newtable { display: none; }
 .brand, #areas button, .views button { white-space: nowrap; }
 #status { overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
 #dir { flex: 0 1 auto; }
+
+/* Pytanie przed czynnością, z opcjonalnym „Nie pokazuj więcej tego komunikatu”. */
+#ask { border: 1px solid var(--line); border-radius: 8px; padding: 18px 20px 14px; background: var(--panel); color: var(--text);
+  min-width: 22rem; max-width: min(90vw, 32rem); box-shadow: 0 16px 48px rgb(0 0 0 / .3); }
+#ask::backdrop { background: rgb(0 0 0 / .35); }
+#ask p { margin: 0 0 14px; font-size: 15px; }
+#ask label { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+#ask label[hidden] { display: none; }
+#ask .buttons { display: flex; justify-content: flex-end; gap: 8px; }
+#ask .buttons button { padding: 4px 14px; }
+#askyes { border-color: var(--error); color: var(--error); font-weight: 600; }
+#asked[hidden] { display: none; }
+#asked button { font-size: 12px; color: var(--muted); }

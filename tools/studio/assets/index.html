@@ -25,6 +25,7 @@
     <button type="button" data-view="script" aria-pressed="true">Skrypt</button>
     <button type="button" data-view="problems" aria-pressed="true">Problemy</button>
   </span>
+  <button type="button" id="run" title="Zapisz wszystko, sprawdź i uruchom program w nowej karcie (F9)"><span data-icon="play"></span>Uruchom</button>
   <button type="button" id="save" class="primary" title="Zapisz wszystkie zmienione pliki (Ctrl+S)">Zapisz</button>
 </header>
 <main id="work">
@@ -55,13 +56,14 @@
           <button type="button" role="tab" data-mode="program" aria-selected="false" title="Działający program z zapisanych plików">Program</button>
         </span>
         <span class="grow"></span>
-        <button type="button" id="reload" title="Wczytaj podgląd od nowa">Odśwież</button>
-        <a id="popout" target="_blank" rel="noopener" title="Otwórz w nowej karcie">Nowa karta</a>
+        <button type="button" id="reload" class="tool" data-icon="refresh" title="Wczytaj podgląd od nowa" aria-label="Wczytaj podgląd od nowa"></button>
+        <a id="popout" class="tool" data-icon="external" target="_blank" rel="noopener" title="Otwórz podgląd w nowej karcie" aria-label="Otwórz podgląd w nowej karcie"></a>
       </h2>
       <div id="palette" role="toolbar" aria-label="Kontrolki: kliknij, żeby wstawić pod kursorem w pliku, albo przeciągnij do podglądu"></div>
       <div class="body">
         <p id="previewnote" class="note" hidden></p>
         <iframe id="frame" title="Podgląd"></iframe>
+        <button type="button" id="stale" hidden>!</button>
       </div>
     </div>
     <div class="split row" data-size="preview"></div>
@@ -84,6 +86,7 @@
     <div class="body">
       <ul id="tablelist" class="picker"></ul>
       <div class="pad"><button type="button" id="newtable">Nowa tabela</button></div>
+      <div class="pad" id="asked" hidden><button type="button" id="askreset" title="Edytor znów zapyta przed czynnościami, przy których zaznaczono „Nie pokazuj więcej tego komunikatu”">Przywróć pytania</button></div>
     </div>
   </aside>
   <div class="split col" data-size="files"></div>
@@ -118,7 +121,7 @@
     <div class="split row" data-size="preview" data-reverse></div>
     <div id="datapane" class="panel">
       <h2>Dane <span id="datacount"></span><span class="grow"></span>
-        <button type="button" id="reloaddata">Odśwież</button>
+        <button type="button" id="reloaddata" class="tool" data-icon="refresh" title="Wczytaj wiersze od nowa" aria-label="Wczytaj wiersze od nowa"></button>
         <button type="button" id="rebuild" title="Zakłada plik bazy od nowa ze schematu i z seed.sql; dotychczasowy plik zostaje obok z dopiskiem .bak">Załóż bazę od nowa</button>
       </h2>
       <div class="body">
@@ -138,6 +141,16 @@
   <h2>Problemy <span id="count"></span></h2>
   <ol class="body" id="list"></ol>
 </footer>
+<dialog id="ask" aria-labelledby="askquestion">
+  <form method="dialog">
+    <p id="askquestion"></p>
+    <label id="askskip"><input type="checkbox" id="askonce"> Nie pokazuj więcej tego komunikatu</label>
+    <div class="buttons">
+      <button type="submit" value="yes" id="askyes"></button>
+      <button type="submit" value="no" id="askno" autofocus>Anuluj</button>
+    </div>
+  </form>
+</dialog>
 <script src="studio.js"></script>
 </body>
 </html>

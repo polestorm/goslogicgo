@@ -1603,6 +1603,31 @@ Zostaje: reguła wiersza czytająca pole okna nie przelicza pokazanych wierszy p
 Zostaje: styl domyślny i lista stylów (`App.Theme`, `App.Themes`), osoba na pasku (`App.User`), zakończenie
 programu po zamknięciu (`App.Quit`).
 
+#### 146
+
+**[U] Pytanie w skrypcie: wyrażenie `ask`** (Michał, 2026-12-21, wariant A). Atrybut `confirm` w pliku
+formularza pyta zawsze przed kliknięciem; skrypt potrzebuje pytania w środku bloku, zależnie od stanu. `ask` jest
+lustrem tego atrybutu: to samo okno sform i te same opcje pod tymi samymi nazwami (gosformgo ADR 0040).
+
+```
+if ask "Usunąć fakturę {[Number]}?" {
+    delete;
+}
+let $ok = ask "Zamknąć miesiąc?" answers okcancel;
+let $go = ask "Usunąć tabelę?" yes "Usuń" no "Anuluj" skip;
+```
+
+- Wynik to prawda przy zgodzie i fałsz przy odmowie. Odmowa jest przyciskiem domyślnym, więc Enter nie potwierdza.
+- `answers yesno` (domyślne, „Tak” / „Nie”) albo `answers okcancel`; `yes "…"` i `no "…"` dają własne teksty,
+  każdy osobno; `skip` dodaje pole „Nie pokazuj więcej tego komunikatu”. Pole pamięta tylko zgodę, a pominięte
+  pytanie zwraca prawdę.
+- `ask` nie stoi w regule, bo reguła nie pyta (pkt 52).
+- Odrzucone: `ask` z dowolną liczbą odpowiedzi zwracające tekst (wariant B; da się dołożyć później) oraz brak
+  słowa w języku (wariant C).
+
+Stan: decyzja zapisana, kod jeszcze nie powstał. Czeka na wejście w sform, którym program bez struktury Go zada
+pytanie z tymi opcjami.
+
 ## Kolejność prac
 
 1. Szkice programów i wybór składni (`docs/sketches.md`), wspólnie z Michałem.
