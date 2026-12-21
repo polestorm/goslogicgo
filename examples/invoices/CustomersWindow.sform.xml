@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<form name="CustomersWindow" caption="Klienci" width="wide">
+<form name="CustomersWindow" caption="Klienci" width="full">
   <appbar>
     <user/>
     <themes/>
