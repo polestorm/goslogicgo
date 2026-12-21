@@ -19,4 +19,4 @@ z czym porównać.
 | 4c | edycja wierszy siatki (pkt 144): bufor `detail` zapisywany przy `save`, siatka tabeli zapisywana od razu, reguły wiersza, pole wyboru w kolumnie siatki, `fill` wiersza, pętla po wierszach siatki, `.count`; przykłady `shop`, `orders`, `invoices` w przeglądarce | 2026-12-20 |
 | 4d | zostaje: `first`/`prior`/`next`/`last`, `.old`/`.changed`, `fill` okna, pole wyboru z `source` bez klucza obcego, przeliczenie wierszy po zmianie pola okna, filtr kolumn w siatce `detail`; przebieg na żywym MySQL i PostgreSQL | — |
 | 5 | fuzzing na stacjach, pomiar K8, pierwsze wydanie z podpisanym tagiem | — |
-| — | edytor projektu `tools/studio`: prototyp i propozycja w ADR 0003 (pliki, edytory z podświetlaniem, podgląd na żywo, błędy podczas pisania, paleta, lista właściwości, zdarzenia; okno bazy: edytor tabel, podgląd danych, okna z tabeli); czeka na decyzje Michała | prototyp 2026-12-21 |
+| — | edytor projektu: prototyp powstał tu jako `tools/studio` i 2026-12-21 przeszedł do własnego repozytorium `gostudiogo` | przeniesione |

@@ -91,13 +91,6 @@ GOWORK=$PWD/../../.work/go.work go run -tags sform . ../../examples/issues
 
 ### Edytor projektu
 
-`tools/studio` jest trzecim modułem (ADR 0003); w `.work/go.work` dochodzi wiersz `../tools/studio`. Zależy od
-wydanego `gohighlightgo` v0.2.0, który Go bierze z pamięci modułów. Testy i uruchomienie:
+Edytor ma od 2026-12-21 własne repozytorium `gostudiogo` (wcześniej `tools/studio`); jak go budować, mówi jego
+`docs/testing.md`. Wpisy o `tools/studio` w tabeli wyżej dotyczą stanu sprzed przeniesienia.
 
-```
-cd tools/studio
-GOWORK=$PWD/../../.work/go.work GOPROXY=off go test -tags sform .
-GOWORK=$PWD/../../.work/go.work GOPROXY=off go run -tags sform . KATALOG_PROGRAMU
-```
-
-Edytor zapisuje pliki w podanym katalogu, więc do prób bierzemy kopię przykładu, a nie `examples/`.

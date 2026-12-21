@@ -15,14 +15,16 @@ wspólne z `~/.claude/CLAUDE.md` (nie powtarzamy ich tutaj).
   do decyzji w `docs/adr/0001`), kryteria gotowości `docs/adr/0002`, przegląd zapisu `docs/syntax.md`. Przykłady:
   `examples/` (największy to `invoices/`); składnię oceniamy na nich i poprawiamy je po każdej decyzji, a
   `TestExamples` pilnuje, żeby się czytały. `docs/sketches.md` to starsze szkice sprzed tych decyzji.
-- Edytor projektu `tools/studio` (osobny moduł, strona pod 127.0.0.1:8779) to prototyp i propozycja: ADR 0003,
-  wymagania `requirements/studio.md` w stanie „szkic”. Uruchamianie programu dzieli z `tools/demo` przez pakiet
-  `tools/demo/program`. Testy: `cd tools/studio && GOWORK=$PWD/../../.work/go.work GOPROXY=off go test -tags sform .`
+- Edytor projektu od 2026-12-21 ma własne repozytorium `../gostudiogo` (sesja STUDIO; wcześniej `tools/studio`
+  i ADR 0003). Uruchamia programy przez nasz pakiet `tools/demo/program` i czyta nasze `examples/` w testach,
+  więc przed commitem zmiany API albo przykładów uruchamiamy też jego testy:
+  `cd ../gostudiogo && GOWORK=$PWD/.work/go.work GOPROXY=off go test -tags sform ./...`. Jego kodu nie zmieniamy:
+  zgłaszamy sesji STUDIO.
 - Nowy kod błędu dopisujemy w `syntax/errors.go`, `schema/schema.go` albo `check/check.go` i w `docs/errors.md` (pilnuje tego test).
 - Sesja: „SLOGIC” (wcześniej „XFORM”).
 - Przykłady gromadzimy w `examples/` (decyzja właściciela z 2026-12-18): posłużą do nauki języka. Każdy przykład
   to osobny katalog z wpisem w `examples/README.md`; nowy zapis składni pokazujemy na przykładzie.
-- Sąsiedzi: `../gosformgo` (sesja SFORM, dawniej GUI; slogic od niego zależy, sform o slogic nie wie), `../gopasgo` (sesja
+- Sąsiedzi: `../gostudiogo` (sesja STUDIO; edytor zależy od slogic, slogic o nim nie wie), `../gosformgo` (sesja SFORM, dawniej GUI; slogic od niego zależy, sform o slogic nie wie), `../gopasgo` (sesja
   PASCAL; niezależny, źródło doświadczeń, nie zależność).
 - Commit i push tylko na prośbę właściciela.
 

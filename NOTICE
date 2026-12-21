@@ -15,7 +15,3 @@ numbers and dates in grids:
   (https://github.com/thundernixon/Encode-Sans), with Reserved Font Name "Encode Sans".
   SIL Open Font License, Version 1.1: sformbind/fonts/OFL.txt. Files and their sources:
   sformbind/fonts/SOURCES.tsv.
-
-The project editor in tools/studio is a module of its own as well. Besides the SQLite driver above it uses
-
-  github.com/polestorm/gohighlightgo v0.2.0 (Apache License 2.0), a module of the same family.

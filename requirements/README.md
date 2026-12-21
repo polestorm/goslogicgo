@@ -17,7 +17,6 @@ Każde wymaganie ma identyfikator `PREFIKS-nnn`. Testy odwołują się do nich p
 | `SAFE` | `safety.md` | zależności, importy, wrogie wejście | 0–1 | przyjęte |
 | `DET` | `determinism.md` | powtarzalność wyniku | 1 | przyjęte |
 | `API` | `api.md` | repozytorium, kody błędów | 0–1 | przyjęte |
-| `STUDIO` | `studio.md` | edytor projektu `tools/studio` (ADR 0003) | prototyp | szkic |
 
 Wymagania następnych etapów (zapytania, rekordy i okna w wykonaniu) dopisujemy na początku etapu, z kryteriów
 K1–K11 w [ADR 0002](../docs/adr/0002-readiness-criteria.md).
