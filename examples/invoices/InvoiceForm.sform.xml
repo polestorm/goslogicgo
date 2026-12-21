@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<form name="InvoiceForm" caption="Faktura">
+<form name="InvoiceForm" caption="Faktura" width="wide">
   <!-- Pasek aplikacji bez zamykania: okno rekordu zamyka się własnymi przyciskami. -->
   <appbar>
     <user/>
