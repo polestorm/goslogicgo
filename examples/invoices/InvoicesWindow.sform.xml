@@ -3,7 +3,7 @@
   <appbar>
     <user/>
     <themes/>
-    <close/>
+    <close confirm="Czy na pewno zamknąć program?" confirmskip="true"/>
   </appbar>
   <row>
     <edit name="Search" placeholder="Szukaj numeru lub klienta" grow="true" update="typing"/>

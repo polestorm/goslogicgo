@@ -103,6 +103,9 @@ func (p *Program) Build() (http.Handler, error) {
 	}
 	if mode == "window" && p.Quit != nil {
 		app.LastPageClosed = func(any) { p.Quit() }
+		// krzyżyk paska aplikacji zamyka okno; odpowiedź musi zdążyć wyjść, zanim proces się skończy
+		app.QuitCloses = true
+		app.Quit = func(any) { time.Sleep(300 * time.Millisecond); p.Quit() }
 	}
 	return app.Handler(), nil
 }

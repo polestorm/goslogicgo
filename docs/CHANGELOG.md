@@ -115,5 +115,7 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 - 2026-12-21: in `runmode window` a program takes one of the next twenty ports when its port is taken and runs
   once per directory: a second start opens the window of the running program and ends. It ends a few seconds after the user closed its
   last window (needs `App.LastPageClosed` of gosformgo).
+- 2026-12-21: in `runmode window` the close button of the application bar closes the window and ends the program
+  (`App.QuitCloses` of gosformgo); the `invoices` example asks before it closes.
 - 2026-12-21: the project editor moved to its own repository, `gostudiogo`, with its commit history; `tools/studio`,
   decision record 0003 and the `STUDIO` requirements are no longer here.

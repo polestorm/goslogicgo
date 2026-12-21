@@ -63,6 +63,9 @@ func runProgram(args []string) int {
 		if *modeFlag == "window" || *modeFlag == "" && loaded.RunMode == "window" {
 			// program biurkowy kończy się, gdy użytkownik zamknął jego ostatnie okno
 			app.LastPageClosed = func(any) { quit() }
+			// krzyżyk paska aplikacji zamyka okno; odpowiedź musi zdążyć wyjść, zanim proces się skończy
+			app.QuitCloses = true
+			app.Quit = func(any) { time.Sleep(300 * time.Millisecond); quit() }
 		}
 		return app.Handler(), nil
 	}

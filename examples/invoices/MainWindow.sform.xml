@@ -4,7 +4,7 @@
   <appbar>
     <user/>
     <themes/>
-    <close/>
+    <close confirm="Czy na pewno zamknąć program?" confirmskip="true"/>
   </appbar>
   <menu>
     <submenu caption="Faktury">

@@ -1660,7 +1660,9 @@ Bez wiersza program działa jak z `runmode browser` (Michał, 2026-12-21).
 - program działa raz na katalog: drugie uruchomienie otwiera okno pierwszego i się kończy. Plik instancji leży
   w katalogu podręcznym użytkownika i liczy się tylko wtedy, gdy zapisany adres odpowiada zapisanym żetonem;
 - program kończy się kilka sekund po zamknięciu ostatniego okna. Sygnał daje sform (`App.LastPageClosed`, jego
-  ADR 0053); przeładowanie strony i przejście między oknami programu go nie wywołują.
+  ADR 0053); przeładowanie strony i przejście między oknami programu go nie wywołują;
+- krzyżyk paska aplikacji (`<close>` w `<appbar>`) zamyka okno i kończy program (`App.QuitCloses` w sform, jego
+  ADR 0052 pkt 8). Skutek: w tym trybie okno nie ma historii, więc Alt+← nie cofa do poprzedniego formularza.
 
 Stan: zrobione 2026-12-21: parser, sprawdzanie (`program.runmode`),
 `check.Loaded.RunMode`, flaga `-runmode`, otwieranie, zapasowe porty, jedna instancja i koniec po zamknięciu okna w `slogic run`

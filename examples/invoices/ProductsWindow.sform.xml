@@ -3,7 +3,7 @@
   <appbar>
     <user/>
     <themes/>
-    <close/>
+    <close confirm="Czy na pewno zamknąć program?" confirmskip="true"/>
   </appbar>
   <grid name="Products" editable="true" insertable="true" deletable="true" sortable="true" confirmdelete="Usunąć towar?">
     <column field="Code" caption="Kod" sorted="asc" required="true" type="edit" maxlength="20"/>
