@@ -175,6 +175,49 @@ before save { if not [A].isSet or [B] == 1 and [C] ?? 2 > 1 { fail [A], "m"; } }
 }
 
 // TestKeywordCase: wielkość liter w słowach języka nie ma znaczenia (ADR 0001 pkt 67).
+// TestAsk: pytanie z opcjami w dowolnej kolejności trafia do drzewa, a pomyłki w opcjach dają jeden błąd.
+// REQ: SYN-010
+func TestAsk(t *testing.T) {
+	src := window + `on click in [B] {
+    if ask "Delete {[A]}?" { delete; }
+    let $a = ask "Close?" answers okcancel;
+    let $b = ASK "Drop?" skip no "Keep" yes "Drop";
+    let $c = not ask "x" and true;
+}`
+	file, errs := Parse([]byte(src), Options{})
+	if len(errs) > 0 {
+		t.Fatal(errs)
+	}
+	body := file.Decls[1].(*HandlerDecl).Body.Stmts
+	first := body[0].(*IfStmt).Cond.(*AskExpr)
+	if len(first.Text.Parts) != 3 || first.Answers.Text != "" || first.Yes != nil || first.No != nil || first.Skip {
+		t.Errorf("plain question: %+v", first)
+	}
+	if x := body[1].(*LetStmt).Value.(*AskExpr); x.Answers.Text != "okcancel" || x.Skip {
+		t.Errorf("answers: %+v", x)
+	}
+	if x := body[2].(*LetStmt).Value.(*AskExpr); !x.Skip || x.Yes.Parts[0].Text != "Drop" || x.No.Parts[0].Text != "Keep" {
+		t.Errorf("own texts: %+v", x)
+	}
+	// ask wiąże mocniej niż działania: (not (ask "x")) and true
+	if _, binary := body[3].(*LetStmt).Value.(*BinaryExpr); !binary {
+		t.Errorf("ask took the rest of the expression: %T", body[3].(*LetStmt).Value)
+	}
+	cases := []struct{ name, body, want string }{
+		{"question is a text", `let $a = ask $q;`, "unexpected"},
+		{"unknown pair", `let $a = ask "x" answers maybe;`, "unexpected"},
+		{"answer is a text", `let $a = ask "x" yes 1;`, "unexpected"},
+		{"option twice", `let $a = ask "x" skip skip;`, "unexpected"},
+		{"unused answer", `ask "x";`, "not-statement"},
+	}
+	for _, c := range cases {
+		_, errs := Parse([]byte(window+"on click in [B] { "+c.body+" }"), Options{})
+		if got := codes(errs); got != c.want {
+			t.Errorf("%s: got %q, want %q", c.name, got, c.want)
+		}
+	}
+}
+
 // REQ: SYN-007
 func TestKeywordCase(t *testing.T) {
 	_, errs := Parse([]byte("FORM [W] FOR @T AS $r;\nOn Click In [B] { IF [A] == 1 AND NOT [C] { Save; } }"), Options{})

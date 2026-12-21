@@ -879,6 +879,8 @@ func (p *parser) parsePrimary() Expr {
 			return x
 		case "if":
 			return p.parseCondExpr()
+		case "ask":
+			return p.parseAsk()
 		}
 	}
 	p.unexpected("a value")
@@ -897,6 +899,41 @@ func (p *parser) parseWindowBlock(verb string, window Name) (*Name, *Block) {
 			name.Text, verb, window.Text, name.Text)
 	}
 	return name, p.parseBlock()
+}
+
+// parseAsk czyta pytanie: ask "…" i opcje w dowolnej kolejności, każda najwyżej raz (ADR 0001 pkt 146).
+// Pytanie i teksty odpowiedzi są tekstami w cudzysłowie, bo stały tekst pytania jest kluczem zgody przy skip.
+func (p *parser) parseAsk() Expr {
+	x := &AskExpr{Pos: p.advance().Pos}
+	text := func(want string) *StringLit {
+		if !p.at(String) {
+			p.unexpected(want)
+		}
+		return p.parseStringLit(p.advance())
+	}
+	x.Text = text("the question in double quotes")
+	for {
+		switch {
+		case p.atWord("answers") && x.Answers.Text == "":
+			p.advance()
+			if !p.atWord("yesno") && !p.atWord("okcancel") {
+				p.unexpected("yesno or okcancel")
+			}
+			t := p.advance()
+			x.Answers = Name{Text: t.Word, Pos: t.Pos}
+		case p.atWord("yes") && x.Yes == nil:
+			p.advance()
+			x.Yes = text("the text of the answer in double quotes")
+		case p.atWord("no") && x.No == nil:
+			p.advance()
+			x.No = text("the text of the answer in double quotes")
+		case p.atWord("skip") && !x.Skip:
+			p.advance()
+			x.Skip = true
+		default:
+			return x
+		}
+	}
 }
 
 func (p *parser) parseCondExpr() Expr {

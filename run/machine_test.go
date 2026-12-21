@@ -15,10 +15,12 @@ import (
 
 // fakeWindow trzyma właściwości kontrolek jak biblioteka formularzy.
 type fakeWindow struct {
-	props  map[string]any // "kontrolka.właściwość" małymi literami
-	closed bool
-	result any
-	refuse string // właściwość, której ustawienie okno odrzuca
+	props   map[string]any // "kontrolka.właściwość" małymi literami
+	closed  bool
+	result  any
+	refuse  string // właściwość, której ustawienie okno odrzuca
+	asked   []Question
+	answers []bool // odpowiedzi na kolejne pytania
 }
 
 func (w *fakeWindow) Get(control, property string) (any, error) {
@@ -38,6 +40,17 @@ func (w *fakeWindow) Open(window string, arg []any, prepare func(Window) error, 
 }
 
 func (w *fakeWindow) Refresh(grid string) error { return nil }
+
+// Ask zapamiętuje pytanie i odpowiada kolejną wartością z answers; bez niej odmawia.
+func (w *fakeWindow) Ask(q Question) (bool, error) {
+	w.asked = append(w.asked, q)
+	if len(w.answers) == 0 {
+		return false, nil
+	}
+	agreed := w.answers[0]
+	w.answers = w.answers[1:]
+	return agreed, nil
+}
 
 func (w *fakeWindow) Close(value any) error {
 	w.closed, w.result = true, value
@@ -124,6 +137,33 @@ func click(t *testing.T, body string) (*fakeWindow, error) {
 		t.Fatal(err)
 	}
 	return w, in.Handle("Go", "click", nil)
+}
+
+// TestAsk: pytanie trafia do okna z wypełnionymi wstawkami i opcjami, a blok idzie dalej według odpowiedzi.
+// REQ: RUN-030
+func TestAsk(t *testing.T) {
+	in, w, _ := start(t, `on click in [Go] {
+    let $n = 7;
+    if ask "Delete {$n} rows?" { [A] = 1; } else { [A] = 2; }
+    if ask "Close {$n}?" answers okcancel yes "Close" no "Stay" skip { [B] = 1; }
+}`, Options{})
+	if err := in.Handle("W", "create", nil); err != nil {
+		t.Fatal(err)
+	}
+	w.answers = []bool{false, true}
+	if err := in.Handle("Go", "click", nil); err != nil {
+		t.Fatal(err)
+	}
+	if got := w.dump(); got != "a.value=2 b.value=1" {
+		t.Errorf("window: %s", got)
+	}
+	want := []Question{
+		{Text: "Delete 7 rows?"},
+		{Text: "Close 7?", Answers: "okcancel", Yes: "Close", No: "Stay", Skip: "W: Close {}?"},
+	}
+	if len(w.asked) != 2 || w.asked[0] != want[0] || w.asked[1] != want[1] {
+		t.Errorf("asked %+v, want %+v", w.asked, want)
+	}
 }
 
 // TestExpressions: rachunek, teksty, daty, puste wartości i funkcje wbudowane dają wynik ze specyfikacji.

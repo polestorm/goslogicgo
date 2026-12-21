@@ -79,7 +79,7 @@ func TestTypesAccepted(t *testing.T) {
 }
 
 // TestTypes: pomyłki w typach, zmiennych, funkcjach, oknach i regułach dają błąd ze stałym kodem.
-// REQ: TYPE-002, TYPE-003, TYPE-004, TYPE-005, TYPE-006, TYPE-007, TYPE-011
+// REQ: TYPE-002, TYPE-003, TYPE-004, TYPE-005, TYPE-006, TYPE-007, TYPE-011, TYPE-012
 func TestTypes(t *testing.T) {
 	block := func(s string) string { return "on click in [Save] { " + s + " }" }
 	cases := []struct{ name, body, want string }{
@@ -128,12 +128,15 @@ func TestTypes(t *testing.T) {
 		{"row rules in a circle", `rules in [Lines] as $row { $row.A = length($row.Note); $row.Note = "a {$row.A}"; }`, "rule.cycle"},
 		{"write in a rule", `rules { [Net] = sql(delete from Free where Id = 1); }`, "rule.query"},
 		{"window in a rule", `rules { [Net] = new [F]; }`, "rule.query"},
+		{"question in a rule", `rules { [Net] = if ask "x" { 1 } else { 2 }; }`, "rule.query"},
 		{"writing function in a rule", `rules { [Net] = Lib.pick(); }`, "rule.query"},
 		{"rule for a field the user can change", `rules { [Name] = "a"; }`, "rule.not-readonly"},
 		{"insert of a text into a number", block(`sql(insert into Free (Id, A) values (1, 'a'));`), "type.mismatch"},
 		{"insert of a variable of another type", block(`let $t = "a"; sql(insert into Free (Id, A) values (1, $t));`), "type.mismatch"},
 		{"update with a decimal into an int", block(`sql(update Free set A = 1.5 where Id = 1);`), "type.narrowing"},
 		{"update with a field of another type", block(`sql(update Free set A = [Name] where Id = 1);`), "type.mismatch"},
+		{"write then ask", block(`save; if ask "Again?" { }`), "run.write-before-window"},
+		{"ask is not a number", block(`let $n = 1 + ask "x";`), "type.mismatch"},
 		{"write then wait", block(`sql(delete from Free where Id = 1); let $id = new [F];`), "run.write-before-window"},
 		{"write then an open statement", block(`save; open [F](1);`), "run.write-before-window"},
 		{"write then a new statement", block(`sql(delete from Free where Id = 1); new [F];`), "run.write-before-window"},

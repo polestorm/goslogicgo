@@ -775,6 +775,8 @@ func exprPos(x syntax.Expr) syntax.Pos {
 		return x.Name.Pos
 	case *syntax.SQLExpr:
 		return x.Pos
+	case *syntax.AskExpr:
+		return x.Pos
 	case *syntax.OpenExpr:
 		return x.Pos
 	case *syntax.NewExpr:

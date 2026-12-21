@@ -69,6 +69,21 @@ type Window interface {
 	Open(window string, arg []any, prepare func(Window) error, wait bool) (any, error)
 	// Refresh makes a grid ask for its rows again.
 	Refresh(grid string) error
+	// Ask shows the question and waits for the answer; true means that the user agreed.
+	Ask(q Question) (bool, error)
+}
+
+// Question is what the expression ask shows to the user.
+type Question struct {
+	// Text is the question with its values filled in.
+	Text string
+	// Answers names the pair of answers: "yesno", "okcancel" or empty for the default pair.
+	Answers string
+	// Yes and No are the script's own texts of the two answers; an empty one comes from Answers.
+	Yes, No string
+	// Skip is not empty when the question offers not to be asked again: it is the key under which the window
+	// keeps the consent. A question the user agreed to for good gives true without being shown.
+	Skip string
 }
 
 // Listen names one event of a control the program wants to hear about.

@@ -55,6 +55,8 @@ func (w *window) Close(value any) error {
 	return nil
 }
 
+func (w *window) Ask(q run.Question) (bool, error) { return true, nil }
+
 func (w *window) Refresh(grid string) error {
 	w.refreshed = append(w.refreshed, grid)
 	return nil

@@ -76,6 +76,8 @@ func (p *program) effects(file *sourceFile, fn *syntax.FuncDecl) effect {
 			for _, v := range sqlValues(x.Query) {
 				expr(v)
 			}
+		case *syntax.AskExpr:
+			e.waits = true
 		case *syntax.OpenExpr:
 			e.waits = true
 			block(x.Body)
@@ -352,6 +354,8 @@ func hasQuery(x syntax.Expr) (syntax.Pos, bool) {
 			if x.Verb != "" && x.Verb != "select" {
 				pos, found = x.Pos, true
 			}
+		case *syntax.AskExpr:
+			pos, found = x.Pos, true
 		case *syntax.OpenExpr:
 			pos, found = x.Pos, true
 		case *syntax.NewExpr:
@@ -450,7 +454,7 @@ func (t *typeCheck) rule(d *syntax.RulesDecl, r *syntax.AssignStmt) {
 	t.inRule = false
 	t.readonlyTarget(d, r)
 	if pos, found := hasQuery(r.Value); found {
-		t.report(pos, ErrRuleQuery, "a rule can read the database, and cannot change it or open a window")
+		t.report(pos, ErrRuleQuery, "a rule can read the database, and cannot change it, open a window or ask")
 	}
 }
 

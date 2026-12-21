@@ -205,6 +205,12 @@ func (c *fileCheck) expr(x syntax.Expr) {
 		for _, ref := range sqlValues(x.Query) {
 			c.expr(ref)
 		}
+	case *syntax.AskExpr:
+		for _, s := range []*syntax.StringLit{x.Text, x.Yes, x.No} {
+			if s != nil {
+				c.expr(s)
+			}
+		}
 	case *syntax.OpenExpr:
 		c.exprs(x.Args)
 		c.block(x.Body)

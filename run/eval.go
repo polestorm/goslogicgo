@@ -422,6 +422,8 @@ func (x *exec) eval(e syntax.Expr) any {
 		return x.call(e)
 	case *syntax.SQLExpr:
 		return x.sql(e)
+	case *syntax.AskExpr:
+		return x.ask(e)
 	case *syntax.OpenExpr:
 		return x.open(e.Window, e.Args, false, e.As, e.Body, true)
 	case *syntax.NewExpr:

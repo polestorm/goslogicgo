@@ -105,3 +105,6 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   buttons with hints. A form file with an error dims the preview and puts an exclamation mark on it; it no longer takes a row for a note.
   The problems bar has a copy button. Dropping a table asks first; the question has an optional "do not show
   this again" box, remembered by the browser, and the table list offers to bring the questions back.
+- 2026-12-21: the expression `ask "…"` asks the user in the middle of a block and gives true or false (ADR 0001
+  point 146). Options mirror the `confirm` attribute of sform: `answers yesno|okcancel`, `yes "…"`, `no "…"`,
+  `skip`. New in the API: `run.Question` and the method `Ask` of `run.Window`; `ask` is a reserved word.

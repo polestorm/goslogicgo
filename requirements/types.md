@@ -18,3 +18,4 @@ Status: przyjęte
 | TYPE-009 | Pole wyboru: `source` wskazujące inną tabelę niż klucz obcy daje `name.source-mismatch`, `source` spoza schematu `name.unknown-table`, a kolumna bez klucza obcego i bez `source` daje `name.no-list` (pkt 117). |
 | TYPE-010 | Reguła na wartości pola albo kolumny, którą użytkownik może zmienić, daje `rule.not-readonly` (pkt 58); pole w wyłączonym pojemniku i kolumna `readonly` są w porządku. Pole liczbowe z `decimals="0"` jest typu `int`, z innym `decimals` typu `decimal`. |
 | TYPE-011 | Wartość wpisywana przez `insert` i `update` pasuje do typu kolumny według tych samych reguł co przypisanie (`type.mismatch`, `type.narrowing`); tekst wpisywany do kolumny daty sprawdza baza. |
+| TYPE-012 | `ask` daje wartość logiczną; w regule daje `rule.query`, a po zmianie danych w tym samym bloku `run.write-before-window`, tak jak czekanie na okno (pkt 146). |

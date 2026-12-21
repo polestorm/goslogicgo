@@ -343,6 +343,11 @@ func fromSform(v any) any {
 
 func (a *window) Refresh(grid string) error { return a.w.Refresh(grid) }
 
+// Ask shows the question in the window of sform that the attribute confirm uses.
+func (a *window) Ask(q run.Question) (bool, error) {
+	return a.w.Confirm(sform.Question{Text: q.Text, Answers: q.Answers, Yes: q.Yes, No: q.No, Skip: q.Skip}), nil
+}
+
 // Open creates another window, lets the machine prepare it and shows it.
 func (a *window) Open(name string, arg []any, prepare func(run.Window) error, wait bool) (any, error) {
 	var key any

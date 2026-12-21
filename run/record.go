@@ -339,6 +339,45 @@ func (x *exec) open(window syntax.Name, key []syntax.Expr, isNew bool, as *synta
 	return fromHost(result)
 }
 
+// ask zadaje pytanie i czeka na odpowiedź (pkt 146). Transakcja kończy się przed pytaniem, tak jak przed oknem,
+// na które blok czeka: sprawdzanie nie pozwala zmienić danych przed pytaniem.
+func (x *exec) ask(e *syntax.AskExpr) any {
+	in := x.in
+	q := Question{Text: text(x.eval(e.Text)), Answers: e.Answers.Text}
+	if e.Yes != nil {
+		q.Yes = text(x.eval(e.Yes))
+	}
+	if e.No != nil {
+		q.No = text(x.eval(e.No))
+	}
+	if e.Skip {
+		q.Skip = in.unit.Form.Name + ": " + askKey(e.Text)
+	}
+	x.pos = e.Pos
+	if err := in.end(true); err != nil {
+		x.fail(ErrDatabase, "%v", err)
+	}
+	agreed, err := in.host.Ask(q)
+	if err != nil {
+		panic(stopped{x.host(e.Pos, err)})
+	}
+	return agreed
+}
+
+// askKey: tekst pytania tak, jak stoi w skrypcie, z {} w miejscu wstawek. Zgoda „nie pytaj więcej” dotyczy
+// pytania, a nie wartości, które akurat w nim stały.
+func askKey(s *syntax.StringLit) string {
+	var b strings.Builder
+	for _, p := range s.Parts {
+		if p.Expr == nil {
+			b.WriteString(p.Text)
+		} else {
+			b.WriteString("{}")
+		}
+	}
+	return b.String()
+}
+
 // tableRow czyta @Tabela(klucz).
 func (x *exec) tableRow(e *syntax.TableRef) any {
 	x.pos = e.Name.Pos

@@ -55,6 +55,13 @@ before save {
     if [PaidDate].isSet and [PaidDate] < [IssueDate] {
         fail [PaidDate], "Data zapłaty nie może być wcześniejsza niż data wystawienia";
     }
+    // Pytanie w środku bloku, zależne od stanu: tego nie zapisze atrybut confirm na przycisku. Pytanie pada
+    // przed zmianą danych; skip dodaje pole „Nie pokazuj więcej tego komunikatu”, które pamięta samą zgodę.
+    if [PayDays] > 60 {
+        if not ask "Termin płatności to {[PayDays]} dni. Zapisać mimo to?" yes "Zapisz" no "Popraw" skip {
+            fail [PayDays], "Popraw termin płatności";
+        }
+    }
     // Numer powstaje dopiero przy pierwszym zapisie, więc porzucona faktura nie zostawia luki.
     if [Number].isEmpty {
         [Number] = Numbering.nextNumber("FV", year([IssueDate]));

@@ -327,6 +327,16 @@ type NewExpr struct {
 	Body   *Block
 }
 
+// AskExpr asks the user a question and gives true when they agree:
+// ask "…" answers okcancel yes "…" no "…" skip.
+type AskExpr struct {
+	Pos     Pos
+	Text    *StringLit
+	Answers Name       // yesno or okcancel; Text is empty when the script names no pair
+	Yes, No *StringLit // own texts of the two answers; nil when the script gives none
+	Skip    bool       // the question offers not to be asked again
+}
+
 // CondExpr is a conditional expression: if c { x } else { y }.
 type CondExpr struct {
 	Pos  Pos
@@ -380,6 +390,7 @@ func (*TableRef) exprNode()   {}
 func (*CallExpr) exprNode()   {}
 func (*SQLExpr) exprNode()    {}
 func (*OpenExpr) exprNode()   {}
+func (*AskExpr) exprNode()    {}
 func (*NewExpr) exprNode()    {}
 func (*CondExpr) exprNode()   {}
 func (*UnaryExpr) exprNode()  {}

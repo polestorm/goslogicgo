@@ -237,6 +237,27 @@ close $record.Id;                            // zamknięcie z wynikiem
 - Zamknięcie bez wartości (krzyżyk, Anuluj, samo `close;`) daje wynik pusty ([76](adr/0001-scope-and-language.md#76)).
 - Wszystkie `close wartość;` okna oddają ten sam typ; z niego wynika typ wyniku okna ([116](adr/0001-scope-and-language.md#116)).
 
+### Pytanie do użytkownika
+
+```
+if ask "Usunąć fakturę {[Number]}?" { delete; }           // „Tak” / „Nie”
+let $ok = ask "Zamknąć miesiąc?" answers okcancel;         // „OK” / „Anuluj”
+if ask "Usunąć tabelę?" yes "Usuń" no "Anuluj" skip { … }  // własne teksty i „Nie pokazuj więcej”
+```
+
+- `ask` jest wyrażeniem: prawda przy zgodzie, fałsz przy odmowie. Odmowa jest przyciskiem domyślnym, więc Enter
+  nie potwierdza ([146](adr/0001-scope-and-language.md#146)).
+- Opcje stoją po pytaniu w dowolnej kolejności, każda najwyżej raz: `answers yesno` (domyślnie) albo
+  `answers okcancel`, `yes "…"` i `no "…"` z własnym tekstem odpowiedzi, `skip`. To te same opcje, które ma
+  atrybut `confirm` w pliku formularza, i to samo okno.
+- Pytanie i teksty odpowiedzi są tekstami w cudzysłowie, ze wstawkami `{…}`.
+- `skip` dodaje pole „Nie pokazuj więcej tego komunikatu”. Pole pamięta tylko zgodę; pytanie, na które
+  użytkownik zgodził się na stałe, nie pada i daje prawdę. Zgoda dotyczy pytania w tym oknie, a nie wartości
+  wstawionych w jego tekst. Pytania przywraca czynność `type="askagain"` w formularzu.
+- Pytanie pada przed zmianą danych: `ask` po zmianie danych w tym samym bloku jest błędem, tak jak czekanie na
+  okno ([133](adr/0001-scope-and-language.md#133)). Reguła nie pyta ([52](adr/0001-scope-and-language.md#52)).
+- Samo `ask "…";` bez użycia odpowiedzi jest błędem.
+
 ## 10. Zdarzenia i czynności
 
 ### Zdarzenia

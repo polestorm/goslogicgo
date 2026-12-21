@@ -1625,8 +1625,12 @@ let $go = ask "Usunąć tabelę?" yes "Usuń" no "Anuluj" skip;
 - Odrzucone: `ask` z dowolną liczbą odpowiedzi zwracające tekst (wariant B; da się dołożyć później) oraz brak
   słowa w języku (wariant C).
 
-Stan: decyzja zapisana, kod jeszcze nie powstał. Czeka na wejście w sform, którym program bez struktury Go zada
-pytanie z tymi opcjami.
+- Pytanie i teksty odpowiedzi są tekstami w cudzysłowie (ze wstawkami), nie dowolnymi wyrażeniami: stały tekst
+  pytania razem z nazwą okna jest kluczem zgody przy `skip`, więc zgoda nie zależy od wstawionych wartości.
+- **[P]** `ask` po zmianie danych w tym samym bloku jest błędem (`run.write-before-window`), tak jak czekanie na
+  okno (pkt 133): transakcja nie stoi otwarta, kiedy użytkownik się zastanawia.
+
+Stan: zrobione 2026-12-21 (parser, sprawdzanie, maszyna, wiązanie z `Window.Confirm` w sform).
 
 ## Kolejność prac
 

@@ -60,6 +60,14 @@ func (t *typeCheck) expr(x syntax.Expr) typ {
 		t.wait(x.Pos, x.Window)
 		t.open(x.Window, x.Args, x.As, x.Body)
 		return t.c.p.windowResult(x.Window.Text)
+	case *syntax.AskExpr:
+		t.asks(x.Pos)
+		for _, s := range []*syntax.StringLit{x.Text, x.Yes, x.No} {
+			if s != nil {
+				t.expr(s)
+			}
+		}
+		return typ{k: kBool}
 	case *syntax.NewExpr:
 		t.wait(x.Pos, x.Window)
 		t.open(x.Window, nil, x.As, x.Body)
@@ -292,6 +300,17 @@ func (t *typeCheck) wait(pos syntax.Pos, window syntax.Name) {
 	t.waited[pos] = true
 	t.c.report(pos, ErrWriteBeforeWindow,
 		"the block has changed data and now waits for window %s; open the window before changing data", window.Text)
+}
+
+// asks: wyrażenie czeka na odpowiedź użytkownika; po zmianie danych to ten sam błąd co czekanie na okno,
+// bo transakcja nie może stać otwarta, kiedy człowiek się zastanawia (pkt 133 i 146).
+func (t *typeCheck) asks(pos syntax.Pos) {
+	if !t.written || t.silent || t.waited[pos] {
+		return
+	}
+	t.waited[pos] = true
+	t.c.report(pos, ErrWriteBeforeWindow,
+		"the block has changed data and now waits for an answer; ask before changing data")
 }
 
 // builtinResult: typ wyniku funkcji wbudowanej i sprawdzenie jej argumentów.
