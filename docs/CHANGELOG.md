@@ -121,3 +121,5 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   tables) in files under the user's configuration directory, one directory per program directory.
 - 2026-12-21: the project editor moved to its own repository, `gostudiogo`, with its commit history; `tools/studio`,
   decision record 0003 and the `STUDIO` requirements are no longer here.
+- 2026-12-21: the machine answers `run.not-supported` to `detail … of [Grid]` (rows that belong to a row of another
+  grid) instead of an internal error: the form is in the language, the machine does not run it yet.

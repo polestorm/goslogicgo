@@ -569,6 +569,10 @@ func (in *Instance) Rows(grid string, q RowsQuery) (rows []GridRow, total int, e
 
 // link: kolumna tabeli siatki detail, która wskazuje rekord okna.
 func (x *exec) link(table *schema.Table, b *syntax.BindDecl) *schema.Column {
+	if b.Of != nil {
+		// trzeci poziom (pkt 48) jest w języku, ale maszyna zna tylko wiersze należące do rekordu okna
+		x.fail(ErrNotSupported, "this machine does not run detail [%s] of [%s] yet: rows that belong to a row of another grid", b.Name.Text, b.Of.Text)
+	}
 	if b.By != nil {
 		if c := table.Column(b.By.Text); c != nil {
 			return c
