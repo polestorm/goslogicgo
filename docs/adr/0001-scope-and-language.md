@@ -1928,10 +1928,13 @@ Sterowniki tylko w module `tools/demo`: `github.com/go-sql-driver/mysql` (MPL 2.
   czyta ani nie szyfruje.
 - Hasło zaszyfrowane na innej maszynie albo brak klucza zatrzymuje program z komunikatem „wpisz hasło od
   nowa albo ustaw zmienną”.
-- **Program niczego na serwerze nie zakłada sam.** Baza musi istnieć. Gdy nie ma w niej żadnej tabeli
-  schematu, program zatrzymuje się i podpowiada flagę `-create`; uruchomiony z nią zakłada tabele i czyta
-  `seed.sql`. Gdy brakuje części tabel, jest to błąd z ich listą, bez naprawiania. Na SQLite zostaje jak
-  było: nowy plik bazy powstaje sam.
+- **[U] Tabele w bazie na serwerze program zakłada sam** (Michał, 2026-12-22), tak jak w nowym pliku SQLite: gdy
+  baza nie ma żadnej tabeli schematu, pierwsze uruchomienie tworzy je i czyta `seed.sql`. Flagi ani
+  przedrostka nazwy bazy nie ma: kto wskazuje bazę w `connection.ini`, ten za nią odpowiada, a programu nie
+  bronimy przed złą nazwą, bo nie zna intencji autora. Przymusowy przedrostek (`slogic_`) odrzucony: wykluczałby
+  bazy już istniejące i nazwy nadawane przez hosting. Samej bazy (`CREATE DATABASE`) ani konta program nie
+  zakłada. [P] Gdy brakuje części tabel, jest to błąd z ich listą: dokładanie tabel do istniejącej bazy to
+  zmiana schematu (migracja), osobny temat; tak samo na SQLite istniejącego pliku program nie zmienia.
 - Narzędzie musi się zgodzić na łączenie z serwerami (`Program.Servers`). `tools/demo` się zgadza; narzędzie,
   które uruchamia cudze programy (edytor w wersji hostowanej), domyślnie nie, bo program mógłby wskazać
   dowolny adres w jego sieci.

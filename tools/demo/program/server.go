@@ -85,8 +85,8 @@ func (p *Program) openServer(loaded *check.Loaded) (*sql.DB, error) {
 	return db, nil
 }
 
-// tables pilnuje, że baza ma tabele programu. Pustą bazę wypełnia tylko na wyraźne życzenie (CreateTables):
-// program sam z siebie niczego na serwerze nie zakłada.
+// tables pilnuje, że baza ma tabele programu. Gdy nie ma żadnej, zakłada je ze schematu i czyta seed.sql, tak
+// jak przy nowym pliku SQLite (ADR 0001 pkt 159). Części tabel nie dokłada: to zmiana schematu istniejącej bazy.
 func (p *Program) tables(db *sql.DB, loaded *check.Loaded, engine, base string) error {
 	current := map[string]string{"mysql": "DATABASE()", "postgresql": "current_schema()"}[engine]
 	rows, err := db.Query("SELECT table_name FROM information_schema.tables WHERE table_schema = " + current)
@@ -116,10 +116,14 @@ func (p *Program) tables(db *sql.DB, loaded *check.Loaded, engine, base string) 
 		return nil
 	case len(missing) < len(loaded.Schema.Tables):
 		return fmt.Errorf("the database %s lacks tables of the schema: %s", base, strings.Join(missing, ", "))
-	case !p.CreateTables:
-		return fmt.Errorf("the database %s has no tables of the program; start it once with -create to make them from the schema", base)
 	}
-	return CreateFor(db, p.Dir, loaded, engine)
+	if err := CreateFor(db, p.Dir, loaded, engine); err != nil {
+		return err
+	}
+	if p.Log != nil {
+		p.Log(fmt.Sprintf("the database %s had no tables of the program: made them from the schema", base))
+	}
+	return nil
 }
 
 // filePassword oddaje hasło z pliku połączenia. Hasło jawne zastępuje w pliku zapisem zaszyfrowanym kluczem

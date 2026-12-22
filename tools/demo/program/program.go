@@ -71,9 +71,11 @@ type Program struct {
 	QueryLimit time.Duration
 	// Servers lets the program connect to the MySQL or PostgreSQL server its connection file names. Without it
 	// only programs on SQLite run: a tool that runs the programs of strangers must not open connections for
-	// them. CreateTables makes the tables of the schema (and reads seed.sql) in a server database that has
-	// none of them; without it such a database is an error. KeyDir, when not empty, is where the key of the
-	// machine lives; otherwise it is the directory slogic in the configuration directory of the user.
+	// them. In a server database that has none of the tables of the schema the first build makes them and reads
+	// seed.sql, as it does for a new SQLite file. KeyDir, when not empty, is where the key of the machine lives;
+	// otherwise it is the directory slogic in the configuration directory of the user.
+	//
+	// Deprecated: CreateTables has no effect; the tables are always made.
 	Servers      bool
 	CreateTables bool
 	KeyDir       string

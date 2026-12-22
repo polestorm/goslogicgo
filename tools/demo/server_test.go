@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"net"
 	"net/url"
 	"os"
@@ -13,8 +14,8 @@ import (
 )
 
 // TestServerProgram: program z plikiem połączenia rusza na żywym serwerze (tylko z SLOGIC_TEST_ENGINE). Hasło
-// zapisane jawnie znika z pliku przy pierwszym uruchomieniu, zmienna środowiska wygrywa z plikiem, a pustej
-// bazy program nie wypełnia bez wyraźnego życzenia.
+// zapisane jawnie znika z pliku przy pierwszym uruchomieniu, zmienna środowiska wygrywa z plikiem, a w pustej
+// bazie program sam zakłada tabele.
 // REQ: CONN-003
 func TestServerProgram(t *testing.T) {
 	engine := liveEngine()
@@ -91,10 +92,14 @@ func TestServerProgram(t *testing.T) {
 	if err := build(&program.Program{}); err == nil || !strings.Contains(err.Error(), "SQLite programs") {
 		t.Fatalf("without Servers: %v", err)
 	}
-	// pierwsze uruchomienie: hasło w pliku zostaje zaszyfrowane; pusta baza to błąd (albo złe hasło na MySQL)
+	// pierwsze uruchomienie: hasło w pliku zostaje zaszyfrowane. Hasło jest zmyślone: MySQL je odrzuca,
+	// a lokalny PostgreSQL haseł nie sprawdza i program rusza
 	err := build(&program.Program{Servers: true, KeyDir: keys})
+	if (err == nil) != (engine == "postgresql") {
+		t.Fatalf("the first start: %v", err)
+	}
 	if err == nil {
-		t.Fatal("an empty database was accepted without -create")
+		err = errors.New("")
 	}
 	sealed, _ := os.ReadFile(iniPath)
 	if strings.Contains(string(sealed), open) || !strings.Contains(string(sealed), "pass = sealed:1:") {
@@ -110,13 +115,13 @@ func TestServerProgram(t *testing.T) {
 		t.Error("no key of the machine")
 	}
 
-	// zmienna środowiska wygrywa z plikiem; -create zakłada tabele
+	// zmienna środowiska wygrywa z plikiem; pusta baza dostaje tabele i wiersze z seed.sql
 	t.Setenv(program.PasswordEnv, real)
-	if err := build(&program.Program{Servers: true, KeyDir: keys}); err == nil || !strings.Contains(err.Error(), "-create") {
-		t.Fatalf("an empty database without -create: %v", err)
-	}
-	if err := build(&program.Program{Servers: true, CreateTables: true, KeyDir: keys}); err != nil {
+	if err := build(&program.Program{Servers: true, KeyDir: keys}); err != nil {
 		t.Fatal(err, log)
+	}
+	if !strings.Contains(strings.Join(log, "\n"), "made them from the schema") {
+		t.Errorf("no word about the new tables: %v", log)
 	}
 	var books int
 	if err := db.QueryRow("SELECT COUNT(*) FROM " + quoted(engine, "Books")).Scan(&books); err != nil || books != 5 {
@@ -129,6 +134,15 @@ func TestServerProgram(t *testing.T) {
 	if db.QueryRow("SELECT COUNT(*) FROM " + quoted(engine, "Books")).Scan(&books); books != 5 {
 		t.Errorf("books after the second start: %d", books)
 	}
+	// baza z częścią tabel: błąd z listą, bez naprawiania
+	extra := "\ncreate table Shelves (Id int primary key);\n"
+	schemaPath := filepath.Join(dir, "schema.sql")
+	text, _ := os.ReadFile(schemaPath)
+	os.WriteFile(schemaPath, append(text, extra...), 0o644)
+	if err := build(&program.Program{Servers: true, KeyDir: keys}); err == nil || !strings.Contains(err.Error(), "lacks tables of the schema: Shelves") {
+		t.Errorf("a database with a part of the tables: %v", err)
+	}
+	os.WriteFile(schemaPath, text, 0o644)
 
 	// inna maszyna (inny klucz): hasło trzeba wpisać od nowa
 	os.Unsetenv(program.PasswordEnv)

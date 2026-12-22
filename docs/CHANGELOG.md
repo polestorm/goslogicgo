@@ -173,5 +173,5 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 - 2026-12-22: a program runs on a MySQL or PostgreSQL server. `app.slogic` writes `database schema "…";` without a
   database name, and the file `connection.ini` of the machine names the server (new package `connection`). The
   password in the file is replaced by a form encrypted with a key of the machine on the first start; the
-  environment variable `SLOGIC_DATABASE_PASSWORD` comes first. `demo -create` makes the tables in an empty
-  server database. New error `program.connection`, new example `server`. Decision 159.
+  environment variable `SLOGIC_DATABASE_PASSWORD` comes first. A server database without the tables of the program
+  gets them on the first start, as a new SQLite file does. New error `program.connection`, new example `server`. Decision 159.

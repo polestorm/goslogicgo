@@ -49,7 +49,7 @@ w plikach: test podmienia tylko silnik schematu.
 
 Z tą samą zmienną biegnie `TestServerProgram`: kopia przykładu `cards` z plikiem `connection.ini` rusza na
 serwerze przez `program.Build`, tak jak uruchamia ją `demo`. Test sprawdza zaszyfrowanie hasła w pliku,
-pierwszeństwo zmiennej `SLOGIC_DATABASE_PASSWORD`, odmowę przy pustej bazie bez `-create` i odmowę z kluczem
+pierwszeństwo zmiennej `SLOGIC_DATABASE_PASSWORD`, założenie tabel w pustej bazie, błąd przy bazie z częścią tabel i odmowę z kluczem
 innej maszyny. Klucz maszyny test trzyma w katalogu tymczasowym, nie w katalogu ustawień użytkownika.
 
 ### Sprawdzenie z sform przed jego wydaniem
