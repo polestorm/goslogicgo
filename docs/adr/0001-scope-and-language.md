@@ -1807,7 +1807,7 @@ z pierwszą kampanią biblioteki.
 samym zapytaniem opakowanym, którego używa siatka, ale lista zmienia się w czasie i nie ma jeszcze przykładu,
 który by jej potrzebował.
 
-[P] Szczegóły, które przyjęłam przy wykonaniu:
+[U] Szczegóły przyjęte przy wykonaniu, potwierdzone przez Michała 2026-12-22:
 - na końcu tabeli okno zostaje na swoim rekordzie, bez komunikatu; `before` się wykonuje, `after` nie;
 - `before next { fail …; }` zatrzymuje przejście, `after next` widzi już nowy rekord; siatki `detail` czytają
   wiersze nowego rekordu;
@@ -1846,10 +1846,10 @@ opisuje wygląd) i ustawienie dla całego programu w `app.slogic` (okna jednego 
 Siatka związana wprost z tabelą zapisuje wiersz przy zatwierdzeniu bez tego słowa (pkt 144); siatka `detail`
 dalej czeka na `save` okna.
 
-[P] `autosave` jest słowem tylko w tym miejscu (jak `matching`), nie słowem zastrzeżonym; stoi na końcu
+[U] (potwierdzone przez Michała 2026-12-22) `autosave` jest słowem tylko w tym miejscu (jak `matching`), nie słowem zastrzeżonym; stoi na końcu
 deklaracji, po `as $rekord`. W oknie bez rekordu tabeli to błąd `name.autosave`. `fail` w `before save` zatrzymuje
 także przejście, a `close` w `after save` zamyka okno zamiast przejść: okno z nawigacją pisze `after save` bez
-`close`.
+`close`. Przykład: `examples/cards`.
 
 ## Kolejność prac
 

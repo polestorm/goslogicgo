@@ -162,3 +162,4 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   key, so rows with equal values keep their place between pages (decision 155).
 - 2026-12-22: `form [X] for @Table autosave;` makes `first`, `prior`, `next` and `last` save a changed record
   before they move, instead of refusing (decision 156).
+- 2026-12-22: the example `cards` shows a record window with navigation and `autosave`.

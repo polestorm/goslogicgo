@@ -1147,3 +1147,29 @@ func TestNavigation(t *testing.T) {
 		t.Fatalf("lines of the next invoice: %d %v %v", n, lines, err)
 	}
 }
+
+// TestCards: okno startowe przechodzi w „on show” na pierwszą kartę; przejście zapisuje zmienioną kartę,
+// a odmowa w „before save” zatrzymuje je razem z zapisem.
+// REQ: RUN-034, RUN-035
+func TestCards(t *testing.T) {
+	a := load(t, "cards")
+	w, err := a.open("CardForm", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.must("", "show", nil)
+	if w.props["title.value"] != "Lalka" || w.props["position.value"] != "Karta 1 z 5" {
+		t.Fatalf("the first card: %v, %v", w.props["title.value"], w.props["position.value"])
+	}
+	next := map[string]any{"action": "next"}
+	w.props["shelf.value"] = "Z9"
+	w.must("", "action", next)
+	if got := a.scalar(`select "Shelf" from "Books" where "Id" = 1`); got != "Z9" || w.props["title.value"] != "Solaris" {
+		t.Fatalf("autosave on the way: shelf %v, now on %v", got, w.props["title.value"])
+	}
+	w.props["year.value"] = int64(2999)
+	var user *run.UserError
+	if err := w.in.Handle("", "action", next); !errors.As(err, &user) || user.Control != "Year" || w.props["title.value"] != "Solaris" {
+		t.Fatalf("a card that cannot be saved: %v", err)
+	}
+}

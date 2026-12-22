@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form name="CardForm" caption="Kartoteka książek">
+  <appbar>
+    <themes/>
+    <close/>
+  </appbar>
+  <edit name="Position" readonly="true"/>
+  <number name="Id" caption="Numer karty" decimals="0" readonly="true" visible="false"/>
+  <number name="Count" caption="Liczba kart" decimals="0" readonly="true" visible="false"/>
+  <edit name="Title" caption="Tytuł" required="true" maxlength="200"/>
+  <edit name="Author" caption="Autor" required="true" maxlength="200"/>
+  <row>
+    <number name="Year" caption="Rok wydania" decimals="0" min="0"/>
+    <edit name="Shelf" caption="Półka" maxlength="10"/>
+  </row>
+  <check name="Read" caption="Przeczytana"/>
+  <!-- Czynności first, prior, next i last chodzą po tabeli w kolejności klucza. -->
+  <row>
+    <button name="First" caption="Pierwsza" type="first"/>
+    <button name="Prior" caption="Poprzednia" type="prior"/>
+    <button name="Next" caption="Następna" type="next"/>
+    <button name="Last" caption="Ostatnia" type="last"/>
+  </row>
+  <buttons>
+    <button name="New" caption="Nowa karta" type="new"/>
+    <button name="Save" caption="Zapisz" default="true" type="save"/>
+  </buttons>
+  <debug lines="8"/>
+</form>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<data xmlns="urn:polestorm:sform:data" form="CardForm" at="2026-12-20">
+  <value name="Position">Karta 1 z 5</value>
+  <value name="Id">1</value>
+  <value name="Title">Lalka</value>
+  <value name="Author">Bolesław Prus</value>
+  <value name="Year">1890</value>
+  <value name="Shelf">A1</value>
+  <value name="Read">true</value>
+</data>
