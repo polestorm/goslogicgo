@@ -120,10 +120,11 @@ type HandlerDecl struct {
 	Body  *Block
 }
 
-// DatabaseDecl names the database of a program: database "file" schema "file";
+// DatabaseDecl names the database of a program: database "file" schema "file"; for a program on SQLite, and
+// database schema "file"; for a program whose connection file names a database server.
 type DatabaseDecl struct {
 	Pos    Pos
-	Path   *StringLit
+	Path   *StringLit // nil when the line names no database file
 	Schema *StringLit
 }
 

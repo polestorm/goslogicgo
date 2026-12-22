@@ -23,7 +23,7 @@ Nawias `sql( … )` jest granicą między nimi widoczną na piśmie.
 
 | Plik | Zawartość |
 |---|---|
-| `app.slogic` | nazwa programu, jego baza i okno startowe: `program "Sklep" version "1.0";` ([145](adr/0001-scope-and-language.md#145)) `database "shop.sqlite.db" schema "schema.sql";` `start [MainWindow];` ([125](adr/0001-scope-and-language.md#125)) `runmode window;` ([147](adr/0001-scope-and-language.md#147)) `login [LoginWindow];` ([150](adr/0001-scope-and-language.md#150)); potrzebny tylko wtedy, gdy ma co powiedzieć ([102](adr/0001-scope-and-language.md#102)) |
+| `app.slogic` | nazwa programu, jego baza i okno startowe: `program "Sklep" version "1.0";` ([145](adr/0001-scope-and-language.md#145)) `database "shop.sqlite.db" schema "schema.sql";` (program na serwerze: `database schema "schema.sql";`, [159](adr/0001-scope-and-language.md#159)) `start [MainWindow];` ([125](adr/0001-scope-and-language.md#125)) `runmode window;` ([147](adr/0001-scope-and-language.md#147)) `login [LoginWindow];` ([150](adr/0001-scope-and-language.md#150)); potrzebny tylko wtedy, gdy ma co powiedzieć ([102](adr/0001-scope-and-language.md#102)) |
 | `Nazwa.sform.xml` | wygląd okna (format sform); logiki w nim nie ma |
 | `Nazwa.slogic` | logika okna `Nazwa`; zaczyna się instrukcją `form [Nazwa] …;` ([35](adr/0001-scope-and-language.md#35)) |
 | `Nazwa.slogic` bez okna | plik wspólny: same funkcje ([83](adr/0001-scope-and-language.md#83), [84](adr/0001-scope-and-language.md#84)) |
@@ -38,6 +38,23 @@ Kiedy `app.slogic` jest potrzebny ([102](adr/0001-scope-and-language.md#102)):
 - `start [Nazwa];` jest obowiązkowe, gdy katalog ma więcej niż jeden plik `.sform.xml`. Przy jednym oknie to ono
   jest startowe. Kompilator nigdy nie wybiera okna sam.
 - `database …;` jest obowiązkowe, gdy któryś plik używa `@` albo `sql( … )`.
+- Program na SQLite nazywa w tym wierszu plik bazy. Program na MySQL albo PostgreSQL bazy w nim nie nazywa
+  (`database schema "schema.sql";`): serwer, konto i bazę podaje plik `connection.ini` w katalogu programu.
+  Plik należy do maszyny, nie do programu: nie wędruje ze skryptami. To samo podane w obu miejscach to błąd
+  `program.connection` ([159](adr/0001-scope-and-language.md#159)).
+
+  ```
+  [connection]
+  host = 127.0.0.1
+  user = shop
+  pass = tajne
+  base = shop
+  ```
+
+  Pola: `host` (domyślnie 127.0.0.1), `port` (domyślnie zwykły port silnika), `user`, `pass`, `base` oraz
+  nieobowiązkowe `engine`, które musi zgadzać się ze schematem. Hasło wpisuje się jawnie; przy pierwszym
+  uruchomieniu program zastępuje je zapisem zaszyfrowanym kluczem maszyny (`pass = sealed:1:…`). Zmienna
+  środowiska `SLOGIC_DATABASE_PASSWORD`, gdy jest ustawiona, ma pierwszeństwo przed plikiem.
 - `runmode browser;`, `runmode window;` albo `runmode server;` mówi, jak program chce być pokazany po uruchomieniu:
   w karcie domyślnej przeglądarki, w oknie aplikacji bez pasków i kart (Edge albo Chrome; gdy żadnej nie ma, jak
   `browser`) albo wcale (program tylko słucha). Bez tego wiersza jest to `browser`. Flaga `-runmode` polecenia

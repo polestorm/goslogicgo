@@ -217,7 +217,7 @@ var words = []Word{
 		Doc: "The name of the program and, optionally, its version, shown in the bar of the application."},
 	{Name: "version", Kind: WordClause, Files: inApp, Doc: "In the program line: the version of the program."},
 	{Name: "database", Kind: WordProgram, Files: inApp, Insert: "database \"|\" schema \"schema.sql\";",
-		Doc: "The database of the program and the file with its schema. Required when a script uses @ or sql( … )."},
+		Doc: "The database of the program and the file with its schema. Required when a script uses @ or sql( … ). A program on a database server names no database here (database schema \"schema.sql\";): connection.ini does."},
 	{Name: "schema", Kind: WordClause, Files: inApp, Doc: "In the database line: the file with the schema."},
 	{Name: "start", Kind: WordProgram, Files: inApp, Insert: "start [|];",
 		Doc: "The window the program opens first. Required when the program has more than one window."},

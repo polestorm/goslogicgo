@@ -1911,8 +1911,34 @@ Sterowniki tylko w module `tools/demo`: `github.com/go-sql-driver/mysql` (MPL 2.
   ręcznie administrator, a program zmienia w nim jeden wiersz (hasło), nie ruszając komentarzy.
 - Dane połączenia nie stoją w `app.slogic`. To samo podane w dwóch miejscach jest błędem, nie nakładaniem, tak
   jak dane kontrolki podane w pliku i w formularzu (Michał, 2026-12-22).
-- Do ustalenia: pola pliku, postać wiersza `database … schema …` w programie z plikiem połączenia, nazwa
-  zmiennej, SQLite bez pliku połączenia.
+- Nazwa bazy w wierszu `database` jest nieobowiązkowa (Michał, 2026-12-22). Program na SQLite pisze jak dotąd
+  `database "shop.sqlite.db" schema "schema.sql";` i pliku połączenia nie ma. Program na serwerze pisze
+  `database schema "schema.sql";` i ma `connection.ini`. Nazwa w wierszu razem z plikiem połączenia to błąd.
+
+**[P] Szczegóły wykonania** (2026-12-22, do potwierdzenia):
+
+- Pola pliku: `host` (domyślnie 127.0.0.1), `port` (domyślnie 3306 albo 5432), `user`, `pass`, `base`
+  (obowiązkowe) i nieobowiązkowe `engine`. Silnik podaje już schemat (`schema for …;`), więc `engine` w pliku
+  tylko go potwierdza; inny niż w schemacie to błąd. Nieznane pole to błąd, nie ostrzeżenie.
+- Hasło zaszyfrowane ma postać `pass = sealed:1:…` (AES-256-GCM, liczba to wersja zapisu). Program zmienia
+  w pliku tylko ten wiersz. Klucz maszyny to 32 losowe bajty w pliku `machine.key` w katalogu `slogic`
+  w katalogu ustawień użytkownika (macOS: `~/Library/Application Support`, Linux: `~/.config`, Windows:
+  `%AppData%`), zakładany przy pierwszym szyfrowaniu.
+- Zmienna środowiska nazywa się `SLOGIC_DATABASE_PASSWORD`. Gdy jest ustawiona, pliku z hasłem program nie
+  czyta ani nie szyfruje.
+- Hasło zaszyfrowane na innej maszynie albo brak klucza zatrzymuje program z komunikatem „wpisz hasło od
+  nowa albo ustaw zmienną”.
+- **Program niczego na serwerze nie zakłada sam.** Baza musi istnieć. Gdy nie ma w niej żadnej tabeli
+  schematu, program zatrzymuje się i podpowiada flagę `-create`; uruchomiony z nią zakłada tabele i czyta
+  `seed.sql`. Gdy brakuje części tabel, jest to błąd z ich listą, bez naprawiania. Na SQLite zostaje jak
+  było: nowy plik bazy powstaje sam.
+- Narzędzie musi się zgodzić na łączenie z serwerami (`Program.Servers`). `tools/demo` się zgadza; narzędzie,
+  które uruchamia cudze programy (edytor w wersji hostowanej), domyślnie nie, bo program mógłby wskazać
+  dowolny adres w jego sieci.
+- Brak `connection.ini` w programie na serwerze nie jest błędem sprawdzenia (`slogic check`), tylko
+  uruchomienia: plik nie wędruje z programem, więc na komputerze, na którym się go tylko sprawdza, może go nie
+  być.
+- Przykład: `examples/server` z wzorem `connection.example.ini`; `.gitignore` pomija `connection.ini`.
 
 ## Kolejność prac
 

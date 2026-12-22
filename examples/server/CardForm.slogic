@@ -1,0 +1,28 @@
+// Karta książki z przewijaniem. Słowo autosave sprawia, że przejście do innej karty zapisuje zmiany:
+// bez niego okno odmawia przejścia, dopóki zmian nie zapiszesz albo nie porzucisz.
+
+form [CardForm] for @Books autosave;
+
+rules {
+  [Position] = "Karta {[Id] ?? 0} z {[Count] ?? 0}";
+}
+
+// Okno startowe otwiera się na nowym rekordzie; first przenosi je na pierwszą kartę.
+on show {
+  first;
+}
+
+// Zapis sprawdza kartę także wtedy, gdy uruchomiło go przejście: fail zatrzymuje i zapis, i przejście.
+before save {
+  if [Year].isSet and [Year] > year(today()) {
+    fail [Year], "Rok wydania nie może być z przyszłości";
+  }
+}
+
+// Okno z przewijaniem po zapisie zostaje otwarte, więc after save nie ma close.
+after save {
+  [Count] = sql(select count(*) from Books);
+}
+
+// Przechwycenia nawigacji: after widzi już nową kartę.
+after first { [Count] = sql(select count(*) from Books); }

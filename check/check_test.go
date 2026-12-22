@@ -307,3 +307,47 @@ func TestVocabularyFunctions(t *testing.T) {
 		}
 	}
 }
+
+// TestConnection: baza stoi w jednym miejscu, w app.slogic (SQLite) albo w pliku połączenia (serwer).
+// REQ: NAME-014
+func TestConnection(t *testing.T) {
+	file := func(s string) *fstest.MapFile { return &fstest.MapFile{Data: []byte(s)} }
+	program := func(dialect, line, ini string) fstest.MapFS {
+		dir := fstest.MapFS{
+			"A.sform.xml": file("<form/>"),
+			"app.slogic":  file(line + "\n"),
+			"schema.sql":  file("schema for " + dialect + ";\ncreate table T (Id int primary key);\n"),
+		}
+		if ini != "" {
+			dir["connection.ini"] = file(ini)
+		}
+		return dir
+	}
+	const withName, noName = `database "t.db" schema "schema.sql";`, `database schema "schema.sql";`
+	for _, c := range []struct{ dialect, line, ini, want string }{
+		{"sqlite", withName, "", ""},
+		{"mysql", noName, "[connection]\nbase = shop\nuser = u\npass = p\n", ""},
+		{"postgresql", noName, "[connection]\nengine = postgresql\nbase = shop\n", ""},
+		{"mysql", noName, "", ""}, // plik należy do maszyny: jego brak wychodzi przy uruchomieniu
+		{"sqlite", noName, "", "names its database file"},
+		{"mysql", withName, "[connection]\nbase = shop\n", "app.slogic names no database"},
+		{"sqlite", noName, "[connection]\nbase = shop\n", "has no connection file"},
+		{"mysql", noName, "[connection]\nengine = postgresql\nbase = shop\n", "the schema is for mysql"},
+		{"mysql", noName, "[connection]\nbase = shop\ncolour = 1\n", "unknown name colour"},
+	} {
+		loaded, errs, err := Load(program(c.dialect, c.line, c.ini), Options{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		switch {
+		case c.want == "" && len(errs) > 0:
+			t.Errorf("%s, %s, %q: %v", c.dialect, c.line, c.ini, errs)
+		case c.want == "":
+			if (loaded.Connection != nil) != (c.ini != "") {
+				t.Errorf("%s, %q: connection %v", c.dialect, c.ini, loaded.Connection)
+			}
+		case len(errs) != 1 || errs[0].Code != ErrConnection || !strings.Contains(errs[0].Msg, c.want):
+			t.Errorf("%s, %s, %q: got %v, want %q", c.dialect, c.line, c.ini, errs, c.want)
+		}
+	}
+}

@@ -13,6 +13,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/polestorm/goslogicgo/connection"
 	"github.com/polestorm/goslogicgo/form"
 	"github.com/polestorm/goslogicgo/schema"
 	"github.com/polestorm/goslogicgo/syntax"
@@ -24,6 +25,7 @@ const (
 	ErrUnknownWindow     = "program.unknown-window"  // a window without its .sform.xml file
 	ErrNoDatabase        = "program.no-database"     // a table or a query in a program without database …;
 	ErrSchemaFile        = "program.schema-file"     // the schema file named in app.slogic cannot be read
+	ErrConnection        = "program.connection"      // connection.ini is wrong, or disagrees with app.slogic or the schema
 	ErrRunMode           = "program.runmode"         // runmode in app.slogic names an unknown mode or stands twice
 	ErrProgramName       = "program.name"            // the name or version in app.slogic is empty, composed or repeated
 	ErrLogin             = "program.login"           // login [Window] in app.slogic stands twice or names the start window
@@ -108,7 +110,10 @@ type Unit struct {
 type Loaded struct {
 	Units  []*Unit        // the source files in the order of their names
 	Schema *schema.Schema // nil for a program without a database
-	Start  string         // the name of the start window in lower case, or empty
+	// Connection is what the connection file of the program says about its database server, or nil: a program
+	// without a database, a program on SQLite, or a server program on a machine that has no such file yet.
+	Connection *connection.Config
+	Start      string // the name of the start window in lower case, or empty
 	// Name and Version are what app.slogic says about the program (program "…" version "…";), or empty.
 	Name, Version string
 	// RunMode is how the program wants to be shown (runmode …; in app.slogic): "browser", "window" or
@@ -244,7 +249,7 @@ func Load(dir fs.FS, opts Options) (*Loaded, []Problem, error) {
 		}
 		return out[i].Warning && out[i].Msg < out[j].Msg
 	})
-	loaded := &Loaded{Schema: p.schema, Columns: p.columns, Rules: p.rules, RunMode: "browser"}
+	loaded := &Loaded{Schema: p.schema, Connection: p.connection, Columns: p.columns, Rules: p.rules, RunMode: "browser"}
 	windows := 0
 	for _, f := range p.order {
 		u := &Unit{File: f.name, Name: strings.TrimSuffix(f.name, f.name[len(f.name)-len(".slogic"):]), Tree: f.tree, Funcs: f.funcs}
@@ -314,6 +319,7 @@ type program struct {
 	userKeyDone bool                             // userKey już policzony albo właśnie liczony
 	userKeyType typ                              // typ klucza zalogowanej osoby (pkt 150)
 	hasDatabase bool                             // app.slogic ma wiersz database
+	connection  *connection.Config               // plik połączenia bez błędów
 	columns     map[*syntax.SelectQuery][]Column // typy kolumn wyniku każdego select (pkt 138)
 	rules       map[*syntax.AssignStmt]Rule      // zależności reguł okien
 }
@@ -389,6 +395,7 @@ func (p *program) readApp() {
 				s, errs := schema.Parse(src, schema.Options{MaxErrors: p.max})
 				p.schema = s
 				p.errs[path] = append(p.errs[path], errs...)
+				p.readConnection(app.name, d, s)
 			}
 		}
 	}
@@ -414,6 +421,37 @@ func (p *program) readApp() {
 		}
 		p.report(file, pos, ErrStartRequired,
 			"the program has %d windows; name the first one in app.slogic: start [Window];", len(p.windows))
+	}
+}
+
+// readConnection czyta plik połączenia i pilnuje, że to samo nie stoi w dwóch miejscach (ADR 0001 pkt 159):
+// program na SQLite nazywa plik bazy w app.slogic i pliku połączenia nie ma, program na serwerze odwrotnie.
+// Braku pliku połączenia tu nie zgłaszamy: plik należy do maszyny i nie wędruje z programem.
+func (p *program) readConnection(app string, d *syntax.DatabaseDecl, s *schema.Schema) {
+	src, err := fs.ReadFile(p.dir, connection.File)
+	if err != nil {
+		if d.Path == nil && s != nil && s.Dialect == "sqlite" {
+			p.report(app, d.Pos, ErrConnection, "a program on SQLite names its database file: database \"name.db\" schema \"…\";")
+		}
+		return
+	}
+	cfg, errs := connection.Parse(src)
+	for _, e := range errs {
+		p.report(connection.File, syntax.Pos{Line: e.Line, Col: 1}, ErrConnection, "%s", e.Msg)
+	}
+	top := syntax.Pos{Line: 1, Col: 1}
+	switch {
+	case d.Path != nil:
+		p.report(app, d.Path.Pos, ErrConnection,
+			"the program has %s, so app.slogic names no database: write database schema \"…\"; or remove the file", connection.File)
+	case s == nil:
+	case s.Dialect == "sqlite":
+		p.report(connection.File, top, ErrConnection, "the schema is for SQLite, and a program on SQLite has no connection file")
+	case cfg.Engine != "" && s.Dialect != "" && cfg.Engine != s.Dialect:
+		p.report(connection.File, top, ErrConnection, "the file says engine = %s, and the schema is for %s", cfg.Engine, s.Dialect)
+	}
+	if len(errs) == 0 {
+		p.connection = cfg
 	}
 }
 

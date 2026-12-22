@@ -1,0 +1,8 @@
+// Program „Kartoteka na serwerze”: ta sama kartoteka co w przykładzie cards, ale na serwerze PostgreSQL.
+// Wiersz database nie nazywa bazy: wskazuje ją plik connection.ini, który należy do maszyny i nie wędruje
+// z programem. Wzór pliku: connection.example.ini.
+
+program "Kartoteka na serwerze" version "0.1";
+database schema "schema.sql";
+
+start [CardForm];

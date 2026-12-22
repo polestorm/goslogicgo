@@ -264,9 +264,12 @@ func (p *parser) parseDecl() Decl {
 			return p.parseHandler()
 		}
 	}
-	if t.Kind == Ident && t.Word == "database" && p.peekTok(1).Kind == String {
+	if next := p.peekTok(1); t.Kind == Ident && t.Word == "database" && (next.Kind == String || next.Kind == Ident && next.Word == "schema") {
 		p.advance()
-		d := &DatabaseDecl{Pos: t.Pos, Path: p.parseStringLit(p.advance())}
+		d := &DatabaseDecl{Pos: t.Pos}
+		if next.Kind == String { // bez nazwy: bazę wskazuje plik połączenia (ADR 0001 pkt 159)
+			d.Path = p.parseStringLit(p.advance())
+		}
 		if !p.atWord("schema") {
 			p.unexpected("\"schema\"")
 		}

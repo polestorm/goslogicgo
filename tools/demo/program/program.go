@@ -1,4 +1,5 @@
-// Package program builds the web application of a slogic program with a SQLite database. The demo command and
+// Package program builds the web application of a slogic program with its database: a SQLite file, or a MySQL
+// or PostgreSQL server named by the connection file of the program. The demo command and
 // the studio share it, so that both run a program the same way. The SQLite driver lives in this module and
 // not in the main one, which has no driver (ADR 0002, decision 2).
 package program
@@ -68,7 +69,15 @@ type Program struct {
 	// QueryLimit, when positive, is the longest one query or statement of the program may take; a longer one is
 	// interrupted and fails. Zero sets no limit.
 	QueryLimit time.Duration
-	db         *sql.DB
+	// Servers lets the program connect to the MySQL or PostgreSQL server its connection file names. Without it
+	// only programs on SQLite run: a tool that runs the programs of strangers must not open connections for
+	// them. CreateTables makes the tables of the schema (and reads seed.sql) in a server database that has
+	// none of them; without it such a database is an error. KeyDir, when not empty, is where the key of the
+	// machine lives; otherwise it is the directory slogic in the configuration directory of the user.
+	Servers      bool
+	CreateTables bool
+	KeyDir       string
+	db           *sql.DB
 }
 
 // Build checks the program and returns its application. A program with errors gives an error and no handler.
@@ -93,12 +102,17 @@ func (p *Program) Build() (http.Handler, error) {
 	}
 	opts := run.Options{Today: time.Now, Random: rand.Read}
 	if loaded.Schema != nil {
-		if loaded.Schema.Dialect != "sqlite" {
-			return nil, fmt.Errorf("demo runs SQLite programs, and the schema is for %s", loaded.Schema.Dialect)
+		if loaded.Schema.Dialect != "sqlite" && !p.Servers {
+			return nil, fmt.Errorf("this tool runs SQLite programs, and the schema is for %s", loaded.Schema.Dialect)
 		}
 		// baza zostaje ta sama między budowami: zmiana pliku schematu nie zmienia istniejącej bazy
 		if p.db == nil {
-			if p.db, err = Open(p.Dir, loaded); err != nil {
+			if loaded.Schema.Dialect == "sqlite" {
+				p.db, err = Open(p.Dir, loaded)
+			} else {
+				p.db, err = p.openServer(loaded)
+			}
+			if err != nil {
 				return nil, err
 			}
 		}

@@ -33,7 +33,7 @@ func TestExamples(t *testing.T) {
 		for _, e := range errs {
 			t.Errorf("%s:%v", f, e)
 		}
-		if s.Dialect != "sqlite" || len(s.Tables) == 0 {
+		if s.Dialect == "" || len(s.Tables) == 0 {
 			t.Errorf("%s: dialect %q, %d tables", f, s.Dialect, len(s.Tables))
 		}
 	}

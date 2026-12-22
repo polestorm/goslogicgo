@@ -7,3 +7,6 @@
 /.work/
 # bazy przykładów tworzy narzędzie tools/demo
 /examples/*/*.db
+# plik połączenia należy do maszyny i może zawierać hasło (ADR 0001 pkt 159)
+connection.ini
+connection.ini.tmp

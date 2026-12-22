@@ -18,4 +18,5 @@ Status: przyjęte
 | NAME-010 | Słowo po kropce za kontrolką jest słowem języka albo atrybutem jej rodzaju (`name.unknown-property`); przypisanie do atrybutu wymaga `var` w pliku formularza (`name.not-variable`); nazwa w cudzysłowie i kolumna pola wyboru nie są zgłaszane. |
 | NAME-011 | Plik formularza odrzucony przez czytnik daje `program.form-file` z jego powodem. |
 | NAME-012 | `login [Okno];` w `app.slogic` nazywa okno logowania: okno musi istnieć (`program.unknown-window`), wiersz stoi raz (`program.login`), a `Loaded.Login` podaje nazwę; w pliku okna wiersz jest nie na miejscu. |
+| NAME-014 | Baza stoi w jednym miejscu: program z `connection.ini` pisze `database schema "…";` bez nazwy pliku, program na SQLite nazywa plik i pliku połączenia nie ma; nazwa w obu miejscach, plik połączenia przy schemacie SQLite, `engine` inny niż w schemacie i błąd w pliku dają `program.connection`. Brak pliku połączenia w programie na serwerze nie jest błędem sprawdzenia (pkt 159). |
 | NAME-013 | `autosave` w deklaracji `form` jest przyjmowane tylko w oknie rekordu tabeli (`form [X] for @Tabela`); inaczej `name.autosave` (pkt 156). |

@@ -170,3 +170,8 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 - 2026-12-22: `syntax.Vocab()` gives tools the vocabulary of the language: words with their kind, description and
   insertion pattern, built-in functions with signature, result and where they may be called, the events of a
   window and the properties written after a dot. Tests keep it in step with the parser and the checker.
+- 2026-12-22: a program runs on a MySQL or PostgreSQL server. `app.slogic` writes `database schema "…";` without a
+  database name, and the file `connection.ini` of the machine names the server (new package `connection`). The
+  password in the file is replaced by a form encrypted with a key of the machine on the first start; the
+  environment variable `SLOGIC_DATABASE_PASSWORD` comes first. `demo -create` makes the tables in an empty
+  server database. New error `program.connection`, new example `server`. Decision 159.
