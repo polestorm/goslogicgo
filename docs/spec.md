@@ -65,7 +65,7 @@ Polecenia stoją tylko w blokach i w funkcjach ([72](adr/0001-scope-and-language
   go nie sprawdza ([151](adr/0001-scope-and-language.md#151)).
 - Kolejność w skrypcie okna ([152](adr/0001-scope-and-language.md#152)): deklaracje (`form`, `grid`, `detail`), potem reguły jednym blokiem
   (`rules`, pod nim `rules in [Siatka]`), potem zdarzenia okna w kolejności życia rekordu (`on create`, `on show`,
-  `after new`, `after load`, `before save`, `after save`, `before delete`, `after delete`), potem zdarzenia
+  `after new`, `before save`, `after save`, `before delete`, `after delete`), potem zdarzenia
   kontrolek, kontrolka po kontrolce w kolejności z formularza, na końcu funkcje. To też zwyczaj: kompilator
   kolejności nie sprawdza.
 
@@ -340,6 +340,10 @@ before delete in [Lines] as $row { … }        // czynność siatki dostaje wie
   transakcji, a „Anuluj” je porzuca. Siatka związana wprost z tabelą (`grid … for @Tabela`) zapisuje wiersz od razu
   przy jego zatwierdzeniu ([46](adr/0001-scope-and-language.md#46), [144](adr/0001-scope-and-language.md#144)).
 - `save` nie zamyka okna.
+- `first`, `prior`, `next` i `last` przechodzą do innego rekordu tabeli okna w kolejności klucza głównego
+  ([154](adr/0001-scope-and-language.md#154)). Na końcu tabeli okno zostaje na swoim rekordzie. Okno z niezapisanymi zmianami odmawia przejścia:
+  najpierw `save` albo anulowanie. `before next { … }` może przejście zatrzymać, `after next { … }` widzi już
+  nowy rekord.
 
 ## 11. Reguły
 

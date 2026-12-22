@@ -1,0 +1,3 @@
+database "browse.db" schema "schema.sql";
+
+start [ItemsWindow];

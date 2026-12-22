@@ -1027,3 +1027,108 @@ func TestEveryBrowser(t *testing.T) {
 		}
 	}
 }
+
+// TestGridOrder: bez sortowania siatki obowiązuje kolejność z zapytania autora; gdy sortuje użytkownik, remisy
+// rozstrzyga klucz główny, więc strony nie gubią ani nie powtarzają wierszy; filtr działa z obiema postaciami.
+// REQ: RUN-033
+func TestGridOrder(t *testing.T) {
+	a := loadDir(t, "testdata/browse", "browse")
+	list, err := a.open("ItemsWindow", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	names := func(q run.RowsQuery) string {
+		t.Helper()
+		var out []string
+		for {
+			rows, total, err := list.in.Rows("Items", q)
+			if err != nil || total == 0 {
+				t.Fatalf("rows: %d %v", total, err)
+			}
+			for _, r := range rows {
+				out = append(out, fmt.Sprint(r.Values["Name"]))
+			}
+			q.Offset += len(rows)
+			if q.Limit == 0 || len(rows) == 0 || q.Offset >= total {
+				return strings.Join(out, " ")
+			}
+		}
+	}
+	if got := names(run.RowsQuery{Limit: 2}); got != "Gamma Epsilon Delta Beta Alfa" {
+		t.Errorf("the order of the author: %s", got)
+	}
+	if got := names(run.RowsQuery{Limit: 2, Sort: []run.Sort{{Column: "Grp"}}}); got != "Alfa Gamma Delta Beta Epsilon" {
+		t.Errorf("sorted by the user, ties by the key: %s", got)
+	}
+	if got := names(run.RowsQuery{Limit: 2, Sort: []run.Sort{{Column: "Grp", Desc: true}}}); got != "Delta Beta Epsilon Alfa Gamma" {
+		t.Errorf("sorted down, ties by the key: %s", got)
+	}
+	b := []run.Filter{{Column: "Grp", Value: "b"}}
+	if got := names(run.RowsQuery{Filters: b}); got != "Epsilon Delta Beta" {
+		t.Errorf("filter with the order of the author: %s", got)
+	}
+	if got := names(run.RowsQuery{Filters: b, Sort: []run.Sort{{Column: "Name"}}}); got != "Beta Delta Epsilon" {
+		t.Errorf("filter with a sort: %s", got)
+	}
+}
+
+// TestNavigation: first, prior, next i last chodzą po tabeli okna w kolejności klucza; na końcu okno zostaje
+// na swoim rekordzie; before może zatrzymać, after widzi nowy rekord; niezapisana zmiana zatrzymuje przejście.
+// REQ: RUN-034
+func TestNavigation(t *testing.T) {
+	a := loadDir(t, "testdata/browse", "browse")
+	w, err := a.open("ItemForm", []any{int64(2)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	move := func(action string) error { return w.in.Handle("", "action", map[string]any{"action": action}) }
+	for _, step := range []struct{ action, want string }{
+		{"next", "Beta"}, {"next", "Gamma"}, {"prior", "Beta"}, {"first", "Delta"}, {"prior", "Delta"},
+		{"last", "Epsilon"}, {"next", "Epsilon"}, {"prior", "Gamma"},
+	} {
+		if err := move(step.action); err != nil || w.props["name.value"] != step.want {
+			t.Fatalf("%s: %v, want %s (%v)", step.action, w.props["name.value"], step.want, err)
+		}
+	}
+	// „after next” wykonało się po każdym udanym przejściu naprzód, na końcu tabeli nie
+	if got := fmt.Sprint(w.props["seen.value"]); got != "2" {
+		t.Errorf("after next ran %s times, want 2", got)
+	}
+	w.props["seen.value"] = nil
+	w.props["name.value"] = "Changed"
+	var user *run.UserError
+	if err := move("next"); !errors.As(err, &user) || user.Code != run.ErrUnsaved || w.props["name.value"] != "Changed" {
+		t.Fatalf("a move with unsaved changes: %v", err)
+	}
+	w.props["name.value"] = "Stop"
+	if err := move("next"); !errors.As(err, &user) || user.Code == run.ErrUnsaved {
+		t.Fatalf("before next did not stop the move: %v", err)
+	}
+	w.must("", "action", save)
+	if err := move("first"); err != nil || w.props["name.value"] != "Delta" {
+		t.Fatalf("first after save: %v %v", w.props["name.value"], err)
+	}
+	// nowy rekord: „prior” idzie do ostatniego
+	fresh, err := a.open("ItemForm", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := fresh.in.Handle("", "action", map[string]any{"action": "prior"}); err != nil || fresh.props["name.value"] != "Epsilon" {
+		t.Fatalf("prior from a new record: %v %v", fresh.props["name.value"], err)
+	}
+	// okno z polem wyboru, datami i pozycjami: wczytany rekord nie uchodzi za zmieniony
+	inv := load(t, "invoices")
+	doc, err := inv.open("InvoiceForm", []any{int64(1)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := doc.in.Rows("Lines", run.RowsQuery{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := doc.in.Handle("", "action", map[string]any{"action": "next"}); err != nil || doc.props["number.value"] != "FV/2026/2" {
+		t.Fatalf("next invoice: %v %v", doc.props["number.value"], err)
+	}
+	if lines, n, err := doc.in.Rows("Lines", run.RowsQuery{}); err != nil || n != 2 {
+		t.Fatalf("lines of the next invoice: %d %v %v", n, lines, err)
+	}
+}

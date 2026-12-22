@@ -16,6 +16,7 @@ const (
 	ErrDatabase   = "run.database"    // the database refused a query
 	ErrConflict   = "run.conflict"    // someone else changed the record since the window read it
 	ErrRecordGone = "run.record-gone" // the record the window was to show or save is no longer there
+	ErrUnsaved    = "run.unsaved"     // first, prior, next or last in a window with changes that were not saved
 )
 
 // Database is the database of a program. The machine opens one transaction for an event that asks the

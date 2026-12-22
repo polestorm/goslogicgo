@@ -154,3 +154,9 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   writes the key of its target. The checker reports a `fill` that cannot work (`type.fill`): no list of
   columns without `matching`, a column without a field, one control as the target. The example `invoices` fills
   the window from the customer.
+- 2026-12-22: `first`, `prior`, `next` and `last` work: a record window walks the rows of its table in the order
+  of the primary key (decision 154). A window with unsaved changes refuses to move (`run.unsaved`). The example
+  `contacts` has the four buttons.
+- 2026-12-22: the query of a grid no longer sorts twice: the author's `order by` goes to the database only when
+  the user has not sorted the grid, and never for the count of rows. A sort by the user ends with the primary
+  key, so rows with equal values keep their place between pages (decision 155).

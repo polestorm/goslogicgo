@@ -1767,7 +1767,7 @@ a zdarzenia kontrolek stoją „według kontrolki”.
 
 1. deklaracje: `form`, `grid`, `detail`;
 2. reguły jednym blokiem: `rules { … }`, pod nim reguły wierszy siatek `rules in [Siatka] as $row { … }`;
-3. zdarzenia okna w kolejności życia rekordu: `on create`, `on show`, `after new`, `after load`, `before save`,
+3. zdarzenia okna w kolejności życia rekordu: `on create`, `on show`, `after new`, `before save`,
    `after save`, `before delete`, `after delete`;
 4. zdarzenia kontrolek pogrupowane według kontrolki, kontrolki w kolejności z pliku formularza; zdarzenie
    kontenera (`on click in [Digits].*`) w miejscu kontenera;
@@ -1777,6 +1777,9 @@ Odrzucone: grupowanie zdarzeń kontrolek według zdarzenia (wszystkie `change`, 
 jednego pola byłby rozrzucony, a autor pracuje od kontrolki (panel Properties edytora); układ w całości według
 kontrolek, bo reguły trzeba by ciąć. To zwyczaj, nie reguła języka: kompilator kolejności nie sprawdza i nie
 ostrzega. Trzymają się go przykłady (przepisane 2026-12-22), a edytor wstawia nowe zdarzenie we właściwe miejsce.
+
+Poprawka z 2026-12-22: lista w pkt 3 wymieniała też `after load`, którego język nie ma (`load` nie jest
+czynnością); usunięte. Przechwycenia nawigacji (`before next`, `after next` itd.) stoją po `after delete`.
 
 [P] Kolejność zdarzeń jednej kontrolki: jak w słowniku sform. Automatycznego porządkowania istniejącego kodu
 nie ma: komentarz między blokami nie zawsze należy do jednego z nich.
@@ -1795,6 +1798,35 @@ formularzy i skryptów zostają w edytorze.
 [U] (potwierdzone przez Michała 2026-12-22, także samo przeniesienie pakietu) Uwagi czytnika (`Note.Text`) to zdania po angielsku bez stałego kodu, bo nie są błędami biblioteki:
 skrypt z uwagami jest przeczytany. Fuzzingu pakiet jeszcze nie ma, choć czyta cudze wejście; dojdzie
 z pierwszą kampanią biblioteki.
+
+#### 154
+
+**[U] Nawigacja `first`, `prior`, `next`, `last` chodzi po tabeli okna w kolejności klucza głównego** (Michał,
+2026-12-22: „nawigacja po tabeli w kolejności klucza, lista później”). Dotyczy okna rekordu (`form [X] for
+@Tabela`). Odłożone: nawigacja po liście, z której okno otwarto (jej sortowanie i filtr); da się ją zrobić tym
+samym zapytaniem opakowanym, którego używa siatka, ale lista zmienia się w czasie i nie ma jeszcze przykładu,
+który by jej potrzebował.
+
+[P] Szczegóły, które przyjęłam przy wykonaniu:
+- na końcu tabeli okno zostaje na swoim rekordzie, bez komunikatu; `before` się wykonuje, `after` nie;
+- `before next { fail …; }` zatrzymuje przejście, `after next` widzi już nowy rekord; siatki `detail` czytają
+  wiersze nowego rekordu;
+- okno z niezapisanymi zmianami odmawia przejścia komunikatem `run.unsaved` („zapisz albo anuluj”); zmianą jest
+  pole inne niż wczytane (w nowym rekordzie: inne niż po `after new`) i zmieniony wiersz siatki `detail`;
+- z nowego rekordu `prior` idzie do ostatniego, `next` nie robi nic; `first` i `last` działają;
+- klucz z kilku kolumn jest porównywany kolumna po kolumnie.
+
+Stan: zrobione 2026-12-22 (maszyna, test `TestNavigation`, przyciski w przykładzie `contacts`), sprawdzone
+w Chrome na `contacts`.
+
+#### 155
+
+**[P] Zapytanie siatki nie sortuje dwa razy** (pytanie Michała z 2026-12-22, czy `(select … order by f1) order
+by f2` nie robi podwójnej pracy; rozwiązanie moje). Zapytanie autora dalej jest opakowywane, ale jego `order by`
+zostaje tylko wtedy, gdy użytkownik nie posortował siatki; do liczenia wierszy nie idzie nigdy. Wyjątek:
+zapytanie z `limit`, bo tam kolejność wybiera wiersze. Gdy sortuje użytkownik, na końcu `order by` dochodzi
+klucz główny tabeli (jeśli siatka czyta jedną tabelę i ma go w wyniku), żeby wiersze o tej samej wartości nie
+zmieniały miejsc między stronami.
 
 ## Kolejność prac
 

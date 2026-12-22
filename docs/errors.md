@@ -123,12 +123,13 @@ is a message for the user, shown as the script wrote it.
 | `run.divide-by-zero` | `/`, `div` or `mod` by zero. |
 | `run.overflow` | A whole number or a date that does not fit. |
 | `run.window` | The window refused to read or to set a property, or the machine was given no date for `today()`. |
-| `run.not-supported` | A part of the language the machine does not run yet: editing the rows of a grid, `first`/`prior`/`next`/`last`, loops over the rows of a grid, `detail … of [Grid]` (rows that belong to a row of another grid). Also `login`, `logout` and `user` in a host that does not know who is signed in. |
+| `run.not-supported` | A part of the language the machine does not run yet: a grid filled from a variable, `detail … of [Grid]` (rows that belong to a row of another grid). Also `login`, `logout` and `user` in a host that does not know who is signed in. |
 | `run.login` | `login` with an empty key. |
 | `run.no-database` | The program asks the database, and the machine was given none. |
 | `run.database` | The database refused a query or a transaction; the event's changes are rolled back. |
 | `run.conflict` | Someone else changed the record since the window read it; `save` or `delete` wrote nothing. A message for the user, with the changed fields. |
 | `run.record-gone` | The record the window was to show or save is no longer in the database. A message for the user. |
+| `run.unsaved` | `first`, `prior`, `next` or `last` in a window with changes that were not saved; the window stays on its record. A message for the user. |
 | `run.internal` | A program that the check should have rejected. |
 
 ## Errors of writing a query

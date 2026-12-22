@@ -110,7 +110,13 @@ func (x *exec) blank() flow {
 		in.rec.names = append(in.rec.names, c.Name.Text)
 	}
 	x.show()
-	return x.handlers("after", "new", "", nil)
+	f := x.handlers("after", "new", "", nil)
+	// stan po „after new” to punkt odniesienia dla pytania, czy okno ma niezapisane zmiany
+	in.loaded = map[string]any{}
+	for _, c := range in.table.Columns {
+		in.loaded[strings.ToLower(c.Name.Text)] = x.recordGet(c.Name.Text)
+	}
+	return f
 }
 
 // show wpisuje wartości rekordu w pola okna.
@@ -290,9 +296,119 @@ func (x *exec) action(name string) flow {
 		return flowClose // rekordu już nie ma, więc okno nie ma czego pokazywać
 	case "new":
 		return x.blank()
+	case "first", "prior", "next", "last":
+		return x.move(name)
 	}
-	x.fail(ErrNotSupported, "this machine does not run %s yet", name)
+	x.fail(ErrInternal, "%s is not an action", name)
 	return flowNext
+}
+
+// move przechodzi do innego rekordu tabeli okna w kolejności klucza głównego (pkt 154). Na końcu tabeli
+// okno zostaje na swoim rekordzie; z niezapisanymi zmianami czynność jest odmawiana.
+func (x *exec) move(name string) flow {
+	in, m := x.in, x.in.m
+	if f := x.handlers("before", name, "", nil); f != flowNext {
+		return f
+	}
+	if x.changed() {
+		panic(stopped{&UserError{Code: ErrUnsaved, Text: "the window has changes that were not saved; save or cancel them first"}})
+	}
+	// nowy rekord nie ma miejsca w tabeli: „prior” idzie od końca, „next” nie ma dokąd
+	if in.isNew {
+		switch name {
+		case "next":
+			return flowNext
+		case "prior":
+			name = "last"
+		}
+	}
+	var b strings.Builder
+	var args []any
+	b.WriteString("SELECT * FROM " + m.quote(in.table.Name.Text))
+	down := name == "prior" || name == "last"
+	if name == "prior" || name == "next" {
+		// klucz z kilku kolumn porównujemy kolumna po kolumnie: (a > ?) or (a = ? and b > ?) …
+		op, key := " > ", x.key()
+		if down {
+			op = " < "
+		}
+		b.WriteString(" WHERE ")
+		for i, c := range in.table.PrimaryKey {
+			if i > 0 {
+				b.WriteString(" OR ")
+			}
+			b.WriteString("(")
+			for j := 0; j < i; j++ {
+				args = append(args, m.toDB(key[j]))
+				b.WriteString(m.quote(in.table.PrimaryKey[j].Name.Text) + " = " + m.hole(len(args)) + " AND ")
+			}
+			args = append(args, m.toDB(key[i]))
+			b.WriteString(m.quote(c.Name.Text) + op + m.hole(len(args)) + ")")
+		}
+	}
+	for i, c := range in.table.PrimaryKey {
+		if i == 0 {
+			b.WriteString(" ORDER BY ")
+		} else {
+			b.WriteString(", ")
+		}
+		b.WriteString(m.quote(c.Name.Text))
+		if down {
+			b.WriteString(" DESC")
+		}
+	}
+	b.WriteString(" LIMIT 1")
+	rows := x.queryRows(b.String(), args, tableKinds(in.table))
+	if len(rows) == 0 {
+		return flowNext
+	}
+	in.rec, in.isNew = rows[0], false
+	in.remember()
+	x.show()
+	// siatki detail czytają wiersze nowego rekordu
+	for _, d := range in.unit.Tree.Decls {
+		if bind, ok := d.(*syntax.BindDecl); ok && bind.Detail {
+			delete(in.details, strings.ToLower(bind.Name.Text))
+			if err := in.host.Refresh(bind.Name.Text); err != nil {
+				panic(stopped{x.host(x.pos, err)})
+			}
+		}
+	}
+	return x.handlers("after", name, "", nil)
+}
+
+// changed mówi, czy okno ma niezapisane zmiany: pole rekordu inne niż wczytane albo zmienione wiersze siatki
+// detail. Nowy rekord liczy się jako zmieniony, gdy ma wiersze albo pole inne niż po „after new”.
+func (x *exec) changed() bool {
+	in := x.in
+	for _, c := range in.table.Columns {
+		v := x.recordGet(c.Name.Text)
+		if v == nil && c.NotNull && c.Type.Kind == schema.Text && in.loaded[strings.ToLower(c.Name.Text)] == "" && !in.isNew {
+			continue // pusty tekst z kolumny not null wraca z pola jako wartość pusta
+		}
+		if !same(in.loaded[strings.ToLower(c.Name.Text)], v) {
+			return true
+		}
+	}
+	for _, d := range in.details {
+		if !d.loaded {
+			continue
+		}
+		if len(d.removed) > 0 {
+			return true
+		}
+		for _, g := range d.rows {
+			if g.orig == nil {
+				return true
+			}
+			for name, v := range g.orig.vals {
+				if !same(v, g.r.vals[name]) {
+					return true
+				}
+			}
+		}
+	}
+	return false
 }
 
 // open otwiera inne okno programu; z wait czeka na jego wynik.
@@ -467,8 +583,8 @@ func (in *Instance) Rows(grid string, q RowsQuery) (rows []GridRow, total int, e
 		return rows, total, nil
 	}
 	m := in.m
-	var inner string
-	var args []any
+	var inner, unordered string // unordered: zapytanie autora bez jego order by; puste, gdy takiego nie ma
+	var args, unorderedArgs []any
 	var kinds map[string]schema.Kind
 	var table *schema.Table
 	switch {
@@ -500,34 +616,57 @@ func (in *Instance) Rows(grid string, q RowsQuery) (rows []GridRow, total int, e
 		}
 		x.scopes = []map[string]*variable{{}}
 		inner, args, kinds = text.SQL, x.params(text), m.kinds(sel)
+		// Kolejność autora liczy się tylko wtedy, gdy użytkownik nie posortował siatki; do liczenia wierszy
+		// nie jest potrzebna nigdy. Zapytanie z limit zostaje całe, bo tam kolejność wybiera wiersze.
+		if len(sel.OrderBy) > 0 && sel.Limit == nil {
+			plain := *sel
+			plain.OrderBy = nil
+			if bare, berr := sqltext.Render(&plain, m.dialect, m.prog.Schema); berr == nil {
+				unordered, unorderedArgs = bare.SQL, x.params(bare)
+			}
+		}
 		if sel.From != nil && len(sel.Joins) == 0 && m.prog.Schema != nil {
 			table = m.prog.Schema.Table(sel.From.Table.Text)
 		}
 	default:
 		x.fail(ErrNotSupported, "this machine does not fill a grid from a variable yet")
 	}
-	where := ""
+	// filtry siatki: warunek zewnętrzny; numery parametrów zależą od tego, ile ma ich zapytanie w środku
+	var filterArgs []any
+	var filters []func(n int) string
 	for _, f := range q.Filters {
 		v := m.toDB(fromHost(f.Value))
 		if v == nil {
 			continue
 		}
-		if where == "" {
-			where = " WHERE "
+		column := m.quote(f.Column)
+		if f.Op == "contains" {
+			v = "%" + text(fromHost(f.Value)) + "%"
+			cast := "CAST(" + column + " AS " + map[sqltext.Dialect]string{sqltext.SQLite: "TEXT", sqltext.MySQL: "CHAR", sqltext.PostgreSQL: "TEXT"}[m.dialect] + ") " + m.likeWord() + " "
+			filters = append(filters, func(n int) string { return cast + m.hole(n) })
 		} else {
-			where += " AND "
+			filters = append(filters, func(n int) string { return column + " = " + m.hole(n) })
 		}
-		args = append(args, v)
-		switch f.Op {
-		case "contains":
-			args[len(args)-1] = "%" + text(fromHost(f.Value)) + "%"
-			where += "CAST(" + m.quote(f.Column) + " AS " + map[sqltext.Dialect]string{sqltext.SQLite: "TEXT", sqltext.MySQL: "CHAR", sqltext.PostgreSQL: "TEXT"}[m.dialect] + ") " + m.likeWord() + " " + m.hole(len(args))
-		default:
-			where += m.quote(f.Column) + " = " + m.hole(len(args))
-		}
+		filterArgs = append(filterArgs, v)
 	}
-	from := " FROM (" + inner + ") AS " + m.quote("q") + where
-	_, count, cerr := x.tx().Query("SELECT COUNT(*)"+from, args)
+	wrap := func(query string, queryArgs []any) (string, []any) {
+		where := ""
+		for i, f := range filters {
+			if i == 0 {
+				where = " WHERE "
+			} else {
+				where += " AND "
+			}
+			where += f(len(queryArgs) + i + 1)
+		}
+		return " FROM (" + query + ") AS " + m.quote("q") + where, append(append([]any{}, queryArgs...), filterArgs...)
+	}
+	from, fromArgs := wrap(inner, args)
+	bare, bareArgs := from, fromArgs
+	if unordered != "" {
+		bare, bareArgs = wrap(unordered, unorderedArgs)
+	}
+	_, count, cerr := x.tx().Query("SELECT COUNT(*)"+bare, bareArgs)
 	if cerr != nil {
 		x.fail(ErrDatabase, "%v", cerr)
 	}
@@ -537,6 +676,7 @@ func (in *Instance) Rows(grid string, q RowsQuery) (rows []GridRow, total int, e
 		}
 	}
 	order := ""
+	sorted := map[string]bool{}
 	for i, s := range q.Sort {
 		if i == 0 {
 			order = " ORDER BY "
@@ -547,12 +687,25 @@ func (in *Instance) Rows(grid string, q RowsQuery) (rows []GridRow, total int, e
 		if s.Desc {
 			order += " DESC"
 		}
+		sorted[strings.ToLower(s.Column)] = true
+	}
+	if order != "" {
+		// sortuje użytkownik: kolejność autora nie ma już znaczenia, a klucz główny rozstrzyga remisy, żeby
+		// wiersz nie trafił na dwie strony ani na żadną
+		from, fromArgs = bare, bareArgs
+		if table != nil {
+			for _, c := range table.PrimaryKey {
+				if _, shown := kinds[strings.ToLower(c.Name.Text)]; shown && !sorted[strings.ToLower(c.Name.Text)] {
+					order += ", " + m.quote(c.Name.Text)
+				}
+			}
+		}
 	}
 	page := ""
 	if q.Limit > 0 {
 		page = fmt.Sprintf(" LIMIT %d OFFSET %d", q.Limit, max(q.Offset, 0))
 	}
-	found := x.queryRows("SELECT *"+from+order+page, args, kinds)
+	found := x.queryRows("SELECT *"+from+order+page, fromArgs, kinds)
 	shown := map[string]*row{}
 	for i, r := range found {
 		key := fmt.Sprintf("#%d", q.Offset+i)

@@ -1,0 +1,7 @@
+// Program testowy: siatka z kolejnością autora i okno rekordu z nawigacją po tabeli.
+
+form [ItemsWindow];
+
+grid [Items] for sql(select Id, Grp, Name from Items order by Name desc);
+
+on open in [Items] as $row { open [ItemForm]($row.Id); }

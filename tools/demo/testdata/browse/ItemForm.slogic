@@ -1,0 +1,10 @@
+form [ItemForm] for @Items;
+
+// Przechwycenia nawigacji: before może ją zatrzymać, after widzi już nowy rekord.
+before next {
+  if [Name] == "Stop" {
+    fail "Stąd nie ma przejścia";
+  }
+}
+
+after next { [Seen] = ([Seen] ?? 0) + 1; }

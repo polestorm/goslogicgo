@@ -99,10 +99,12 @@ var Messages = map[string]map[string]string{
 	"pl": {
 		run.ErrConflict:   "Ten rekord zmienił w międzyczasie ktoś inny. Otwórz go ponownie, żeby zobaczyć aktualne dane. Zmienione pola:",
 		run.ErrRecordGone: "Tego rekordu już nie ma: ktoś go usunął.",
+		run.ErrUnsaved:    "Okno ma niezapisane zmiany. Zapisz je albo anuluj, zanim przejdziesz do innego rekordu.",
 	},
 	"en": {
 		run.ErrConflict:   "Someone else has changed this record in the meantime. Open it again to see the current data. Changed fields:",
 		run.ErrRecordGone: "This record is no longer there: someone deleted it.",
+		run.ErrUnsaved:    "The window has changes that were not saved. Save or cancel them before you go to another record.",
 	},
 }
 

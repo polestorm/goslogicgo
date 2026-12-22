@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form name="ItemsWindow" caption="Items">
+  <grid name="Items" sortable="true" pagesize="2">
+    <column field="Grp" caption="Group"/>
+    <column field="Name" caption="Name"/>
+  </grid>
+</form>

@@ -17,6 +17,13 @@
   </row>
   <check name="Active" caption="Aktywny"/>
   <edit name="Notes" caption="Uwagi" lines="3"/>
+  <!-- Przejście do innego kontrahenta: czynności first, prior, next i last chodzą po tabeli w kolejności klucza. -->
+  <row>
+    <button name="First" caption="Pierwszy" type="first"/>
+    <button name="Prior" caption="Poprzedni" type="prior"/>
+    <button name="Next" caption="Następny" type="next"/>
+    <button name="Last" caption="Ostatni" type="last"/>
+  </row>
   <buttons>
     <button name="Save" caption="Zapisz" default="true" type="save"/>
     <button name="Delete" caption="Usuń" type="delete" confirm="Usunąć kontrahenta?"/>
