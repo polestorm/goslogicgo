@@ -57,3 +57,24 @@ func TestWatcher(t *testing.T) {
 		t.Errorf("after the repair: %d", served())
 	}
 }
+
+// TestWatcherStop: Run kończy się po Stop, a ostatni zbudowany program dalej jest podawany.
+func TestWatcherStop(t *testing.T) {
+	dir := fstest.MapFS{"W.slogic": {Data: []byte("a"), ModTime: time.Unix(1, 0)}}
+	w, err := NewWatcher(dir, func() (int, error) { return 7, nil }, func(string) {})
+	if err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan struct{})
+	go func() { w.Run(time.Millisecond); close(done) }()
+	w.Stop()
+	w.Stop()
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("Run did not return after Stop")
+	}
+	if w.Current() != 7 {
+		t.Errorf("Current = %d", w.Current())
+	}
+}

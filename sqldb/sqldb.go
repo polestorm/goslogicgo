@@ -3,31 +3,54 @@
 package sqldb
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/polestorm/goslogicgo/run"
 	"github.com/polestorm/goslogicgo/schema"
 )
 
 // New wraps an open database for the machine.
-func New(db *sql.DB) run.Database { return database{db} }
+func New(db *sql.DB) run.Database { return database{db: db} }
 
-type database struct{ db *sql.DB }
+// NewLimited is New with a limit of time for every query and statement: one that takes longer is interrupted
+// and fails, if the driver can interrupt it. A limit of zero or less is no limit. A program that serves many
+// people uses it so that one heavy query does not hold the database.
+func NewLimited(db *sql.DB, limit time.Duration) run.Database { return database{db: db, limit: limit} }
+
+type database struct {
+	db    *sql.DB
+	limit time.Duration
+}
 
 func (d database) Begin() (run.Tx, error) {
 	tx, err := d.db.Begin()
 	if err != nil {
 		return nil, err
 	}
-	return transaction{tx}, nil
+	return transaction{tx: tx, limit: d.limit}, nil
 }
 
-type transaction struct{ tx *sql.Tx }
+type transaction struct {
+	tx    *sql.Tx
+	limit time.Duration
+}
+
+// deadline daje kontekst jednego zapytania; bez limitu jest to kontekst bez końca.
+func (t transaction) deadline() (context.Context, context.CancelFunc) {
+	if t.limit <= 0 {
+		return context.Background(), func() {}
+	}
+	return context.WithTimeout(context.Background(), t.limit)
+}
 
 func (t transaction) Query(query string, args []any) ([]string, [][]any, error) {
-	rows, err := t.tx.Query(query, args...)
+	ctx, cancel := t.deadline()
+	defer cancel()
+	rows, err := t.tx.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -52,7 +75,9 @@ func (t transaction) Query(query string, args []any) ([]string, [][]any, error) 
 }
 
 func (t transaction) Exec(query string, args []any) (int64, error) {
-	result, err := t.tx.Exec(query, args...)
+	ctx, cancel := t.deadline()
+	defer cancel()
+	result, err := t.tx.ExecContext(ctx, query, args...)
 	if err != nil {
 		return 0, err
 	}

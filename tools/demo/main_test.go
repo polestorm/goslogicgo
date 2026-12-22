@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -863,5 +864,71 @@ create unique index LinesByPart on Lines (Part, Code);
 	}
 	if _, err := db.Exec(insert, "B", 4, 1, "nope", 0); err == nil || !strings.Contains(err.Error(), "LinesState") {
 		t.Errorf("the error of a named check should carry its name: %v", err)
+	}
+}
+
+// TestSeedHoldsOnlyRows: seed.sql to same wiersze; wszystko inne, także doklejone po średniku, jest odrzucane
+// i nie trafia do bazy.
+func TestSeedHoldsOnlyRows(t *testing.T) {
+	db, err := sql.Open("sqlite", "file:"+filepath.Join(t.TempDir(), "s.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if _, err := db.Exec(`create table "T" ("Id" integer primary key, "Name" text, "Price" real, "On" integer)`); err != nil {
+		t.Fatal(err)
+	}
+	good := "-- wiersze\ninsert into T (Name, Price, \"On\") values ('It''s; ok', 1.5, true),\n  ('b -- nie komentarz', -2, null);\nINSERT INTO \"T\" values (9, 'c', 0, false)"
+	if err := program.Seed(db, good); err != nil {
+		t.Fatal(err)
+	}
+	var n int
+	var name string
+	if err := db.QueryRow(`select count(*), min("Name") from "T"`).Scan(&n, &name); err != nil || n != 3 || name != "It's; ok" {
+		t.Fatalf("rows = %d, first name = %q, err = %v", n, name, err)
+	}
+	other := filepath.Join(t.TempDir(), "other.db")
+	for _, bad := range []string{
+		"attach database '" + other + "' as o;",
+		"insert into T (Name) values ('x'); attach database '" + other + "' as o;",
+		"insert into T (Name) values ('x') ; vacuum into '" + other + "';",
+		"pragma writable_schema = 1;",
+		"insert into T (Name) select 'x';",
+		"insert into T (Name) values (lower('X'));",
+		"insert into T (Name) values ('x', 'y');",
+		"insert into T (Name) values ('x'",
+		"update T set Name = 'x';",
+	} {
+		if err := program.Seed(db, bad); err == nil {
+			t.Errorf("%s: no error", bad)
+		}
+		if _, err := os.Stat(other); err == nil {
+			t.Fatalf("%s: wrote another file", bad)
+		}
+	}
+}
+
+// TestQueryLimit: zapytanie dłuższe niż limit jest przerywane, krótsze działa jak zwykle.
+func TestQueryLimit(t *testing.T) {
+	db, err := sql.Open("sqlite", "file:"+filepath.Join(t.TempDir(), "q.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	tx, err := sqldb.NewLimited(db, 100*time.Millisecond).Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback()
+	if _, rows, err := tx.Query("select 1", nil); err != nil || len(rows) != 1 {
+		t.Fatalf("short query: %v %v", rows, err)
+	}
+	start := time.Now()
+	_, _, err = tx.Query("with recursive c(x) as (select 1 union all select x + 1 from c) select count(*) from c", nil)
+	if err == nil {
+		t.Fatal("the endless query returned")
+	}
+	if took := time.Since(start); took > 5*time.Second {
+		t.Errorf("interrupted after %v", took)
 	}
 }

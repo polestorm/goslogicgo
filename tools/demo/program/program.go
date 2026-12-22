@@ -11,7 +11,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"strings"
 	"time"
 
 	"github.com/polestorm/gosformgo/sform"
@@ -62,7 +61,10 @@ type Program struct {
 	// Settings, when not empty, is the directory where the program keeps what its users set up: answers
 	// not to be asked again and the layout of tables.
 	Settings string
-	db       *sql.DB
+	// QueryLimit, when positive, is the longest one query or statement of the program may take; a longer one is
+	// interrupted and fails. Zero sets no limit.
+	QueryLimit time.Duration
+	db         *sql.DB
 }
 
 // Build checks the program and returns its application. A program with errors gives an error and no handler.
@@ -96,7 +98,7 @@ func (p *Program) Build() (http.Handler, error) {
 				return nil, err
 			}
 		}
-		opts.Database = sqldb.New(p.db)
+		opts.Database = sqldb.NewLimited(p.db, p.QueryLimit)
 	}
 	var trace *sformbind.Debug
 	if p.Debug {
@@ -168,7 +170,7 @@ func Open(dir string, loaded *check.Loaded) (*sql.DB, error) {
 	return db, nil
 }
 
-// Create makes the tables of the schema and runs seed.sql, when the program has one.
+// Create makes the tables of the schema and fills them from seed.sql, when the program has one (see Seed).
 func Create(db *sql.DB, dir string, loaded *check.Loaded) error {
 	for _, stmt := range sqldb.CreateSQLite(loaded.Schema) {
 		if _, err := db.Exec(stmt); err != nil {
@@ -179,15 +181,7 @@ func Create(db *sql.DB, dir string, loaded *check.Loaded) error {
 	if err != nil {
 		return nil
 	}
-	for _, stmt := range strings.Split(string(seed), ";\n") {
-		if strings.TrimSpace(stmt) == "" {
-			continue
-		}
-		if _, err := db.Exec(stmt); err != nil {
-			return fmt.Errorf("seed.sql: %s: %w", strings.TrimSpace(stmt), err)
-		}
-	}
-	return nil
+	return Seed(db, string(seed))
 }
 
 // WithFonts serves the font files of the binding at /fonts/ and everything else from the application.

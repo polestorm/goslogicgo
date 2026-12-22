@@ -40,7 +40,7 @@ With `-debug` the windows show a debugging log where their forms have a `<debug>
 event with its arguments, and the files of the program when it starts. Without the flag the element takes no
 room.
 
-The database file is created next to the program on the first run, from `schema.sql` and `seed.sql`; delete it
+The database file is created next to the program on the first run, from `schema.sql` and `seed.sql` (rows only: `insert into … values …` with plain values); delete it
 to start again.
 The form files pass `sform check`.
 Comments inside the files are in Polish for now.

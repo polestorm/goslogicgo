@@ -134,3 +134,6 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 - 2026-12-21: the session store of a program that signs people in is `program.Sessions` in `tools/demo/program`
   (`NewSessions(path)`, `Owner`, `Use`, `Wrap`), so that the editor can use it; the cookie takes a path.
 - 2026-12-21: the examples write `width="fill"` where gosformgo used to take `grow="true"`.
+- 2026-12-22: `seed.sql` holds rows only: `program.Seed` reads `insert into … values …` statements itself and gives
+  the values to the database as parameters, so a seed file cannot attach a file or change the engine.
+  `sqldb.NewLimited` and `Program.QueryLimit` interrupt a query that takes too long; `Watcher.Stop` ends `Run`.

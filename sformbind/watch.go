@@ -25,6 +25,9 @@ type Watcher[T any] struct {
 	mu      sync.RWMutex
 	current T
 	stamp   string
+
+	stopOnce sync.Once
+	stopped  chan struct{}
 }
 
 // NewWatcher builds the program once; the error of that first build is returned. The function build reads
@@ -34,7 +37,7 @@ func NewWatcher[T any](dir fs.FS, build func() (T, error), log func(string)) (*W
 	if err != nil {
 		return nil, err
 	}
-	return &Watcher[T]{dir: dir, build: build, log: log, current: h, stamp: stamp(dir)}, nil
+	return &Watcher[T]{dir: dir, build: build, log: log, current: h, stamp: stamp(dir), stopped: make(chan struct{})}, nil
 }
 
 // Current returns the build of the program being served now.
@@ -69,13 +72,23 @@ func (w *Watcher[T]) Check() bool {
 	return true
 }
 
-// Run calls Check every interval and never returns.
+// Run calls Check every interval and returns after Stop.
 func (w *Watcher[T]) Run(interval time.Duration) {
+	tick := time.NewTicker(interval)
+	defer tick.Stop()
 	for {
-		time.Sleep(interval)
-		w.Check()
+		select {
+		case <-w.stopped:
+			return
+		case <-tick.C:
+			w.Check()
+		}
 	}
 }
+
+// Stop ends Run; Current keeps returning the last build. A tool that serves many programs stops the watcher
+// of one it no longer needs. Stop may be called more than once.
+func (w *Watcher[T]) Stop() { w.stopOnce.Do(func() { close(w.stopped) }) }
 
 // stamp opisuje pliki programu: nazwa, rozmiar i czas zmiany każdego skryptu, formularza i pliku SQL.
 func stamp(dir fs.FS) string {
