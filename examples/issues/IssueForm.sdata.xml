@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<data xmlns="urn:polestorm:sform:data" form="IssueForm" at="2026-12-20">
+  <value name="Number">NC/2026/001</value>
+  <value name="Status">zamknięta</value>
+  <value name="Title">Brak podpisu na protokole odbioru</value>
+  <value name="Kind">dokumentacja</value>
+  <value name="Owner">A. Kowalska</value>
+  <value name="Reported">2026-10-05</value>
+  <value name="Due">2026-10-19</value>
+  <value name="Closed">2026-10-16</value>
+  <value name="Description">Protokół odbioru partii 14 bez podpisu kontrolera.</value>
+  <value name="RootCause">Zastępstwo bez przeszkolenia z procedury P-07.</value>
+  <value name="Correction">Szkolenie zastępców, lista kontrolna przy odbiorze.</value>
+</data>

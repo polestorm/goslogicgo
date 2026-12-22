@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<data xmlns="urn:polestorm:sform:data" form="HolidaysWindow" at="2026-12-20">
+  <value name="Year">2026</value>
+  <value name="From">2026-12-20</value>
+  <value name="To">2027-01-20</value>
+</data>

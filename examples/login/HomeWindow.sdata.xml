@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<data xmlns="urn:polestorm:sform:data" form="HomeWindow" at="2026-12-20">
+  <value name="Users">
+    <row><field name="Login">anna</field><field name="FullName">Anna Kowalska</field><field name="Role">administrator</field><field name="Active">true</field></row>
+    <row><field name="Login">jan</field><field name="FullName">Jan Nowak</field><field name="Role">kontroler jakości</field><field name="Active">true</field></row>
+    <row><field name="Login">maria</field><field name="FullName">Maria Zielińska</field><field name="Role">księgowa</field><field name="Active">true</field></row>
+    <row><field name="Login">piotr</field><field name="FullName">Piotr Wiśniewski</field><field name="Role">magazynier</field><field name="Active">true</field></row>
+    <row><field name="Login">ewa</field><field name="FullName">Ewa Dąbrowska</field><field name="Role">audytor</field><field name="Active">true</field></row>
+    <row><field name="Login">tomasz</field><field name="FullName">Tomasz Lewandowski</field><field name="Role">magazynier</field></row>
+  </value>
+</data>

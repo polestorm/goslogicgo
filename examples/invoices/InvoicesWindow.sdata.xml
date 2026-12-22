@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<data xmlns="urn:polestorm:sform:data" form="InvoicesWindow" at="2026-12-20">
+  <value name="Invoices">
+    <row><field name="Number">FV/2026/1</field><field name="IssueDate">2026-12-01</field><field name="Customer">Alfa Sp. z o.o.</field><field name="Gross">1474.77</field><field name="DueDate">2026-12-15</field><field name="Status">zapłacona</field></row>
+    <row><field name="Number">FV/2026/2</field><field name="IssueDate">2026-12-10</field><field name="Customer">Beta Handel</field><field name="Gross">206.39</field><field name="DueDate">2027-01-09</field><field name="Status">do zapłaty</field></row>
+  </value>
+</data>

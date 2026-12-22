@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<data xmlns="urn:polestorm:sform:data" form="OrdersWindow" at="2026-12-20">
+  <value name="Orders">
+    <row><field name="Number">ZAM/2026/001</field><field name="OrderDate">2026-12-01</field><field name="Customer">Alfa Sp. z o.o.</field><field name="Total">2597</field></row>
+    <row><field name="Number">ZAM/2026/002</field><field name="OrderDate">2026-12-15</field><field name="Customer">Beta Handel</field><field name="Total">349</field></row>
+  </value>
+</data>

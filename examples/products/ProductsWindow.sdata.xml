@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<data xmlns="urn:polestorm:sform:data" form="ProductsWindow" at="2026-12-20">
+  <value name="Products">
+    <row><field name="Code">K-001</field><field name="Name">Atlas grzybów</field><field name="Category">Książki</field><field name="Net">59.9</field><field name="Gross">62.9</field><field name="Stock">12</field></row>
+    <row><field name="Code">E-010</field><field name="Name">Słuchawki nauszne</field><field name="Category">Elektronika</field><field name="Net">249</field><field name="Gross">306.27</field><field name="Stock">4</field></row>
+    <row><field name="Code">E-011</field><field name="Name">Kabel USB-C 2 m</field><field name="Category">Elektronika</field><field name="Net">29.99</field><field name="Gross">36.89</field><field name="Stock">0</field></row>
+    <row><field name="Code">Z-100</field><field name="Name">Kawa ziarnista 1 kg</field><field name="Category">Żywność</field><field name="Net">74.5</field><field name="Gross">80.46</field><field name="Stock">30</field></row>
+  </value>
+  <value name="StockValue">3949.8</value>
+</data>

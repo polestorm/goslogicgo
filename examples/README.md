@@ -52,3 +52,9 @@ files of a program on the left, a live preview of the form with its source below
 problems as you type, a property list and the running program. It writes files in the directory it is given, so
 work on a copy of an example. How to build it is in its `docs/testing.md`.
 
+## Sample data of the forms
+
+Every form has a `*.sdata.xml` file next to it: the values of its window, as a form data document of gosformgo.
+An editor shows a form with them without running the program; the running program does not read them. They are
+written from the example's own database: `SLOGIC_WRITE_SDATA=1 go test -tags sform -run TestExampleData .` in
+`tools/demo`, and the same test checks that every file fits its form.

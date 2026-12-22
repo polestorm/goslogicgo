@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<data xmlns="urn:polestorm:sform:data" form="CustomersWindow" at="2026-12-20">
+  <value name="Customers">
+    <row><field name="Name">Alfa Sp. z o.o.</field><field name="TaxId">5210000001</field><field name="City">Warszawa</field><field name="PayDays">14</field></row>
+    <row><field name="Name">Beta Handel</field><field name="TaxId">6760000002</field><field name="City">Kraków</field><field name="PayDays">30</field></row>
+    <row><field name="Name">Gamma Serwis</field><field name="TaxId">7790000003</field><field name="City">Poznań</field><field name="PayDays">7</field></row>
+  </value>
+</data>

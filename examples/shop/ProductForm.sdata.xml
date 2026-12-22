@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<data xmlns="urn:polestorm:sform:data" form="ProductForm" at="2026-12-20">
+  <value name="Code">KAB-01</value>
+  <value name="Name">Kabel USB-C 1 m</value>
+  <value name="CategoryId">
+    <field name="Name">Akcesoria</field>
+  </value>
+  <value name="Price">19.9</value>
+  <value name="Stock">120</value>
+</data>

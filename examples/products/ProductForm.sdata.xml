@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<data xmlns="urn:polestorm:sform:data" form="ProductForm" at="2026-12-20">
+  <value name="Code">K-001</value>
+  <value name="Name">Atlas grzybów</value>
+  <value name="CategoryId">
+    <field name="Name">Książki</field>
+    <field name="Vat">5</field>
+  </value>
+  <value name="Net">59.9</value>
+  <value name="Stock">12</value>
+  <value name="Vat">5</value>
+  <value name="Gross">62.9</value>
+</data>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<data xmlns="urn:polestorm:sform:data" form="CategoriesWindow" at="2026-12-20">
+  <value name="Categories">
+    <row><field name="Name">Akcesoria</field><field name="Active">true</field></row>
+    <row><field name="Name">Monitory</field><field name="Active">true</field></row>
+    <row><field name="Name">Wyprzedaż</field></row>
+  </value>
+</data>

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<data xmlns="urn:polestorm:sform:data" form="Hello" at="2026-12-20">
+  <value name="Greeting">Witaj, świecie!</value>
+</data>

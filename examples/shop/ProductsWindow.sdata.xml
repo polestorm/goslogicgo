@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<data xmlns="urn:polestorm:sform:data" form="ProductsWindow" at="2026-12-20">
+  <value name="Products">
+    <row><field name="Code">KAB-01</field><field name="Name">Kabel USB-C 1 m</field><field name="Category">Akcesoria</field><field name="Price">19.9</field><field name="Stock">120</field></row>
+    <row><field name="Code">MYS-02</field><field name="Name">Mysz bezprzewodowa</field><field name="Category">Akcesoria</field><field name="Price">89</field><field name="Stock">35</field></row>
+    <row><field name="Code">MON-04</field><field name="Name">Monitor 27 cali</field><field name="Category">Monitory</field><field name="Price">1199</field><field name="Stock">8</field></row>
+    <row><field name="Code">MON-01</field><field name="Name">Monitor 19 cali</field><field name="Category">Monitory</field><field name="Price">399</field><field name="Stock">0</field></row>
+  </value>
+</data>

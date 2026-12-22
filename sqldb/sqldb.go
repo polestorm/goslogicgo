@@ -94,6 +94,9 @@ func (t transaction) Rollback() error { return t.tx.Rollback() }
 // CreateSQLite writes the create table statements of a schema for SQLite, in the order of the file. It is
 // meant for a new, empty database of a small program; changing an existing database is not its job.
 func CreateSQLite(s *schema.Schema) []string {
+	if s == nil { // program bez bazy
+		return nil
+	}
 	quote := func(name string) string { return `"` + strings.ReplaceAll(name, `"`, `""`) + `"` }
 	types := map[schema.Kind]string{schema.Text: "TEXT", schema.Int: "INTEGER", schema.Decimal: "NUMERIC",
 		schema.Bool: "INTEGER", schema.Date: "TEXT", schema.DateTime: "TEXT"}

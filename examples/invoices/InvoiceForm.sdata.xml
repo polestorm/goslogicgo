@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<data xmlns="urn:polestorm:sform:data" form="InvoiceForm" at="2026-12-20">
+  <value name="Number">FV/2026/1</value>
+  <value name="IssueDate">2026-12-01</value>
+  <value name="CustomerId">
+    <field name="Name">Alfa Sp. z o.o.</field>
+    <field name="City">Warszawa</field>
+  </value>
+  <value name="PayDays">14</value>
+  <value name="DueDate">2026-12-15</value>
+  <value name="PaidDate">2026-12-10</value>
+  <value name="Lines">
+    <row>
+      <field name="ProductId">
+        <field name="Code">MON-04</field>
+        <field name="Name">Monitor 27 cali</field>
+      </field>
+      <field name="Quantity">1</field>
+      <field name="Price">1199</field>
+      <field name="VatRate">23</field>
+      <field name="Net">1199</field>
+      <field name="Gross">1474.77</field>
+    </row>
+  </value>
+</data>

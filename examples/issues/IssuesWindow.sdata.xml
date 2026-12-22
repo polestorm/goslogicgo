@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<data xmlns="urn:polestorm:sform:data" form="IssuesWindow" at="2026-12-20">
+  <value name="Issues">
+    <row><field name="Number">NC/2026/001</field><field name="Title">Brak podpisu na protokole odbioru</field><field name="Status">zamknięta</field><field name="Due">2026-10-19</field><field name="Owner">A. Kowalska</field></row>
+    <row><field name="Number">NC/2026/002</field><field name="Title">Przeterminowana kalibracja wagi W-3</field><field name="Status">otwarta</field><field name="Due">2026-12-10</field><field name="Owner">J. Nowak</field></row>
+    <row><field name="Number">NC/2026/003</field><field name="Title">Reklamacja klienta: uszkodzone opakowanie</field><field name="Status">w toku</field><field name="Due">2026-12-29</field><field name="Owner">M. Zieliński</field></row>
+  </value>
+  <value name="OpenCount">2</value>
+  <value name="OverdueCount">1</value>
+</data>

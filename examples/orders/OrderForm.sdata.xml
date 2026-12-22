@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<data xmlns="urn:polestorm:sform:data" form="OrderForm" at="2026-12-20">
+  <value name="Number">ZAM/2026/001</value>
+  <value name="OrderDate">2026-12-01</value>
+  <value name="CustomerId">
+    <field name="Name">Alfa Sp. z o.o.</field>
+    <field name="City">Warszawa</field>
+  </value>
+  <value name="Notes">Dostawa do biura</value>
+  <value name="Lines">
+    <row>
+      <field name="ProductId">
+        <field name="Code">KAB-01</field>
+        <field name="Name">Kabel USB-C 1 m</field>
+      </field>
+      <field name="Quantity">10</field>
+      <field name="Price">19.9</field>
+      <field name="Value">199</field>
+    </row>
+    <row>
+      <field name="ProductId">
+        <field name="Code">MON-04</field>
+        <field name="Name">Monitor 27 cali</field>
+      </field>
+      <field name="Quantity">2</field>
+      <field name="Price">1199</field>
+      <field name="Value">2398</field>
+    </row>
+  </value>
+</data>

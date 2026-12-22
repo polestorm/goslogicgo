@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<data xmlns="urn:polestorm:sform:data" form="Calculator" at="2026-12-20">
+  <value name="Rate">23</value>
+  <value name="Vat">0</value>
+  <value name="Gross">0</value>
+</data>
