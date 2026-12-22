@@ -10,7 +10,7 @@ grid [Customers] for sql(
     and (Active = true or not [OnlyActive])
 );
 
-on click in [New] { new [CustomerForm]; }
-
 // Dwuklik albo Enter na wierszu otwiera kontrahenta; w nawiasie stoi klucz rekordu.
 on open in [Customers] as $row { open [CustomerForm]($row.Id); }
+
+on click in [New] { new [CustomerForm]; }

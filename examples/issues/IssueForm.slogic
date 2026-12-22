@@ -29,8 +29,6 @@ before save {
 after save   { close $record.Id; }
 after delete { close; }
 
-on click in [Cancel] { close; }
-
 on click in [Start] {
   [Status] = "w toku";
   save;
@@ -54,3 +52,5 @@ on click in [Reopen] {
   [Closed] = null;
   save;
 }
+
+on click in [Cancel] { close; }

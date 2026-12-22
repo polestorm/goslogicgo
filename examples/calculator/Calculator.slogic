@@ -3,15 +3,15 @@
 
 form [Calculator];
 
+rules {
+  [Vat]   = round(([Net] ?? 0) * ([Rate] ?? 0) / 100, 2);
+  [Gross] = ([Net] ?? 0) + [Vat];
+}
+
 // Stawka zaczyna od 23 i widać ją w polu; pusta stawka liczy się jak zero, więc okno nie liczy niczego,
 // czego użytkownik nie widzi.
 on create {
   [Rate] = 23;
-}
-
-rules {
-  [Vat]   = round(([Net] ?? 0) * ([Rate] ?? 0) / 100, 2);
-  [Gross] = ([Net] ?? 0) + [Vat];
 }
 
 // Pętla po kontrolkach kontenera: każde pole liczbowe w [Inputs] dostaje pustą wartość.

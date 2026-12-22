@@ -9,5 +9,5 @@ grid [Orders] for sql(
   join Customers c on c.Id = o.CustomerId
 );
 
-on click in [New]         { new [OrderForm]; }
 on open in [Orders] as $row { open [OrderForm]($row.Id); }
+on click in [New]         { new [OrderForm]; }

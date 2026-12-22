@@ -145,3 +145,5 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 - 2026-12-22: every example form has a `*.sdata.xml` file with the values of its window, for a preview in the
   editor; `TestExampleData` in `tools/demo` writes and checks them. `sqldb.CreateSQLite` takes a program without
   a schema.
+- 2026-12-22: the examples follow one order in a window script: declarations, rules, events of the window,
+  events of controls by control, functions (decision 152).

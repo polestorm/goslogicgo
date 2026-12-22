@@ -16,12 +16,17 @@ before save {
   }
 }
 
+// Okno zamyka się z wartością: dostaje ją ten, kto napisał let $id = new [CustomerForm];
+after save   { close $record.Id; }
+
 before delete {
   let $used = sql(select count(*) from Invoices where CustomerId = $record.Id);
   if $used > 0 {
     fail "Klient ma {$used} faktur i nie można go usunąć";
   }
 }
+
+after delete { close; }
 
 // Faktura dla tego klienta: as $inv nazywa nowy rekord otwieranego okna na czas bloku. Wartości trafiają do
 // okna faktury przed jego pokazaniem, a do bazy dopiero po zapisie w tamtym oknie.
@@ -40,10 +45,6 @@ on click in [ShowInvoices] {
     $list.OnlyUnpaid = true;
   }
 }
-
-// Okno zamyka się z wartością: dostaje ją ten, kto napisał let $id = new [CustomerForm];
-after save   { close $record.Id; }
-after delete { close; }
 
 // Anuluj zamyka okno bez wyniku; niezapisane zmiany przepadają.
 on click in [Cancel] { close; }

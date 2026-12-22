@@ -63,6 +63,11 @@ Polecenia stoją tylko w blokach i w funkcjach ([72](adr/0001-scope-and-language
 - Gdy trzeba wybrać, zrozumiałość ma pierwszeństwo przed zwięzłością ([66](adr/0001-scope-and-language.md#66)).
 - Wcięcie to dwie spacje na poziom, tak jak w plikach `*.sform.xml`. To zwyczaj przykładów i edytora, kompilator
   go nie sprawdza ([151](adr/0001-scope-and-language.md#151)).
+- Kolejność w skrypcie okna ([152](adr/0001-scope-and-language.md#152)): deklaracje (`form`, `grid`, `detail`), potem reguły jednym blokiem
+  (`rules`, pod nim `rules in [Siatka]`), potem zdarzenia okna w kolejności życia rekordu (`on create`, `on show`,
+  `after new`, `after load`, `before save`, `after save`, `before delete`, `after delete`), potem zdarzenia
+  kontrolek, kontrolka po kontrolce w kolejności z formularza, na końcu funkcje. To też zwyczaj: kompilator
+  kolejności nie sprawdza.
 
 ## 4. Nazwy: trzy źródła, trzy znaki
 

@@ -1757,6 +1757,27 @@ zwyczaj przykładów). To zwyczaj, nie reguła języka: kompilator wcięć nie s
 w `docs/spec.md` i `docs/syntax.md` przepisane 2026-12-22; wyrównanie wewnątrz `sql( … )` zostało. Pliki
 `schema.sql` i starsze punkty tego dokumentu zostają, jak były.
 
+#### 152
+
+**[U] Zwyczaj kolejności w skrypcie okna** (Michał, 2026-12-22): „rules mają być jednym blokiem przed zdarzeniami”,
+a zdarzenia kontrolek stoją „według kontrolki”.
+
+1. deklaracje: `form`, `grid`, `detail`;
+2. reguły jednym blokiem: `rules { … }`, pod nim reguły wierszy siatek `rules in [Siatka] as $row { … }`;
+3. zdarzenia okna w kolejności życia rekordu: `on create`, `on show`, `after new`, `after load`, `before save`,
+   `after save`, `before delete`, `after delete`;
+4. zdarzenia kontrolek pogrupowane według kontrolki, kontrolki w kolejności z pliku formularza; zdarzenie
+   kontenera (`on click in [Digits].*`) w miejscu kontenera;
+5. funkcje własne.
+
+Odrzucone: grupowanie zdarzeń kontrolek według zdarzenia (wszystkie `change`, potem wszystkie `exit`), bo kod
+jednego pola byłby rozrzucony, a autor pracuje od kontrolki (panel Properties edytora); układ w całości według
+kontrolek, bo reguły trzeba by ciąć. To zwyczaj, nie reguła języka: kompilator kolejności nie sprawdza i nie
+ostrzega. Trzymają się go przykłady (przepisane 2026-12-22), a edytor wstawia nowe zdarzenie we właściwe miejsce.
+
+[P] Kolejność zdarzeń jednej kontrolki: jak w słowniku sform. Automatycznego porządkowania istniejącego kodu
+nie ma: komentarz między blokami nie zawsze należy do jednego z nich.
+
 ## Kolejność prac
 
 1. Szkice programów i wybór składni (`docs/sketches.md`), wspólnie z Michałem.

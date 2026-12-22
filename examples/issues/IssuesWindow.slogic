@@ -19,10 +19,10 @@ rules {
   [OverdueCount] = sql(select count(*) from Issues where Status != 'zamknięta' and Due < today());
 }
 
-on click in [New] {
-  new [IssueForm];
-}
-
 on open in [Issues] as $row {
   open [IssueForm]($row.Id);
+}
+
+on click in [New] {
+  new [IssueForm];
 }

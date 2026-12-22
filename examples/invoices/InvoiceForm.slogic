@@ -23,6 +23,38 @@ after new {
   [IssueDate] = today();
 }
 
+// Zapis faktury, pozycji i licznika numeracji to jedna transakcja: fail cofa wszystko.
+before save {
+  if [Lines].count == 0 {
+    fail "Faktura musi mieć przynajmniej jedną pozycję";
+  }
+  if [PaidDate].isSet and [PaidDate] < [IssueDate] {
+    fail [PaidDate], "Data zapłaty nie może być wcześniejsza niż data wystawienia";
+  }
+  // Pytanie w środku bloku, zależne od stanu: tego nie zapisze atrybut confirm na przycisku. Pytanie pada
+  // przed zmianą danych; skip dodaje pole „Nie pokazuj więcej tego komunikatu”, które pamięta samą zgodę.
+  if [PayDays] > 60 {
+    if not ask "Termin płatności to {[PayDays]} dni. Zapisać mimo to?" yes "Zapisz" no "Popraw" skip {
+      fail [PayDays], "Popraw termin płatności";
+    }
+  }
+  // Numer powstaje dopiero przy pierwszym zapisie, więc porzucona faktura nie zostawia luki.
+  if [Number].isEmpty {
+    [Number] = Numbering.nextNumber("FV", year([IssueDate]));
+  }
+}
+
+after save   { close; }
+
+// .old to wartość z bazy: liczy się, czy faktura była zapłacona, a nie co wpisano przed chwilą.
+before delete {
+  if [PaidDate].old.isSet {
+    fail "Zapłaconej faktury nie można usunąć";
+  }
+}
+
+after delete { close; }
+
 // Klient podpowiada swój termin płatności; na fakturze można go zmienić.
 on change in [CustomerId] {
   if [CustomerId].isSet {
@@ -46,37 +78,6 @@ on change in [Lines] as $row {
     fill $row from sql(select Price, VatRate from Products where Id = $row.ProductId);
   }
 }
-
-// Zapis faktury, pozycji i licznika numeracji to jedna transakcja: fail cofa wszystko.
-before save {
-  if [Lines].count == 0 {
-    fail "Faktura musi mieć przynajmniej jedną pozycję";
-  }
-  if [PaidDate].isSet and [PaidDate] < [IssueDate] {
-    fail [PaidDate], "Data zapłaty nie może być wcześniejsza niż data wystawienia";
-  }
-  // Pytanie w środku bloku, zależne od stanu: tego nie zapisze atrybut confirm na przycisku. Pytanie pada
-  // przed zmianą danych; skip dodaje pole „Nie pokazuj więcej tego komunikatu”, które pamięta samą zgodę.
-  if [PayDays] > 60 {
-    if not ask "Termin płatności to {[PayDays]} dni. Zapisać mimo to?" yes "Zapisz" no "Popraw" skip {
-      fail [PayDays], "Popraw termin płatności";
-    }
-  }
-  // Numer powstaje dopiero przy pierwszym zapisie, więc porzucona faktura nie zostawia luki.
-  if [Number].isEmpty {
-    [Number] = Numbering.nextNumber("FV", year([IssueDate]));
-  }
-}
-
-// .old to wartość z bazy: liczy się, czy faktura była zapłacona, a nie co wpisano przed chwilą.
-before delete {
-  if [PaidDate].old.isSet {
-    fail "Zapłaconej faktury nie można usunąć";
-  }
-}
-
-after save   { close; }
-after delete { close; }
 
 // Anuluj zamyka okno bez wyniku; niezapisane zmiany przepadają.
 on click in [Cancel] { close; }

@@ -10,26 +10,16 @@ detail [Lines]     for @OrderLines;
 
 // Listy pól „Klient” i „Towar” dają klucze obce ze schematu (CustomerId, ProductId).
 
-// Nowe zamówienie dostaje dzisiejszą datę.
-after new {
-  [OrderDate] = today();
-}
-
-// Wybór towaru podpowiada cenę; użytkownik może ją zmienić.
-on change in [Lines] as $row {
-  if $row.ProductId.isSet and $row.Price.isEmpty {
-    // Wiersz o kluczu: w nawiasie stoi klucz, kolumnę klucza zna schemat.
-    // To samo pełnym zapytaniem: sql(select Price from Products where Id = $row.ProductId)
-    $row.Price = @Products($row.ProductId).Price;
-    // Kilka pól naraz: fill $row from sql(select Price, Unit from Products where Id = $row.ProductId);
-  }
-}
-
 // Kolumna „Wartość” nie istnieje w bazie. To reguła dla każdego wiersza siatki: obowiązuje zawsze,
 // a program przelicza ją sam. Reguła może też czytać pola okna, np. przełącznik:
 //     $row."Value" = if [PricesGross] { $row.Quantity * $row.Price * 1.23 } else { $row.Quantity * $row.Price };
 rules in [Lines] as $row {
   $row."Value" = $row.Quantity * $row.Price;
+}
+
+// Nowe zamówienie dostaje dzisiejszą datę.
+after new {
+  [OrderDate] = today();
 }
 
 // Zapis zamówienia zapisuje też pozycje, w jednej transakcji: najpierw zamówienie, potem wiersze.
@@ -40,3 +30,13 @@ before save {
 }
 
 after save { close; }
+
+// Wybór towaru podpowiada cenę; użytkownik może ją zmienić.
+on change in [Lines] as $row {
+  if $row.ProductId.isSet and $row.Price.isEmpty {
+    // Wiersz o kluczu: w nawiasie stoi klucz, kolumnę klucza zna schemat.
+    // To samo pełnym zapytaniem: sql(select Price from Products where Id = $row.ProductId)
+    $row.Price = @Products($row.ProductId).Price;
+    // Kilka pól naraz: fill $row from sql(select Price, Unit from Products where Id = $row.ProductId);
+  }
+}

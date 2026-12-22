@@ -13,9 +13,6 @@ on create {
   [LastLogin] = sql(select LastLogin from Users where Id = $id);
 }
 
-// logout zamyka okna tej osoby i wraca do okna logowania.
-on click in [SignOut] { logout; }
-
 // Zmiana hasła: passwordHash losuje sól i oddaje zapis, który trafia do bazy; samo hasło nie jest zapisywane.
 on click in [ChangePassword] {
   if length([NewPassword] ?? "") < 8 {
@@ -30,3 +27,6 @@ on click in [ChangePassword] {
   [NewPassword]    = null;
   [RepeatPassword] = null;
 }
+
+// logout zamyka okna tej osoby i wraca do okna logowania.
+on click in [SignOut] { logout; }

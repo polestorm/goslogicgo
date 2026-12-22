@@ -17,10 +17,10 @@ rules {
   [StockValue] = sql(select coalesce(sum(Net * Stock), 0) from Products where Withdrawn is null);
 }
 
-on click in [New] {
-  new [ProductForm];
-}
-
 on open in [Products] as $row {
   open [ProductForm]($row.Id);
+}
+
+on click in [New] {
+  new [ProductForm];
 }
