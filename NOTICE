@@ -8,6 +8,11 @@ SQLite driver, which is not part of this product:
 
   modernc.org/sqlite (BSD 3-Clause License), https://gitlab.com/cznic/sqlite
 
+Its tests also link two drivers, to run the examples on live servers:
+
+  github.com/go-sql-driver/mysql (Mozilla Public License 2.0), https://github.com/go-sql-driver/mysql
+  github.com/jackc/pgx/v5 (MIT License), https://github.com/jackc/pgx
+
 The binding with the form library (package sformbind) carries two font files, served to the browser for the
 numbers and dates in grids:
 

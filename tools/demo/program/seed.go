@@ -7,6 +7,8 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/polestorm/goslogicgo/schema"
 )
 
 // Seed fills a new database from the text of seed.sql. The file holds rows and nothing else: statements of the
@@ -18,8 +20,15 @@ import (
 // the statements itself and gives the database the values as parameters, so the file cannot attach another
 // file, change settings of the engine or do anything else a row does not need. It matters where the author of
 // a program is not the owner of the machine that runs it.
-func Seed(db *sql.DB, text string) error {
-	s := seedReader{src: text, line: 1}
+func Seed(db *sql.DB, text string) error { return SeedFor(db, text, "sqlite") }
+
+// SeedFor is Seed for the engine "sqlite", "mysql" or "postgresql": names are quoted and parameters written the
+// way of the engine, and true and false reach MySQL and PostgreSQL as logical values.
+func SeedFor(db *sql.DB, text, engine string) error { return seed(db, text, engine, nil) }
+
+// seed: ze schematem liczba 1 albo 0 w kolumnie logicznej idzie do MySQL i PostgreSQL jako wartość logiczna.
+func seed(db *sql.DB, text, engine string, tables *schema.Schema) error {
+	s := seedReader{src: text, line: 1, engine: strings.ToLower(engine), schema: tables}
 	for {
 		s.space()
 		if s.pos >= len(s.src) {
@@ -41,6 +50,9 @@ type seedReader struct {
 	src  string
 	pos  int
 	line int
+	// engine: "sqlite" albo pusty, "mysql", "postgresql"
+	engine string
+	schema *schema.Schema
 }
 
 // space pomija odstępy i komentarze „--” do końca wiersza.
@@ -128,7 +140,23 @@ func (s *seedReader) name() (string, error) {
 	if n == "" {
 		return "", fmt.Errorf("expected a name")
 	}
+	if s.engine == "mysql" {
+		return "`" + strings.ReplaceAll(n, "`", "``") + "`", nil
+	}
 	return `"` + strings.ReplaceAll(n, `"`, `""`) + `"`, nil
+}
+
+func (s *seedReader) table(quoted string) *schema.Table {
+	if s.schema == nil {
+		return nil
+	}
+	return s.schema.Table(plain(quoted))
+}
+
+// plain zdejmuje cudzysłów, w którym name oddało nazwę.
+func plain(quoted string) string {
+	q := quoted[:1]
+	return strings.ReplaceAll(quoted[1:len(quoted)-1], q+q, q)
 }
 
 func (s *seedReader) value() (any, error) {
@@ -155,9 +183,13 @@ func (s *seedReader) value() (any, error) {
 	switch w := strings.ToLower(s.word()); w {
 	case "null":
 		return nil, nil
-	case "true":
-		return int64(1), nil
-	case "false":
+	case "true", "false":
+		if s.engine == "mysql" || s.engine == "postgresql" {
+			return w == "true", nil
+		}
+		if w == "true" {
+			return int64(1), nil
+		}
 		return int64(0), nil
 	}
 	return nil, fmt.Errorf("expected a value: a text in single quotes, a number, null, true or false")
@@ -235,6 +267,32 @@ func (s *seedReader) statement() (string, [][]any, error) {
 	if len(columns) > 0 {
 		query += " (" + strings.Join(columns, ", ") + ")"
 	}
-	query += " values (" + strings.TrimSuffix(strings.Repeat("?, ", len(rows[0])), ", ") + ")"
+	if t := s.table(table); t != nil && s.engine != "" && s.engine != "sqlite" {
+		for i := range rows[0] {
+			c := (*schema.Column)(nil)
+			switch {
+			case len(columns) > 0:
+				c = t.Column(plain(columns[i]))
+			case i < len(t.Columns):
+				c = t.Columns[i]
+			}
+			if c == nil || c.Type.Kind != schema.Bool {
+				continue
+			}
+			for _, row := range rows {
+				if n, ok := row[i].(int64); ok {
+					row[i] = n != 0
+				}
+			}
+		}
+	}
+	holes := make([]string, len(rows[0]))
+	for i := range holes {
+		holes[i] = "?"
+		if s.engine == "postgresql" {
+			holes[i] = "$" + strconv.Itoa(i+1)
+		}
+	}
+	query += " values (" + strings.Join(holes, ", ") + ")"
 	return query, rows, nil
 }

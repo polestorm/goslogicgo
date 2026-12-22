@@ -30,6 +30,23 @@ Przykłady są sprawdzane jako całe programy: składnia, nazwy tabel i kolumn, 
 także nazwy kontrolek, zdarzenia i właściwości, oraz typy. Sprawdzanie typów zgłasza tylko to, czego jest pewne:
 wartość o nieznanym typie nie daje błędu.
 
+### Przykłady na żywym MySQL i PostgreSQL
+
+Testy `tools/demo` biegną domyślnie na SQLite w pamięci. Te same testy na serwerze:
+
+```
+cd tools/demo
+SLOGIC_TEST_ENGINE=postgresql SLOGIC_TEST_POSTGRES=postgres://localhost/postgres \
+  GOWORK=$PWD/../../.work/go.work go test -count=1 -tags sform .
+SLOGIC_TEST_ENGINE=mysql SLOGIC_TEST_MYSQL='root@tcp(127.0.0.1:3306)/' \
+  GOWORK=$PWD/../../.work/go.work go test -count=1 -tags sform .
+```
+
+Adres serwera podaje tylko zmienna środowiska; w repozytorium go nie ma. Każdy program testu dostaje własną
+bazę `slogic_test_<program>_<proces>_<numer>`, usuwaną po teście; innych baz testy nie dotykają. Konto musi
+móc zakładać i usuwać bazy. Program dla SQLite (`schema for sqlite;`) biegnie wtedy na innym silniku bez zmian
+w plikach: test podmienia tylko silnik schematu.
+
 ### Sprawdzenie z sform przed jego wydaniem
 
 Moduł nie ma jeszcze zależności od `gosformgo` (ADR 0002 pkt 3: dopiero od wydanego, podpisanego tagu). Pakiet
@@ -76,6 +93,7 @@ Bez znacznika `slogic check` nie czyta zawartości formularzy, a CI nie uruchami
 | 2026-12-20 | drzewo robocze na `257db8a` | `sqlite3` 3.54.0, ręcznie: tekst `date` i `weekday` dla SQLite | `date(2026, 2, 3)` = 2026-02-03; `weekday` 20.12.2026 = 7, 21.12.2026 = 1; **`date(2026, 2, 30)` = 2026-03-02** (SQLite przesuwa, kod zgłasza błąd; pkt 137). Tekst dla MySQL i PostgreSQL nieuruchomiony | — |
 | 2026-12-20 | drzewo robocze na `257db8a` z decyzjami 134–140 | `tools/demo` na `examples/products` w Chrome, ręcznie | szukanie „SŁUCH” znajduje „Słuchawki nauszne” (pkt 139); brutto 306,27 jako liczba (pkt 138); zmiana stanu z 4 na 10 i zapis: po powrocie z okna wartość magazynu z reguły zmienia się z 3949,80 na 5443,80 (pkt 134 i 136) | jak wyżej |
 | 2026-12-21 | drzewo robocze na `3aede58`, gosformgo z drzewa roboczego | `tools/studio` w Chrome, ręcznie, od pustego katalogu | „Baza danych” → „Utwórz bazę SQLite” (powstaje `schema.sql` i wiersz `database` w `app.slogic`); nowa tabela, zmiana nazwy, dodanie i usunięcie kolumny, typ wybrany pisaniem w liście (po poprawce kolejki zmian tekst schematu zostaje poprawny), klucz obcy do drugiej tabeli; „Utwórz okna z tabeli” zapisuje schemat, tworzy `TasksWindow` i `TaskForm`, ustawia `start` i otwiera okno w edytorze; karta „Program” pokazuje działającą listę. Na kopii „Faktur”: podgląd wierszy z `seed.sql`. Nie sprawdzone: Safari, Windows, schemat dla MySQL/PostgreSQL w oknie bazy |
+| 2026-12-22 | drzewo robocze na `6e52424` z decyzją 158 | testy `tools/demo` z `SLOGIC_TEST_ENGINE`, serwery z Homebrew na Macu właściciela (darwin/arm64): PostgreSQL 19.0, MySQL 9.6.0 | wszystkie testy przykładów przechodzą na SQLite, PostgreSQL i MySQL | pierwszy przebieg na żywych serwerach; po drodze poprawione: klucz nowego wiersza na PostgreSQL, `like` na MySQL |
 
 ### Przykłady z bazą
 

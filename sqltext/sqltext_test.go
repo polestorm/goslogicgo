@@ -89,7 +89,7 @@ func TestGolden(t *testing.T) {
 			// date i weekday (pkt 137); like bez względu na wielkość liter (pkt 139)
 			`select date(2026, $a, 1), weekday(Day) from Orders join Customers on Customers.Id = CustomerId where Name like $a`,
 			`SELECT DATE(PRINTF('%04d-%02d-%02d', 2026, ?, 1)), ((CAST(STRFTIME('%w', "Day") AS INTEGER) + 6) % 7 + 1) FROM "Orders" JOIN "Customers" ON ("Customers"."Id" = "CustomerId") WHERE ("Name" LIKE ?)`,
-			"SELECT STR_TO_DATE(CONCAT(2026, '-', ?, '-', 1), '%Y-%m-%d'), (WEEKDAY(`Day`) + 1) FROM `Orders` JOIN `Customers` ON (`Customers`.`Id` = `CustomerId`) WHERE (`Name` LIKE ?)",
+			"SELECT STR_TO_DATE(CONCAT(2026, '-', ?, '-', 1), '%Y-%m-%d'), (WEEKDAY(`Day`) + 1) FROM `Orders` JOIN `Customers` ON (`Customers`.`Id` = `CustomerId`) WHERE (`Name` LIKE ? COLLATE utf8mb4_0900_as_ci)",
 			`SELECT MAKE_DATE(2026, $1, 1), CAST(EXTRACT(ISODOW FROM "Day") AS INTEGER) FROM "Orders" JOIN "Customers" ON ("Customers"."Id" = "CustomerId") WHERE ("Name" ILIKE $2)`,
 		},
 		{

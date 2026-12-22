@@ -187,16 +187,21 @@ func Open(dir string, loaded *check.Loaded) (*sql.DB, error) {
 
 // Create makes the tables of the schema and fills them from seed.sql, when the program has one (see Seed).
 func Create(db *sql.DB, dir string, loaded *check.Loaded) error {
-	for _, stmt := range sqldb.CreateSQLite(loaded.Schema) {
+	return CreateFor(db, dir, loaded, "sqlite")
+}
+
+// CreateFor is Create for the engine "sqlite", "mysql" or "postgresql".
+func CreateFor(db *sql.DB, dir string, loaded *check.Loaded, engine string) error {
+	for _, stmt := range sqldb.Create(loaded.Schema, engine) {
 		if _, err := db.Exec(stmt); err != nil {
 			return fmt.Errorf("%s: %w", stmt, err)
 		}
 	}
-	seed, err := os.ReadFile(filepath.Join(dir, "seed.sql"))
+	text, err := os.ReadFile(filepath.Join(dir, "seed.sql"))
 	if err != nil {
 		return nil
 	}
-	return Seed(db, string(seed))
+	return seed(db, string(text), engine, loaded.Schema)
 }
 
 // WithFonts serves the font files of the binding at /fonts/ and everything else from the application.

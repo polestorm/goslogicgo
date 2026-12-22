@@ -465,3 +465,26 @@ func (x *exec) byKeyLocked(t *schema.Table, key []any, lock bool) *row {
 	}
 	return rows[0]
 }
+
+// insert wstawia wiersz i oddaje klucz nadany przez bazę albo 0. PostgreSQL nie podaje klucza ostatniego
+// wiersza, więc tam pytamy o niego w samym poleceniu (returning).
+func (x *exec) insert(t *schema.Table, query string, args []any) int64 {
+	m := x.in.m
+	if m.dialect == sqltext.PostgreSQL && len(t.PrimaryKey) == 1 && t.PrimaryKey[0].Auto {
+		_, rows, err := x.tx().Query(query+" RETURNING "+m.quote(t.PrimaryKey[0].Name.Text), args)
+		if err != nil {
+			x.fail(ErrDatabase, "%v", err)
+		}
+		if len(rows) == 1 && len(rows[0]) == 1 {
+			if id, ok := fromDB(rows[0][0], schema.Int, true).(int64); ok {
+				return id
+			}
+		}
+		return 0
+	}
+	id, err := x.tx().Exec(query, args)
+	if err != nil {
+		x.fail(ErrDatabase, "%v", err)
+	}
+	return id
+}

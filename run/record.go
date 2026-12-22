@@ -248,8 +248,10 @@ func (x *exec) action(name string) flow {
 				args = append(args, m.toDB(in.rec.vals[strings.ToLower(c.Name.Text)]))
 			}
 		}
-		id, err := x.tx().Exec(b.String(), args)
-		if err != nil {
+		var id int64
+		if in.isNew {
+			id = x.insert(in.table, b.String(), args)
+		} else if _, err := x.tx().Exec(b.String(), args); err != nil {
 			x.fail(ErrDatabase, "%v", err)
 		}
 		in.wrote = true
@@ -648,8 +650,8 @@ func (in *Instance) Rows(grid string, q RowsQuery) (rows []GridRow, total int, e
 		column := m.quote(f.Column)
 		if f.Op == "contains" {
 			v = "%" + text(fromHost(f.Value)) + "%"
-			cast := "CAST(" + column + " AS " + map[sqltext.Dialect]string{sqltext.SQLite: "TEXT", sqltext.MySQL: "CHAR", sqltext.PostgreSQL: "TEXT"}[m.dialect] + ") " + m.likeWord() + " "
-			filters = append(filters, func(n int) string { return cast + m.hole(n) })
+			cast := "CAST(" + column + " AS " + map[sqltext.Dialect]string{sqltext.SQLite: "TEXT", sqltext.MySQL: "CHAR", sqltext.PostgreSQL: "TEXT"}[m.dialect] + ")"
+			filters = append(filters, func(n int) string { return m.like(cast, m.hole(n)) })
 		} else {
 			filters = append(filters, func(n int) string { return column + " = " + m.hole(n) })
 		}
@@ -887,7 +889,7 @@ func (in *Instance) Find(finder, typed string) (found []Lookup, err error) {
 	for _, name := range shown {
 		if c := t.Column(name); c != nil && c.Type.Kind == schema.Text {
 			args = append(args, "%"+typed+"%")
-			conds = append(conds, m.quote(c.Name.Text)+" "+m.likeWord()+" "+m.hole(len(args)))
+			conds = append(conds, m.like(m.quote(c.Name.Text), m.hole(len(args))))
 		}
 	}
 	query := "SELECT * FROM " + m.quote(t.Name.Text)
@@ -962,10 +964,13 @@ func (m *Machine) FinderKinds(window, finder string) map[string]schema.Kind {
 	return out
 }
 
-// likeWord: słowo dopasowania bez względu na wielkość liter w silniku programu (pkt 139).
-func (m *Machine) likeWord() string {
-	if m.dialect == sqltext.PostgreSQL {
-		return "ILIKE"
+// like pisze porównanie ze wzorcem bez względu na wielkość liter, tak jak sqltext dla zapytań skryptu.
+func (m *Machine) like(left, pattern string) string {
+	switch m.dialect {
+	case sqltext.PostgreSQL:
+		return left + " ILIKE " + pattern
+	case sqltext.MySQL:
+		return left + " LIKE " + pattern + " COLLATE " + sqltext.MySQLLikeCollation
 	}
-	return "LIKE"
+	return left + " LIKE " + pattern
 }

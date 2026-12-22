@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -25,6 +26,8 @@ type app struct {
 	t  *testing.T
 	m  *run.Machine
 	db *sql.DB
+	// engine: sqlite, mysql albo postgresql
+	engine string
 	// queries: ile zapytań select maszyna wysłała
 	queries int
 	// zalogowana osoba i liczba zmian osoby (login, logout)
@@ -140,17 +143,26 @@ func loadDir(t *testing.T, dir, example string) *app {
 	if err != nil || len(problems) != 0 {
 		t.Fatal(err, problems)
 	}
-	db, err := sql.Open("sqlite", "file:"+example+"?mode=memory&cache=shared&_pragma=foreign_keys(1)")
-	if err != nil {
-		t.Fatal(err)
+	engine := liveEngine()
+	var db *sql.DB
+	if engine == "sqlite" {
+		db, err = sql.Open("sqlite", "file:"+example+"?mode=memory&cache=shared&_pragma=foreign_keys(1)")
+		if err != nil {
+			t.Fatal(err)
+		}
+		db.SetMaxOpenConns(1)
+		t.Cleanup(func() { db.Close() })
+	} else {
+		db = liveDatabase(t, engine, example)
+		if loaded.Schema != nil {
+			loaded.Schema.Dialect = engine // ten sam program na innym silniku: zmienia się tylko baza
+		}
 	}
-	db.SetMaxOpenConns(1)
-	t.Cleanup(func() { db.Close() })
-	if err := program.Create(db, dir, loaded); err != nil {
+	if err := program.CreateFor(db, dir, loaded, engine); err != nil {
 		t.Fatal(err)
 	}
 	today := func() time.Time { return time.Date(2026, 12, 20, 10, 0, 0, 0, time.UTC) }
-	a := &app{t: t, db: db}
+	a := &app{t: t, db: db, engine: engine}
 	// sól w testach jest stała: maszyna sama niczego nie losuje
 	random := func(b []byte) (int, error) {
 		for i := range b {
@@ -185,11 +197,70 @@ func (t countingTx) Query(query string, args []any) ([]string, [][]any, error) {
 
 func (a *app) scalar(query string) any {
 	a.t.Helper()
+	if a.engine == "mysql" {
+		query = strings.ReplaceAll(query, `"`, "`")
+	}
 	var v any
 	if err := a.db.QueryRow(query).Scan(&v); err != nil {
 		a.t.Fatal(query, err)
 	}
+	if b, ok := v.([]byte); ok {
+		return string(b)
+	}
 	return v
+}
+
+// text oddaje wynik zapytania jako tekst niezależny od silnika: kolumny dzieli „|”, wiersze „;”, liczba
+// dziesiętna nie ma zer na końcu, wartość logiczna to 1 albo 0, data to rrrr-mm-dd, a wartość pusta to „null”.
+func (a *app) text(query string) string {
+	a.t.Helper()
+	if a.engine == "mysql" {
+		query = strings.ReplaceAll(query, `"`, "`")
+	}
+	rows, err := a.db.Query(query)
+	if err != nil {
+		a.t.Fatal(query, err)
+	}
+	defer rows.Close()
+	names, _ := rows.Columns()
+	var out []string
+	for rows.Next() {
+		values, targets := make([]any, len(names)), make([]any, len(names))
+		for i := range values {
+			targets[i] = &values[i]
+		}
+		if err := rows.Scan(targets...); err != nil {
+			a.t.Fatal(query, err)
+		}
+		cells := make([]string, len(values))
+		for i, v := range values {
+			if b, ok := v.([]byte); ok {
+				v = string(b)
+			}
+			switch v := v.(type) {
+			case nil:
+				cells[i] = "null"
+			case bool:
+				cells[i] = map[bool]string{true: "1", false: "0"}[v]
+			case time.Time:
+				cells[i] = v.Format("2006-01-02")
+				if h, m, sec := v.Clock(); h+m+sec != 0 {
+					cells[i] = v.Format("2006-01-02 15:04:05")
+				}
+			case float64:
+				cells[i] = strconv.FormatFloat(v, 'f', -1, 64)
+			case string:
+				if _, err := strconv.ParseFloat(v, 64); err == nil && strings.Contains(v, ".") {
+					v = strings.TrimSuffix(strings.TrimRight(v, "0"), ".")
+				}
+				cells[i] = v
+			default:
+				cells[i] = fmt.Sprint(v)
+			}
+		}
+		out = append(out, strings.Join(cells, "|"))
+	}
+	return strings.Join(out, ";")
 }
 
 func (w *window) must(element, event string, args map[string]any) {
@@ -240,7 +311,7 @@ func TestContacts(t *testing.T) {
 	if !form.closed || form.result == nil {
 		t.Fatalf("after save the window closes with the key: %v %v", form.closed, form.result)
 	}
-	if got := a.scalar(`select "Discount" || '|' || "Since" || '|' || "Active" from "Customers" where "Name" = 'Zeta'`); got != "12.5|2026-12-20|1" {
+	if got := a.text(`select "Discount", "Since", "Active" from "Customers" where "Name" = 'Zeta'`); got != "12.5|2026-12-20|1" {
 		t.Errorf("saved row: %v", got)
 	}
 	// edycja istniejącego przez zdarzenie open wiersza
@@ -277,17 +348,17 @@ func TestHolidays(t *testing.T) {
 	for year, easter := range map[int64]string{2024: "2024-03-31", 2025: "2025-04-20", 2026: "2026-04-05", 2027: "2027-03-28", 2038: "2038-04-25"} {
 		w.props["year.value"] = run.NewDecimal(year, 0)
 		w.must("Generate", "click", nil)
-		if got := a.scalar(`select "Day" from "Holidays" where "Name" = 'Wielkanoc' and "Day" like '` + easter[:4] + `%'`); got != easter {
+		if got := a.text(`select "Day" from "Holidays" where "Name" = 'Wielkanoc' and "Day" between '` + easter[:4] + `-01-01' and '` + easter[:4] + `-12-31'`); got != easter {
 			t.Errorf("Easter of %d: %v, want %s", year, got, easter)
 		}
 	}
-	if got := a.scalar(`select count(*) || '|' || min("Day") || '|' || max("Day") from "Holidays" where "Day" like '2026%'`); got != "14|2026-01-01|2026-12-26" {
+	if got := a.text(`select count(*), min("Day"), max("Day") from "Holidays" where "Day" between '2026-01-01' and '2026-12-31'`); got != "14|2026-01-01|2026-12-26" {
 		t.Errorf("holidays of 2026: %v", got)
 	}
-	if got := a.scalar(`select "Day" from "Holidays" where "Name" = 'Boże Ciało' and "Day" like '2026%'`); got != "2026-06-04" {
+	if got := a.text(`select "Day" from "Holidays" where "Name" = 'Boże Ciało' and "Day" between '2026-01-01' and '2026-12-31'`); got != "2026-06-04" {
 		t.Errorf("Corpus Christi 2026: %v", got)
 	}
-	if got := a.scalar(`select count(*) from "Holidays" where "Day" like '2024%'`); got != int64(13) {
+	if got := a.scalar(`select count(*) from "Holidays" where "Day" between '2024-01-01' and '2024-12-31'`); got != int64(13) {
 		t.Errorf("holidays of 2024 (before Christmas Eve became one): %v", got)
 	}
 	// ponowne wyliczenie roku nie dubluje wpisów
@@ -307,7 +378,7 @@ func TestHolidays(t *testing.T) {
 	// zakres wchodzi w rok, którego świąt jeszcze nie ma: licznik dolicza je sam
 	w.props["to.value"] = time.Date(2028, 1, 7, 0, 0, 0, 0, time.UTC)
 	w.must("Count", "click", nil)
-	if got := a.scalar(`select count(*) from "Holidays" where "Day" like '2028%'`); got != int64(14) {
+	if got := a.scalar(`select count(*) from "Holidays" where "Day" between '2028-01-01' and '2028-12-31'`); got != int64(14) {
 		t.Errorf("holidays of 2028 were not added: %v", got)
 	}
 	var user *run.UserError
@@ -357,7 +428,7 @@ func TestIssues(t *testing.T) {
 		w.must("Save", "action", save)
 	}
 	list.must("New", "click", nil)
-	if got := a.scalar(`select max("Number") || '|' || (select "Value" from "Counters") from "Issues"`); got != "NC/2026/005|5" {
+	if got := a.text(`select max("Number"), (select "Value" from "Counters") from "Issues"`); got != "NC/2026/005|5" {
 		t.Errorf("numbers after a refused save: %v", got)
 	}
 	// zamknięcie wymaga przyczyny i działania
@@ -374,7 +445,7 @@ func TestIssues(t *testing.T) {
 		}
 	}
 	list.must("Issues", "open", map[string]any{"row": rows[0].Key})
-	if got := a.scalar(`select "Status" || '|' || "Closed" from "Issues" where "Number" = 'NC/2026/002'`); got != "zamknięta|2026-12-20" {
+	if got := a.text(`select "Status", "Closed" from "Issues" where "Number" = 'NC/2026/002'`); got != "zamknięta|2026-12-20" {
 		t.Errorf("closed issue: %v", got)
 	}
 	if list.props["overduecount.value"] != int64(0) {
@@ -563,7 +634,7 @@ func TestOverwriteControl(t *testing.T) {
 	if !errors.As(err, &user) || user.Code != run.ErrConflict || len(user.Detail) != 1 || user.Detail[0] != "Miasto" {
 		t.Fatalf("save over someone else's change: %v %+v", err, user)
 	}
-	if got := a.scalar(`select "City" || '|' || "Discount" from "Customers" where "Id" = 2`); got != "Wrocław|0" {
+	if got := a.text(`select "City", "Discount" from "Customers" where "Id" = 2`); got != "Wrocław|0" {
 		t.Errorf("the row after a refused save: %v", got)
 	}
 	if second.closed {
@@ -608,9 +679,9 @@ func TestEmptyStoredValues(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	row := `select typeof("Title") || ':' || "Title" || '|' || typeof("Body") || '|' || typeof("Done") from "Notes"`
+	row := `select case when "Title" = '' then 'empty' else 'other' end, case when "Body" is null then 'null' else 'set' end, case when "Done" is null then 'null' else 'set' end from "Notes"`
 	w.must("Add", "click", nil)
-	if got := a.scalar(row); got != "text:|null|null" {
+	if got := a.text(row); got != "empty|null|null" {
 		t.Errorf("insert of empty fields: %v", got)
 	}
 	w.must("Count", "click", nil)
@@ -621,7 +692,7 @@ func TestEmptyStoredValues(t *testing.T) {
 	w.must("Change", "click", nil)
 	w.props["title.value"], w.props["body.value"] = nil, nil
 	w.must("Change", "click", nil)
-	if got := a.scalar(row); got != "text:|null|null" {
+	if got := a.text(row); got != "empty|null|null" {
 		t.Errorf("update with empty fields: %v", got)
 	}
 }
@@ -686,7 +757,7 @@ func TestOrders(t *testing.T) {
 			t.Errorf("rows in the window: %d", n)
 		}
 		// do zapisu baza nie widzi niczego
-		if got := a.scalar(`select count(*) || '|' || sum("Quantity") from "OrderLines" where "OrderId" = 1`); got != "2|12" {
+		if got := a.text(`select count(*), sum("Quantity") from "OrderLines" where "OrderId" = 1`); got != "2|12" {
 			t.Errorf("before save: %v", got)
 		}
 		w.must("Save", "action", save)
@@ -695,7 +766,7 @@ func TestOrders(t *testing.T) {
 		}
 	}
 	list.must("Orders", "open", map[string]any{"row": rows[0].Key})
-	if got := a.scalar(`select group_concat("ProductId" || ':' || "Quantity" || ':' || "Price", ' ') from (select * from "OrderLines" where "OrderId" = 1 order by "ProductId")`); got != "4:3:1199 5:2:259" {
+	if got := a.text(`select "ProductId", "Quantity", "Price" from "OrderLines" where "OrderId" = 1 order by "ProductId"`); got != "4|3|1199;5|2|259" {
 		t.Errorf("after save: %v", got)
 	}
 	// nowe zamówienie: bez pozycji odmowa, pozycje dostają klucz nowego rekordu
@@ -712,7 +783,7 @@ func TestOrders(t *testing.T) {
 		w.must("Save", "action", save)
 	}
 	list.must("New", "click", nil)
-	if got := a.scalar(`select o."Number" || '|' || l."ProductId" || '|' || l."Quantity" from "OrderLines" l join "Orders" o on o."Id" = l."OrderId" where o."CustomerId" = 3`); got != "ZAM/2026/003|2|4" {
+	if got := a.text(`select o."Number", l."ProductId", l."Quantity" from "OrderLines" l join "Orders" o on o."Id" = l."OrderId" where o."CustomerId" = 3`); got != "ZAM/2026/003|2|4" {
 		t.Errorf("the new order: %v", got)
 	}
 	// anulowanie: zmiany wierszy przepadają
@@ -765,12 +836,12 @@ func TestInvoices(t *testing.T) {
 	if refused := w.in.Handle("Save", "action", save); !errors.As(refused, &user) || user.Control != "PaidDate" {
 		t.Fatalf("paid before issued: %v", refused)
 	}
-	if got := a.scalar(`select (select "Value" from "Counters") || '|' || (select count(*) from "InvoiceLines")`); got != "2|3" {
+	if got := a.text(`select (select "Value" from "Counters"), (select count(*) from "InvoiceLines")`); got != "2|3" {
 		t.Errorf("after a refused save: %v", got)
 	}
 	w.props["paiddate.value"] = nil
 	w.must("Save", "action", save)
-	if got := a.scalar(`select i."Number" || '|' || i."DueDate" || '|' || l."Quantity" || '|' || l."Price" || '|' || l."VatRate" from "Invoices" i join "InvoiceLines" l on l."InvoiceId" = i."Id" where i."CustomerId" = 3`); got != "FV/2026/3|2026-12-27|3|40|5" {
+	if got := a.text(`select i."Number", i."DueDate", l."Quantity", l."Price", l."VatRate" from "Invoices" i join "InvoiceLines" l on l."InvoiceId" = i."Id" where i."CustomerId" = 3`); got != "FV/2026/3|2026-12-27|3|40|5" {
 		t.Errorf("the saved invoice: %v", got)
 	}
 }
@@ -793,7 +864,7 @@ func TestShopCategories(t *testing.T) {
 		t.Errorf("the default of the schema in a new row: %v", w.cells["new/1"])
 	}
 	w.must("Categories", "post", map[string]any{"row": "new/1", "values": map[string]any{"Name": "Kable", "Active": true}})
-	if got := a.scalar(`select "Id" || '|' || "Active" from "Categories" where "Name" = 'Kable'`); got != "4|1" {
+	if got := a.text(`select "Id", "Active" from "Categories" where "Name" = 'Kable'`); got != "4|1" {
 		t.Errorf("the inserted row: %v", got)
 	}
 	if w.rows[len(w.rows)-1] != `Categories "new/1"->"4"` {
@@ -802,7 +873,7 @@ func TestShopCategories(t *testing.T) {
 	// zmiana wiersza, który dopiero powstał, i wiersza z bazy
 	w.must("Categories", "post", map[string]any{"row": "4", "values": map[string]any{"Name": "Kable i przewody", "Active": true}})
 	w.must("Categories", "post", map[string]any{"row": rows[0].Key, "values": map[string]any{"Name": "Akcesoria", "Active": false}})
-	if got := a.scalar(`select group_concat("Name" || ':' || "Active", ' ') from (select * from "Categories" order by "Id")`); got != "Akcesoria:0 Monitory:1 Wyprzedaż:0 Kable i przewody:1" {
+	if got := a.text(`select "Name", "Active" from "Categories" order by "Id"`); got != "Akcesoria|0;Monitory|1;Wyprzedaż|0;Kable i przewody|1" {
 		t.Errorf("after the changes: %v", got)
 	}
 	var user *run.UserError

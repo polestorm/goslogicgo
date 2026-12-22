@@ -25,6 +25,10 @@ const (
 )
 
 // DialectOf returns the engine a schema file names ("sqlite", "mysql", "postgresql").
+// MySQLLikeCollation is the collation a like written for MySQL names: letters of different case are equal and
+// letters with and without a mark are not, as with ILIKE on PostgreSQL. It needs a utf8mb4 connection.
+const MySQLLikeCollation = "utf8mb4_0900_as_ci"
+
 func DialectOf(name string) (Dialect, bool) {
 	switch name {
 	case "sqlite":
@@ -423,14 +427,18 @@ func (r *renderer) node(n syntax.SQLNode) {
 		if n.Not {
 			r.w(" NOT")
 		}
-		// like nie patrzy na wielkość liter (pkt 139): PostgreSQL ma na to ILIKE, MySQL robi tak przy
-		// domyślnym porównywaniu, a SQLite potrzebuje funkcji like od programu (sqldb.Like)
+		// like nie patrzy na wielkość liter, ale rozróżnia litery ze znakami (pkt 139, 158): PostgreSQL ma na
+		// to ILIKE, SQLite potrzebuje funkcji like od programu (sqldb.Like), a MySQL dostaje porównywanie
+		// wprost, bo domyślne zrównuje „ń” z „n” albo, w bazie rozróżniającej wielkość liter, „A” z „a” nie
 		if r.d == PostgreSQL {
 			r.w(" ILIKE ")
 		} else {
 			r.w(" LIKE ")
 		}
 		r.node(n.Pattern)
+		if r.d == MySQL {
+			r.w(" COLLATE " + MySQLLikeCollation)
+		}
 		r.w(")")
 	case *syntax.SQLCase:
 		r.w("CASE")

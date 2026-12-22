@@ -494,10 +494,7 @@ func (x *exec) insertRow(t *schema.Table, r *row, link *schema.Column, parent an
 	for i := range cols {
 		holes[i] = m.hole(i + 1)
 	}
-	id, err := x.tx().Exec("INSERT INTO "+m.quote(t.Name.Text)+" ("+strings.Join(cols, ", ")+") VALUES ("+strings.Join(holes, ", ")+")", args)
-	if err != nil {
-		x.fail(ErrDatabase, "%v", err)
-	}
+	id := x.insert(t, "INSERT INTO "+m.quote(t.Name.Text)+" ("+strings.Join(cols, ", ")+") VALUES ("+strings.Join(holes, ", ")+")", args)
 	x.in.wrote = true
 	key := make([]any, len(t.PrimaryKey))
 	for i, c := range t.PrimaryKey {

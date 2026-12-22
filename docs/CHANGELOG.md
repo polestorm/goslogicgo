@@ -163,3 +163,7 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 - 2026-12-22: `form [X] for @Table autosave;` makes `first`, `prior`, `next` and `last` save a changed record
   before they move, instead of refusing (decision 156).
 - 2026-12-22: the example `cards` shows a record window with navigation and `autosave`.
+- 2026-12-22: the examples run on live MySQL and PostgreSQL servers in the tests of `tools/demo`
+  (`SLOGIC_TEST_ENGINE`). `sqldb.Create` writes the tables for the three engines. Found and fixed on the way: a
+  new row on PostgreSQL got no key back (now `insert … returning`), and `like` on MySQL treated letters with and
+  without marks as equal (now an explicit collation). Decision 158.
