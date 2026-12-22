@@ -1893,6 +1893,22 @@ z `tools/demo` przechodzą na PostgreSQL 19.0 i MySQL 9.6.0, uruchamiane przez `
 Sterowniki tylko w module `tools/demo`: `github.com/go-sql-driver/mysql` (MPL 2.0) i `github.com/jackc/pgx/v5`
 (MIT), oba w czystym Go (zgoda Michała z 2026-12-22). Biblioteka dalej nie ma zależności.
 
+<a id="159"></a>
+**159. [U] Dane połączenia z serwerem bazy: plik obok skryptów, hasło szyfrowane kluczem maszyny, zmienna
+środowiska ma pierwszeństwo** (Michał, 2026-12-22).
+
+- Program szuka pliku połączenia w swoim katalogu. Hasło wpisuje się w nim jawnie; przy pierwszym uruchomieniu
+  program zastępuje je zapisem zaszyfrowanym kluczem tej maszyny. Klucz leży poza katalogiem programu,
+  w katalogu ustawień użytkownika, więc skopiowany plik nie zdradza hasła, a na innej maszynie hasło wpisuje
+  się od nowa.
+- Zmienna środowiska z hasłem, gdy jest ustawiona, wygrywa z plikiem. To droga dla wdrożeń serwerowych: usługa,
+  kontener, katalog tylko do odczytu.
+- Gdy pliku nie da się przepisać, program rusza z hasłem jawnym i ostrzega.
+- Odrzucone: szyfrowanie stałym kluczem zaszytym w programie (kod jest publiczny, więc byłaby to ochrona
+  pozorna) i hasło w `app.slogic` (plik programu wędruje do repozytorium).
+- Do ustalenia: nazwa i format pliku, jego pola, stosunek pola silnika do wiersza `database … schema …`, nazwa
+  zmiennej, SQLite bez pliku połączenia.
+
 ## Kolejność prac
 
 1. Szkice programów i wybór składni (`docs/sketches.md`), wspólnie z Michałem.
