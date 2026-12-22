@@ -139,3 +139,5 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   `sqldb.NewLimited` and `Program.QueryLimit` interrupt a query that takes too long; `Watcher.Stop` ends `Run`.
 - 2026-12-22: `program.Open` removes the database file it has just made when the schema or `seed.sql` fails, so
   the next start reports the error again instead of running on empty tables.
+- 2026-12-22: `Program.EveryBrowser` tells browsers apart also in a program that signs nobody in, for a tool that
+  serves a program to many people; off unless the tool asks.

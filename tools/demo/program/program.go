@@ -58,6 +58,10 @@ type Program struct {
 	// program signs people in. Without Owner such a program runs, but nobody can sign in.
 	Owner    func(r *http.Request) (key string, value any, ok bool)
 	Sessions func(used bool)
+	// EveryBrowser makes Owner tell browsers apart also in a program that signs nobody in: every browser then
+	// has windows of its own, and Sessions always hears true. A tool that serves a program to many people at a
+	// public address sets it; on the local machine it is not needed. The settings of the user stay shared.
+	EveryBrowser bool
 	// Settings, when not empty, is the directory where the program keeps what its users set up: answers
 	// not to be asked again and the layout of tables.
 	Settings string
@@ -108,11 +112,15 @@ func (p *Program) Build() (http.Handler, error) {
 	if err != nil {
 		return nil, err
 	}
+	apart := loaded.Sessions || p.EveryBrowser
 	if p.Sessions != nil {
-		p.Sessions(loaded.Sessions)
+		p.Sessions(apart)
 	}
-	if loaded.Sessions && p.Owner != nil {
+	if apart && p.Owner != nil {
 		app.Owner = p.Owner
+		if app.SettingsOwner == nil { // program bez logowania: ustawienia wspólne, nie osobne dla każdego ciasteczka
+			app.SettingsOwner = func(any) string { return "local" }
+		}
 	}
 	if p.Settings != "" {
 		app.Settings = sform.FileSettings(p.Settings)

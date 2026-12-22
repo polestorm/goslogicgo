@@ -4,6 +4,8 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -973,4 +975,49 @@ func TestOpenRemovesUnfinishedDatabase(t *testing.T) {
 		t.Fatal(err)
 	}
 	db.Close()
+}
+
+// TestEveryBrowser: na życzenie narzędzia także program bez logowania rozróżnia przeglądarki: każda dostaje
+// ciasteczko i własne okna. Bez tego życzenia ciasteczka nie ma.
+func TestEveryBrowser(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.CopyFS(dir, os.DirFS(filepath.Join("..", "..", "examples", "contacts"))); err != nil {
+		t.Fatal(err)
+	}
+	for _, every := range []bool{false, true} {
+		store := program.NewSessions("/run/")
+		p := &program.Program{Dir: dir, Owner: store.Owner, Sessions: store.Use, EveryBrowser: every}
+		h, err := p.Build()
+		if err != nil {
+			t.Fatal(err)
+		}
+		h = store.Wrap(h)
+		open := func(cookie *http.Cookie) (*http.Cookie, string) {
+			r := httptest.NewRequest("GET", "/", nil)
+			if cookie != nil {
+				r.AddCookie(cookie)
+			}
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, r)
+			for _, c := range rec.Result().Cookies() {
+				cookie = c
+			}
+			return cookie, rec.Header().Get("Location")
+		}
+		first, _ := open(nil)
+		second, _ := open(nil)
+		p.Close()
+		if !every {
+			if first != nil {
+				t.Errorf("a cookie without EveryBrowser: %v", first)
+			}
+			continue
+		}
+		if first == nil || second == nil || first.Value == second.Value || first.Path != "/run/" {
+			t.Fatalf("cookies: %v and %v", first, second)
+		}
+		if again, _ := open(first); again.Value != first.Value {
+			t.Errorf("the browser got another session: %v", again)
+		}
+	}
 }
