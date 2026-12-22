@@ -310,6 +310,12 @@ func (x *exec) move(name string) flow {
 	if f := x.handlers("before", name, "", nil); f != flowNext {
 		return f
 	}
+	if x.changed() && in.autosave {
+		// zwykły save, z before i after: odmowa albo close z after save kończy także przejście
+		if f := x.action("save"); f != flowNext {
+			return f
+		}
+	}
 	if x.changed() {
 		panic(stopped{&UserError{Code: ErrUnsaved, Text: "the window has changes that were not saved; save or cancel them first"}})
 	}

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form name="AutoForm" caption="Item">
+  <edit name="Grp" caption="Group" required="true"/>
+  <edit name="Name" caption="Name" required="true"/>
+  <number name="Seen" caption="Seen" decimals="0"/>
+  <buttons>
+    <button name="First" caption="First" type="first"/>
+    <button name="Prior" caption="Prior" type="prior"/>
+    <button name="Next" caption="Next" type="next"/>
+    <button name="Last" caption="Last" type="last"/>
+    <button name="Save" caption="Save" type="save"/>
+  </buttons>
+</form>

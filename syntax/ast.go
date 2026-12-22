@@ -66,12 +66,14 @@ type Param struct {
 	Default Expr // nil when the parameter has no default value
 }
 
-// FormDecl is the first line of a window file: form [Name] for source as $record;
+// FormDecl is the first line of a window file: form [Name] for source as $record autosave;
 type FormDecl struct {
 	Pos    Pos
 	Name   Name
 	Source *Source // nil for a window without data
 	Record *Name   // the name given to the current record, or nil
+	// Autosave is true with the word autosave: first, prior, next and last save a changed record before they move.
+	Autosave bool
 }
 
 // BindDecl binds a grid to its data: detail [Lines] for @OrderLines; or grid [Products] for sql( … );

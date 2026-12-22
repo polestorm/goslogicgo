@@ -1830,6 +1830,27 @@ zapytanie z `limit`, bo tam kolejność wybiera wiersze. Gdy sortuje użytkownik
 klucz główny tabeli (jeśli siatka czyta jedną tabelę i ma go w wyniku), żeby wiersze o tej samej wartości nie
 zmieniały miejsc między stronami.
 
+#### 156
+
+**[U] Zapis automatyczny przy nawigacji włącza słowo `autosave` w deklaracji okna** (Michał, 2026-12-22;
+pomysł opcji jego, miejsce zapisu wybrane z trzech):
+
+```
+form [ItemForm] for @Items as $record autosave;
+```
+
+Z `autosave` czynności `first`, `prior`, `next` i `last` w oknie ze zmienionym rekordem wykonują najpierw
+zwykły `save` (z `before save` i `after save`), potem przechodzą. Bez tego słowa obowiązuje odmowa z pkt 154.
+Odrzucone: atrybut `<form recordsave="auto">` w pliku formularza (o rekordach wie tylko slogic, plik formularza
+opisuje wygląd) i ustawienie dla całego programu w `app.slogic` (okna jednego programu chcą różnych zachowań).
+Siatka związana wprost z tabelą zapisuje wiersz przy zatwierdzeniu bez tego słowa (pkt 144); siatka `detail`
+dalej czeka na `save` okna.
+
+[P] `autosave` jest słowem tylko w tym miejscu (jak `matching`), nie słowem zastrzeżonym; stoi na końcu
+deklaracji, po `as $rekord`. W oknie bez rekordu tabeli to błąd `name.autosave`. `fail` w `before save` zatrzymuje
+także przejście, a `close` w `after save` zamyka okno zamiast przejść: okno z nawigacją pisze `after save` bez
+`close`.
+
 ## Kolejność prac
 
 1. Szkice programów i wybór składni (`docs/sketches.md`), wspólnie z Michałem.

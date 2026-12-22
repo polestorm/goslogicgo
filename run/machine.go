@@ -326,14 +326,15 @@ type Instance struct {
 	tx    Tx   // transakcja bieżącego zdarzenia albo nil
 	wrote bool // zdarzenie zmieniło dane
 
-	table   *schema.Table               // tabela rekordu okna albo nil
-	recName string                      // nazwa rekordu małymi literami ("" bez nazwy)
-	rec     *row                        // wartości rekordu, także kolumn bez pola
-	isNew   bool                        // rekordu nie ma jeszcze w bazie
-	grids   map[string]*syntax.BindDecl // siatki okna, nazwy małymi literami
-	shown   map[string]map[string]*row  // siatka → klucz → wiersz ostatnio pokazanej strony
-	details map[string]*detail          // bufory wierszy siatek detail
-	nextRow int                         // licznik kluczy tymczasowych nowych wierszy
+	table    *schema.Table               // tabela rekordu okna albo nil
+	autosave bool                        // form … autosave: nawigacja zapisuje zmieniony rekord
+	recName  string                      // nazwa rekordu małymi literami ("" bez nazwy)
+	rec      *row                        // wartości rekordu, także kolumn bez pola
+	isNew    bool                        // rekordu nie ma jeszcze w bazie
+	grids    map[string]*syntax.BindDecl // siatki okna, nazwy małymi literami
+	shown    map[string]map[string]*row  // siatka → klucz → wiersz ostatnio pokazanej strony
+	details  map[string]*detail          // bufory wierszy siatek detail
+	nextRow  int                         // licznik kluczy tymczasowych nowych wierszy
 }
 
 type variable struct{ v any }
@@ -355,6 +356,7 @@ func (m *Machine) Open(window string, host Window) (*Instance, error) {
 			if d.Source != nil && d.Source.Table != nil && m.prog.Schema != nil {
 				in.table = m.prog.Schema.Table(d.Source.Table.Text)
 			}
+			in.autosave = d.Autosave
 			if d.Record != nil {
 				in.recName = strings.ToLower(d.Record.Text)
 			}

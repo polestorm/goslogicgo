@@ -408,6 +408,10 @@ func (p *parser) parseForm() Decl {
 		src := p.parseSource()
 		d.Source = &src
 		d.Record = p.parseAs()
+		if p.atWord("autosave") {
+			p.advance()
+			d.Autosave = true
+		}
 	}
 	p.expect(Semicolon)
 	return d

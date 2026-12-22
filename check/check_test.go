@@ -235,6 +235,30 @@ func TestLimitAndOrder(t *testing.T) {
 }
 
 // REQ: NAME-006, NAME-012
+// TestAutosave: autosave stoi tylko w oknie rekordu tabeli.
+// REQ: NAME-013
+func TestAutosave(t *testing.T) {
+	file := func(s string) *fstest.MapFile { return &fstest.MapFile{Data: []byte(s)} }
+	for decl, want := range map[string]string{
+		"form [W] for @T autosave;":                    "",
+		"form [W] for @T as $r autosave;":              "",
+		"form [W] for sql(select Id from T) autosave;": ErrAutosave,
+	} {
+		problems, err := Program(fstest.MapFS{
+			"app.slogic":  file("database \"x\" schema \"schema.sql\";\nstart [W];\n"),
+			"schema.sql":  file("schema for sqlite;\ncreate table T (Id int primary key auto);\n"),
+			"W.sform.xml": file("<form/>"), "W.slogic": file(decl + "\n"),
+		}, Options{})
+		got := ""
+		for _, p := range problems {
+			got += p.Code
+		}
+		if err != nil || got != want {
+			t.Errorf("%s: %q %v, want %q", decl, got, err, want)
+		}
+	}
+}
+
 func TestProgramName(t *testing.T) {
 	file := func(s string) *fstest.MapFile { return &fstest.MapFile{Data: []byte(s)} }
 	dir := fstest.MapFS{

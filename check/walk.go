@@ -37,6 +37,9 @@ func (c *fileCheck) run() {
 			if d.Source != nil {
 				c.source(*d.Source)
 			}
+			if d.Autosave && (d.Source == nil || d.Source.Table == nil) {
+				c.report(d.Name.Pos, ErrAutosave, "autosave needs a window of one record: form [%s] for @Table autosave;", d.Name.Text)
+			}
 		case *syntax.BindDecl:
 			c.grid(d.Name)
 			if d.Of != nil {

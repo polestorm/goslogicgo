@@ -1,0 +1,9 @@
+// Okno z zapisem automatycznym: nawigacja zapisuje zmieniony rekord.
+
+form [AutoForm] for @Items autosave;
+
+before save {
+  if [Name] == "Bad" {
+    fail [Name], "Zła nazwa";
+  }
+}

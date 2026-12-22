@@ -63,6 +63,7 @@ mniejsze od niczego, a rachunek z pustym daje puste. Wewnątrz `sql( … )` obow
 | Przepisanie po nazwach | `fill $row from sql(select Price, Unit …);`, `fill matching [Address] from @Customers([CustomerId]);` | własny | U |
 | Zmiana danych | `sql(update … );` jako osobna instrukcja | SQL | U |
 | Bieżący rekord okna | `form [CustomerForm] for @Customers as $record;`, potem `$record.Id` | `as` w SQL | U |
+| Zapis przy nawigacji | `form [ItemForm] for @Items as $record autosave;` | własny | U |
 | Wiązanie okna z tabelą | `form [OrderForm] for @Orders;` | własny | U |
 | Wiązanie tabeli podrzędnej | `detail [Lines] for @OrderLines;` | własny | U |
 | Wiązanie tabeli na ekranie | `grid [Products] for sql( … );` | własny | U |

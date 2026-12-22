@@ -342,7 +342,8 @@ before delete in [Lines] as $row { … }        // czynność siatki dostaje wie
 - `save` nie zamyka okna.
 - `first`, `prior`, `next` i `last` przechodzą do innego rekordu tabeli okna w kolejności klucza głównego
   ([154](adr/0001-scope-and-language.md#154)). Na końcu tabeli okno zostaje na swoim rekordzie. Okno z niezapisanymi zmianami odmawia przejścia:
-  najpierw `save` albo anulowanie. `before next { … }` może przejście zatrzymać, `after next { … }` widzi już
+  najpierw `save` albo anulowanie. Słowo `autosave` na końcu deklaracji (`form [X] for @T as $r autosave;`)
+  zmienia odmowę w zapis: przejście wykonuje najpierw zwykły `save` ([156](adr/0001-scope-and-language.md#156)). `before next { … }` może przejście zatrzymać, `after next { … }` widzi już
   nowy rekord.
 
 ## 11. Reguły

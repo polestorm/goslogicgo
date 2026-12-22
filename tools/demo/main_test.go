@@ -1074,7 +1074,7 @@ func TestGridOrder(t *testing.T) {
 
 // TestNavigation: first, prior, next i last chodzą po tabeli okna w kolejności klucza; na końcu okno zostaje
 // na swoim rekordzie; before może zatrzymać, after widzi nowy rekord; niezapisana zmiana zatrzymuje przejście.
-// REQ: RUN-034
+// REQ: RUN-034, RUN-035
 func TestNavigation(t *testing.T) {
 	a := loadDir(t, "testdata/browse", "browse")
 	w, err := a.open("ItemForm", []any{int64(2)})
@@ -1107,6 +1107,21 @@ func TestNavigation(t *testing.T) {
 	w.must("", "action", save)
 	if err := move("first"); err != nil || w.props["name.value"] != "Delta" {
 		t.Fatalf("first after save: %v %v", w.props["name.value"], err)
+	}
+	// autosave: przejście zapisuje zmianę; odmowa w before save zatrzymuje także przejście
+	auto, err := a.open("AutoForm", []any{int64(2)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	next := map[string]any{"action": "next"}
+	auto.props["name.value"] = "Alfa 2"
+	auto.must("", "action", next)
+	if got := a.scalar(`select "Name" from "Items" where "Id" = 2`); got != "Alfa 2" || auto.props["name.value"] != "Beta" {
+		t.Fatalf("autosave: saved %v, now on %v", got, auto.props["name.value"])
+	}
+	auto.props["name.value"] = "Bad"
+	if err := auto.in.Handle("", "action", next); !errors.As(err, &user) || user.Control != "Name" || a.scalar(`select "Name" from "Items" where "Id" = 3`) != "Beta" {
+		t.Fatalf("autosave refused by before save: %v", err)
 	}
 	// nowy rekord: „prior” idzie do ostatniego
 	fresh, err := a.open("ItemForm", nil)

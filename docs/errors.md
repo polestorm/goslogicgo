@@ -79,6 +79,7 @@ Reported by package `check` (`slogic check DIR`), together with the errors of ev
 | `name.unknown-table` | A table the schema does not have, or a table or alias the query does not have. |
 | `name.unknown-column` | A column that no table of the query has, a column of `insert` or `update` that its table does not have, or a number of values that does not match the columns of `insert`. |
 | `name.ambiguous-column` | A column without its table that several tables of the query have. |
+| `name.autosave` | `autosave` after `form` in a window that shows no record of a table. |
 | `name.key-count` | `@Table(…)` or `open [Window](…)` with a number of values other than the columns of the primary key, on a table without a primary key, or on a window that shows no record. |
 | `name.unknown-function` | A function, or a file of shared functions, that does not exist. |
 | `name.arg-count` | A function called with the wrong number of values. |

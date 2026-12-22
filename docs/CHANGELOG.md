@@ -160,3 +160,5 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 - 2026-12-22: the query of a grid no longer sorts twice: the author's `order by` goes to the database only when
   the user has not sorted the grid, and never for the count of rows. A sort by the user ends with the primary
   key, so rows with equal values keep their place between pages (decision 155).
+- 2026-12-22: `form [X] for @Table autosave;` makes `first`, `prior`, `next` and `last` save a changed record
+  before they move, instead of refusing (decision 156).
