@@ -45,6 +45,8 @@ Early: the language is designed, a program is checked as a whole, and the smalle
 
 - [docs/spec.md](docs/spec.md): the language (in Polish), with links to the decisions in `docs/adr/`.
 - [examples/](examples/): small programs, the largest is `invoices/`.
+- `syntax.Vocab()`: the words, built-in functions, window events and properties of the language with
+  descriptions, for editors that complete and explain code.
 - [docs/errors.md](docs/errors.md): error codes. [docs/testing.md](docs/testing.md): what the tests check
   (in Polish).
 

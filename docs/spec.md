@@ -516,7 +516,7 @@ kontrolki nie da się przekazać jako argumentu ([106](adr/0001-scope-and-langua
 
 ### Wbudowane
 
-Jedna lista, ta sama w kodzie i w `sql( … )`, z tym samym wynikiem ([90](adr/0001-scope-and-language.md#90), [91](adr/0001-scope-and-language.md#91), [95](adr/0001-scope-and-language.md#95)):
+Listę z opisami i liczbą argumentów podaje narzędziom `syntax.Vocab()`. Jedna lista, ta sama w kodzie i w `sql( … )`, z tym samym wynikiem ([90](adr/0001-scope-and-language.md#90), [91](adr/0001-scope-and-language.md#91), [95](adr/0001-scope-and-language.md#95)):
 
 | Grupa | Funkcje |
 |---|---|

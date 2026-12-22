@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+
+	"github.com/polestorm/goslogicgo/syntax"
 )
 
 // TestExamples: każdy program z examples/ przechodzi sprawdzenie bez uwag.
@@ -291,5 +293,17 @@ func TestProgramName(t *testing.T) {
 	dir["app.slogic"] = file("program \"Faktury\";\n")
 	if loaded, errs, _ = Load(dir, Options{}); len(errs) > 0 || loaded.Name != "Faktury" || loaded.Version != "" {
 		t.Errorf("without a version: %q %q %v", loaded.Name, loaded.Version, errs)
+	}
+}
+
+// REQ: API-006
+func TestVocabularyFunctions(t *testing.T) {
+	for _, f := range syntax.Vocab().Functions {
+		if _, inCode := codeFunction(strings.ToLower(f.Name)); inCode != f.Code {
+			t.Errorf("function %s: the vocabulary says Code is %v, the checker says %v", f.Name, f.Code, inCode)
+		}
+		if fn, ok := codeFunction(strings.ToLower(f.Name)); ok && (fn.MinArgs != f.MinArgs || fn.MaxArgs != f.MaxArgs) {
+			t.Errorf("function %s: arguments %d–%d, the checker has %d–%d", f.Name, f.MinArgs, f.MaxArgs, fn.MinArgs, fn.MaxArgs)
+		}
 	}
 }

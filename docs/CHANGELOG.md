@@ -167,3 +167,6 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   (`SLOGIC_TEST_ENGINE`). `sqldb.Create` writes the tables for the three engines. Found and fixed on the way: a
   new row on PostgreSQL got no key back (now `insert … returning`), and `like` on MySQL treated letters with and
   without marks as equal (now an explicit collation). Decision 158.
+- 2026-12-22: `syntax.Vocab()` gives tools the vocabulary of the language: words with their kind, description and
+  insertion pattern, built-in functions with signature, result and where they may be called, the events of a
+  window and the properties written after a dot. Tests keep it in step with the parser and the checker.
