@@ -1855,7 +1855,7 @@ także przejście, a `close` w `after save` zamyka okno zamiast przejść: okno 
 
 **[U] Żywe bazy: serwery zainstalowane na komputerze, bez kontenerów; celem jest MySQL, nie MariaDB** (Michał,
 2026-12-22). Testy na MySQL i PostgreSQL biegną na serwerach z Homebrew na Macu właściciela (2026-12-22:
-PostgreSQL 19.0, MySQL 26.7.0); każdy test zakłada własną bazę i sprząta po sobie. Kontenery z przypiętymi
+PostgreSQL 19.0, serwer MySQL 9.6.0); każdy test zakłada własną bazę i sprząta po sobie. Kontenery z przypiętymi
 wersjami dojdą dopiero w CI. MariaDB jest bliska MySQL, ale to inny silnik (`RETURNING`, sekwencje, `CHECK`,
 JSON); dodamy ją jako osobny przebieg, gdy będzie potrzebna.
 
