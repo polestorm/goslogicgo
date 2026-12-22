@@ -1778,6 +1778,21 @@ ostrzega. Trzymają się go przykłady (przepisane 2026-12-22), a edytor wstawia
 [P] Kolejność zdarzeń jednej kontrolki: jak w słowniku sform. Automatycznego porządkowania istniejącego kodu
 nie ma: komentarz między blokami nie zawsze należy do jednego z nich.
 
+#### 153
+
+**[U] Czytnik skryptów SQL jest pakietem goslogicgo, obok `schema`, nie w jego wnętrzu** (Michał, 2026-12-22,
+decyzja podana w sesji STUDIO i przekazana stamtąd). Pakiet `sqlimport` czyta skrypt bazy zapisany dla SQLite,
+MySQL albo PostgreSQL i oddaje tabele jako schemat slogic; o wszystkim, co pominął albo zmienił, mówi
+w uwagach. Powstał w gostudiogo (`internal/sqlimport`, commit `daef3d0`) i przeszedł tu bez zmian w kodzie
+2026-12-22, razem z testami i skryptami Chinook i Sakila. Powód: zależy tylko od `schema` i biblioteki
+standardowej, a przyda się każdemu narzędziu, nie tylko edytorowi. Osobny pakiet, bo `schema` czyta nasz własny
+zapis i ma zostać mały; czytnik cudzego SQL-a rośnie swoim tempem. Kreator importu i generowanie okien,
+formularzy i skryptów zostają w edytorze.
+
+[P] Uwagi czytnika (`Note.Text`) to zdania po angielsku bez stałego kodu, bo nie są błędami biblioteki:
+skrypt z uwagami jest przeczytany. Fuzzingu pakiet jeszcze nie ma, choć czyta cudze wejście; dojdzie
+z pierwszą kampanią biblioteki.
+
 ## Kolejność prac
 
 1. Szkice programów i wybór składni (`docs/sketches.md`), wspólnie z Michałem.

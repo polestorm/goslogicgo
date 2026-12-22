@@ -147,3 +147,6 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   a schema.
 - 2026-12-22: the examples follow one order in a window script: declarations, rules, events of the window,
   events of controls by control, functions (decision 152).
+- 2026-12-22: package `sqlimport` reads a database script written for SQLite, MySQL or PostgreSQL and gives its
+  tables as a slogic schema, with notes about everything it skipped or changed. It comes unchanged from the
+  editor (gostudiogo), with its tests on the Chinook and Sakila scripts (decision 153).

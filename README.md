@@ -34,6 +34,8 @@ Early: the language is designed, a program is checked as a whole, and the smalle
   machine counts its steps, so a program stops at the same place on every machine.
 - Queries are written for SQLite, MySQL and PostgreSQL with every value as a parameter (package `sqltext`);
   only the SQLite text has been run on a database so far.
+- A database script written for SQLite, MySQL or PostgreSQL becomes a slogic schema (package `sqlimport`); what
+  the schema cannot hold is skipped and reported in notes.
 - Not there yet: editing rows in a grid, MySQL and PostgreSQL on a live database.
 - No release and no fuzzing campaign yet; see [docs/test-log.md](docs/test-log.md).
 

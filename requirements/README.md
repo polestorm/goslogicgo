@@ -14,6 +14,7 @@ Każde wymaganie ma identyfikator `PREFIKS-nnn`. Testy odwołują się do nich p
 | `RUN` | `run.md` | maszyna: rachunek, polecenia, reguły, błędy i limity, baza, rekord okna, siatki, otwieranie okien | 4a–4c | przyjęte |
 | `SQLT` | `sqltext.md` | tekst zapytania dla każdego silnika, wartości jako parametry | 4b | przyjęte |
 | `SQLDB` | `sqldb.md` | połączenie maszyny z `database/sql` | 4b2 | przyjęte |
+| `IMP` | `sqlimport.md` | czytnik skryptów SQL: tabele ze skryptu SQLite, MySQL i PostgreSQL jako schemat slogic | narzędzia | przyjęte |
 | `SAFE` | `safety.md` | zależności, importy, wrogie wejście | 0–1 | przyjęte |
 | `DET` | `determinism.md` | powtarzalność wyniku | 1 | przyjęte |
 | `API` | `api.md` | repozytorium, kody błędów | 0–1 | przyjęte |

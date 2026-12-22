@@ -18,4 +18,11 @@ boxes. No such tool was used or run for the parser.
 
 ## Data by other authors
 
-None.
+The tests of package `sqlimport` read the schema scripts of two sample databases, kept in `sqlimport/testdata`
+with their licences; the `README.md` next to each gives the source, the commit and the checksums:
+
+- Chinook Database, Copyright (c) 2008-2024 Luis Rocha, MIT License;
+- Sakila Sample Database, Copyright (c) 2006, MySQL AB (BSD License), in the ports of jOOQ, Copyright (c) 2021,
+  jOOQ Object Oriented Querying (BSD 2-Clause License).
+
+They are input for the reader, nothing is copied from them into the code.
