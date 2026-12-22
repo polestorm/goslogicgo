@@ -1811,7 +1811,9 @@ który by jej potrzebował.
 - na końcu tabeli okno zostaje na swoim rekordzie, bez komunikatu; `before` się wykonuje, `after` nie;
 - `before next { fail …; }` zatrzymuje przejście, `after next` widzi już nowy rekord; siatki `detail` czytają
   wiersze nowego rekordu;
-- okno z niezapisanymi zmianami odmawia przejścia komunikatem `run.unsaved` („zapisz albo anuluj”); zmianą jest
+- **[U]** (Michał, 2026-12-22: „może być A”) okno z niezapisanymi zmianami odmawia przejścia komunikatem
+  `run.unsaved` („zapisz albo anuluj”); to zachowanie domyślne, zapis automatyczny ma być do włączenia
+  (zapis jeszcze nieustalony); zmianą jest
   pole inne niż wczytane (w nowym rekordzie: inne niż po `after new`) i zmieniony wiersz siatki `detail`;
 - z nowego rekordu `prior` idzie do ostatniego, `next` nie robi nic; `first` i `last` działają;
 - klucz z kilku kolumn jest porównywany kolumna po kolumnie.
