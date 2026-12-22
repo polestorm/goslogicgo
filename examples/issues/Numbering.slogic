@@ -1,22 +1,22 @@
 // Numeracja zgłoszeń: jeden licznik na serię i rok, w tabeli Counters.
 
 function take($series: text, $year: int): text {
-    let $current = sql(select Value from Counters where Series = $series and Period = $year);
-    if $current.isEmpty {
-        sql(insert into Counters (Series, Period, Value) values ($series, $year, 1));
-        return "{$series}/{$year}/001";
-    }
-    sql(update Counters set Value = $current + 1 where Series = $series and Period = $year);
-    return "{$series}/{$year}/{pad($current + 1)}";
+  let $current = sql(select Value from Counters where Series = $series and Period = $year);
+  if $current.isEmpty {
+    sql(insert into Counters (Series, Period, Value) values ($series, $year, 1));
+    return "{$series}/{$year}/001";
+  }
+  sql(update Counters set Value = $current + 1 where Series = $series and Period = $year);
+  return "{$series}/{$year}/{pad($current + 1)}";
 }
 
 // Numer na trzech cyfrach: 7 → 007.
 function pad($n: int): text {
-    if $n < 10 {
-        return "00{$n}";
-    }
-    if $n < 100 {
-        return "0{$n}";
-    }
-    return "{$n}";
+  if $n < 10 {
+    return "00{$n}";
+  }
+  if $n < 100 {
+    return "0{$n}";
+  }
+  return "{$n}";
 }

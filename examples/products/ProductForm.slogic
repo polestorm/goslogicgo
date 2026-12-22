@@ -3,24 +3,24 @@
 form [ProductForm] for @Products as $record;
 
 rules {
-    // [CategoryId].Vat to kolumna rekordu wskazanego w polu wyboru.
-    [Vat]   = [CategoryId].Vat;
-    [Gross] = round([Net] * (100 + [Vat]) / 100, 2);
+  // [CategoryId].Vat to kolumna rekordu wskazanego w polu wyboru.
+  [Vat]   = [CategoryId].Vat;
+  [Gross] = round([Net] * (100 + [Vat]) / 100, 2);
 }
 
 after new {
-    [Stock] = 0;
+  [Stock] = 0;
 }
 
 before save {
-    [Code] = upper(trim([Code]));
-    let $same = sql(select count(*) from Products where Code = [Code] and Id != coalesce($record.Id, 0));
-    if $same > 0 {
-        fail [Code], "Taki kod ma już inny produkt";
-    }
-    if [Withdrawn].isSet and [Stock] > 0 {
-        fail [Withdrawn], "Wycofany produkt nie może mieć stanu";
-    }
+  [Code] = upper(trim([Code]));
+  let $same = sql(select count(*) from Products where Code = [Code] and Id != coalesce($record.Id, 0));
+  if $same > 0 {
+    fail [Code], "Taki kod ma już inny produkt";
+  }
+  if [Withdrawn].isSet and [Stock] > 0 {
+    fail [Withdrawn], "Wycofany produkt nie może mieć stanu";
+  }
 }
 
 after save   { close $record.Id; }

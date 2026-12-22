@@ -3,11 +3,11 @@
 // Następny numer serii w danym roku, np. FV/2026/17.
 // Zmienna zawsze ma znak $, więc może nazywać się jak kolumna: Series to kolumna, $series to parametr.
 function nextNumber($series: text, $period: int): text {
-    let $current = sql(select Value from Counters where Series = $series and Period = $period);
-    if $current.isEmpty {
-        sql(insert into Counters (Series, Period, Value) values ($series, $period, 1));
-        return "{$series}/{$period}/1";
-    }
-    sql(update Counters set Value = $current + 1 where Series = $series and Period = $period);
-    return "{$series}/{$period}/{$current + 1}";
+  let $current = sql(select Value from Counters where Series = $series and Period = $period);
+  if $current.isEmpty {
+    sql(insert into Counters (Series, Period, Value) values ($series, $period, 1));
+    return "{$series}/{$period}/1";
+  }
+  sql(update Counters set Value = $current + 1 where Series = $series and Period = $period);
+  return "{$series}/{$period}/{$current + 1}";
 }

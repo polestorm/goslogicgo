@@ -4,5 +4,5 @@
 form [Hello];
 
 rules {
-    [Greeting] = "Witaj, {[Name] ?? "świecie"}!";
+  [Greeting] = "Witaj, {[Name] ?? "świecie"}!";
 }

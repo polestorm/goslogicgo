@@ -6,39 +6,39 @@
 form [CustomerForm] for @Customers as $record;
 
 after new {
-    [PayDays] = 14;
+  [PayDays] = 14;
 }
 
 before save {
-    // NIP jest nieobowiązkowy, ale podany musi mieć 10 cyfr.
-    if [TaxId].isSet and length([TaxId]) != 10 {
-        fail [TaxId], "NIP ma 10 cyfr";
-    }
+  // NIP jest nieobowiązkowy, ale podany musi mieć 10 cyfr.
+  if [TaxId].isSet and length([TaxId]) != 10 {
+    fail [TaxId], "NIP ma 10 cyfr";
+  }
 }
 
 before delete {
-    let $used = sql(select count(*) from Invoices where CustomerId = $record.Id);
-    if $used > 0 {
-        fail "Klient ma {$used} faktur i nie można go usunąć";
-    }
+  let $used = sql(select count(*) from Invoices where CustomerId = $record.Id);
+  if $used > 0 {
+    fail "Klient ma {$used} faktur i nie można go usunąć";
+  }
 }
 
 // Faktura dla tego klienta: as $inv nazywa nowy rekord otwieranego okna na czas bloku. Wartości trafiają do
 // okna faktury przed jego pokazaniem, a do bazy dopiero po zapisie w tamtym oknie.
 on click in [NewInvoice] {
-    new [InvoiceForm] as $inv {
-        $inv.CustomerId = $record.Id;
-        $inv.PayDays    = [PayDays];
-    }
+  new [InvoiceForm] as $inv {
+    $inv.CustomerId = $record.Id;
+    $inv.PayDays    = [PayDays];
+  }
 }
 
 // Otwarcie okna z wartościami: blok ustawia pola otwieranego okna, zanim się pokaże.
 // Nawias po nazwie okna zawiera wyłącznie klucz rekordu, a lista faktur rekordu nie ma, więc nawiasu brak.
 on click in [ShowInvoices] {
-    open [InvoicesWindow] as $list {
-        $list.Search     = [Name];
-        $list.OnlyUnpaid = true;
-    }
+  open [InvoicesWindow] as $list {
+    $list.Search     = [Name];
+    $list.OnlyUnpaid = true;
+  }
 }
 
 // Okno zamyka się z wartością: dostaje ją ten, kto napisał let $id = new [CustomerForm];

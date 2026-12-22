@@ -4,10 +4,10 @@
 form [CustomersWindow];
 
 grid [Customers] for sql(
-    select Id, Name, City, TaxId, Discount, Since, Active
-    from Customers
-    where (Name like '%' || [Search] || '%' or City like '%' || [Search] || '%')
-      and (Active = true or not [OnlyActive])
+  select Id, Name, City, TaxId, Discount, Since, Active
+  from Customers
+  where (Name like '%' || [Search] || '%' or City like '%' || [Search] || '%')
+    and (Active = true or not [OnlyActive])
 );
 
 on click in [New] { new [CustomerForm]; }

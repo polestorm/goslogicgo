@@ -5,11 +5,11 @@ form [ProductsWindow];
 // Tabela dopisuje do zapytania sortowanie, filtry kolumn i stronę, więc z bazy
 // przychodzi tylko 50 wierszy. Zapytanie przelicza się, gdy zmieni się [Search] albo [OnlyAvailable].
 grid [Products] for sql(
-    select p.Id, p.Code, p.Name, c.Name as Category, p.Price, p.Stock
-    from Products p
-    join Categories c on c.Id = p.CategoryId
-    where (p.Code like [Search] || '%' or p.Name like '%' || [Search] || '%')
-      and (p.Withdrawn is null or not [OnlyAvailable])
+  select p.Id, p.Code, p.Name, c.Name as Category, p.Price, p.Stock
+  from Products p
+  join Categories c on c.Id = p.CategoryId
+  where (p.Code like [Search] || '%' or p.Name like '%' || [Search] || '%')
+    and (p.Withdrawn is null or not [OnlyAvailable])
 );
 
 // Zdarzeń nie deklaruje plik formularza; obsługa wskazuje kontrolkę po nazwie.

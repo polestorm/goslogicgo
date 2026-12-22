@@ -1749,6 +1749,14 @@ Stan: zrobione 2026-12-21 (parser, sprawdzanie, maszyna z interfejsem `run.Sessi
 obu narzędzi; przykład `login`). Sprawdzone w Chrome: gość trafia do logowania także z adresu okna, po
 zalogowaniu pasek pokazuje nazwę, wylogowanie wraca do logowania.
 
+#### 151
+
+**[U] Wcięcie w kodzie slogic to dwie spacje na poziom** (Michał, 2026-12-22), tak jak w plikach `*.sform.xml`,
+żeby skrypt i formularz otwarte obok siebie w edytorze wyglądały jednakowo. Odrzucone: cztery spacje (dotychczasowy
+zwyczaj przykładów). To zwyczaj, nie reguła języka: kompilator wcięć nie sprawdza. Przykłady i bloki kodu
+w `docs/spec.md` i `docs/syntax.md` przepisane 2026-12-22; wyrównanie wewnątrz `sql( … )` zostało. Pliki
+`schema.sql` i starsze punkty tego dokumentu zostają, jak były.
+
 ## Kolejność prac
 
 1. Szkice programów i wybór składni (`docs/sketches.md`), wspólnie z Michałem.

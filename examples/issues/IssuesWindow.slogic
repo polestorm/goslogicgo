@@ -3,26 +3,26 @@
 form [IssuesWindow];
 
 grid [Issues] for sql(
-    select Id, Number, Title, Kind, Status, Due, Owner
-    from Issues
-    where (Number like '%' || [Search] || '%'
-           or Title like '%' || [Search] || '%'
-           or coalesce(Owner, '') like '%' || [Search] || '%')
-      and (Status != 'zamknięta' or not [OnlyOpen])
-      and ((Due < today() and Status != 'zamknięta') or not [OnlyOverdue])
+  select Id, Number, Title, Kind, Status, Due, Owner
+  from Issues
+  where (Number like '%' || [Search] || '%'
+         or Title like '%' || [Search] || '%'
+         or coalesce(Owner, '') like '%' || [Search] || '%')
+    and (Status != 'zamknięta' or not [OnlyOpen])
+    and ((Due < today() and Status != 'zamknięta') or not [OnlyOverdue])
 );
 
 // Reguły mogą pytać bazę: liczniki przeliczają się same po każdym zdarzeniu, które coś zapisało,
 // także po zamknięciu okna zgłoszenia.
 rules {
-    [OpenCount]    = sql(select count(*) from Issues where Status != 'zamknięta');
-    [OverdueCount] = sql(select count(*) from Issues where Status != 'zamknięta' and Due < today());
+  [OpenCount]    = sql(select count(*) from Issues where Status != 'zamknięta');
+  [OverdueCount] = sql(select count(*) from Issues where Status != 'zamknięta' and Due < today());
 }
 
 on click in [New] {
-    new [IssueForm];
+  new [IssueForm];
 }
 
 on open in [Issues] as $row {
-    open [IssueForm]($row.Id);
+  open [IssueForm]($row.Id);
 }

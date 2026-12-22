@@ -1,5 +1,5 @@
 // Plik z funkcjami wspólnymi: nie ma okna, tylko funkcje. Wywołanie z innego pliku: Pricing.gross($net, $rate).
 
 function gross($net: decimal, $rate: decimal): decimal {
-    return round($net * (1 + $rate / 100), 2);
+  return round($net * (1 + $rate / 100), 2);
 }

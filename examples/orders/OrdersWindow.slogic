@@ -3,10 +3,10 @@
 form [OrdersWindow];
 
 grid [Orders] for sql(
-    select o.Id, o.Number, o.OrderDate, c.Name as Customer,
-           (select sum(l.Quantity * l.Price) from OrderLines l where l.OrderId = o.Id) as Total
-    from Orders o
-    join Customers c on c.Id = o.CustomerId
+  select o.Id, o.Number, o.OrderDate, c.Name as Customer,
+         (select sum(l.Quantity * l.Price) from OrderLines l where l.OrderId = o.Id) as Total
+  from Orders o
+  join Customers c on c.Id = o.CustomerId
 );
 
 on click in [New]         { new [OrderForm]; }

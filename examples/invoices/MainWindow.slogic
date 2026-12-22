@@ -5,11 +5,11 @@ form [MainWindow];
 // Okno nie ma własnej tabeli; siatka pokazuje wynik zapytania.
 // PaidDate.isEmpty znaczy „nie wypełniono”; daysBetween to ta sama funkcja co w kodzie.
 grid [Overdue] for sql(
-    select i.Id, i.Number, c.Name as Customer, i.DueDate,
-           daysBetween(i.DueDate, current_date) as DaysLate
-    from Invoices i
-    join Customers c on c.Id = i.CustomerId
-    where i.PaidDate.isEmpty and i.DueDate < current_date
+  select i.Id, i.Number, c.Name as Customer, i.DueDate,
+         daysBetween(i.DueDate, current_date) as DaysLate
+  from Invoices i
+  join Customers c on c.Id = i.CustomerId
+  where i.PaidDate.isEmpty and i.DueDate < current_date
 );
 
 // Pozycja menu działa jak przycisk. Okna dołącza samo użycie nazwy.

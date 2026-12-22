@@ -5,12 +5,12 @@ form [HomeWindow];
 grid [Users] for sql(select Id, Login, FullName, Role, Active from Users);
 
 on create {
-    // user.id to klucz podany w login; w zapytaniu stoi zmienna, bo sql( … ) czyta nazwy z kropką jako kolumny
-    let $id = user.id;
-    let $me = sql(select FullName, Role from Users where Id = $id);
-    [FullName]  = $me.FullName;
-    [Role]      = $me.Role;
-    [LastLogin] = sql(select LastLogin from Users where Id = $id);
+  // user.id to klucz podany w login; w zapytaniu stoi zmienna, bo sql( … ) czyta nazwy z kropką jako kolumny
+  let $id = user.id;
+  let $me = sql(select FullName, Role from Users where Id = $id);
+  [FullName]  = $me.FullName;
+  [Role]      = $me.Role;
+  [LastLogin] = sql(select LastLogin from Users where Id = $id);
 }
 
 // logout zamyka okna tej osoby i wraca do okna logowania.
@@ -18,15 +18,15 @@ on click in [SignOut] { logout; }
 
 // Zmiana hasła: passwordHash losuje sól i oddaje zapis, który trafia do bazy; samo hasło nie jest zapisywane.
 on click in [ChangePassword] {
-    if length([NewPassword] ?? "") < 8 {
-        fail [NewPassword], "Hasło ma mieć co najmniej 8 znaków";
-    }
-    if [NewPassword] != [RepeatPassword] {
-        fail [RepeatPassword], "Hasła się różnią";
-    }
-    let $id   = user.id;
-    let $hash = passwordHash([NewPassword]);
-    sql(update Users set Password = $hash where Id = $id);
-    [NewPassword]    = null;
-    [RepeatPassword] = null;
+  if length([NewPassword] ?? "") < 8 {
+    fail [NewPassword], "Hasło ma mieć co najmniej 8 znaków";
+  }
+  if [NewPassword] != [RepeatPassword] {
+    fail [RepeatPassword], "Hasła się różnią";
+  }
+  let $id   = user.id;
+  let $hash = passwordHash([NewPassword]);
+  sql(update Users set Password = $hash where Id = $id);
+  [NewPassword]    = null;
+  [RepeatPassword] = null;
 }

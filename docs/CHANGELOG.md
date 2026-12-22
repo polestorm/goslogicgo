@@ -141,3 +141,4 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   the next start reports the error again instead of running on empty tables.
 - 2026-12-22: `Program.EveryBrowser` tells browsers apart also in a program that signs nobody in, for a tool that
   serves a program to many people; off unless the tool asks.
+- 2026-12-22: slogic code in the examples and documents is indented by two spaces, like the form files (decision 151).

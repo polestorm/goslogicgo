@@ -6,18 +6,18 @@ form [Calculator];
 // Stawka zaczyna od 23 i widać ją w polu; pusta stawka liczy się jak zero, więc okno nie liczy niczego,
 // czego użytkownik nie widzi.
 on create {
-    [Rate] = 23;
+  [Rate] = 23;
 }
 
 rules {
-    [Vat]   = round(([Net] ?? 0) * ([Rate] ?? 0) / 100, 2);
-    [Gross] = ([Net] ?? 0) + [Vat];
+  [Vat]   = round(([Net] ?? 0) * ([Rate] ?? 0) / 100, 2);
+  [Gross] = ([Net] ?? 0) + [Vat];
 }
 
 // Pętla po kontrolkach kontenera: każde pole liczbowe w [Inputs] dostaje pustą wartość.
 // Krócej niż wiersz na pole, a nowe pole dodane do [Inputs] wyczyści się bez zmiany skryptu.
 on click in [Clear] {
-    for $field in [Inputs].number {
-        $field.value = null;
-    }
+  for $field in [Inputs].number {
+    $field.value = null;
+  }
 }

@@ -3,24 +3,24 @@
 form [ProductsWindow];
 
 grid [Products] for sql(
-    select p.Id, p.Code, p.Name, c.Name as Category, p.Net,
-           round(p.Net * (100 + c.Vat) / 100, 2) as Gross, p.Stock
-    from Products p
-    join Categories c on c.Id = p.CategoryId
-    where (p.Code like '%' || [Search] || '%' or p.Name like '%' || [Search] || '%')
-      and (p.Stock > 0 or not [InStock])
-      and (p.Withdrawn is null or [WithWithdrawn])
+  select p.Id, p.Code, p.Name, c.Name as Category, p.Net,
+         round(p.Net * (100 + c.Vat) / 100, 2) as Gross, p.Stock
+  from Products p
+  join Categories c on c.Id = p.CategoryId
+  where (p.Code like '%' || [Search] || '%' or p.Name like '%' || [Search] || '%')
+    and (p.Stock > 0 or not [InStock])
+    and (p.Withdrawn is null or [WithWithdrawn])
 );
 
 // Reguła pyta bazę i przelicza się sama po każdym zdarzeniu, także po zamknięciu okna produktu.
 rules {
-    [StockValue] = sql(select coalesce(sum(Net * Stock), 0) from Products where Withdrawn is null);
+  [StockValue] = sql(select coalesce(sum(Net * Stock), 0) from Products where Withdrawn is null);
 }
 
 on click in [New] {
-    new [ProductForm];
+  new [ProductForm];
 }
 
 on open in [Products] as $row {
-    open [ProductForm]($row.Id);
+  open [ProductForm]($row.Id);
 }

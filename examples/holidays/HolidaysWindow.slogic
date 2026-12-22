@@ -5,30 +5,30 @@ form [HolidaysWindow];
 grid [Holidays] for sql(select Id, Day, Name, Movable from Holidays where year(Day) = [Year]);
 
 on create {
-    [Year] = year(today());
-    [From] = today();
-    [To]   = addMonths(today(), 1);
+  [Year] = year(today());
+  [From] = today();
+  [To]   = addMonths(today(), 1);
 }
 
 on click in [Generate] {
-    Calendar.generate([Year]);
+  Calendar.generate([Year]);
 }
 
 on click in [Count] {
-    if [From].isEmpty or [To].isEmpty {
-        fail [From], "Podaj obie daty";
-    }
-    if [To] < [From] {
-        fail [To], "Data końcowa jest wcześniejsza niż początkowa";
-    }
-    if daysBetween([From], [To]) > 3660 {
-        fail [To], "Najwyżej dziesięć lat naraz";
-    }
-    // Licznik potrzebuje świąt każdego roku z zakresu; brakujące lata dolicza sam.
-    let $year = year([From]);
-    while $year <= year([To]) {
-        Calendar.ensure($year);
-        $year = $year + 1;
-    }
-    [WorkDays] = Calendar.workDays([From], [To]);
+  if [From].isEmpty or [To].isEmpty {
+    fail [From], "Podaj obie daty";
+  }
+  if [To] < [From] {
+    fail [To], "Data końcowa jest wcześniejsza niż początkowa";
+  }
+  if daysBetween([From], [To]) > 3660 {
+    fail [To], "Najwyżej dziesięć lat naraz";
+  }
+  // Licznik potrzebuje świąt każdego roku z zakresu; brakujące lata dolicza sam.
+  let $year = year([From]);
+  while $year <= year([To]) {
+    Calendar.ensure($year);
+    $year = $year + 1;
+  }
+  [WorkDays] = Calendar.workDays([From], [To]);
 }

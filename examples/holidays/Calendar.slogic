@@ -2,69 +2,69 @@
 
 // Niedziela wielkanocna, algorytm Meeusa, Jonesa i Butchera: same dzielenia całkowite i reszty.
 function easter($year: int): date {
-    let $a = mod($year, 19);
-    let $b = div($year, 100);
-    let $c = mod($year, 100);
-    let $d = div($b, 4);
-    let $e = mod($b, 4);
-    let $f = div($b + 8, 25);
-    let $g = div($b - $f + 1, 3);
-    let $h = mod(19 * $a + $b - $d - $g + 15, 30);
-    let $i = div($c, 4);
-    let $k = mod($c, 4);
-    let $l = mod(32 + 2 * $e + 2 * $i - $h - $k, 7);
-    let $m = div($a + 11 * $h + 22 * $l, 451);
-    let $n = $h + $l - 7 * $m + 114;
-    return date($year, div($n, 31), mod($n, 31) + 1);
+  let $a = mod($year, 19);
+  let $b = div($year, 100);
+  let $c = mod($year, 100);
+  let $d = div($b, 4);
+  let $e = mod($b, 4);
+  let $f = div($b + 8, 25);
+  let $g = div($b - $f + 1, 3);
+  let $h = mod(19 * $a + $b - $d - $g + 15, 30);
+  let $i = div($c, 4);
+  let $k = mod($c, 4);
+  let $l = mod(32 + 2 * $e + 2 * $i - $h - $k, 7);
+  let $m = div($a + 11 * $h + 22 * $l, 451);
+  let $n = $h + $l - 7 * $m + 114;
+  return date($year, div($n, 31), mod($n, 31) + 1);
 }
 
 function add($day: date, $name: text, $movable: bool) {
-    sql(insert into Holidays (Day, Name, Movable) values ($day, $name, $movable));
+  sql(insert into Holidays (Day, Name, Movable) values ($day, $name, $movable));
 }
 
 // Święta jednego roku: najpierw usuwa stare wpisy tego roku, potem wpisuje stałe i ruchome.
 function generate($year: int) {
-    sql(delete from Holidays where year(Day) = $year);
-    add(date($year, 1, 1), "Nowy Rok", false);
-    add(date($year, 1, 6), "Święto Trzech Króli", false);
-    add(date($year, 5, 1), "Święto Pracy", false);
-    add(date($year, 5, 3), "Święto Konstytucji 3 Maja", false);
-    add(date($year, 8, 15), "Wniebowzięcie NMP, Święto Wojska Polskiego", false);
-    add(date($year, 11, 1), "Wszystkich Świętych", false);
-    add(date($year, 11, 11), "Narodowe Święto Niepodległości", false);
-    if $year >= 2025 {
-        add(date($year, 12, 24), "Wigilia Bożego Narodzenia", false);
-    }
-    add(date($year, 12, 25), "Boże Narodzenie (pierwszy dzień)", false);
-    add(date($year, 12, 26), "Boże Narodzenie (drugi dzień)", false);
-    let $easter = easter($year);
-    add($easter, "Wielkanoc", true);
-    add(addDays($easter, 1), "Poniedziałek Wielkanocny", true);
-    add(addDays($easter, 49), "Zielone Świątki", true);
-    add(addDays($easter, 60), "Boże Ciało", true);
+  sql(delete from Holidays where year(Day) = $year);
+  add(date($year, 1, 1), "Nowy Rok", false);
+  add(date($year, 1, 6), "Święto Trzech Króli", false);
+  add(date($year, 5, 1), "Święto Pracy", false);
+  add(date($year, 5, 3), "Święto Konstytucji 3 Maja", false);
+  add(date($year, 8, 15), "Wniebowzięcie NMP, Święto Wojska Polskiego", false);
+  add(date($year, 11, 1), "Wszystkich Świętych", false);
+  add(date($year, 11, 11), "Narodowe Święto Niepodległości", false);
+  if $year >= 2025 {
+    add(date($year, 12, 24), "Wigilia Bożego Narodzenia", false);
+  }
+  add(date($year, 12, 25), "Boże Narodzenie (pierwszy dzień)", false);
+  add(date($year, 12, 26), "Boże Narodzenie (drugi dzień)", false);
+  let $easter = easter($year);
+  add($easter, "Wielkanoc", true);
+  add(addDays($easter, 1), "Poniedziałek Wielkanocny", true);
+  add(addDays($easter, 49), "Zielone Świątki", true);
+  add(addDays($easter, 60), "Boże Ciało", true);
 }
 
 // Święta roku, którego jeszcze nie ma w tabeli.
 function ensure($year: int) {
-    let $have = sql(select count(*) from Holidays where year(Day) = $year);
-    if $have == 0 {
-        generate($year);
-    }
+  let $have = sql(select count(*) from Holidays where year(Day) = $year);
+  if $have == 0 {
+    generate($year);
+  }
 }
 
 // Dni robocze od $from do $to włącznie: bez sobót, niedziel i świąt z tabeli.
 // weekday daje 1 dla poniedziałku i 7 dla niedzieli.
 function workDays($from: date, $to: date): int {
-    let $count = 0;
-    let $day = $from;
-    while $day <= $to {
-        if weekday($day) <= 5 {
-            let $holiday = sql(select count(*) from Holidays where Day = $day);
-            if $holiday == 0 {
-                $count = $count + 1;
-            }
-        }
-        $day = addDays($day, 1);
+  let $count = 0;
+  let $day = $from;
+  while $day <= $to {
+    if weekday($day) <= 5 {
+      let $holiday = sql(select count(*) from Holidays where Day = $day);
+      if $holiday == 0 {
+        $count = $count + 1;
+      }
     }
-    return $count;
+    $day = addDays($day, 1);
+  }
+  return $count;
 }

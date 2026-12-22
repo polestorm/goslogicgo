@@ -61,6 +61,8 @@ Polecenia stoją tylko w blokach i w funkcjach ([72](adr/0001-scope-and-language
   względu na wielkość liter, ale pisownia inna niż w deklaracji daje ostrzeżenie. Do bazy i do sform trafia
   zawsze pisownia z deklaracji. `$total` i `$Total` to jedna zmienna.
 - Gdy trzeba wybrać, zrozumiałość ma pierwszeństwo przed zwięzłością ([66](adr/0001-scope-and-language.md#66)).
+- Wcięcie to dwie spacje na poziom, tak jak w plikach `*.sform.xml`. To zwyczaj przykładów i edytora, kompilator
+  go nie sprawdza ([151](adr/0001-scope-and-language.md#151)).
 
 ## 4. Nazwy: trzy źródła, trzy znaki
 
@@ -213,11 +215,11 @@ open [ProductForm]($row.Id) readonly;        // tylko do odczytu
 open [CategoriesWindow];                     // okno bez wskazania rekordu
 new  [ProductForm];                          // nowy rekord
 new  [InvoiceForm] as $inv {                 // nowy rekord z wartościami początkowymi
-    $inv.CustomerId = $record.Id;
+  $inv.CustomerId = $record.Id;
 }
 open [SalesReport] as $r {                   // okno z wartościami od otwierającego
-    $r.From = $start;
-    $r.To   = $end;
+  $r.From = $start;
+  $r.To   = $end;
 }
 open [CustomerReport]($id) as $r { $r.From = $start; }   // klucz w nawiasie, reszta w bloku
 let $id = new [CustomerForm];                // okno jako wyrażenie: czeka na zamknięcie i oddaje wynik
@@ -338,13 +340,13 @@ before delete in [Lines] as $row { … }        // czynność siatki dostaje wie
 
 ```
 rules {
-    [Rate].visible   = [Currency] != "PLN";
-    [DueDate]        = addDays([IssueDate], [PayDays]);
-    [Lines].editable = [PaidDate].isEmpty;
+  [Rate].visible   = [Currency] != "PLN";
+  [DueDate]        = addDays([IssueDate], [PayDays]);
+  [Lines].editable = [PaidDate].isEmpty;
 }
 
 rules in [Lines] as $row {
-    $row."Value" = $row.Quantity * $row.Price;
+  $row."Value" = $row.Quantity * $row.Price;
 }
 ```
 
@@ -489,7 +491,7 @@ create table Products (
 
 ```
 function gross($net: decimal, $rate: decimal): decimal {
-    return round($net * (1 + $rate / 100), 2);
+  return round($net * (1 + $rate / 100), 2);
 }
 ```
 

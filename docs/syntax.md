@@ -98,24 +98,24 @@ form   [OrderForm] for @Orders;
 detail [Lines]     for @OrderLines;
 
 rules {
-    [Rate].visible = [Currency] != "PLN";
-    [TaxId].caption = if [Kind] == "company" { "NIP" } else { "PESEL" };
+  [Rate].visible = [Currency] != "PLN";
+  [TaxId].caption = if [Kind] == "company" { "NIP" } else { "PESEL" };
 }
 
 on click in [Recalculate] {
-    let $total = 0.00;
-    for $row in [Lines] {
-        $total = $total + $row.Quantity * $row.Price;
-    }
-    [Total] = $total;
+  let $total = 0.00;
+  for $row in [Lines] {
+    $total = $total + $row.Quantity * $row.Price;
+  }
+  [Total] = $total;
 }
 
 before save {
-    if [Lines].count == 0 {
-        fail "Zamówienie musi mieć przynajmniej jedną pozycję";
-    }
-    if [Price] > [Price].old * 1.10 {
-        fail [Price], "Cena nie może wzrosnąć o więcej niż 10%";
-    }
+  if [Lines].count == 0 {
+    fail "Zamówienie musi mieć przynajmniej jedną pozycję";
+  }
+  if [Price] > [Price].old * 1.10 {
+    fail [Price], "Cena nie może wzrosnąć o więcej niż 10%";
+  }
 }
 ```

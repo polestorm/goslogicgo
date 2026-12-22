@@ -8,16 +8,16 @@ form [ProductForm] for @Products;
 // Reguły obowiązują zawsze; program przelicza je sam po otwarciu okna i po każdym zdarzeniu.
 // Pole Stock ma w pliku formularza var="readonly", więc skrypt może tym atrybutem rządzić.
 rules {
-    [Stock].readonly = [Withdrawn].isSet;       // stanu towaru wycofanego nie można zmieniać
+  [Stock].readonly = [Withdrawn].isSet;       // stanu towaru wycofanego nie można zmieniać
 }
 
 // Zapis uruchamia przycisk z type="save" w pliku formularza.
 
 before save {
-    // Pusty stan nie spełnia warunku [Stock] > 0, więc osobne sprawdzenie pustości nie jest potrzebne.
-    if [Withdrawn].isSet and [Stock] > 0 {
-        fail [Withdrawn], "Nie można wycofać towaru, który jest na stanie";
-    }
+  // Pusty stan nie spełnia warunku [Stock] > 0, więc osobne sprawdzenie pustości nie jest potrzebne.
+  if [Withdrawn].isSet and [Stock] > 0 {
+    fail [Withdrawn], "Nie można wycofać towaru, który jest na stanie";
+  }
 }
 
 after save { close; }
