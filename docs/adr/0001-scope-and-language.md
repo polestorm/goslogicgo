@@ -621,6 +621,9 @@ Powód listy jako postaci domyślnej: przy `*` kolumna o przypadkowo pasującej 
 do tabeli) nadpisuje pole po cichu. Słowo `full` zastąpione przez `matching`, bo wypełniane są pola
 pasujące, nie wszystkie. `fill` jest poleceniem, więc stoi w bloku.
 
+Stan: zrobione 2026-12-22 dla wszystkich trzech celów; sprawdzanie zgłasza `type.fill`. [P] Kolumna liczona
+bez nazwy (`select A + B`) to też `type.fill`; typ kolumny musi pasować do pola jak przy przypisaniu.
+
 #### 72
 
 **[U] Jedno uruchomienie kodu to jedna transakcja** (Michał, 2026-12-19). Uruchomieniem jest zdarzenie
@@ -1789,7 +1792,7 @@ standardowej, a przyda się każdemu narzędziu, nie tylko edytorowi. Osobny pak
 zapis i ma zostać mały; czytnik cudzego SQL-a rośnie swoim tempem. Kreator importu i generowanie okien,
 formularzy i skryptów zostają w edytorze.
 
-[P] Uwagi czytnika (`Note.Text`) to zdania po angielsku bez stałego kodu, bo nie są błędami biblioteki:
+[U] (potwierdzone przez Michała 2026-12-22, także samo przeniesienie pakietu) Uwagi czytnika (`Note.Text`) to zdania po angielsku bez stałego kodu, bo nie są błędami biblioteki:
 skrypt z uwagami jest przeczytany. Fuzzingu pakiet jeszcze nie ma, choć czyta cudze wejście; dojdzie
 z pierwszą kampanią biblioteki.
 

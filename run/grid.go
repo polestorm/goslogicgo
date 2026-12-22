@@ -660,19 +660,85 @@ func (x *exec) gridRows(grid string) ([]*row, bool) {
 	return out, true
 }
 
-// fill przepisuje do wiersza kolumny wiersza źródłowego o tych samych nazwach (spec, rozdz. 12).
+// fill przepisuje kolumny wiersza źródłowego do celu po nazwach (spec, rozdz. 12): do wiersza siatki albo do
+// pól pojemnika czy okna. Klucza celu nie nadpisuje.
 func (x *exec) fill(s *syntax.FillStmt) {
+	if box, isRef := s.Target.(*syntax.FormRef); isRef {
+		source := x.fillSource(s.Source)
+		if source == nil {
+			return // zapytanie nie znalazło wiersza: nie ma czego przepisać
+		}
+		in := x.in
+		for _, ctl := range inside(in.unit.Form, box.Name.Text, "") {
+			if k, _ := in.unit.Form.Kind(ctl.Kind); !k.Value {
+				continue
+			}
+			v, has := source.get(ctl.Name)
+			if !has || in.table != nil && isKey(in.table, ctl.Name) {
+				continue
+			}
+			x.set(control{ctl.Name}, "value", v)
+		}
+		return
+	}
 	target, ok := x.eval(s.Target).(*row)
 	if !ok {
-		x.fail(ErrNotSupported, "this machine fills only a row of a grid yet")
+		x.fail(ErrInternal, "fill needs a row, a group or the window")
 	}
-	source, _ := x.eval(s.Source).(*row)
+	source := x.fillSource(s.Source)
 	if source == nil {
-		return // zapytanie nie znalazło wiersza: nie ma czego przepisać
+		return
 	}
+	table := x.rowTable(target)
 	for _, name := range source.names {
+		if table != nil && isKey(table, name) {
+			continue
+		}
 		if _, has := target.get(name); has || !s.Matching {
 			target.set(name, source.vals[strings.ToLower(name)])
 		}
 	}
+}
+
+// fillSource: wiersz źródłowy fill. Zapytanie z jedną kolumną też daje tu wiersz, nie samą wartość.
+func (x *exec) fillSource(e syntax.Expr) *row {
+	for {
+		p, ok := e.(*syntax.ParenExpr)
+		if !ok {
+			break
+		}
+		e = p.X
+	}
+	if q, ok := e.(*syntax.SQLExpr); ok {
+		if sel, isSelect := q.Query.(*syntax.SelectQuery); isSelect {
+			x.pos = q.Pos
+			if rows := x.selectRows(sel); len(rows) > 0 {
+				return rows[0]
+			}
+			return nil
+		}
+	}
+	r, _ := x.eval(e).(*row)
+	return r
+}
+
+func isKey(t *schema.Table, column string) bool {
+	for _, c := range t.PrimaryKey {
+		if strings.EqualFold(c.Name.Text, column) {
+			return true
+		}
+	}
+	return false
+}
+
+// rowTable: tabela siatki, w której buforze stoi wiersz; nil, gdy wiersz nie należy do siatki okna.
+func (x *exec) rowTable(r *row) *schema.Table {
+	for name, d := range x.in.details {
+		for _, g := range d.rows {
+			if g.r == r {
+				return x.in.m.bindTable(x.in.grids[name])
+			}
+		}
+	}
+	return nil
 }

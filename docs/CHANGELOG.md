@@ -150,3 +150,7 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 - 2026-12-22: package `sqlimport` reads a database script written for SQLite, MySQL or PostgreSQL and gives its
   tables as a slogic schema, with notes about everything it skipped or changed. It comes unchanged from the
   editor (gostudiogo), with its tests on the Chinook and Sakila scripts (decision 153).
+- 2026-12-22: `fill` fills the fields of a group, a panel or the window, not only a row of a grid, and never
+  writes the key of its target. The checker reports a `fill` that cannot work (`type.fill`): no list of
+  columns without `matching`, a column without a field, one control as the target. The example `invoices` fills
+  the window from the customer.

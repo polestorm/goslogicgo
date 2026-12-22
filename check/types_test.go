@@ -62,6 +62,7 @@ func TestTypesAccepted(t *testing.T) {
 		"senders":    `on change in [Lines] as $row { $row.A = $row.Qty; } on change in [Name] as $s { let $v = $s.value; } on click in [Box].* as $b { if $b == [Save] { let $n = $b.caption; } } before delete in [Lines] as $row { if $row.Qty > 0 { fail [Name], "no {$row.Qty}"; } }`,
 		"dates":      `on click in [Save] { let $d = addDays($rec.Day, 3); let $n = daysBetween($d, today()) + year($d); let $c = if $n > 0 { 1 } else { 2.5 }; let $late = $d < today(); }`,
 		"writes":     `on click in [Save] { let $n = 2; sql(insert into Orders (CustomerId, Total, Paid, Day, Qty) values ([CustomerId], $n, true, '2026-01-31', $n * 2)); sql(update Orders set Total = Total + 1, Qty = Qty * 2, Day = null, Paid = Qty > 1 where Id = $rec.Id); sql(update Lines set Price = round(Price * 1.1, 2) where OrderId = $rec.Id); }`,
+		"fill":       `on click in [Save] { fill [Box] from sql(select Name from Customers where Id = 1); fill [W] from sql(select Id as CustomerId, Name from Customers where Id = 1); fill matching [Box] from @Customers(1); fill matching [W] from sql(select * from Customers where Id = 1); } on change in [Lines] as $row { fill $row from sql(select Price, Qty from Lines where Id = 1); fill matching $row from @Orders(1); }`,
 		"window var": `let $total: decimal = 0; rules { [Net] = $total; } on click in [Save] { $total = $total + 1; }`,
 	} {
 		if got := typeCodes(t, typesProgram("", body)); got != "" {
@@ -79,7 +80,7 @@ func TestTypesAccepted(t *testing.T) {
 }
 
 // TestTypes: pomyłki w typach, zmiennych, funkcjach, oknach i regułach dają błąd ze stałym kodem.
-// REQ: TYPE-002, TYPE-003, TYPE-004, TYPE-005, TYPE-006, TYPE-007, TYPE-011, TYPE-012
+// REQ: TYPE-002, TYPE-003, TYPE-004, TYPE-005, TYPE-006, TYPE-007, TYPE-011, TYPE-012, TYPE-021
 func TestTypes(t *testing.T) {
 	block := func(s string) string { return "on click in [Save] { " + s + " }" }
 	cases := []struct{ name, body, want string }{
@@ -98,6 +99,14 @@ func TestTypes(t *testing.T) {
 		{"member of a number", block(`let $n = 1; let $m = $n.Foo;`), "type.mismatch"},
 		{"value into a button", block(`[Save] = 1;`), "type.mismatch"},
 		{"loop over a text", block(`for $x in [Name] { }`), "type.mismatch"},
+		{"fill with a star", block(`fill [Box] from sql(select * from Customers where Id = 1);`), "type.fill"},
+		{"fill from a table row without matching", block(`fill [Box] from @Customers(1);`), "type.fill"},
+		{"fill with a column that has no field", block(`fill [Box] from sql(select Name, City from Customers where Id = 1);`), "type.fill"},
+		{"fill with a field outside the group", block(`fill [Box] from sql(select Id as CustomerId from Customers where Id = 1);`), "type.fill"},
+		{"fill into one control", block(`fill matching [Name] from @Customers(1);`), "type.fill"},
+		{"fill from a number", block(`fill matching [Box] from 5;`), "type.fill"},
+		{"fill with a column of another type", block(`fill [Box] from sql(select Id as Name from Customers where Id = 1);`), "type.mismatch"},
+		{"fill a row with an unknown column", "on change in [Lines] as $row { fill $row from sql(select City from Customers where Id = 1); }", "type.fill"},
 		{"fail with a number", block(`fail 5;`), "type.mismatch"},
 		{"number as a condition", block(`if $rec.Qty { }`), "type.condition"},
 		{"text as a while condition", block(`while [Name] { }`), "type.condition"},

@@ -675,8 +675,7 @@ func (t *typeCheck) stmt(s syntax.Stmt) {
 			t.written = true
 		}
 	case *syntax.FillStmt:
-		t.expr(s.Target)
-		t.expr(s.Source)
+		t.fill(s)
 	case *syntax.ExprStmt:
 		switch x := s.X.(type) {
 		case *syntax.SQLExpr:
@@ -968,6 +967,104 @@ func (t *typeCheck) readonlyTarget(d *syntax.RulesDecl, r *syntax.AssignStmt) {
 			if col := &grid.Columns[i]; strings.EqualFold(col.Name, target.Name.Text) && col.Set["readonly"] != "true" {
 				t.report(target.Name.Pos, ErrRuleNotReadonly, "column %s of [%s] has a rule for its value, so the user must not change it; add readonly=\"true\" in the form file", col.Name, grid.Name)
 			}
+		}
+	}
+}
+
+// fill sprawdza przepisanie po nazwach (pkt 71): cel to wiersz, pojemnik albo okno; bez matching źródło ma
+// listę kolumn i każda ma pole w celu.
+func (t *typeCheck) fill(s *syntax.FillStmt) {
+	source := t.expr(s.Source)
+	if source.k != kRow && source.k != kRows && !source.loose() {
+		t.report(s.Pos, ErrFill, "fill takes a row: sql(select …) or @Table(key), not %s", source)
+	}
+	// field: typ pola celu o nazwie kolumny; known mówi, czy cel zna wszystkie swoje pola
+	var field func(name string) (typ, bool)
+	known, where := false, "the row"
+	if ref, isRef := unparen(s.Target).(*syntax.FormRef); isRef {
+		if t.c.form == nil {
+			return
+		}
+		box := t.formControl(ref.Name.Text)
+		if box == nil && !strings.EqualFold(ref.Name.Text, t.c.form.Name) {
+			return // nieznaną kontrolkę zgłasza sprawdzanie nazw
+		}
+		if box != nil {
+			if k, _ := t.c.form.Kind(box.Kind); k.Value || k.Rows || k.Clickable {
+				t.report(ref.Name.Pos, ErrFill, "fill needs a row, a group or the window to fill; [%s] is one control", box.Name)
+				return
+			}
+		}
+		known, where = true, "["+ref.Name.Text+"]"
+		field = func(name string) (typ, bool) {
+			ctl := t.formControl(name)
+			if ctl == nil {
+				return typ{}, false
+			}
+			if k, _ := t.c.form.Kind(ctl.Kind); !k.Value {
+				return typ{}, false
+			}
+			for at, n := ctl.Parent, 0; box != nil && n < 1000; n++ {
+				if at == "" {
+					return typ{}, false
+				}
+				if strings.EqualFold(at, box.Name) {
+					break
+				}
+				parent := t.formControl(at)
+				if parent == nil {
+					return typ{}, false
+				}
+				at = parent.Parent
+			}
+			return t.field(ctl), true
+		}
+	} else {
+		target := t.expr(s.Target)
+		switch {
+		case target.k == kRow:
+			known, field = !target.open, target.findColumn
+			if target.table != nil {
+				where = "table " + target.table.Name.Text
+			}
+		case target.loose():
+			return
+		default:
+			t.report(s.Pos, ErrFill, "fill needs a row, a group or the window to fill, not %s", target)
+			return
+		}
+	}
+	if s.Matching {
+		return
+	}
+	sel, _ := unparen(s.Source).(*syntax.SQLExpr)
+	var query *syntax.SelectQuery
+	if sel != nil {
+		query, _ = sel.Query.(*syntax.SelectQuery)
+	}
+	if query == nil {
+		if !source.loose() {
+			t.report(s.Pos, ErrFill, "fill needs a list of columns: sql(select A, B …); to take every column whose name fits, write fill matching")
+		}
+		return
+	}
+	for _, item := range query.Items {
+		if item.Star {
+			t.report(s.Pos, ErrFill, "fill needs a list of columns, not *; to take every column whose name fits, write fill matching")
+			return
+		}
+	}
+	for _, c := range source.cols {
+		if c.name == "" {
+			t.report(s.Pos, ErrFill, "a counted column in fill needs a name: … as Name")
+			continue
+		}
+		to, has := field(c.name)
+		switch {
+		case has:
+			t.assign(s.Pos, to, c.t, c.name)
+		case known:
+			t.report(s.Pos, ErrFill, "%s has no field %s; fill matching skips such columns", where, c.name)
 		}
 	}
 }

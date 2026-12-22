@@ -729,7 +729,7 @@ func TestOrders(t *testing.T) {
 
 // TestInvoices: reguła wiersza woła funkcję z innego pliku, fill przepisuje cenę i stawkę z towaru, numer
 // faktury powstaje przy zapisie w tej samej transakcji co pozycje, a fail w before save cofa wszystko.
-// REQ: RUN-024, RUN-025, RUN-026
+// REQ: RUN-024, RUN-025, RUN-026, RUN-032
 func TestInvoices(t *testing.T) {
 	a := load(t, "invoices")
 	w, err := a.open("InvoiceForm", []any{int64(2)})
@@ -744,6 +744,12 @@ func TestInvoices(t *testing.T) {
 	w, err = a.open("InvoiceForm", nil)
 	if err != nil {
 		t.Fatal(err)
+	}
+	// wybór klienta: fill wpisuje jego termin płatności w pole okna, a klucza faktury nie rusza
+	w.props["customerid.value"] = run.Lookup{Key: "2"}
+	w.must("CustomerId", "change", nil)
+	if got := fmt.Sprint(w.props["paydays.value"]); got != "30" {
+		t.Fatalf("pay days filled from the customer: %v", got)
 	}
 	w.props["customerid.value"], w.props["paydays.value"] = run.Lookup{Key: "3"}, int64(7)
 	empty := map[string]any{"ProductId": nil, "Quantity": nil, "Price": nil, "VatRate": nil, "Net": nil, "Gross": nil}

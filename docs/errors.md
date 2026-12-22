@@ -99,6 +99,7 @@ Reported by package `check` (`slogic check DIR`), together with the errors of ev
 | `type.close` | A window that closes with values of different types. |
 | `type.no-login` | `user.id` in a program where no `login` statement says what the key of a person is. |
 | `type.logout` | `login` or `logout` inside a function; they end the event of a window. |
+| `type.fill` | `fill` that cannot work: the target is one control and not a row, a group or the window; the source is not a row; without `matching` the source has no list of columns (`*`, `@Table(key)`), a column has no name or no field in the target. |
 | `rule.duplicate` | Two rules for one property. |
 | `rule.assigned` | A command that sets a property a rule sets. |
 | `rule.cycle` | Rules that depend on each other in a circle; the message lists them. |
@@ -122,7 +123,7 @@ is a message for the user, shown as the script wrote it.
 | `run.divide-by-zero` | `/`, `div` or `mod` by zero. |
 | `run.overflow` | A whole number or a date that does not fit. |
 | `run.window` | The window refused to read or to set a property, or the machine was given no date for `today()`. |
-| `run.not-supported` | A part of the language the machine does not run yet: editing the rows of a grid, `fill`, `first`/`prior`/`next`/`last`, loops over the rows of a grid, `detail … of [Grid]` (rows that belong to a row of another grid). Also `login`, `logout` and `user` in a host that does not know who is signed in. |
+| `run.not-supported` | A part of the language the machine does not run yet: editing the rows of a grid, `first`/`prior`/`next`/`last`, loops over the rows of a grid, `detail … of [Grid]` (rows that belong to a row of another grid). Also `login`, `logout` and `user` in a host that does not know who is signed in. |
 | `run.login` | `login` with an empty key. |
 | `run.no-database` | The program asks the database, and the machine was given none. |
 | `run.database` | The database refused a query or a transaction; the event's changes are rolled back. |

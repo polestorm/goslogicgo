@@ -29,6 +29,7 @@ const (
 	ErrLogin             = "program.login"           // login [Window] in app.slogic stands twice or names the start window
 	ErrNoLogin           = "type.no-login"           // user.id in a program where no login statement gives it a type
 	ErrLogout            = "type.logout"             // login or logout inside a function
+	ErrFill              = "type.fill"               // fill without a list of columns, with a column that has no field, or into one control
 	ErrFileName          = "program.file-name"       // form [Name] in a file with another name
 	ErrFormFile          = "program.form-file"       // a form file that the form library does not accept
 	ErrUnknownTable      = "name.unknown-table"      // a table, or a table or alias of a query, that does not exist

@@ -55,10 +55,11 @@ before delete {
 
 after delete { close; }
 
-// Klient podpowiada swój termin płatności; na fakturze można go zmienić.
+// Klient podpowiada swój termin płatności; na fakturze można go zmienić. fill przepisuje wymienione kolumny
+// do pól okna o tych samych nazwach.
 on change in [CustomerId] {
   if [CustomerId].isSet {
-    [PayDays] = @Customers([CustomerId]).PayDays;
+    fill [InvoiceForm] from sql(select PayDays from Customers where Id = [CustomerId]);
   }
 }
 
