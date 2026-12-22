@@ -1851,6 +1851,18 @@ deklaracji, po `as $rekord`. W oknie bez rekordu tabeli to błąd `name.autosave
 także przejście, a `close` w `after save` zamyka okno zamiast przejść: okno z nawigacją pisze `after save` bez
 `close`. Przykład: `examples/cards`.
 
+#### 157
+
+**[U] Żywe bazy: serwery zainstalowane na komputerze, bez kontenerów; celem jest MySQL, nie MariaDB** (Michał,
+2026-12-22). Testy na MySQL i PostgreSQL biegną na serwerach z Homebrew na Macu właściciela (2026-12-22:
+PostgreSQL 19.0, MySQL 26.7.0); każdy test zakłada własną bazę i sprząta po sobie. Kontenery z przypiętymi
+wersjami dojdą dopiero w CI. MariaDB jest bliska MySQL, ale to inny silnik (`RETURNING`, sekwencje, `CHECK`,
+JSON); dodamy ją jako osobny przebieg, gdy będzie potrzebna.
+
+**[U] Drugi poziom szczegółów (`detail … of [Siatka]`, master → detail1 → detail2) odłożony** (Michał,
+2026-12-22: „dziś nie potrzeba… zwykle da się to inaczej zrobić”). Zapis zostaje w języku, maszyna dalej
+zgłasza `run.not-supported`. Razem z nim czekają klucze obce z kilku kolumn.
+
 ## Kolejność prac
 
 1. Szkice programów i wybór składni (`docs/sketches.md`), wspólnie z Michałem.
