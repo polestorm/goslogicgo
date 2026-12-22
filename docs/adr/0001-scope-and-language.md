@@ -1907,7 +1907,11 @@ Sterowniki tylko w module `tools/demo`: `github.com/go-sql-driver/mysql` (MPL 2.
 - Gdy pliku nie da się przepisać, program rusza z hasłem jawnym i ostrzega.
 - Odrzucone: szyfrowanie stałym kluczem zaszytym w programie (kod jest publiczny, więc byłaby to ochrona
   pozorna) i hasło w `app.slogic` (plik programu wędruje do repozytorium).
-- Do ustalenia: nazwa i format pliku, jego pola, stosunek pola silnika do wiersza `database … schema …`, nazwa
+- Plik nazywa się `connection.ini` i ma sekcję `[connection]` (Michał, 2026-12-22). INI, a nie XML: plik edytuje
+  ręcznie administrator, a program zmienia w nim jeden wiersz (hasło), nie ruszając komentarzy.
+- Dane połączenia nie stoją w `app.slogic`. To samo podane w dwóch miejscach jest błędem, nie nakładaniem, tak
+  jak dane kontrolki podane w pliku i w formularzu (Michał, 2026-12-22).
+- Do ustalenia: pola pliku, postać wiersza `database … schema …` w programie z plikiem połączenia, nazwa
   zmiennej, SQLite bez pliku połączenia.
 
 ## Kolejność prac
