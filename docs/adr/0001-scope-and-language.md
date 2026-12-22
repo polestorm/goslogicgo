@@ -1933,8 +1933,13 @@ Sterowniki tylko w module `tools/demo`: `github.com/go-sql-driver/mysql` (MPL 2.
   przedrostka nazwy bazy nie ma: kto wskazuje bazę w `connection.ini`, ten za nią odpowiada, a programu nie
   bronimy przed złą nazwą, bo nie zna intencji autora. Przymusowy przedrostek (`slogic_`) odrzucony: wykluczałby
   bazy już istniejące i nazwy nadawane przez hosting. Samej bazy (`CREATE DATABASE`) ani konta program nie
-  zakłada. [P] Gdy brakuje części tabel, jest to błąd z ich listą: dokładanie tabel do istniejącej bazy to
-  zmiana schematu (migracja), osobny temat; tak samo na SQLite istniejącego pliku program nie zmienia.
+  zakłada. Gdy brakuje części tabel, jest to błąd z ich listą: dokładanie tabel do istniejącej bazy to
+  zmiana schematu, i tak samo na SQLite istniejącego pliku program nie zmienia.
+- **[U] Zmianę schematu istniejącej bazy rozwiąże osobna biblioteka `gosqldiffgo`** (Michał, 2026-12-23; sesja
+  SQLDIFF, katalog `../gosqldiffgo`): porównuje schematy SQLite, MySQL i PostgreSQL, ocenia zmiany, pisze skrypt
+  `ALTER` i raport dla innych narzędzi. Przemianowanie kolumny traktuje jak usunięcie i dodanie. goslogicgo
+  skorzysta z niej po jej wydaniu (porównanie schematu programu z bazą przy starcie; docelowo także czytnik
+  skryptów i pisanie `CREATE TABLE` stamtąd); do tego czasu zostaje błąd z listą brakujących tabel.
 - Narzędzie musi się zgodzić na łączenie z serwerami (`Program.Servers`). `tools/demo` się zgadza; narzędzie,
   które uruchamia cudze programy (edytor w wersji hostowanej), domyślnie nie, bo program mógłby wskazać
   dowolny adres w jego sieci.
