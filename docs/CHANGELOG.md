@@ -137,3 +137,5 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 - 2026-12-22: `seed.sql` holds rows only: `program.Seed` reads `insert into … values …` statements itself and gives
   the values to the database as parameters, so a seed file cannot attach a file or change the engine.
   `sqldb.NewLimited` and `Program.QueryLimit` interrupt a query that takes too long; `Watcher.Stop` ends `Run`.
+- 2026-12-22: `program.Open` removes the database file it has just made when the schema or `seed.sql` fails, so
+  the next start reports the error again instead of running on empty tables.

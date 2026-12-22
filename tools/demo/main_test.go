@@ -932,3 +932,45 @@ func TestQueryLimit(t *testing.T) {
 		t.Errorf("interrupted after %v", took)
 	}
 }
+
+// TestOpenRemovesUnfinishedDatabase: gdy seed.sql jest odrzucony, założony przed chwilą plik bazy znika, więc
+// kolejne otwarcie zgłasza ten sam błąd, a po poprawce zakłada bazę z danymi.
+func TestOpenRemovesUnfinishedDatabase(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.CopyFS(dir, os.DirFS(filepath.Join("..", "..", "examples", "contacts"))); err != nil {
+		t.Fatal(err)
+	}
+	old, _ := filepath.Glob(filepath.Join(dir, "*.db*"))
+	for _, f := range old {
+		os.Remove(f)
+	}
+	loaded, _, err := check.Load(os.DirFS(dir), check.Options{Forms: sformbind.Read})
+	if err != nil {
+		t.Fatal(err)
+	}
+	seed := filepath.Join(dir, "seed.sql")
+	good, err := os.ReadFile(seed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(seed, append(good, []byte("\npragma writable_schema = 1;\n")...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if db, err := program.Open(dir, loaded); err == nil {
+			db.Close()
+			t.Fatal("a refused seed file gave a database")
+		}
+		if left, _ := filepath.Glob(filepath.Join(dir, "*.db*")); len(left) > 0 {
+			t.Fatalf("left behind: %v", left)
+		}
+	}
+	if err := os.WriteFile(seed, good, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	db, err := program.Open(dir, loaded)
+	if err != nil {
+		t.Fatal(err)
+	}
+	db.Close()
+}

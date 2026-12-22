@@ -139,7 +139,8 @@ func (p *Program) Close() {
 }
 
 // Open opens the database file the program names in app.slogic, inside dir, and creates its tables from the
-// schema (and fills them from seed.sql) when the file is new.
+// schema (and fills them from seed.sql) when the file is new. When that fails, the new file is removed, so that
+// the next call tries again and reports the same error.
 func Open(dir string, loaded *check.Loaded) (*sql.DB, error) {
 	name := ""
 	for _, u := range loaded.Units {
@@ -165,6 +166,12 @@ func Open(dir string, loaded *check.Loaded) (*sql.DB, error) {
 		return db, nil
 	}
 	if err := Create(db, dir, loaded); err != nil {
+		// plik założony przed chwilą i niedokończony znika: inaczej następne otwarcie wzięłoby go za gotową
+		// bazę i ruszyło bez danych i bez komunikatu
+		db.Close()
+		for _, suffix := range []string{"", "-journal", "-wal", "-shm"} {
+			os.Remove(path + suffix)
+		}
 		return nil, err
 	}
 	return db, nil
