@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -26,6 +27,8 @@ const (
 type Error struct {
 	Code string
 	Msg  string
+	// Step is the ID of the change whose statement failed, when the failure belongs to one.
+	Step string
 }
 
 // Error returns the code and the message.
@@ -37,6 +40,11 @@ type Step struct {
 	ID string
 	// Class is "safe", "data" (the change may fail on the rows the table has) or "destructive" (it loses data).
 	Class string
+	// Title says the change in words, for a person: "new column Phone in Customers".
+	Title string
+	// Code is the code of the change ("change.column-add"); Table and Object name what it is about, Object
+	// being the column, the index or the description of a key or condition, and empty for a whole table.
+	Code, Table, Object string
 	// Text is the change in one line, as Difference.Changes has it.
 	Text string
 	// Reason says why the change has its class; Rename, when not empty, is the hint that a removed column
@@ -84,7 +92,8 @@ func (d *Difference) Migration(name string) string {
 	}
 	write("setting", d.Before)
 	for i, s := range d.Steps {
-		fmt.Fprintf(&b, "\n-- change %d/%d  id %s  class %s\n-- %s\n", i+1, len(d.Steps), s.ID, s.Class, s.Text)
+		fmt.Fprintf(&b, "\n-- change %d/%d  id %s  class %s\n-- %s\n-- %s\n", i+1, len(d.Steps), s.ID, s.Class, s.Title,
+			strings.TrimPrefix(s.Text, s.Class+" "))
 		if s.Reason != "" {
 			b.WriteString("-- reason: " + s.Reason + "\n")
 		}
@@ -107,6 +116,16 @@ func (d *Difference) Migration(name string) string {
 // statement to jedno polecenie pliku migracji z rodzajem, który nadał mu komentarz przed nim
 type statement struct {
 	sql, kind string
+	step      string // identyfikator zmiany, pod której nagłówkiem stoi polecenie
+}
+
+// stepHead czyta nagłówek zmiany „change 1/3  id a6717b0  class safe” (bez kresek komentarza)
+func stepHead(note string) (id, class string, ok bool) {
+	f := strings.Fields(note)
+	if len(f) != 6 || f[0] != "change" || f[2] != "id" || f[4] != "class" {
+		return "", "", false
+	}
+	return f[3], f[5], true
 }
 
 // splitMigration tnie tekst na polecenia przy średnikach, które nie stoją w tekście, nazwie ani komentarzu.
@@ -114,10 +133,10 @@ type statement struct {
 func splitMigration(text string) []statement {
 	var out []statement
 	var cur strings.Builder
-	kind := ""
+	kind, step := "", ""
 	flush := func() {
 		if s := strings.TrimSpace(cur.String()); s != "" {
-			out = append(out, statement{sql: s, kind: kind})
+			out = append(out, statement{sql: s, kind: kind, step: step})
 		}
 		cur.Reset()
 		kind = ""
@@ -134,9 +153,13 @@ func splitMigration(text string) []statement {
 			if strings.TrimSpace(cur.String()) == "" {
 				switch {
 				case note == "setting":
-					kind = ddl.Pragma
+					kind, step = ddl.Pragma, ""
 				case strings.HasPrefix(note, "check:"):
-					kind = ddl.Verify
+					kind, step = ddl.Verify, ""
+				default:
+					if id, _, ok := stepHead(note); ok {
+						step = id
+					}
 				}
 			}
 			i += end - 1
@@ -171,6 +194,51 @@ func splitMigration(text string) []statement {
 		}
 	}
 	flush()
+	return out
+}
+
+// ReadMigration reads the changes of a migration file as a person left it: for every change its ID, class,
+// title, text and reason from the comments, and in SQL the statements that will run. Off says that none will:
+// the statements of the change are still comments, or were removed.
+func ReadMigration(text string) []Step {
+	var out []Step
+	at := map[string]int{}
+	lines := strings.Split(text, "\n")
+	for i := 0; i < len(lines); i++ {
+		id, class, ok := stepHead(strings.TrimSpace(strings.TrimPrefix(lines[i], "--")))
+		if !ok || !strings.HasPrefix(lines[i], "--") {
+			continue
+		}
+		st := Step{ID: id, Class: class, Off: true}
+		for n := 0; i+1 < len(lines) && strings.HasPrefix(lines[i+1], "-- "); n++ {
+			note := strings.TrimPrefix(lines[i+1], "-- ")
+			if _, _, next := stepHead(note); next || n > 4 {
+				break
+			}
+			switch {
+			case strings.HasPrefix(note, "reason: "):
+				st.Reason = strings.TrimPrefix(note, "reason: ")
+			case strings.HasPrefix(note, "hint: "):
+			case n == 0:
+				st.Title = note
+			case n == 1 && strings.HasPrefix(note, "change."):
+				st.Text = class + " " + note
+				st.Code, _, _ = strings.Cut(note, " ")
+			default:
+				n = 5 // dalej stoją już zakomentowane polecenia
+				continue
+			}
+			i++
+		}
+		at[id] = len(out)
+		out = append(out, st)
+	}
+	for _, s := range splitMigration(text) {
+		if i, ok := at[s.step]; ok && s.step != "" {
+			out[i].SQL = append(out[i].SQL, s.sql)
+			out[i].Off = false
+		}
+	}
 	return out
 }
 
@@ -215,10 +283,12 @@ func Migrate(ctx context.Context, db *sql.DB, s *schema.Schema, engine, text str
 	if last < 0 {
 		return now, nil // sam nagłówek i komentarze: nie ma czego wykonać
 	}
+	from := map[int]statement{} // numer polecenia w skrypcie -> polecenie pliku
 	for i, st := range stmts {
 		if i == first && e != ds.MySQL {
 			sc.Statements = append(sc.Statements, ddl.Statement{SQL: "BEGIN", Kind: ddl.Begin})
 		}
+		from[len(sc.Statements)] = st
 		kind := st.kind
 		if kind == ddl.Pragma && i > first && i < last {
 			kind = ddl.Plain
@@ -229,7 +299,23 @@ func Migrate(ctx context.Context, db *sql.DB, s *schema.Schema, engine, text str
 		}
 	}
 	if err := livedb.ApplyDB(ctx, db, sc); err != nil {
-		return nil, &Error{Code: ErrFailed, Msg: err.Error()}
+		out := &Error{Code: ErrFailed, Msg: err.Error()}
+		var le *livedb.Error
+		if errors.As(err, &le) {
+			if st, ok := from[le.Statement]; ok && st.step != "" {
+				why := le.Message
+				if le.Err != nil {
+					why = le.Err.Error()
+				}
+				out.Step, out.Msg = st.step, "the change "+st.step+" failed: "+why
+				for _, s := range ReadMigration(text) {
+					if s.ID == st.step && s.Title != "" {
+						out.Msg = "the change " + st.step + " (" + s.Title + ") failed: " + why
+					}
+				}
+			}
+		}
+		return nil, out
 	}
 	return Compare(ctx, db, s, engine)
 }

@@ -98,7 +98,8 @@ func Compare(ctx context.Context, db livedb.Queryer, s *schema.Schema, engine st
 	// kroki: każda zmiana ze swoimi poleceniami; polecenie wspólne kilku zmianom stoi przy pierwszej z nich
 	steps := map[*diff.Change]*Step{}
 	for _, c := range res.Changes {
-		st := &Step{ID: sum(c.String(), 7), Class: c.Class.String(), Text: c.String(), Reason: c.Reason, Rename: c.Rename}
+		st := &Step{ID: sum(c.String(), 7), Class: c.Class.String(), Title: title(c), Code: c.Code, Table: c.Table, Object: c.Object,
+			Text: c.String(), Reason: c.Reason, Rename: c.Rename}
 		steps[c] = st
 	}
 	body := false
@@ -282,4 +283,61 @@ func cond(c *schema.Cond, engine ds.Engine) string {
 		return "(" + arg(0) + " " + strings.ToUpper(c.Op) + " " + arg(1) + " AND " + arg(2) + ")"
 	}
 	return "(" + arg(0) + " " + strings.ToUpper(c.Op) + " " + arg(1) + ")"
+}
+
+// title mówi zmianę słowami, dla człowieka
+func title(c *diff.Change) string {
+	t, o := c.Table, c.Object
+	col := "column " + o + " of " + t
+	switch c.Code {
+	case diff.TableAdd:
+		return "new table " + t
+	case diff.TableDrop:
+		return "table " + t + " is not in the schema"
+	case diff.ColumnAdd:
+		return "new column " + o + " in " + t
+	case diff.ColumnDrop:
+		return col + " is not in the schema"
+	case diff.ColumnType:
+		return col + " changes its type"
+	case diff.ColumnNotNull:
+		return col + " may no longer be empty"
+	case diff.ColumnNullable:
+		return col + " may be empty"
+	case diff.ColumnDefault:
+		return col + " changes its default value"
+	case diff.ColumnAuto:
+		return col + " changes its numbering by the database"
+	case diff.ColumnCollation:
+		return col + " changes the rules of comparing text"
+	case diff.ColumnGenerated:
+		return col + " changes between stored and computed"
+	case diff.PrimaryKeyAdd:
+		return "new primary key of " + t
+	case diff.PrimaryKeyDrop:
+		return "the primary key of " + t + " is not in the schema"
+	case diff.PrimaryKeyChange:
+		return "the primary key of " + t + " changes"
+	case diff.UniqueAdd:
+		return "new unique constraint in " + t
+	case diff.UniqueDrop:
+		return "a unique constraint of " + t + " is not in the schema"
+	case diff.CheckAdd:
+		return "new condition in " + t
+	case diff.CheckDrop:
+		return "a condition of " + t + " is not in the schema"
+	case diff.ForeignKeyAdd:
+		return "new foreign key in " + t
+	case diff.ForeignKeyDrop:
+		return "a foreign key of " + t + " is not in the schema"
+	case diff.ForeignKeyChange:
+		return "a foreign key of " + t + " changes what happens on delete or update"
+	case diff.IndexAdd:
+		return "new index " + o + " on " + t
+	case diff.IndexDrop:
+		return "index " + o + " of " + t + " is not in the schema"
+	case diff.IndexChange:
+		return "index " + o + " of " + t + " changes"
+	}
+	return strings.TrimPrefix(c.Code, "change.") + " in " + t
 }

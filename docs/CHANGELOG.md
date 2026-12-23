@@ -208,3 +208,8 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 - 2026-12-23: decision 165. A migration that changed the database is kept: the file as it ran goes to
   `migrations/` in the directory of the program, named by date, time and database, with a `-- done:` line.
   New: `program.MigrationsDir`.
+- 2026-12-23: a migration reads better and fails with a name. Every change has a title in words
+  (`Step.Title`, "new column Phone in Customers") and its code, table and object as fields; the file shows the
+  title above the technical line, which no longer repeats the class. A failed statement names its change
+  (`sqldb.Error.Step` and the message). New `sqldb.ReadMigration` reads a file back into steps, with `Off` for
+  a change whose statements are still comments.

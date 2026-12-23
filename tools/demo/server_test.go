@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/go-sql-driver/mysql"
+	"github.com/polestorm/goslogicgo/sqldb"
 	"github.com/polestorm/goslogicgo/tools/demo/program"
 )
 
@@ -286,6 +287,15 @@ func TestSchemaDiffers(t *testing.T) {
 	os.WriteFile(migration, []byte(string(file)+"ALTER TABLE \"Books\" ADD COLUMN \"Extra\" TEXT;\nALTER TABLE \"Nowhere\" ADD COLUMN \"X\" TEXT;\n"), 0o644)
 	if _, _, err := p.Migrate(); err == nil || !strings.Contains(err.Error(), "migration.failed") {
 		t.Errorf("a failing statement: %v", err)
+	}
+	// błąd polecenia spod nagłówka zmiany nazywa tę zmianę
+	head := "-- change 1/1  id " + left.Steps[0].ID
+	broken := strings.Replace(string(file), "\n-- ALTER TABLE \"Books\" DROP COLUMN \"Shelf\";", "\nALTER TABLE \"Books\" DROP COLUMN \"Nowhere\";", 1)
+	os.WriteFile(migration, []byte(broken), 0o644)
+	var failed *sqldb.Error
+	if _, _, err := p.Migrate(); !errors.As(err, &failed) || failed.Step != left.Steps[0].ID || !strings.Contains(string(file), head) ||
+		!strings.Contains(failed.Msg, "(column Shelf of Books is not in the schema) failed") {
+		t.Errorf("a failing change: %v", err)
 	}
 	os.WriteFile(migration, file, 0o644)
 	if _, left, err := p.Migrate(); err != nil || len(left.Steps) != 1 {
