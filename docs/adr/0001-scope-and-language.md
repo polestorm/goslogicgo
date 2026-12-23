@@ -2000,7 +2000,8 @@ wariant A „para”; odrzucony wariant B: jedno słowo w rodzaju `alert questio
   błędem: drugi przycisk nazywa `no "…"`.
 - Odłożone: więcej niż trzy przyciski (wymagałyby innego typu wyniku) i element niemodalny (napis albo
   postęp na ekranie), który jest osobnym tematem.
-- Okno z ikoną rodzaju, tytułem i trzema przyciskami zamówione w gosformgo (sesja SFORM).
+- Okno z rysunkiem i kolorem rodzaju, tytułem i jednym do trzech przycisków daje gosformgo `085bfd5`
+  (`Window.Choose`); przycisk bezpieczny jest domyślny i pod Esc.
 
 ## Kolejność prac
 
