@@ -132,9 +132,9 @@ Rozmiar 2026-12-23 na `fac9c1d` z gosformgo `a7da0f9`: 23,4 MB (Windows), 22,0 M
 powstała ze schematu, lista kontrahentów odpowiada 200 z wierszami, ciasteczko sesji ma `Secure` tylko z
 `X-Forwarded-Proto: https`, `slrun -runmode server` bez katalogu odmawia. Tego samego dnia na `adaf057`: pakiety `slogic build -os windows` (arm64 i amd64, ten drugi przez emulację)
 uruchomione poleceniami w Windows 11 na ARM (maszyna Parallels na Macu właściciela, 10.0.26300) w trybie `server`,
-z dysku maszyny: wyniki jak na Linuksie, a drugi program pod tym samym dokładnym adresem odmawia. Nie sprawdzone
-na Windows: tryby `window` i `browser`, lista programów, dwuklik i okno konsoli (polecenia biegły poza pulpitem),
-prawdziwy procesor amd64. Plików dla linux-arm64 i macos-amd64 nikt nie uruchomił.
+z dysku maszyny: wyniki jak na Linuksie, a drugi program pod tym samym dokładnym adresem odmawia. Właściciel potwierdził na pulpicie tej maszyny, że dwuklik na `slrun.exe` (arm64, katalog na dysku `C:`)
+pokazuje listę trzech programów. Nie sprawdzone na Windows: uruchomienie programu z listy, tryby `window`
+i `browser`, zachowanie okna konsoli, prawdziwy procesor amd64. Plików dla linux-arm64 i macos-amd64 nikt nie uruchomił.
 
 ### Edytor projektu
 
