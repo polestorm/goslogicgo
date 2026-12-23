@@ -45,7 +45,10 @@ func textOf(v driver.Value) any {
 // change. The database is opened by the first build that needs it and stays open until Close.
 type Program struct {
 	Dir   string
-	Debug bool                 // show the debugging log in forms with a <debug> element
+	Debug bool // show the debugging log in forms with a <debug> element
+	// Trace, when set, receives every entry of the debugging log as data, of every window and with or
+	// without Debug; several requests may call it at the same time.
+	Trace func(sformbind.DebugEvent)
 	Log   func(problem string) // receives the errors and warnings of a build; nil drops them
 	// RunMode is what the program read by the first successful build says about how to show it (runmode in
 	// app.slogic): "browser", "window" or "server".
@@ -118,8 +121,8 @@ func (p *Program) Build() (http.Handler, error) {
 		opts.Database = sqldb.NewLimited(p.db, p.QueryLimit)
 	}
 	var trace *sformbind.Debug
-	if p.Debug {
-		trace = &sformbind.Debug{Now: time.Now, Dir: p.Dir}
+	if p.Debug || p.Trace != nil {
+		trace = &sformbind.Debug{Now: time.Now, Dir: p.Dir, Sink: p.Trace, Quiet: !p.Debug}
 	}
 	app, err := sformbind.App(fsys, loaded, run.New(loaded, opts), "pl", trace)
 	if err != nil {

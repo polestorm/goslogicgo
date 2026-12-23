@@ -175,3 +175,8 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   password in the file is replaced by a form encrypted with a key of the machine on the first start; the
   environment variable `SLOGIC_DATABASE_PASSWORD` comes first. A server database without the tables of the program
   gets them on the first start, as a new SQLite file does. New error `program.connection`, new example `server`. Decision 159.
+- 2026-12-23: the debugging log as data for a tool. `sformbind.Debug` gets `Sink func(DebugEvent)` and `Quiet`;
+  a `DebugEvent` carries the kind, time, window, element, event, the text of the line, the blocks of the script
+  the event ran (`run.Block`: name, file, line; from the new `run.Instance.Ran`) and the error or refusal with
+  the file and line of its statement (`run.UserError` gets `File` and `Line` for `fail`). `tools/demo/program`
+  passes it on as `Program.Trace`, which works with or without `Debug`.

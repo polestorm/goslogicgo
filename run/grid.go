@@ -181,6 +181,7 @@ func (x *exec) rowRules(grid string, r *row) {
 	for pass := 0; pass <= n; pass++ {
 		changed := false
 		for _, decl := range decls {
+			x.in.note("rules in ["+decl.In.Text+"]", decl.Pos)
 			x.scopes = []map[string]*variable{{}}
 			if decl.Row != nil {
 				x.scopes[0][strings.ToLower(decl.Row.Text)] = &variable{r}

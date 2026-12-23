@@ -52,6 +52,9 @@ type UserError struct {
 	// the message is about: for ErrConflict the fields someone else changed.
 	Code   string
 	Detail []string
+	// File and Line name the fail statement that gave the message; a message of the machine has none.
+	File string
+	Line int
 }
 
 func (e *UserError) Error() string { return e.Text }
@@ -335,6 +338,48 @@ type Instance struct {
 	shown    map[string]map[string]*row  // siatka → klucz → wiersz ostatnio pokazanej strony
 	details  map[string]*detail          // bufory wierszy siatek detail
 	nextRow  int                         // licznik kluczy tymczasowych nowych wierszy
+	ran      []Block                     // bloki wykonane przez ostatnie zdarzenie
+}
+
+// Block names one block of the script that an event ran: a handler ("on click [Save]", "before save") or a
+// rules block ("rules", "rules in [Lines]"), with the file and the line where the block starts.
+type Block struct {
+	Name string
+	File string
+	Line int
+}
+
+// Ran lists the blocks of the script the last event ran, in the order they started; a block counts once.
+func (in *Instance) Ran() []Block {
+	in.mu.Lock()
+	defer in.mu.Unlock()
+	return append([]Block(nil), in.ran...)
+}
+
+// note zapisuje blok wykonany przez bieżące zdarzenie; blok wykonany kilka razy (reguły wiersza) raz.
+func (in *Instance) note(name string, pos syntax.Pos) {
+	for _, b := range in.ran {
+		if b.Line == pos.Line && b.Name == name {
+			return
+		}
+	}
+	in.ran = append(in.ran, Block{Name: name, File: in.unit.File, Line: pos.Line})
+}
+
+// handlerName: nagłówek bloku tak, jak stoi w skrypcie, bez nazwy argumentu.
+func handlerName(h *syntax.HandlerDecl) string {
+	name := h.When + " " + h.Event.Text
+	if h.In == nil {
+		return name
+	}
+	name += " [" + h.In.Name.Text + "]"
+	switch {
+	case h.In.All:
+		name += ".*"
+	case h.In.Kind != nil:
+		name += "." + h.In.Kind.Text
+	}
+	return name
 }
 
 type variable struct{ v any }
@@ -375,7 +420,7 @@ func (in *Instance) Handle(element, event string, args map[string]any) (err erro
 	if in.closed {
 		return nil
 	}
-	in.wrote = false
+	in.wrote, in.ran = false, nil
 	x := &exec{in: in, unit: in.unit, left: in.m.opts.MaxSteps}
 	defer func() {
 		if r := recover(); r != nil {
@@ -496,6 +541,7 @@ func (x *exec) handlers(when, event, element string, arg any) flow {
 				continue
 			}
 		}
+		in.note(handlerName(h), h.Pos)
 		saved := x.scopes
 		x.scopes = []map[string]*variable{{}}
 		if h.Arg != nil {
@@ -527,6 +573,7 @@ func (in *Instance) settle() {
 
 // rule to jedna reguła okna z tym, od czego zależy.
 type rule struct {
+	decl     *syntax.RulesDecl
 	stmt     *syntax.AssignStmt
 	target   string   // nazwa kontrolki, którą reguła ustawia, małymi literami
 	reads    []string // nazwy kontrolek, które czyta, małymi literami
@@ -559,7 +606,7 @@ func (in *Instance) order() []*rule {
 			continue
 		}
 		for _, stmt := range decl.Rules {
-			r := &rule{stmt: stmt, always: true}
+			r := &rule{decl: decl, stmt: stmt, always: true}
 			if info, known := in.m.prog.Rules[stmt]; known {
 				r.target, r.database, r.always = controlOf(info.Target), info.Database, info.Always
 				for _, read := range info.Reads {
@@ -663,6 +710,7 @@ func (x *exec) rules() {
 		if !due && !touched {
 			continue
 		}
+		in.note("rules", r.decl.Pos)
 		v := x.eval(r.stmt.Value)
 		changed := !r.counted || !same(r.last, v)
 		r.last, r.counted = v, true

@@ -4,12 +4,14 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -1242,5 +1244,79 @@ func TestCards(t *testing.T) {
 	var user *run.UserError
 	if err := w.in.Handle("", "action", next); !errors.As(err, &user) || user.Control != "Year" || w.props["title.value"] != "Solaris" {
 		t.Fatalf("a card that cannot be saved: %v", err)
+	}
+}
+
+// TestRanBlocks: maszyna podaje bloki skryptu, które wykonało ostatnie zdarzenie, z plikiem i wierszem,
+// a komunikat z fail niesie wiersz swojej instrukcji.
+// REQ: RUN-036
+func TestRanBlocks(t *testing.T) {
+	a := load(t, "contacts")
+	list, err := a.open("CustomersWindow", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	list.must("New", "click", nil)
+	ran := list.in.Ran()
+	if len(ran) != 1 || ran[0].Name != "on click [New]" || ran[0].File != "CustomersWindow.slogic" || ran[0].Line != 16 {
+		t.Fatalf("blocks of the click: %+v", ran)
+	}
+	form := list.opened[0]
+	form.props["name.value"], form.props["taxid.value"] = "Zeta", "123"
+	var user *run.UserError
+	err = form.in.Handle("Save", "action", map[string]any{"action": "save"})
+	if !errors.As(err, &user) || user.File != "CustomerForm.slogic" || user.Line != 14 {
+		t.Fatalf("fail without its place: %+v", user)
+	}
+	if ran := form.in.Ran(); len(ran) != 1 || ran[0].Name != "before save" || ran[0].Line != 12 {
+		t.Errorf("blocks of the refused save: %+v", ran)
+	}
+
+	// reguły okna i reguły wiersza: każdy blok raz, choć reguł jest kilka
+	h, err := load(t, "hello").open("Hello", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ran := h.in.Ran(); len(ran) != 1 || ran[0].Name != "rules" || ran[0].File != "Hello.slogic" || ran[0].Line != 6 {
+		t.Errorf("blocks of create: %+v", ran)
+	}
+}
+
+// TestTrace: narzędzie dostaje wpisy dziennika debugowania jako dane, także bez -debug i bez <debug>
+// w formularzu: wstęp i zdarzenie create okna startowego z blokiem reguł.
+// REQ: RUN-036
+func TestTrace(t *testing.T) {
+	var mu sync.Mutex
+	var got []sformbind.DebugEvent
+	p := &program.Program{Dir: "../../examples/hello", Trace: func(e sformbind.DebugEvent) {
+		mu.Lock()
+		got = append(got, e)
+		mu.Unlock()
+	}}
+	defer p.Close()
+	app, err := p.Build()
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(app)
+	defer server.Close()
+	res, err := http.Get(server.URL + "/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	mu.Lock()
+	defer mu.Unlock()
+	if len(got) < 2 || got[0].Kind != sformbind.DebugIntro || !strings.Contains(got[0].Text, "Hello.slogic") {
+		t.Fatalf("entries: %+v", got)
+	}
+	e := got[1]
+	if e.Kind != sformbind.DebugHandle || e.Window != "Hello" || e.Event != "create" || e.Time.IsZero() ||
+		len(e.Blocks) != 1 || e.Blocks[0].Name != "rules" || e.Blocks[0].Line != 6 {
+		t.Errorf("create: %+v", e)
+	}
+	if strings.Contains(string(body), "slogic: program") {
+		t.Error("the log shows in the window without Debug")
 	}
 }

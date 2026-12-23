@@ -214,7 +214,7 @@ func (x *exec) stmt(s syntax.Stmt) flow {
 		return flowClose
 	case *syntax.FailStmt:
 		x.pos = s.Pos
-		e := &UserError{Text: text(x.eval(s.Message))}
+		e := &UserError{Text: text(x.eval(s.Message)), File: x.unit.File, Line: s.Pos.Line}
 		if s.Field != nil {
 			if c, ok := x.ref(s.Field); ok {
 				e.Control = c.name

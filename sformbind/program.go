@@ -70,7 +70,7 @@ func (p *Program) Handle(w *sform.Window, element, event string, args sform.Args
 	}
 	err := in.Handle(element, event, fromArgs(args))
 	if p.debug != nil {
-		p.debug.event(w, element, event, args, err)
+		p.debug.event(w, in.Window(), element, event, args, in.Ran(), err)
 	}
 	switch {
 	case in.Wrote():
@@ -507,7 +507,7 @@ func App(dir fs.FS, loaded *check.Loaded, m *run.Machine, lang string, debug ...
 	program := NewProgram(m)
 	if len(debug) > 0 && debug[0] != nil {
 		d := debug[0]
-		app.Debug, program.debug = true, d
+		app.Debug, program.debug = !d.Quiet, d
 		database := ""
 		if loaded.Schema != nil {
 			database = loaded.Schema.Dialect

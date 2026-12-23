@@ -14,6 +14,7 @@ import (
 
 	"github.com/polestorm/goslogicgo/check"
 	"github.com/polestorm/goslogicgo/run"
+	"github.com/polestorm/goslogicgo/syntax"
 )
 
 // TestCalculatorOpens: przykład calculator staje się programem sform, a strona okna ma już wartości
@@ -89,8 +90,21 @@ func TestDebugValue(t *testing.T) {
 			t.Errorf("debugValue(%v) = %s, want %s", v, got, want)
 		}
 	}
-	d := &Debug{Now: func() time.Time { return time.Date(2026, 12, 20, 12, 55, 12, 100e6, time.UTC) }}
-	if got := d.stamp(); got != "12:55:12.100 " {
-		t.Errorf("stamp %q", got)
+	// odbiornik dostaje wpis jako dane także wtedy, gdy dziennik w oknach jest wyciszony
+	var got []DebugEvent
+	at := time.Date(2026, 12, 20, 12, 55, 12, 100e6, time.UTC)
+	d := &Debug{Now: func() time.Time { return at }, Quiet: true, Sink: func(e DebugEvent) { got = append(got, e) }}
+	failed := &run.UserError{Text: "no", File: "W.slogic", Line: 7}
+	d.event(nil, "W", "Save", "click", sform.Args{"x": int64(1)}, []run.Block{{Name: "on click [Save]", File: "W.slogic", Line: 5}}, failed)
+	d.event(nil, "W", "Save", "click", nil, nil, &run.Error{Code: run.ErrInternal, Msg: "m", File: "F.slogic", Pos: syntax.Pos{Line: 3, Col: 1}})
+	if len(got) != 2 {
+		t.Fatalf("events: %v", got)
+	}
+	if e := got[0]; e.Kind != DebugHandle || !e.Time.Equal(at) || e.Window != "W" || e.Text != "[Save] click x=1 -> no" ||
+		!e.Refused || e.ErrorFile != "W.slogic" || e.ErrorLine != 7 || len(e.Blocks) != 1 || e.Blocks[0].Line != 5 {
+		t.Errorf("refused event: %+v", e)
+	}
+	if e := got[1]; e.Refused || e.ErrorFile != "F.slogic" || e.ErrorLine != 3 || e.Error == "" {
+		t.Errorf("failed event: %+v", e)
 	}
 }

@@ -3,6 +3,7 @@
 package sformbind
 
 import (
+	"errors"
 	"fmt"
 	"io/fs"
 	"sort"
@@ -10,6 +11,8 @@ import (
 	"time"
 
 	"github.com/polestorm/gosformgo/sform"
+
+	"github.com/polestorm/goslogicgo/run"
 )
 
 // Debug turns on the debugging log of a development run: every window with a <debug> element in its form
@@ -20,21 +23,67 @@ type Debug struct {
 	Now func() time.Time
 	// Dir names the directory of the program as the tool was given it; it is only printed.
 	Dir string
+	// Sink, when set, receives every entry of the log as data: of every window, whether its form has a
+	// <debug> element or not. It is called in the goroutine that handles the event, so events of several
+	// windows and browsers may call it at the same time.
+	Sink func(DebugEvent)
+	// Quiet keeps the log out of the windows: the entries go to Sink only.
+	Quiet bool
 }
 
-// stamp: godzina wiersza dziennika, z milisekundami.
-func (d *Debug) stamp() string {
+// The kinds of a DebugEvent.
+const (
+	DebugIntro  = "intro" // what the program is made of; once for every start window
+	DebugHandle = "event" // one event the machine handled
+)
+
+// DebugEvent is one entry of the debugging log, as a tool reads it.
+type DebugEvent struct {
+	Kind    string    // DebugIntro or DebugHandle
+	Time    time.Time // zero when Debug has no clock
+	Window  string    // the name of the window, as its form writes it
+	Element string    // the control or the form the event belongs to
+	Event   string
+	// Text is the entry as the log of a window shows it, without the time; the intro has several lines.
+	Text string
+	// Blocks lists the blocks of the script the event ran, in the order they started, each with its file and
+	// line. An event no block handled has none.
+	Blocks []run.Block
+	// Error is what the event ended with, or empty. Refused tells a message for the user (fail, a conflict)
+	// from an error of the program. ErrorFile and ErrorLine name the statement, when it is known.
+	Error     string
+	Refused   bool
+	ErrorFile string
+	ErrorLine int
+}
+
+// now: chwila zdarzenia dla odbiornika.
+func (d *Debug) now() time.Time {
 	if d.Now == nil {
-		return ""
+		return time.Time{}
 	}
-	return d.Now().Format("15:04:05.000") + " "
+	return d.Now()
+}
+
+// emit zapisuje wpis w dzienniku okna i oddaje go odbiornikowi.
+func (d *Debug) emit(w *sform.Window, ev DebugEvent) {
+	ev.Time = d.now()
+	if !d.Quiet {
+		stamp := ""
+		if d.Now != nil {
+			stamp = ev.Time.Format("15:04:05.000") + " "
+		}
+		w.Debug(stamp + ev.Text)
+	}
+	if d.Sink != nil {
+		d.Sink(ev)
+	}
 }
 
 // event zapisuje jedno zdarzenie w jednym wierszu: godzina, [Element], zdarzenie, argumenty i wynik, gdy
 // zdarzenie skończyło się odmową albo błędem.
-func (d *Debug) event(w *sform.Window, element, event string, args sform.Args, err error) {
+func (d *Debug) event(w *sform.Window, window, element, event string, args sform.Args, blocks []run.Block, err error) {
 	var b strings.Builder
-	b.WriteString(d.stamp())
 	b.WriteString("[" + element + "] " + event)
 	keys := make([]string, 0, len(args))
 	for k, v := range args {
@@ -52,10 +101,21 @@ func (d *Debug) event(w *sform.Window, element, event string, args sform.Args, e
 			b.WriteString(" value=" + debugValue(v))
 		}
 	}
+	ev := DebugEvent{Kind: DebugHandle, Window: window, Element: element, Event: event, Blocks: blocks}
 	if err != nil {
 		b.WriteString(" -> " + oneLine(err.Error()))
+		ev.Error = err.Error()
+		var user *run.UserError
+		var failed *run.Error
+		switch {
+		case errors.As(err, &user):
+			ev.Refused, ev.ErrorFile, ev.ErrorLine = true, user.File, user.Line
+		case errors.As(err, &failed):
+			ev.ErrorFile, ev.ErrorLine = failed.File, failed.Pos.Line
+		}
 	}
-	w.Debug(b.String())
+	ev.Text = b.String()
+	d.emit(w, ev)
 }
 
 // debugValue zapisuje argument zdarzenia w jednym wierszu; wartości wiersza siatki w porządku nazw kolumn.
@@ -110,7 +170,7 @@ func oneLine(s string) string { return strings.Join(strings.Fields(s), " ") }
 // intro: pierwsze wiersze dziennika okna startowego: z czego składa się program.
 func (d *Debug) intro(w *sform.Window, dir fs.FS, start string, windows int, database string) {
 	var lines []string
-	lines = append(lines, d.stamp()+"slogic: program "+d.Dir)
+	lines = append(lines, "slogic: program "+d.Dir)
 	entries, _ := fs.ReadDir(dir, ".")
 	var total int64
 	count := 0
@@ -132,5 +192,5 @@ func (d *Debug) intro(w *sform.Window, dir fs.FS, start string, windows int, dat
 		head += "; database: " + database
 	}
 	lines = append(lines[:1], append([]string{head}, lines[1:]...)...)
-	w.Debug(strings.Join(lines, "\n"))
+	d.emit(w, DebugEvent{Kind: DebugIntro, Window: start, Text: strings.Join(lines, "\n")})
 }
