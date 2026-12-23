@@ -1,0 +1,266 @@
+package sqlimport
+
+import (
+	"fmt"
+	"sort"
+	"strconv"
+	"strings"
+
+	ds "github.com/polestorm/gosqldiffgo/schema"
+	"github.com/polestorm/gosqldiffgo/sqlread"
+)
+
+// Convert reads a script. The dialect is one of Dialects or "" to detect it. The script is read by gosqldiffgo
+// (package sqlread); this package turns what it read into slogic terms and says in Notes what it left out.
+func Convert(src []byte, dialect string) *Result {
+	dialect = strings.ToLower(dialect)
+	if dialect == "" {
+		dialect = Detect(src)
+	}
+	res := &Result{Dialect: dialect}
+	r := &reader{res: res, byName: map[string]*Table{}}
+	engine, _ := ds.ParseEngine(dialect)
+	read, err := sqlread.Read(src, sqlread.Options{Engine: engine})
+	if err != nil {
+		line := 0
+		if e, ok := err.(*sqlread.Error); ok {
+			line = e.Line
+		}
+		r.note(line, "", "", "the script cannot be read: %v", err)
+	}
+	if read == nil || read.Schema == nil {
+		return res
+	}
+	res.Inserts = read.Data
+	// uwagi czytnika o tabelach i kolumnach przechodzą po kolei. Uwagi o całym skrypcie mówią o modelu
+	// gosqldiffgo (baza, sekwencje, właściciele, opcje tabel), więc zastępuje je lista tego, czego schemat
+	// slogic nie bierze: po jednej uwadze na rodzaj obiektu. O danych mówi jedna uwaga niżej.
+	for _, n := range read.Notes {
+		if n.Code == sqlread.NoteData || n.Code == sqlread.NoteAssumed || n.Code == sqlread.NoteSkipped && n.Table == "" {
+			continue
+		}
+		res.Notes = append(res.Notes, Note{Line: n.Line, Table: n.Table, Column: n.Column, Text: n.Text})
+	}
+	skipped := map[string]int{}
+	for _, sk := range read.Schema.Skipped {
+		if sk.Kind != "sequence" && sk.Kind != "table" {
+			skipped[sk.Kind]++
+		}
+	}
+	var kinds []string
+	for k := range skipped {
+		kinds = append(kinds, k)
+	}
+	sort.Strings(kinds)
+	for _, k := range kinds {
+		r.note(0, "", "", "skipped %d × create %s", skipped[k], k)
+	}
+	if res.Inserts > 0 {
+		r.note(0, "", "", "data is not imported: %d insert statements skipped", res.Inserts)
+	}
+	for _, st := range read.Schema.Tables {
+		r.table(st, dialect)
+	}
+	r.finish()
+	return res
+}
+
+// typeWords rozkłada zapis typu silnika na słowa i liczby w nawiasie: „numeric(12,2)” daje „numeric” i 12, 2,
+// „timestamp(6) without time zone” daje „timestamp without time zone”, a tablica kończy się na „[]”.
+func typeWords(native string) (string, []int) {
+	text := strings.ToLower(strings.TrimSpace(native))
+	array := false
+	for strings.HasSuffix(text, "]") {
+		open := strings.LastIndexByte(text, '[')
+		if open < 0 {
+			break
+		}
+		text, array = strings.TrimSpace(text[:open]), true
+	}
+	var size []int
+	if open := strings.IndexByte(text, '('); open >= 0 {
+		if end := strings.LastIndexByte(text, ')'); end > open {
+			for _, part := range strings.Split(text[open+1:end], ",") {
+				if n, err := strconv.Atoi(strings.TrimSpace(part)); err == nil {
+					size = append(size, n)
+				}
+			}
+			text = text[:open] + " " + text[end+1:]
+		}
+	}
+	text = strings.Join(strings.Fields(text), " ")
+	if strings.HasPrefix(text, "blob sub_type text") {
+		text = "text" // zapis tekstu w niektórych skryptach: BLOB SUB_TYPE TEXT
+	}
+	if array {
+		text += "[]"
+	}
+	return text, size
+}
+
+// neutral oddaje zapis typu dla kolumny bez zapisu silnika (schemat zbudowany w kodzie)
+func neutral(t ds.Type) string {
+	switch t.Kind {
+	case ds.Text:
+		if t.Length > 0 {
+			return fmt.Sprintf("varchar(%d)", t.Length)
+		}
+		return "text"
+	case ds.Integer:
+		return "bigint"
+	case ds.Decimal:
+		if t.Precision > 0 {
+			return fmt.Sprintf("numeric(%d,%d)", t.Precision, t.Scale)
+		}
+		return "numeric"
+	case ds.Float:
+		return "double precision"
+	case ds.Boolean:
+		return "boolean"
+	case ds.Date:
+		return "date"
+	case ds.DateTime:
+		return "timestamp"
+	case ds.Time:
+		return "time"
+	case ds.Binary:
+		return "blob"
+	}
+	return ""
+}
+
+// table przekłada tabelę odczytaną przez gosqldiffgo na tabelę w pojęciach slogic
+func (r *reader) table(st *ds.Table, dialect string) {
+	t := &Table{Source: st.Name}
+	r.res.Tables = append(r.res.Tables, t)
+	r.byName[strings.ToLower(st.Name)] = t
+	for _, sc := range st.Columns {
+		c := &Column{Source: sc.Name, NotNull: sc.NotNull, serial: sc.Auto}
+		native := sc.Type.Native
+		if native == "" && sc.Type.Kind != ds.Other {
+			native = neutral(sc.Type)
+		}
+		typ, size := typeWords(native)
+		if !r.mapType(t, c, typ, size) {
+			continue
+		}
+		if sc.Generated {
+			r.note(0, t.Source, c.Source, "a computed column becomes an ordinary one")
+		}
+		if sc.Default != nil {
+			r.defaultValue(t, c, sc.Default)
+		}
+		t.Columns = append(t.Columns, c)
+	}
+	if st.PrimaryKey != nil {
+		t.Key = append(t.Key, st.PrimaryKey.Columns...)
+	}
+	for _, u := range st.Uniques {
+		present := true
+		for _, name := range u.Columns {
+			present = present && t.column(name) != nil
+		}
+		switch {
+		case !present:
+			r.note(0, t.Source, "", "the unique constraint on %s is skipped: a column is not in the schema", strings.Join(u.Columns, ", "))
+		case len(u.Columns) == 1:
+			t.column(u.Columns[0]).Unique = true
+		default:
+			t.Unique = append(t.Unique, u.Columns)
+		}
+	}
+	for _, fk := range st.ForeignKeys {
+		if len(fk.Columns) != 1 {
+			r.note(0, t.Source, "", "a foreign key of several columns (%s) is skipped", strings.Join(fk.Columns, ", "))
+			continue
+		}
+		c := t.column(fk.Columns[0])
+		if c == nil {
+			continue
+		}
+		c.RefTable, c.OnDelete = fk.RefTable, fk.OnDelete
+		if c.OnDelete == "set default" || c.OnDelete == "no action" {
+			c.OnDelete = ""
+		}
+		if len(fk.RefColumns) == 1 {
+			c.RefCol = fk.RefColumns[0]
+		}
+	}
+	for _, ck := range st.Checks {
+		cond := scan(ck.Expr, dialect)
+		if len(cond) == 0 {
+			continue
+		}
+		toks := cond[0]
+		for len(toks) >= 2 && toks[0].kind == 'p' && toks[0].text == "(" && closes(toks) {
+			toks = toks[1 : len(toks)-1]
+		}
+		t.checks = append(t.checks, rawCheck{name: ck.Name, cond: toks})
+	}
+	for _, ix := range st.Indexes {
+		switch {
+		case ix.Using != "":
+			r.note(0, t.Source, "", "the index %s is skipped: slogic has no %s indexes", ix.Name, ix.Using)
+		case ix.Expr != "":
+			r.note(0, t.Source, "", "the index %s is on an expression; it is skipped", ix.Name)
+		case ix.Extra != "":
+			r.note(0, t.Source, "", "the index %s has a condition (where); it is skipped", ix.Name)
+		default:
+			r.res.Indexes = append(r.res.Indexes, &Index{Name: ix.Name, Table: st.Name, Columns: ix.Columns, Unique: ix.Unique})
+		}
+	}
+}
+
+// closes mówi, czy nawias otwarty na początku zamyka się dopiero na końcu, czyli obejmuje całość
+func closes(toks []token) bool {
+	depth := 0
+	for i, tk := range toks {
+		if tk.kind != 'p' {
+			continue
+		}
+		switch tk.text {
+		case "(":
+			depth++
+		case ")":
+			depth--
+			if depth == 0 {
+				return i == len(toks)-1
+			}
+		}
+	}
+	return false
+}
+
+// defaultValue zapisuje wartość domyślną tak, jak przyjmuje ją plik schematu slogic; inne pomija z uwagą
+func (r *reader) defaultValue(t *Table, c *Column, d *ds.Default) {
+	switch {
+	case d.Kind == ds.DefaultNumber && c.Type == "bool":
+		zero := strings.Trim(d.Text, "0.+-") == ""
+		c.Default = map[bool]string{true: "false", false: "true"}[zero]
+	case d.Kind == ds.DefaultNumber:
+		c.Default = strings.TrimPrefix(d.Text, "+")
+	case d.Kind == ds.DefaultText && c.Type == "bool":
+		switch strings.ToLower(d.Text) {
+		case "1", "t", "true", "y", "yes":
+			c.Default = "true"
+		case "0", "f", "false", "n", "no":
+			c.Default = "false"
+		default:
+			c.Default = "'" + strings.ReplaceAll(d.Text, "'", "''") + "'"
+		}
+	case d.Kind == ds.DefaultText:
+		c.Default = "'" + strings.ReplaceAll(d.Text, "'", "''") + "'"
+	case d.Kind == ds.DefaultBool && c.Type == "bool":
+		c.Default = strings.ToLower(d.Text)
+	case d.Kind == ds.DefaultNow && c.Type == "datetime":
+		c.Default = "current_timestamp"
+	case (d.Kind == ds.DefaultNow || d.Kind == ds.DefaultToday) && c.Type == "date":
+		c.Default = "current_date"
+	default:
+		text := d.Text
+		if text == "" {
+			text = d.Kind
+		}
+		r.note(0, t.Source, c.Source, "the default value %s is skipped", text)
+	}
+}

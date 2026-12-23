@@ -2022,7 +2022,7 @@ część mechaniczną, wybór zostawmy na potem”).
   Dotyczy to także istniejącego pliku SQLite, którego dotąd nikt nie sprawdzał.
 - Otwarte, do decyzji Michała: kto i kiedy wykonuje skrypt (tylko pokazać i osobne polecenie; wykonać zmiany
   bezpieczne; wykonać wszystkie).
-- Jeszcze niezrobione: `sqlimport` nadal ma własny czytnik skryptów; przejście na `sqlread` to następny krok.
+- `sqlimport` przeszedł na `sqlread` w pkt 168.
 
 #### 164
 
@@ -2101,6 +2101,26 @@ z 2026-12-23: „Ok” na wariant C).
 - Odłożone: instrukcja `notice "…" [rodzaj];` z napisem, który sam znika (sform nie ma takiego elementu), do
   czasu, gdy pasek stanu okaże się za mało wygodny; oraz pasek postępu (`<progress>` w sform jest gotowy, slogic
   nie ma zapisu, który by go uruchamiał), do pierwszego programu z blokiem, który trwa dłużej niż chwilę.
+
+#### 168
+
+**[U] Import skryptów SQL czyta przez `gosqldiffgo/sqlread`** (decyzja Michała z 2026-12-23: „Rób”).
+
+Własny czytnik poleceń `create table`, `alter table` i `create index` zniknął z `sqlimport` (ok. 600 wierszy);
+zostało odwzorowanie na pojęcia slogic: sześć typów, nazwy, wartości domyślne, proste warunki `check`, plik
+schematu, `Only`, `Cascade`, `Relations`. API pakietu się nie zmieniło. Wyniki na skryptach testowych (Chinook
+i Sakila w trzech smakach) różnią się w tych miejscach:
+
+- klucz `INTEGER` w SQLite jest numerowany przez bazę także wtedy, gdy `primary key` stoi osobno pod kolumnami
+  (Sakila: 14 tabel dostaje `auto`); tak robi silnik;
+- `unique` na jednej kolumnie stoi przy kolumnie także wtedy, gdy skrypt zapisał je osobno;
+- polecenia wewnątrz treści wyzwalaczy i procedur nie są liczone jako dane ani obiekty skryptu;
+- indeks pełnotekstowy albo o innej metodzie dostępu (`fulltext`, `gist`) jest pomijany z uwagą;
+- [P] kolumna `tsvector` jest pomijana z uwagą, jak kolumna binarna: wypełnia ją baza, a slogic nie ma dla niej
+  typu (wcześniej wypadała przypadkiem);
+- uwagi tego pakietu (typ zmieniony na tekst, pominięta wartość domyślna) nie mają numeru wiersza, bo model
+  biblioteki go nie niesie; numer mają uwagi samego czytnika;
+- kolejność indeksów w pliku schematu idzie tabelami, nie kolejnością skryptu.
 
 ## Kolejność prac
 

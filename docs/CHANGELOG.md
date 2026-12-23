@@ -215,3 +215,8 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   a change whose statements are still comments.
 - 2026-12-23: a running program (`-watch`, the editor) compares its database again when a build finds the
   schema changed; decision 166 puts off databases kept by someone else.
+- 2026-12-23: decision 168. `sqlimport` reads scripts with `gosqldiffgo/sqlread`; its own statement parser is
+  gone and the API is the same. Results differ in a few places: an INTEGER key of SQLite is `auto` also when
+  the key is written under the columns, a single-column `unique` stands at its column, statements inside
+  trigger and procedure bodies are not counted, full-text and other special indexes and `tsvector` columns are
+  skipped with a note, and the notes of this package carry no line number.

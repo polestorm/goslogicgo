@@ -265,6 +265,23 @@ func TestSakila(t *testing.T) {
 			if c := film.Column("RentalRate"); c == nil || c.Type.Kind != schema.Decimal || c.Type.Scale != 2 {
 				t.Errorf("Film.RentalRate: %+v", c)
 			}
+			// klucz nadaje baza w każdym smaku; w SQLite także wtedy, gdy klucz INTEGER stoi osobno pod kolumnami
+			if c := actor.Column("ActorId"); c == nil || !c.PrimaryKey || !c.Auto {
+				t.Errorf("Actor.ActorId: %+v", c)
+			}
+			// kolumna wyszukiwania pełnotekstowego i indeksy inne niż zwykłe nie wchodzą do schematu
+			if film.Column("Fulltext") != nil {
+				t.Errorf("Film has the search column")
+			}
+			for _, ix := range parsed.Indexes {
+				if name := strings.ToLower(ix.Name.Text); strings.Contains(name, "fulltext") || name == "idxtitledescription" {
+					t.Errorf("the index %s is in the schema", ix.Name.Text)
+				}
+			}
+			// unique na jednej kolumnie stoi przy kolumnie
+			if c := parsed.Table("Store").Column("ManagerStaffId"); dialect == "mysql" && (c == nil || !c.Unique) {
+				t.Errorf("Store.ManagerStaffId: %+v", c)
+			}
 		})
 	}
 }
