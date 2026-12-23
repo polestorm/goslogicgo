@@ -76,7 +76,7 @@ type Program struct {
 	// otherwise it is the directory slogic in the configuration directory of the user.
 	Servers bool
 	KeyDir  string
-	db           *sql.DB
+	db      *sql.DB
 }
 
 // Build checks the program and returns its application. A program with errors gives an error and no handler.
