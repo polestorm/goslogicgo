@@ -68,3 +68,52 @@ func Has(list []string, name string) bool {
 	}
 	return false
 }
+
+// Event is an event the controls of a form raise, as an editor offers it after "on".
+type Event struct {
+	Name     string   // the event as the script writes it: click, change, open
+	Kinds    []string // the kinds of element in this form that raise it, in the order of the file
+	Controls []string // the named controls of these kinds, in the order of the file
+	// Rows is set when every one of these controls shows rows, so the block is written with "as $row".
+	Rows bool
+	// Insert is what an editor inserts, with "|" (syntax.Cursor) where the name of the control goes.
+	Insert string
+}
+
+// Events lists the events the named controls of the form raise, in the order of the first control that
+// raises each. The events of the window itself are not here: they belong to the vocabulary of the language.
+func (f *Form) Events() []Event {
+	var out []Event
+	at := map[string]int{}
+	rows := map[string]bool{}
+	for _, c := range f.Controls {
+		k, ok := f.Kind(c.Kind)
+		if !ok || k.Window {
+			continue
+		}
+		for _, name := range k.Events {
+			key := strings.ToLower(name)
+			i, seen := at[key]
+			if !seen {
+				i = len(out)
+				at[key], rows[key] = i, true
+				out = append(out, Event{Name: name})
+			}
+			e := &out[i]
+			if !Has(e.Kinds, c.Kind) {
+				e.Kinds = append(e.Kinds, c.Kind)
+			}
+			e.Controls = append(e.Controls, c.Name)
+			rows[key] = rows[key] && k.Rows
+		}
+	}
+	for i := range out {
+		e := &out[i]
+		e.Rows = rows[strings.ToLower(e.Name)]
+		e.Insert = "on " + e.Name + " in [|] {\n  \n}"
+		if e.Rows {
+			e.Insert = "on " + e.Name + " in [|] as $row {\n  \n}"
+		}
+	}
+	return out
+}

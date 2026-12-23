@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/polestorm/goslogicgo/check"
+	"github.com/polestorm/goslogicgo/form"
 )
 
 // TestExamples: przykłady przechodzą sprawdzenie z prawdziwymi plikami sform.
@@ -48,6 +49,21 @@ func TestModel(t *testing.T) {
 	}
 	if k, ok := f.Kind("grid"); !ok || !k.Rows || len(k.Events) == 0 {
 		t.Errorf("kind grid: %+v", k)
+	}
+	// zdarzenia kontrolek dla edytora: click przycisków bez wiersza, zdarzenia samej siatki z "as $row"
+	// REQ: API-007
+	events := map[string]form.Event{}
+	for _, e := range f.Events() {
+		events[e.Name] = e
+	}
+	if e := events["click"]; len(e.Controls) == 0 || e.Rows || e.Insert != "on click in [|] {\n  \n}" {
+		t.Errorf("click: %+v", e)
+	}
+	if e := events["open"]; !form.Has(e.Controls, "Lines") || !form.Has(e.Kinds, "grid") || !e.Rows || e.Insert != "on open in [|] as $row {\n  \n}" {
+		t.Errorf("open: %+v", e)
+	}
+	if _, window := events["create"]; window {
+		t.Error("an event of the window among the events of controls")
 	}
 	if _, err := Read("x", []byte("<nope/>")); err == nil {
 		t.Error("a file that is not a form was read")

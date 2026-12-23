@@ -180,3 +180,6 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   the event ran (`run.Block`: name, file, line; from the new `run.Instance.Ran`) and the error or refusal with
   the file and line of its statement (`run.UserError` gets `File` and `Line` for `fail`). `tools/demo/program`
   passes it on as `Program.Trace`, which works with or without `Debug`.
+- 2026-12-23: `form.Form.Events()` lists the events the controls of a form raise (name, kinds, controls, row
+  event, insert pattern), for editors that complete `on … in [ … ]`. The list comes from the form library, so
+  `syntax.Vocab()` keeps only the events of the window and of data actions.
