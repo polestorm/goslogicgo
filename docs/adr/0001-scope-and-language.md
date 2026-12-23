@@ -2053,8 +2053,9 @@ z 2026-12-23: „Zgoda na A”; zastępuje ostrzeżenie z pkt 163).
 Pięć punktów oznaczonych wcześniej [P] oraz nazwy `-schema stop|ignore|apply` i `migration.sql` Michał
 potwierdził 2026-12-23 („zgoda”).
 
-- Otwarte: przypadek schematu pobranego z cudzej bazy, gdzie prawdą jest baza i właściwą reakcją jest ponowny
-  import, a nie zmiana bazy; ponowne porównanie po zmianie `schema.sql` przy działającym `-watch`.
+- Program, który już działa (`-watch`, edytor), porównuje bazę ze schematem od nowa przy budowie po zmianie
+  `schema.sql`: gdy się różnią, nowa budowa się nie udaje, działa dalej poprzednia, a plik zmian jest zapisany.
+- Schemat pobrany z cudzej bazy: pkt 166.
 
 #### 165
 
@@ -2071,6 +2072,19 @@ zostaną ślady, może komuś się przydadzą”).
   sam na innej bazie (nagłówek ma odcisk stanu); przeniesienie zmian na drugą bazę z historii to osobny temat.
 - **[U] Historii nie trzymamy w tabeli bazy** (wariant C): migracja to chwila, w której baza może nie wstać,
   a wtedy do tabeli z historią nie da się dotrzeć. Plik obok programu jest dostępny zawsze.
+
+#### 166
+
+**[U] Baza prowadzona przez kogoś innego: odłożone** (decyzja Michała z 2026-12-23: „weź A”).
+
+Pytanie było, jak program ma rozpoznać bazę, której nie wolno mu zmieniać (słowo `external` w pliku schematu).
+Odkładamy je, bo taki przypadek dziś nie istnieje: import czyta skrypt SQL, nie żywą bazę, przemianowuje tabele
+i kolumny na zapis slogic i sam mówi „change it freely”, czyli służy do założenia własnej bazy programu. Dla
+niej zachowanie z pkt 164 jest właściwe. Do pracy na cudzej bazie brakuje nazw oryginalnych w schemacie,
+importu z żywej bazy i ponownego importu, który nie niszczy dopisków autora; samo słowo bez tego obiecywałoby
+ponowny import, którego nie ma. Wracamy przy pierwszym programie, który ma działać na bazie prowadzonej przez
+kogoś innego. Do tego czasu chroni to, co jest: program domyślnie się zatrzymuje, zmiany gubiące dane są
+komentarzem, a `-schema apply` trzeba wpisać świadomie.
 
 ## Kolejność prac
 

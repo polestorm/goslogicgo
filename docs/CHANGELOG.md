@@ -213,3 +213,5 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   title above the technical line, which no longer repeats the class. A failed statement names its change
   (`sqldb.Error.Step` and the message). New `sqldb.ReadMigration` reads a file back into steps, with `Off` for
   a change whose statements are still comments.
+- 2026-12-23: a running program (`-watch`, the editor) compares its database again when a build finds the
+  schema changed; decision 166 puts off databases kept by someone else.

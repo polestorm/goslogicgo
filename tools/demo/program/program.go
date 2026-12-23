@@ -5,6 +5,7 @@
 package program
 
 import (
+	"context"
 	"crypto/rand"
 	"database/sql"
 	"database/sql/driver"
@@ -83,6 +84,8 @@ type Program struct {
 	Servers bool
 	KeyDir  string
 	db      *sql.DB
+	dbName  string // nazwa bazy do komunikatów
+	settled string // stan bazy i schematu, dla którego różnice są już rozstrzygnięte
 }
 
 // Build checks the program and returns its application. A program with errors gives an error and no handler.
@@ -110,23 +113,32 @@ func (p *Program) Build() (http.Handler, error) {
 		if loaded.Schema.Dialect != "sqlite" && !p.Servers {
 			return nil, fmt.Errorf("this tool runs SQLite programs, and the schema is for %s", loaded.Schema.Dialect)
 		}
-		// baza zostaje ta sama między budowami: zmiana pliku schematu nie zmienia istniejącej bazy
+		// baza zostaje ta sama między budowami; schemat, który zmienił się od ostatniej budowy, jest z nią
+		// porównywany od nowa (ADR 0001 pkt 164)
 		if p.db == nil {
 			if loaded.Schema.Dialect == "sqlite" {
 				var found *sqldb.Difference
-				var name string
-				if p.db, name, found, err = open(p.Dir, loaded); err == nil {
-					if err = p.settle(p.db, loaded, "sqlite", name, found); err != nil {
+				if p.db, p.dbName, found, err = open(p.Dir, loaded); err == nil {
+					if err = p.settle(p.db, loaded, "sqlite", p.dbName, found); err != nil {
 						p.db.Close()
 						p.db = nil
 					}
 				}
 			} else {
+				if loaded.Connection != nil {
+					p.dbName = loaded.Connection.Base
+				}
 				p.db, err = p.openServer(loaded)
 			}
 			if err != nil {
 				return nil, err
 			}
+			p.settled, _ = p.state(loaded)
+		} else if now, found := p.state(loaded); found != nil && now != p.settled {
+			if err := p.settle(p.db, loaded, loaded.Schema.Dialect, p.dbName, found); err != nil {
+				return nil, err
+			}
+			p.settled, _ = p.state(loaded)
 		}
 		opts.Database = sqldb.NewLimited(p.db, p.QueryLimit)
 	}
@@ -170,6 +182,15 @@ func (p *Program) Close() {
 		p.db.Close()
 		p.db = nil
 	}
+}
+
+// state oddaje odcisk bazy i schematu oraz to, czym się różnią; nil, gdy bazy nie da się przeczytać
+func (p *Program) state(loaded *check.Loaded) (string, *sqldb.Difference) {
+	found, err := sqldb.Compare(context.Background(), p.db, loaded.Schema, loaded.Schema.Dialect)
+	if err != nil {
+		return "", nil
+	}
+	return found.State + " " + found.Schema, found
 }
 
 // Open opens the database file the program names in app.slogic, inside dir, and creates its tables from the

@@ -320,6 +320,21 @@ func TestSchemaDiffers(t *testing.T) {
 	if err := build(""); err != nil || len(log) != 0 {
 		t.Errorf("after the migration: %v, %v", err, log)
 	}
+	// działający program (jak przy -watch): schemat zmieniony między budowami jest porównywany od nowa
+	live := &program.Program{Dir: dir}
+	if _, err := live.Build(); err != nil {
+		t.Fatalf("the running program: %v", err)
+	}
+	os.WriteFile(schemaPath, text, 0o644)
+	if _, err := live.Build(); !errors.As(err, &differs) {
+		t.Errorf("a schema changed under a running program: %v", err)
+	}
+	os.WriteFile(schemaPath, []byte(changed), 0o644)
+	if _, err := live.Build(); err != nil {
+		t.Errorf("the schema changed back: %v", err)
+	}
+	live.Close()
+	os.Remove(migration)
 	// apply: powrót do starego schematu dodaje Shelf bez pytania, a usunięcia Pages nie robi i ostrzega
 	os.WriteFile(schemaPath, text, 0o644)
 	if err := build(program.SchemaApply); err != nil || !strings.Contains(strings.Join(log, "\n"), "made 1 of 2 changes") ||
