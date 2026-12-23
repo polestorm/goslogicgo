@@ -74,11 +74,8 @@ type Program struct {
 	// them. In a server database that has none of the tables of the schema the first build makes them and reads
 	// seed.sql, as it does for a new SQLite file. KeyDir, when not empty, is where the key of the machine lives;
 	// otherwise it is the directory slogic in the configuration directory of the user.
-	//
-	// Deprecated: CreateTables has no effect; the tables are always made.
-	Servers      bool
-	CreateTables bool
-	KeyDir       string
+	Servers bool
+	KeyDir  string
 	db           *sql.DB
 }
 
