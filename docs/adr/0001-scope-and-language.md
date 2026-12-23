@@ -2185,3 +2185,14 @@ pośredniczący. `slrun -runmode server` bez katalogu jest błędem. Wspólny po
 planowany. Przed pierwszym wdrożeniem zostają: znacznik `Secure` ciasteczka sesji, próba na Windows i opis
 wdrożenia (usługa, uprawnienia, kopie bazy).
 
+
+#### 172
+
+**[U] `slrun` zostaje programem konsolowym do pierwszej próby na Windows** (decyzja Michała z 2026-12-23:
+„zgoda, zostawiamy konsolę do pierwszej próby na Windows”).
+
+`slrun` nie ma własnego okna: adres i błędy startu (baza różna od schematu, program z błędami, brak pliku
+połączenia) wypisuje jako tekst. Po dwukliku Windows i macOS otwierają więc obok programu okno konsoli. Na razie
+tak zostaje, bo błąd startu jest wtedy widoczny. Odłożone: uruchamianie bez konsoli na trzech systemach (flaga
+budowy na Windows, paczka `.app` na macOS, skrót `.desktop` na Linuksie) razem z pokazywaniem błędów startu w
+oknie zamiast w konsoli; wracamy do tego po próbie na Windows.
