@@ -606,6 +606,11 @@ func (p *parser) parseStmt() Stmt {
 			}
 			p.expect(Semicolon)
 			return s
+		case "log":
+			p.advance()
+			s := &LogStmt{Pos: t.Pos, Message: p.parseExpr()}
+			p.expect(Semicolon)
+			return s
 		case "login":
 			p.advance()
 			s := &LoginStmt{Pos: t.Pos, Key: p.parseExpr()}

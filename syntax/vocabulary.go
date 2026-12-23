@@ -117,6 +117,8 @@ var words = []Word{
 		Doc: "Repeats the block as long as the condition is true."},
 	{Name: "return", Kind: WordStatement, Files: inCode, Insert: "return |;",
 		Doc: "Ends the function and gives its result; in a block it ends the block."},
+	{Name: "log", Kind: WordStatement, Files: inCode, Insert: "log \"|\";",
+		Doc: "Writes a line to the debugging log: log \"price = {$row.Price}\";. A run without debugging shows nothing, so the line may stay in the code."},
 	{Name: "fail", Kind: WordStatement, Files: inCode, Insert: "fail \"|\";",
 		Doc: "Stops what is running and shows the message. With a control first (fail [Price], \"…\";) the message stands at that field. In a before block it stops the action."},
 	{Name: "open", Kind: WordStatement, Files: inWindow, Insert: "open [|];",

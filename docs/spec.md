@@ -190,9 +190,12 @@ while $a > $b { … }                          // pętla z warunkiem
 return $net * 2;                             // wynik funkcji
 fail "Komunikat";                            // zatrzymanie z komunikatem
 fail [Price], "Komunikat przy polu";         // zatrzymanie z komunikatem przy polu
+log "cena = {$row.Price}";                   // wpis do dziennika debugowania ([161](adr/0001-scope-and-language.md#161))
 ```
 
-`fail` zatrzymuje bieżące uruchomienie i cofa wszystko, co zmieniło ono w bazie ([72](adr/0001-scope-and-language.md#72)). Pozostałe instrukcje
+`fail` zatrzymuje bieżące uruchomienie i cofa wszystko, co zmieniło ono w bazie ([72](adr/0001-scope-and-language.md#72)). `log` zapisuje wiersz w dzienniku debugowania (kontrolka `<debug>`, karta dziennika w edytorze) razem z plikiem
+i wierszem instrukcji; przy uruchomieniu bez debugowania niczego nie pokazuje, więc może zostać w kodzie. Stoi
+w blokach i funkcjach, nie w `rules`. Pozostałe instrukcje
 opisują rozdziały 9–12: `open`, `close`, `fill`, `sql( … )` jako polecenie oraz czynności na danych.
 
 ## 9. Okno i jego dane

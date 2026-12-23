@@ -23,6 +23,8 @@ before save {
   // Numer nadaje się raz, przy pierwszym zapisie, w tej samej transakcji co zapis zgłoszenia.
   if [Number].isEmpty {
     [Number] = Numbering.take("NC", year([Reported]));
+    // Wpis do dziennika debugowania; przy zwykłym uruchomieniu nic nie pokazuje.
+    log "nadany numer {[Number]}, termin {[Due]}";
   }
 }
 

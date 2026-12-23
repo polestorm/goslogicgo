@@ -97,6 +97,12 @@ func TestDebugValue(t *testing.T) {
 	failed := &run.UserError{Text: "no", File: "W.slogic", Line: 7}
 	d.event(nil, "W", "Save", "click", sform.Args{"x": int64(1)}, []run.Block{{Name: "on click [Save]", File: "W.slogic", Line: 5}}, failed)
 	d.event(nil, "W", "Save", "click", nil, nil, &run.Error{Code: run.ErrInternal, Msg: "m", File: "F.slogic", Pos: syntax.Pos{Line: 3, Col: 1}})
+	// REQ: RUN-037
+	d.log(nil, "W", "W.slogic", 9, "x = 1")
+	if e := got[2]; e.Kind != DebugLog || e.Text != "log x = 1" || e.File != "W.slogic" || e.Line != 9 || e.Window != "W" {
+		t.Errorf("log entry: %+v", e)
+	}
+	got = got[:2]
 	if len(got) != 2 {
 		t.Fatalf("events: %v", got)
 	}

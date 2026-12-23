@@ -78,6 +78,7 @@ mniejsze od niczego, a rachunek z pustym daje puste. Wewnątrz `sql( … )` obow
 | Przechwycenie czynności | `before save { … }`, `after save { … }` | wyzwalacze SQL | U |
 | Czynności na danych | `save`, `delete`, `new`, `cancel`, `first`, `prior`, `next`, `last` | Delphi (`TDataSet`) | U |
 | Zatrzymanie z komunikatem | `fail [Price], "…";` | `raise` w Delphi | U |
+| Wpis do dziennika debugowania | `log "cena = {$row.Price}";` | `console.log`, `OutputDebugString` | U |
 | Okna | `open [ProductForm](7);`, `open [ProductForm](7) readonly;`, `new [ProductForm];`, `close;`, `start [Main];` | dBase | U |
 | Nowy rekord z wartościami początkowymi | `new [InvoiceForm] as $inv { $inv.CustomerId = $record.Id; }` | własny | U |
 | Nadanie nazwy | `as $row`, `as $record`, `as $inv` | `as` w SQL | U |

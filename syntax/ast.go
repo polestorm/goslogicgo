@@ -217,6 +217,12 @@ type ReturnStmt struct {
 	Value Expr
 }
 
+// LogStmt writes a line to the debugging log: log "price = {$row.Price}";
+type LogStmt struct {
+	Pos     Pos
+	Message Expr
+}
+
 // FailStmt stops the run with a message, optionally shown at a field.
 type FailStmt struct {
 	Pos     Pos
@@ -270,6 +276,7 @@ func (*ForStmt) stmtNode()    {}
 func (*WhileStmt) stmtNode()  {}
 func (*ReturnStmt) stmtNode() {}
 func (*FailStmt) stmtNode()   {}
+func (*LogStmt) stmtNode()    {}
 func (*CloseStmt) stmtNode()  {}
 func (*LoginStmt) stmtNode()  {}
 func (*LogoutStmt) stmtNode() {}

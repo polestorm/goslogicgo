@@ -1961,6 +1961,23 @@ Michał punktu nie potwierdzał ani nie wycofywał osobiście).
   w osobnym pliku. Języka ani sprawdzania to nie dotyczy: nie ma `formfillfile`, `program.formfill`,
   `Loaded.FormFill` ani `form.Form.Filled`. Element `<data>` w pliku formularza usuwa gosformgo.
 
+#### 161
+
+**[U] Instrukcja `log "tekst {wyrażenie}";`: wpis do dziennika debugowania** (decyzja Michała z 2026-12-23,
+wariant A; propozycja przyszła od sesji STUDIO).
+
+- Po co: podejrzeć wartość w trakcie działania bloku bez breakpointów, np. `log "cena = {$row.Price}";`.
+- Wpis trafia tam, gdzie zdarzenia: do kontrolki `<debug>` i do odbiornika narzędzia (`sformbind.Debug.Sink`,
+  rodzaj `DebugLog`), z plikiem i wierszem instrukcji. Bez debugowania niczego nie pokazuje, więc może zostać
+  w kodzie.
+- Gdzie: w blokach i funkcjach. Nie w `rules`: reguły zostają listą przypisań, a przeliczają się same, więc
+  dziennik szybko by się zapełnił.
+- Nazwa `log`, nie `debug`, które myli się z kontrolką `<debug>` i trybem uruchomienia. `log` jest słowem
+  zastrzeżonym, więc funkcja nie może się tak nazywać.
+- [P] Tekst jest liczony zawsze, także bez debugowania, i liczy się do limitu kroków jak każda instrukcja:
+  program biegnie tak samo z dziennikiem i bez niego.
+- [P] Komunikat musi być tekstem, jak w `fail` (`type.mismatch`).
+
 ## Kolejność prac
 
 1. Szkice programów i wybór składni (`docs/sketches.md`), wspólnie z Michałem.

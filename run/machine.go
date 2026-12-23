@@ -77,6 +77,13 @@ type Window interface {
 	Ask(q Question) (bool, error)
 }
 
+// Logger is what a window offers on top of Window when its host keeps a debugging log: log writes there. A
+// host without it runs log as a statement that shows nothing.
+type Logger interface {
+	// Log takes the text of one log statement, with the file and the line where the statement stands.
+	Log(file string, line int, text string)
+}
+
 // Session is what a window offers on top of Window when its host knows who is signed in. A host without it
 // runs programs that do not use login, logout and user.
 type Session interface {

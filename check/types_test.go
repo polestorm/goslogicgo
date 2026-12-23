@@ -30,7 +30,7 @@ func typesProgram(header, body string) fstest.MapFS {
 		"W.sform.xml": file("<form/>"), "W.slogic": file(header + body + "\n"),
 		"F.sform.xml": file("<form/>"), "F.slogic": file("form [F] for @Customers as $c;\nafter save { close $c.Id; }\n"),
 		"Lib.slogic": file("function twice($n: int): int { return $n * 2; }\n" +
-			"function log($t: text) { sql(insert into Free (Id, A) values (1, 2)); }\n" +
+			"function note($t: text) { sql(insert into Free (Id, A) values (1, 2)); }\n" +
 			"function pick(): int { let $id = new [F]; return $id ?? 0; }\n"),
 	}
 }
@@ -56,7 +56,7 @@ func TestTypesAccepted(t *testing.T) {
 		"record":     `on click in [Save] { let $a = $rec.Total + 1; let $c = [CustomerId].City; let $q = [CustomerId]."Count"; [Name] = $c ?? "x"; let $r = @Customers($rec.CustomerId).Name; $rec.Day = today(); let $p = $rec.Paid or $rec.Day.isEmpty; }`,
 		"loops":      `on click in [Save] { for $l in [Lines] { let $p = $l.Price * $l.Qty; $l.A = 1; } for $r in sql(select Id, Name from Customers) { [Name] = $r.Name; } let $cnt = sql(select count(*) from Customers); $cnt = $cnt + 1; for $e in [Box].edit { $e.value = null; } for $c in [Box].* { let $n = $c.caption; } let $k = 0; while $k < 3 { $k = $k + 1; } }`,
 		"window":     `on click in [Save] { let $id = new [F]; if $id.isSet { [CustomerId] = $id; } new [F] as $w { $w.Name = "x"; $w.City = [Name]; } open [F](1) as $w { $w.Name = "y"; } }`,
-		"functions":  `function f($a: int, $c: @Customers): decimal { if $a > 0 { return $a; } else { return $c.Id / 2; } } function g() { fail "x"; } on click in [Save] { let $v = f(1, @Customers(1)) + Lib.twice(2); g(); Lib.log("a"); }`,
+		"functions":  `function f($a: int, $c: @Customers): decimal { if $a > 0 { return $a; } else { return $c.Id / 2; } } function g() { fail "x"; } on click in [Save] { let $v = f(1, @Customers(1)) + Lib.twice(2); g(); Lib.note("a"); }`,
 		"rules":      `rules { [Net] = 1; [Name].visible = [Net] > 0; } rules in [Lines] as $row { $row.A = $row.Price * $row.Qty; }`,
 		"order":      `on click in [Save] { let $id = new [F]; let $p = Lib.pick(); open [F]; sql(delete from Free where Id = 1); save; }`,
 		"senders":    `on change in [Lines] as $row { $row.A = $row.Qty; } on change in [Name] as $s { let $v = $s.value; } on click in [Box].* as $b { if $b == [Save] { let $n = $b.caption; } } before delete in [Lines] as $row { if $row.Qty > 0 { fail [Name], "no {$row.Qty}"; } }`,
@@ -108,6 +108,9 @@ func TestTypes(t *testing.T) {
 		{"fill with a column of another type", block(`fill [Box] from sql(select Id as Name from Customers where Id = 1);`), "type.mismatch"},
 		{"fill a row with an unknown column", "on change in [Lines] as $row { fill $row from sql(select City from Customers where Id = 1); }", "type.fill"},
 		{"fail with a number", block(`fail 5;`), "type.mismatch"},
+		{"log with a number", block(`log 5;`), "type.mismatch"},
+		{"log in rules", "rules { log \"x\"; }", "syntax.rule-not-assignment"},
+		{"function named log", "function log() { }", "syntax.unexpected"},
 		{"number as a condition", block(`if $rec.Qty { }`), "type.condition"},
 		{"text as a while condition", block(`while [Name] { }`), "type.condition"},
 		{"empty variable", block(`let $x = null;`), "type.null-needs-type"},
@@ -125,7 +128,7 @@ func TestTypes(t *testing.T) {
 		{"result of a window", block(`let $id = new [F]; [Name] = $id;`), "type.mismatch"},
 		{"argument of a function", block(`let $n = Lib.twice("a");`), "type.mismatch"},
 		{"result of a function", block(`[Name] = Lib.twice(1);`), "type.mismatch"},
-		{"function without a result used", block(`let $n = Lib.log("a");`), "type.mismatch"},
+		{"function without a result used", block(`let $n = Lib.note("a");`), "type.mismatch"},
 		{"missing return", `function f($a: int): int { if $a > 0 { return 1; } }`, "type.return"},
 		{"return without a value", `function f(): int { return; }`, "type.return"},
 		{"return in a function without a result", `function f() { return 1; }`, "type.return"},
@@ -150,7 +153,7 @@ func TestTypes(t *testing.T) {
 		{"write then an open statement", block(`save; open [F](1);`), "run.write-before-window"},
 		{"write then a new statement", block(`sql(delete from Free where Id = 1); new [F];`), "run.write-before-window"},
 		{"save then wait", block(`save; let $id = open [F](1);`), "run.write-before-window"},
-		{"write in a function then wait", block(`Lib.log("a"); let $id = new [F];`), "run.write-before-window"},
+		{"write in a function then wait", block(`Lib.note("a"); let $id = new [F];`), "run.write-before-window"},
 		{"write then wait in a function", block(`sql(delete from Free where Id = 1); let $n = Lib.pick();`), "run.write-before-window"},
 		{"write and wait in a loop", block(`let $k = 0; while $k < 3 { let $id = new [F]; sql(delete from Free where Id = $id); $k = $k + 1; }`), "run.write-before-window"},
 		{"write in one branch then wait", block(`if true { save; } let $id = new [F];`), "run.write-before-window"},

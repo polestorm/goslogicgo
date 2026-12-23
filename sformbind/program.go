@@ -532,3 +532,19 @@ func App(dir fs.FS, loaded *check.Loaded, m *run.Machine, lang string, debug ...
 	}
 	return app, nil
 }
+
+// Log passes a log statement of the script to the debugging log; without debugging it is dropped.
+func (w *window) Log(file string, line int, text string) {
+	d := w.p.debug
+	if d == nil {
+		return
+	}
+	w.p.mu.Lock()
+	in := w.p.open[w.w]
+	w.p.mu.Unlock()
+	name := ""
+	if in != nil {
+		name = in.Window()
+	}
+	d.log(w.w, name, file, line, text)
+}

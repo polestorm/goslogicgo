@@ -635,6 +635,10 @@ func (t *typeCheck) stmt(s syntax.Stmt) {
 		if v := t.value(s.Message); !v.loose() && v.k != kText {
 			t.report(exprPos(s.Message), ErrTypeMismatch, "the message of fail is a text, and this is %s; write \"{…}\"", v)
 		}
+	case *syntax.LogStmt:
+		if v := t.value(s.Message); !v.loose() && v.k != kText {
+			t.report(exprPos(s.Message), ErrTypeMismatch, "the message of log is a text, and this is %s; write \"{…}\"", v)
+		}
 	case *syntax.LoginStmt:
 		if t.fn != nil {
 			t.report(s.Pos, ErrLogout, "login ends the event of a window, so it does not stand in a function")

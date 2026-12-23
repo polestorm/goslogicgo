@@ -76,7 +76,7 @@ var keywords = map[string]bool{
 	"let": true, "if": true, "else": true, "for": true, "in": true, "while": true, "return": true, "fail": true,
 	"function": true, "form": true, "detail": true, "grid": true, "rules": true, "on": true, "before": true,
 	"after": true, "open": true, "close": true, "fill": true, "and": true, "or": true, "not": true, "null": true,
-	"true": true, "false": true, "sql": true, "as": true, "ask": true, "login": true, "logout": true,
+	"true": true, "false": true, "sql": true, "as": true, "ask": true, "login": true, "logout": true, "log": true,
 	// czynności na danych (ADR 0001 pkt 36)
 	"save": true, "delete": true, "new": true, "cancel": true, "first": true, "prior": true, "next": true,
 	"last": true,

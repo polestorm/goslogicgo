@@ -183,3 +183,6 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 - 2026-12-23: `form.Form.Events()` lists the events the controls of a form raise (name, kinds, controls, row
   event, insert pattern), for editors that complete `on … in [ … ]`. The list comes from the form library, so
   `syntax.Vocab()` keeps only the events of the window and of data actions.
+- 2026-12-23: the statement `log "text {expression}";` (decision 161) writes a line to the debugging log with the
+  file and line of the statement: `syntax.LogStmt`, `run.Logger` for hosts, `sformbind.DebugLog` entries with
+  `DebugEvent.File` and `Line`. `log` is now a reserved word: a function can no longer have this name.

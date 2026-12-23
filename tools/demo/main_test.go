@@ -51,6 +51,11 @@ func (w *window) Logout() error {
 
 func (w *window) User() (any, string) { return w.a.userKey, w.a.userName }
 
+// Log: okno testowe zbiera wpisy instrukcji log, jak gospodarz z dziennikiem debugowania.
+func (w *window) Log(file string, line int, text string) {
+	w.logs = append(w.logs, fmt.Sprintf("%s:%d: %s", file, line, text))
+}
+
 // window trzyma właściwości kontrolek jak biblioteka formularzy i otwiera kolejne okna tej samej maszyny.
 type window struct {
 	a      *app
@@ -59,6 +64,7 @@ type window struct {
 	closed bool
 	result any
 	opened []*window
+	logs   []string
 	// next mówi, co zrobić z oknem otwartym z czekaniem, zanim „użytkownik” je zamknie
 	next func(w *window)
 	// wiersze siatek: co maszyna wpisała przez SetRow i SetCell, według klucza wiersza
@@ -409,6 +415,11 @@ func TestIssues(t *testing.T) {
 		}
 		w.props["title.value"], w.props["kind.value"] = "Test", "inne"
 		w.must("Save", "action", save)
+		// log oddaje gospodarzowi tekst z plikiem i wierszem instrukcji
+		// REQ: RUN-037
+		if len(w.logs) != 1 || w.logs[0] != "IssueForm.slogic:27: nadany numer NC/2026/004, termin 2027-01-03" {
+			t.Errorf("log: %q", w.logs)
+		}
 	}
 	list.must("New", "click", nil)
 	if got := a.scalar(`select "Number" from "Issues" where "Title" = 'Test'`); got != "NC/2026/004" {

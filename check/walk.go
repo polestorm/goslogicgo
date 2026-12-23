@@ -170,6 +170,8 @@ func (c *fileCheck) stmt(s syntax.Stmt) {
 	case *syntax.FailStmt:
 		c.expr(s.Field)
 		c.expr(s.Message)
+	case *syntax.LogStmt:
+		c.expr(s.Message)
 	case *syntax.CloseStmt:
 		c.expr(s.Value)
 	case *syntax.LoginStmt:

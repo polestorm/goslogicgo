@@ -35,6 +35,7 @@ type Debug struct {
 const (
 	DebugIntro  = "intro" // what the program is made of; once for every start window
 	DebugHandle = "event" // one event the machine handled
+	DebugLog    = "log"   // a log statement of the script; File and Line name it
 )
 
 // DebugEvent is one entry of the debugging log, as a tool reads it.
@@ -46,6 +47,9 @@ type DebugEvent struct {
 	Event   string
 	// Text is the entry as the log of a window shows it, without the time; the intro has several lines.
 	Text string
+	// File and Line name the log statement of a DebugLog entry.
+	File string
+	Line int
 	// Blocks lists the blocks of the script the event ran, in the order they started, each with its file and
 	// line. An event no block handled has none.
 	Blocks []run.Block
@@ -55,6 +59,11 @@ type DebugEvent struct {
 	Refused   bool
 	ErrorFile string
 	ErrorLine int
+}
+
+// log zapisuje wpis instrukcji log: tekst po słowie „log”, a miejsce w skrypcie tylko dla odbiornika.
+func (d *Debug) log(w *sform.Window, window, file string, line int, text string) {
+	d.emit(w, DebugEvent{Kind: DebugLog, Window: window, Text: "log " + text, File: file, Line: line})
 }
 
 // now: chwila zdarzenia dla odbiornika.

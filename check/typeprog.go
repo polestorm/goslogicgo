@@ -127,6 +127,8 @@ func (p *program) effects(file *sourceFile, fn *syntax.FuncDecl) effect {
 			expr(s.Value)
 		case *syntax.FailStmt:
 			expr(s.Message)
+		case *syntax.LogStmt:
+			expr(s.Message)
 		case *syntax.CloseStmt:
 			expr(s.Value)
 		case *syntax.LoginStmt:

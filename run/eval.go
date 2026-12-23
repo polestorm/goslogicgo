@@ -212,6 +212,14 @@ func (x *exec) stmt(s syntax.Stmt) flow {
 		x.pos = s.Pos
 		x.leave(s.Pos, Session.Logout)
 		return flowClose
+	case *syntax.LogStmt:
+		x.pos = s.Pos
+		// tekst liczymy zawsze: program biegnie tak samo z dziennikiem i bez niego
+		if msg := text(x.eval(s.Message)); x.in.host != nil {
+			if l, ok := x.in.host.(Logger); ok {
+				l.Log(x.unit.File, s.Pos.Line, msg)
+			}
+		}
 	case *syntax.FailStmt:
 		x.pos = s.Pos
 		e := &UserError{Text: text(x.eval(s.Message)), File: x.unit.File, Line: s.Pos.Line}
