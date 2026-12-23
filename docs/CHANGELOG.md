@@ -229,4 +229,6 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   shown on the same machine takes the next free port when `-addr` is not given. New command `slogic build`: the
   checked files of a program for the person who will use it, in `dist`, with `-connection` a connection file
   and with `-os` the `slrun` of that system from the directory `runners`.
+- 2026-12-23: `go run ./release` in `tools/slrun` builds the `slrun` files of every system for `slogic build`,
+  with their checksums.
 
