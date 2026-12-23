@@ -187,6 +187,7 @@ Nobody else needs to read the directory of the program: it holds the database or
 ## What has been tried
 
 As of 2026-12-23: the examples pass their tests on SQLite, MySQL 9.6 and PostgreSQL 19 on macOS. A packaged
-program with SQLite ran as a server on Linux (amd64) and on macOS (arm64). Not tried yet: `slrun` on Windows,
-a database server on another machine or with an encrypted connection, the proxy and service files above, and
+program with SQLite ran as a server on Linux (amd64), on macOS (arm64) and on Windows 11 on ARM (the arm64 file,
+and the amd64 file under emulation). Not tried yet: the `window` and `browser` modes and the list of programs
+on Windows, a database server on another machine or with an encrypted connection, the proxy and service files above, and
 MariaDB.
