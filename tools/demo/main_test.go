@@ -1265,15 +1265,22 @@ func TestCards(t *testing.T) {
 	if got := a.scalar(`select "Shelf" from "Books" where "Id" = 1`); got != "Z9" || w.props["title.value"] != "Solaris" {
 		t.Fatalf("autosave on the way: shelf %v, now on %v", got, w.props["title.value"])
 	}
+	// napis niemodalny: after save wpisuje go do pola paska stanu, bez okna
+	// REQ: RUN-039
+	if w.props["info.text"] != "Zapisano kartę Lalka" || w.props["info.tone"] != "success" || len(w.messages) != 0 {
+		t.Errorf("the status bar after save: %v, %v; messages %+v", w.props["info.text"], w.props["info.tone"], w.messages)
+	}
 	// komunikat z after save: tekst z chwili instrukcji (zapisana karta), pokazany po zapisie
 	// REQ: RUN-038
-	want := run.Message{Kind: "info", Text: "Zapisano kartę Lalka", Title: "Kartoteka", Skip: "CardForm: Zapisano kartę {}"}
-	if len(w.messages) != 1 || w.messages[0] != want {
-		t.Errorf("message after save: %+v", w.messages)
+	w.props["year.value"] = nil
+	w.must("", "action", next)
+	want := run.Message{Kind: "warning", Text: "Karta Solaris nie ma roku wydania", Title: "Kartoteka", Skip: "CardForm: Karta {} nie ma roku wydania"}
+	if len(w.messages) != 1 || w.messages[0] != want || w.props["title.value"] != "Ferdydurke" {
+		t.Errorf("message after save: %+v, now on %v", w.messages, w.props["title.value"])
 	}
 	w.props["year.value"] = int64(2999)
 	var user *run.UserError
-	if err := w.in.Handle("", "action", next); !errors.As(err, &user) || user.Control != "Year" || w.props["title.value"] != "Solaris" {
+	if err := w.in.Handle("", "action", next); !errors.As(err, &user) || user.Control != "Year" || w.props["title.value"] != "Ferdydurke" {
 		t.Fatalf("a card that cannot be saved: %v", err)
 	}
 	if len(w.messages) != 1 {

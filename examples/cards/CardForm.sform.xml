@@ -26,4 +26,8 @@
     <button name="Save" caption="Zapisz" default="true" type="save"/>
   </buttons>
   <debug lines="8"/>
+  <!-- Pole paska stanu, które program wypełnia: var wymienia atrybuty, które wolno mu zmieniać. -->
+  <status>
+    <cell name="Info" var="text tone"/>
+  </status>
 </form>

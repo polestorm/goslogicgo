@@ -291,6 +291,10 @@ message error "Nie udało się wysłać" ok "Rozumiem" skip;   // własny tekst 
 - `message` jest instrukcją bez wyniku. Blok nie czeka na użytkownika: okno pokazuje się po zakończeniu
   zdarzenia, gdy dane są już zapisane, w kolejności instrukcji. Dlatego wolno je napisać po `save`, a po `fail`
   albo błędzie żaden komunikat zdarzenia się nie pokazuje. Opcje: `title`, `ok "…"` (tekst przycisku), `skip`.
+- Napis, który nie zatrzymuje pracy, nie ma własnej instrukcji: program wpisuje go do pola paska stanu okna,
+  `[Info].text = "Zapisano kartę {[Title]}"; [Info].tone = "success";`, gdy formularz ma `<status><cell
+  name="Info" var="text tone"/></status>`. Napis zostaje, dopóki program go nie zmieni
+  ([167](adr/0001-scope-and-language.md#167)).
 - Pytanie z trzema odpowiedziami (`answers yesnocancel` albo własny tekst `cancel "…"`) daje wartość pustą, gdy
   użytkownik anuluje: `if $a.isEmpty { return; }`. Esc w pytaniu z dwiema odpowiedziami to odmowa, z trzema
   anulowanie, a w komunikacie to samo co OK.

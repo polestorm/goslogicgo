@@ -220,3 +220,6 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   the key is written under the columns, a single-column `unique` stands at its column, statements inside
   trigger and procedure bodies are not counted, full-text and other special indexes and `tsvector` columns are
   skipped with a note, and the notes of this package carry no line number.
+- 2026-12-23: decision 167. A text that does not stop the work: the program fills a cell of the status bar
+  (`[Info].text = "…"; [Info].tone = "success";`), shown in `examples/cards`; needs gosformgo `a7da0f9`.
+  `message` in that example now warns about a card without a year.
