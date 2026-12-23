@@ -87,39 +87,31 @@ func (p *Program) openServer(loaded *check.Loaded) (*sql.DB, error) {
 }
 
 // tables pilnuje, że baza ma tabele programu. Gdy nie ma żadnej, zakłada je ze schematu i czyta seed.sql, tak
-// jak przy nowym pliku SQLite (ADR 0001 pkt 159). Bazy, która ma tabele programu inne niż w schemacie, nie
-// zmienia: zgłasza różnice i skrypt, który je usuwa (pkt 163).
+// jak przy nowym pliku SQLite (ADR 0001 pkt 159). Co się dzieje, gdy tabele są inne niż w schemacie, mówi
+// Program.Schema (pkt 164).
 func (p *Program) tables(db *sql.DB, loaded *check.Loaded, engine, base string) error {
-	made, differs, err := Ensure(db, p.Dir, loaded, engine, base)
+	made, found, err := Ensure(db, p.Dir, loaded, engine, base)
 	if err != nil {
 		return err
 	}
 	if made && p.Log != nil {
 		p.Log(fmt.Sprintf("the database %s had no tables of the program: made them from the schema", base))
 	}
-	if differs != "" && p.Log != nil {
-		p.Log(differs)
-	}
-	return nil
+	return p.settle(db, loaded, engine, base, found)
 }
 
 // Ensure makes the tables of the program in a database that has none of them, and fills them from seed.sql;
 // made reports that it did. A database that has tables of the program is compared with the schema and left
-// as it is: when it differs, the program still starts, and differs is a warning that lists the changes and
-// the script that makes them.
-func Ensure(db *sql.DB, dir string, loaded *check.Loaded, engine, name string) (made bool, differs string, err error) {
-	found, err := sqldb.Compare(context.Background(), db, loaded.Schema, engine)
+// as it is: found is what differs.
+func Ensure(db *sql.DB, dir string, loaded *check.Loaded, engine, name string) (made bool, found *sqldb.Difference, err error) {
+	found, err = sqldb.Compare(context.Background(), db, loaded.Schema, engine)
 	if err != nil {
-		return false, "", fmt.Errorf("the database %s: %v", name, err)
+		return false, nil, fmt.Errorf("the database %s: %v", name, err)
 	}
 	if found.Tables == 0 {
-		return true, "", CreateFor(db, dir, loaded, engine)
+		return true, &sqldb.Difference{}, CreateFor(db, dir, loaded, engine)
 	}
-	if len(found.Changes) == 0 {
-		return false, "", nil
-	}
-	return false, fmt.Sprintf("warning: the database %s differs from the schema of the program (%d changes):\n  %s\nthe script that makes them (nothing has run it):\n%s",
-		name, len(found.Changes), strings.Join(found.Changes, "\n  "), found.Script), nil
+	return false, found, nil
 }
 
 // filePassword oddaje hasło z pliku połączenia. Hasło jawne zastępuje w pliku zapisem zaszyfrowanym kluczem

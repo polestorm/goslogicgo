@@ -42,6 +42,17 @@ type Difference struct {
 	// Script is the SQL that makes the changes, as gosqldiffgo writes it; changes that lose data stand in it
 	// as comments. Nothing here runs it.
 	Script string
+	// Steps are the changes one by one, with their statements, in the order in which they must run.
+	Steps []Step
+	// Before and After are settings of the connection the statements need around their transaction, and Verify
+	// are queries that must give no rows before the changes are kept (SQLite, when a table is rebuilt).
+	Before, After, Verify []string
+	// Notes say what a person should know before running the changes.
+	Notes []string
+	// Engine is the engine the comparison was made for. State and Schema are short fingerprints of the tables
+	// of the program as the database has them and as the schema wants them; Migrate uses them to refuse a
+	// file written for another state.
+	Engine, State, Schema string
 }
 
 // Compare reads the schema of a live database and compares it with the schema of the program. Tables the
@@ -57,7 +68,7 @@ func Compare(ctx context.Context, db livedb.Queryer, s *schema.Schema, engine st
 	}
 	// porównujemy tylko tabele programu: z odczytanej bazy zostają te, które zna schemat
 	old := &ds.Schema{Engine: e}
-	out := &Difference{}
+	out := &Difference{Engine: string(e)}
 	for _, t := range live.Schema.Tables {
 		if s.Table(t.Name) != nil {
 			old.Tables = append(old.Tables, t)
@@ -65,7 +76,9 @@ func Compare(ctx context.Context, db livedb.Queryer, s *schema.Schema, engine st
 		}
 	}
 	// serwery przepisują warunki check po swojemu, a schemat programu nie zna porównań znaków
-	res := diff.Compare(old, model(s, e), diff.Options{Engine: e, CheckByName: e != ds.SQLite, KeepCollation: true})
+	want := model(s, e)
+	out.State, out.Schema = sum(old.String(), 12), sum(want.String(), 12)
+	res := diff.Compare(old, want, diff.Options{Engine: e, CheckByName: e != ds.SQLite, KeepCollation: true})
 	if len(res.Changes) == 0 {
 		return out, nil
 	}
@@ -81,6 +94,47 @@ func Compare(ctx context.Context, db livedb.Queryer, s *schema.Schema, engine st
 		return nil, err
 	}
 	out.Script = script.String()
+	out.Notes = script.Notes
+	// kroki: każda zmiana ze swoimi poleceniami; polecenie wspólne kilku zmianom stoi przy pierwszej z nich
+	steps := map[*diff.Change]*Step{}
+	for _, c := range res.Changes {
+		st := &Step{ID: sum(c.String(), 7), Class: c.Class.String(), Text: c.String(), Reason: c.Reason, Rename: c.Rename}
+		steps[c] = st
+	}
+	body := false
+	for _, st := range script.Statements {
+		switch {
+		case st.Kind == ddl.Begin || st.Kind == ddl.Commit || st.SQL == "":
+		case st.Kind == ddl.Verify:
+			out.Verify = append(out.Verify, st.SQL)
+		case st.Kind == ddl.Pragma && !body:
+			out.Before = append(out.Before, st.SQL)
+		case st.Kind == ddl.Pragma:
+			out.After = append(out.After, st.SQL)
+		default:
+			body = true
+			owner := (*Step)(nil)
+			if len(st.Changes) > 0 {
+				owner = steps[st.Changes[0]]
+			}
+			if owner == nil {
+				// polecenie bez zmiany (np. przywrócenie klucza obcego po przebudowie) idzie do kroku przed nim
+				for i := len(res.Changes) - 1; i >= 0 && owner == nil; i-- {
+					if len(steps[res.Changes[i]].SQL) > 0 {
+						owner = steps[res.Changes[i]]
+					}
+				}
+			}
+			if owner == nil {
+				owner = steps[res.Changes[0]]
+			}
+			owner.SQL = append(owner.SQL, st.SQL)
+			owner.Off = owner.Off || st.Disabled
+		}
+	}
+	for _, c := range res.Changes {
+		out.Steps = append(out.Steps, *steps[c])
+	}
 	return out, nil
 }
 

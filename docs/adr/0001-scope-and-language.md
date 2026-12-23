@@ -2024,6 +2024,35 @@ część mechaniczną, wybór zostawmy na potem”).
   bezpieczne; wykonać wszystkie).
 - Jeszcze niezrobione: `sqlimport` nadal ma własny czytnik skryptów; przejście na `sqlread` to następny krok.
 
+#### 164
+
+**[U] Różnica bazy i schematu: jeden plik SQL z komentarzami, wykonywany osobnym poleceniem** (decyzja Michała
+z 2026-12-23: „Zgoda na A”; zastępuje ostrzeżenie z pkt 163).
+
+- **[U] Informacja i zatrzymanie.** Gdy tabele programu w bazie różnią się od schematu, program nie rusza
+  i zapisuje w katalogu programu plik `migration.sql`. Autor czyta go, poprawia albo wycina zmiany i oddaje do
+  wykonania poleceniem `migrate`; albo zmienia `schema.sql`.
+- **[U] Plik jest odpowiedzią.** Osobnego pliku odpowiedzi nie ma: po wykonaniu program porównuje bazę ze
+  schematem jeszcze raz i to porównanie mówi, co zostało. Pominięcie zmiany jest więc tylko odroczeniem;
+  trwałe pominięcie to zmiana schematu.
+- **[U] Przełącznik dla ufnych**: `-schema apply` wykonuje zmiany bez pytania, `-schema ignore` rusza na bazie
+  takiej, jaka jest, z ostrzeżeniem. Nazwy przełącznika i wartości to [P].
+- [P] Plik: nagłówek z nazwą bazy, silnikiem i odciskami stanu bazy i schematu; potem każda zmiana z numerem,
+  identyfikatorem (ten sam dla tej samej różnicy w każdym przebiegu), klasą, opisem, powodem i poleceniami.
+  Zmiana klasy `destructive` jest komentarzem: wykona się po usunięciu dwóch kresek. Podpowiedź „wygląda na
+  przemianowanie” stoi przy parze usuń i dodaj.
+- [P] Wykonanie: cały plik w jednej transakcji tam, gdzie silnik je ma (SQLite, PostgreSQL); MySQL zmian tabel
+  nie cofa i plik to mówi. Plik napisany dla innego stanu bazy albo schematu nie jest wykonywany
+  (`migration.stale`). Po wykonaniu plik znika, gdy nic już się nie różni, albo jest pisany od nowa z tym, co
+  zostało.
+- [P] Program nie nadpisuje pliku napisanego dla tego samego stanu (ktoś mógł go już poprawić) i usuwa plik,
+  gdy baza zgadza się ze schematem.
+- [P] `-schema apply` nie wykonuje zmian gubiących dane: zostawia je, ostrzega i rusza.
+- [P] Polecenie jest dziś w narzędziu ze sterownikami baz (`tools/demo`: `demo migrate KATALOG`), bo
+  `cmd/slogic` nie ma sterowników (ADR 0002 pkt 2).
+- Otwarte: przypadek schematu pobranego z cudzej bazy, gdzie prawdą jest baza i właściwą reakcją jest ponowny
+  import, a nie zmiana bazy; ponowne porównanie po zmianie `schema.sql` przy działającym `-watch`.
+
 ## Kolejność prac
 
 1. Szkice programów i wybór składni (`docs/sketches.md`), wspólnie z Michałem.

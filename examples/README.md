@@ -38,6 +38,13 @@ running one, open windows lose what was typed, and a changed `schema.sql` does n
 already exists. In the same mode a tool that was built again in the same place starts its new version by
 itself, at the same address (not on Windows).
 
+A database whose tables differ from `schema.sql` (the schema changed after the database was made) stops the
+start: the tool lists the changes and writes them to `migration.sql` in the directory of the program, every
+change with its statements and the ones that lose data as comments. Read the file, correct it if needed, and
+run it with `go run -tags sform . migrate ../../examples/contacts`; the tool compares again and says what is
+left. `-schema apply` makes the changes that lose no data without asking, and `-schema ignore` starts the
+program on the database as it is.
+
 With `-debug` the windows show a debugging log where their forms have a `<debug>` element: one line for every
 event with its arguments, and the files of the program when it starts. Without the flag the element takes no
 room.

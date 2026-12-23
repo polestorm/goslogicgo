@@ -143,3 +143,13 @@ Package `sqltext` writes the query of `sql( … )` for one engine.
 | `sqltext.no-query` | The expression has no parsed query. |
 | `sqltext.unsupported` | A part of a query the package cannot write for the engine. |
 
+
+## Errors of a migration
+
+Package `sqldb` runs the file that changes a database into the schema of the program (`Migrate`).
+
+| Code | When |
+|---|---|
+| `migration.not-a-migration` | The file does not start with the two heading lines `Difference.Migration` writes. |
+| `migration.stale` | The database or the schema changed since the file was written; nothing ran. |
+| `migration.failed` | A statement failed, or a check query gave rows. Where the engine has transactions, nothing was changed. |

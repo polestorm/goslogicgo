@@ -199,3 +199,9 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 - 2026-12-23: a database whose tables differ from the schema no longer stops the start: the program runs on it
   as before and the list of changes with the script is a warning (`Program.Log`). `program.Ensure` returns the
   warning as a second result.
+- 2026-12-23: decision 164. A database that differs from the schema stops the start again, and now there is a
+  way on: the tool writes `migration.sql` (every change with its id, class, reason and statements; changes that
+  lose data as comments), `demo migrate DIR` runs the file after a person has read or corrected it and compares
+  again, `-schema apply` makes the changes that lose no data without asking and `-schema ignore` starts with a
+  warning. New: `sqldb.Difference.Steps`, `Difference.Migration`, `sqldb.Migrate`, error codes `migration.*`;
+  `program.Program.Schema`, `Program.Migrate`, `program.SchemaError`. `program.Ensure` returns the difference.
