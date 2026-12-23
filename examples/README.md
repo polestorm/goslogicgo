@@ -25,10 +25,10 @@ Every example passes `slogic check DIR`: syntax, names against the schema and th
 
 All the examples run in a browser; `hello` and `calculator` need no database. The tool that serves the others links
 a SQLite driver and is a
-module of its own, `tools/demo`; it needs the local workspace described in [docs/testing.md](../docs/testing.md):
+module of its own, `tools/slrun`; it needs the local workspace described in [docs/testing.md](../docs/testing.md):
 
 ```
-cd tools/demo
+cd tools/slrun
 GOWORK=$PWD/../../.work/go.work go run -tags sform . ../../examples/contacts
 ```
 
@@ -54,6 +54,29 @@ to start again.
 The form files pass `sform check`.
 Comments inside the files are in Polish for now.
 
+## Giving a program to someone
+
+The person who uses a program needs one file, `slrun` (the tool above, built for their system), and the
+directory of the program next to it. `slogic build` makes that package:
+
+```
+slogic build examples/contacts                 # examples/contacts/dist/contacts/: the files of the program
+slogic build -os windows examples/contacts     # examples/contacts/dist/windows/: slrun.exe and contacts/
+slogic build -connection client.ini -o pack examples/server
+```
+
+It checks the program first and copies the scripts, the forms and the SQL files only: the database, the
+author's `connection.ini`, `migration.sql`, the sample data of the forms and anything else stay, and the command names what it left. With
+`-os` it adds the `slrun` of that system, taken as a ready file from the directory `runners` next to `slogic`
+(`slrun-windows-amd64.exe`, `slrun-macos-arm64`, `slrun-linux-amd64`) or named with `-runner`; how to build
+those files is in [docs/testing.md](../docs/testing.md). The program travels as text files that can be read
+and changed.
+
+`slrun` started without a directory runs the program in its own directory or, when the directories next to it
+hold several programs, shows a list of them. Several programs run side by side: each takes the next free port.
+As a server (`-runmode server`) one `slrun` serves one program at the address given with `-addr`, to all its
+users; it speaks HTTP only, so HTTPS needs a proxy in front of it.
+
 ## Editing an example
 
 The project editor lives in its own repository, `gostudiogo` (until 2026-12-21 it was `tools/studio` here): the
@@ -66,4 +89,4 @@ work on a copy of an example. How to build it is in its `docs/testing.md`.
 Every form has a `*.sdata.xml` file next to it: the values of its window, as a form data document of gosformgo.
 An editor shows a form with them without running the program; the running program does not read them. They are
 written from the example's own database: `SLOGIC_WRITE_SDATA=1 go test -tags sform -run TestExampleData .` in
-`tools/demo`, and the same test checks that every file fits its form.
+`tools/slrun`, and the same test checks that every file fits its form.

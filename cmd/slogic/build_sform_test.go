@@ -1,0 +1,190 @@
+//go:build sform
+
+package main
+
+import (
+	"bytes"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// program kopiuje przykład do katalogu tymczasowego i dokłada to, co zostaje po pracy autora
+func program(t *testing.T, example string) string {
+	t.Helper()
+	dir := filepath.Join(t.TempDir(), example)
+	if err := os.CopyFS(dir, os.DirFS(filepath.Join("..", "..", "examples", example))); err != nil {
+		t.Fatal(err)
+	}
+	for name, text := range map[string]string{
+		"cards.db":      "author's rows",
+		"migration.sql": "-- slogic migration: x\n",
+		"notes.txt":     "private",
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.MkdirAll(filepath.Join(dir, "migrations"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	return dir
+}
+
+func build(args ...string) (code int, out, errs string) {
+	var o, e bytes.Buffer
+	code = buildProgram(args, &o, &e)
+	return code, o.String(), e.String()
+}
+
+func exists(parts ...string) bool {
+	_, err := os.Stat(filepath.Join(parts...))
+	return err == nil
+}
+
+// REQ: DEP-001
+func TestBuildCopiesTheProgramOnly(t *testing.T) {
+	dir := program(t, "cards")
+	code, out, errs := build(dir)
+	if code != 0 {
+		t.Fatalf("build: %d\n%s%s", code, out, errs)
+	}
+	dest := filepath.Join(dir, "dist", "cards")
+	for _, name := range []string{"app.slogic", "CardForm.slogic", "CardForm.sform.xml", "schema.sql"} {
+		if !exists(dest, name) {
+			t.Errorf("%s is missing in the package", name)
+		}
+	}
+	for _, name := range []string{"cards.db", "connection.ini", "migration.sql", "notes.txt", "migrations", "dist", "README.md", "CardForm.sdata.xml"} {
+		if exists(dest, name) {
+			t.Errorf("%s went into the package", name)
+		}
+	}
+	if !strings.Contains(out, "left out") || !strings.Contains(out, "cards.db") || !strings.Contains(out, "notes.txt") {
+		t.Errorf("the files left out are not named:\n%s", out)
+	}
+	if exists(dir, "dist", "slrun") {
+		t.Error("a runner without -os")
+	}
+
+	// plik usunięty ze źródeł znika z pakietu przy następnym budowaniu, a baza założona w pakiecie zostaje
+	os.WriteFile(filepath.Join(dest, "Old.slogic"), []byte("// stale"), 0o644)
+	os.WriteFile(filepath.Join(dest, "cards.db"), []byte("trial rows"), 0o644)
+	if code, out, errs := build(dir); code != 0 {
+		t.Fatalf("second build: %d\n%s%s", code, out, errs)
+	}
+	if exists(dest, "Old.slogic") {
+		t.Error("a file that is no longer in the program stayed in the package")
+	}
+	if got, _ := os.ReadFile(filepath.Join(dest, "cards.db")); string(got) != "trial rows" {
+		t.Errorf("the database in the package was touched: %q", got)
+	}
+	// budowanie nie bierze własnego wyniku za część programu
+	if exists(dest, "dist") {
+		t.Error("the package holds a package")
+	}
+}
+
+// REQ: DEP-001
+func TestBuildRefusesAProgramWithErrors(t *testing.T) {
+	dir := program(t, "cards")
+	os.WriteFile(filepath.Join(dir, "Broken.slogic"), []byte("window [Nowhere] { on open { x = ; } }\n"), 0o644)
+	code, _, errs := build(dir)
+	if code != 1 || !strings.Contains(errs, "Broken.slogic") || !strings.Contains(errs, "nothing was built") {
+		t.Fatalf("build: %d\n%s", code, errs)
+	}
+	if exists(dir, "dist") {
+		t.Error("a package of a program with errors")
+	}
+}
+
+// REQ: DEP-002
+func TestBuildAddsTheRunner(t *testing.T) {
+	dir := program(t, "cards")
+	runner := filepath.Join(t.TempDir(), "slrun-windows-amd64.exe")
+	os.WriteFile(runner, []byte("MZ runner"), 0o644)
+	code, out, errs := build("-os", "windows", "-runner", runner, dir)
+	if code != 0 {
+		t.Fatalf("build: %d\n%s%s", code, out, errs)
+	}
+	got, err := os.ReadFile(filepath.Join(dir, "dist", "windows", "slrun.exe"))
+	if err != nil || string(got) != "MZ runner" {
+		t.Fatalf("runner: %q, %v", got, err)
+	}
+	if !exists(dir, "dist", "windows", "cards", "app.slogic") {
+		t.Error("the program is not next to the runner")
+	}
+
+	// inny katalog wyjściowy i system bez rozszerzenia pliku
+	outDir := filepath.Join(t.TempDir(), "pack")
+	if code, out, errs := build("-os", "linux", "-runner", runner, "-o", outDir, dir); code != 0 {
+		t.Fatalf("build -o: %d\n%s%s", code, out, errs)
+	}
+	info, err := os.Stat(filepath.Join(outDir, "slrun"))
+	if err != nil || info.Mode().Perm()&0o100 == 0 {
+		t.Fatalf("runner for linux: %v, %v", info, err)
+	}
+	if !exists(outDir, "cards", "app.slogic") {
+		t.Error("the program is not in the directory given with -o")
+	}
+
+	// bez pliku dla systemu nic nie powstaje, a komunikat mówi, gdzie go szukano
+	code, _, errs = build("-os", "macos", "-o", filepath.Join(t.TempDir(), "none"), dir)
+	if code != 1 || !strings.Contains(errs, "slrun-macos-arm64") || !strings.Contains(errs, "runners") {
+		t.Fatalf("missing runner: %d\n%s", code, errs)
+	}
+	if code, _, errs := build("-os", "amiga", dir); code != 1 || !strings.Contains(errs, "-os is") {
+		t.Fatalf("unknown system: %d\n%s", code, errs)
+	}
+}
+
+// REQ: DEP-003
+func TestBuildConnection(t *testing.T) {
+	dir := program(t, "server")
+	// plik połączenia autora zostaje u autora
+	os.WriteFile(filepath.Join(dir, "connection.ini"), []byte("[connection]\nuser = author\npass = secret\nbase = dev\n"), 0o600)
+	code, out, errs := build(dir)
+	if code != 0 {
+		t.Fatalf("build: %d\n%s%s", code, out, errs)
+	}
+	if exists(dir, "dist", "server", "connection.ini") {
+		t.Fatal("the author's connection file went into the package")
+	}
+	if !strings.Contains(out, "has no connection.ini") {
+		t.Errorf("no note about the missing connection file:\n%s", out)
+	}
+
+	file := filepath.Join(t.TempDir(), "client.ini")
+	text := "[connection]\nhost = db.example\nuser = cards\npass = open-text\nbase = cards\n"
+	os.WriteFile(file, []byte(text), 0o644)
+	if code, out, errs := build("-connection", file, dir); code != 0 {
+		t.Fatalf("build: %d\n%s%s", code, out, errs)
+	}
+	got, _ := os.ReadFile(filepath.Join(dir, "dist", "server", "connection.ini"))
+	if string(got) != text {
+		t.Fatalf("connection.ini in the package: %q", got)
+	}
+
+	// program z bazą w pliku nie przyjmuje pliku połączenia: pakiet nie przeszedłby sprawdzenia u odbiorcy
+	local := program(t, "cards")
+	if code, _, errs := build("-connection", file, local); code != 1 || !strings.Contains(errs, "program.connection") {
+		t.Fatalf("a connection file for a program on SQLite: %d\n%s", code, errs)
+	}
+	if exists(local, "dist", "cards", "connection.ini") {
+		t.Error("the refused connection file stayed in the package")
+	}
+
+	bad := filepath.Join(t.TempDir(), "bad.ini")
+	os.WriteFile(bad, []byte("[connection]\nwho = me\n"), 0o644)
+	if code, _, errs := build("-connection", bad, dir); code != 1 || !strings.Contains(errs, "bad.ini") {
+		t.Fatalf("a wrong connection file: %d\n%s", code, errs)
+	}
+
+	// hasło zaszyfrowane kluczem maszyny autora byłoby u odbiorcy nieczytelne
+	sealed := filepath.Join(t.TempDir(), "sealed.ini")
+	os.WriteFile(sealed, []byte("[connection]\nuser = cards\npass = sealed:1:AAAA\nbase = cards\n"), 0o644)
+	if code, _, errs := build("-connection", sealed, "-o", filepath.Join(t.TempDir(), "s"), dir); code != 1 || !strings.Contains(errs, "sealed") {
+		t.Fatalf("a sealed password: %d\n%s", code, errs)
+	}
+}

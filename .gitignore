@@ -5,7 +5,7 @@
 /out/
 # lokalna przestrzeń robocza z gosformgo (docs/testing.md)
 /.work/
-# bazy przykładów tworzy narzędzie tools/demo
+# bazy przykładów tworzy narzędzie tools/slrun
 /examples/*/*.db
 # plik zmian bazy pisze narzędzie, gdy baza różni się od schematu (ADR 0001 pkt 164)
 migration.sql
@@ -14,3 +14,5 @@ connection.ini
 connection.ini.tmp
 # lokalna historia zmian baz przykładów (ADR 0001 pkt 165)
 /examples/*/migrations/
+# pakiety dla odbiorców buduje slogic build (ADR 0001 pkt 169)
+/examples/*/dist/

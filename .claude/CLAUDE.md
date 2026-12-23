@@ -9,14 +9,14 @@ wspólne z `~/.claude/CLAUDE.md` (nie powtarzamy ich tutaj).
   `slogic check` (błędy i ostrzeżenia `warn.*`); maszyna (pakiet `run`) wykonuje programy z bazą
   (zapytania, rekord okna, `save`/`delete`, siatki z edycją wierszy, pole wyboru, otwieranie okien); `sqltext` pisze zapytania dla
   trzech silników (uruchomiony tylko SQLite), `sqldb` łączy maszynę z `database/sql`. Przykłady `hello`, `calculator`,
-  `contacts`, `holidays`, `issues`, `products`, `login`, `shop`, `orders`, `invoices` działają w przeglądarce przez `tools/demo` (osobny moduł ze sterownikiem
+  `contacts`, `holidays`, `issues`, `products`, `login`, `shop`, `orders`, `invoices` działają w przeglądarce przez `tools/slrun` (osobny moduł ze sterownikiem
   SQLite; opis: `examples/README.md`). Edycję wierszy siatki opisuje ADR 0001 pkt 144. Wiązanie z sform (`sformbind`) jest za znacznikiem `sform`
   i wymaga `.work/go.work` (opis: `docs/testing.md`); pełne testy: `GOWORK=$PWD/.work/go.work go test -tags sform ./...`. Plan: `docs/roadmap.md`. Język opisuje `docs/spec.md` (z odnośnikami
   do decyzji w `docs/adr/0001`), kryteria gotowości `docs/adr/0002`, przegląd zapisu `docs/syntax.md`. Przykłady:
   `examples/` (największy to `invoices/`); składnię oceniamy na nich i poprawiamy je po każdej decyzji, a
   `TestExamples` pilnuje, żeby się czytały. `docs/sketches.md` to starsze szkice sprzed tych decyzji.
 - Edytor projektu od 2026-12-21 ma własne repozytorium `../gostudiogo` (sesja STUDIO; wcześniej `tools/studio`
-  i ADR 0003). Uruchamia programy przez nasz pakiet `tools/demo/program` i czyta nasze `examples/` w testach,
+  i ADR 0003). Uruchamia programy przez nasz pakiet `tools/slrun/program` i czyta nasze `examples/` w testach,
   więc przed commitem zmiany API albo przykładów uruchamiamy też jego testy:
   `cd ../gostudiogo && GOWORK=$PWD/.work/go.work GOPROXY=off go test -tags sform ./...`. Jego kodu nie zmieniamy:
   zgłaszamy sesji STUDIO.
@@ -27,7 +27,7 @@ wspólne z `~/.claude/CLAUDE.md` (nie powtarzamy ich tutaj).
 - Sąsiedzi: `../gostudiogo` (sesja STUDIO; edytor zależy od slogic, slogic o nim nie wie), `../gosformgo` (sesja SFORM, dawniej GUI; slogic od niego zależy, sform o slogic nie wie), `../gopasgo` (sesja
   PASCAL; niezależny, źródło doświadczeń, nie zależność).
 - Commit, push i przebudowa aplikacji testowych („c+p+d”) po każdej skończonej pracy, bez pytania (decyzja
-  właściciela z 2026-12-21). Przed commitem jak zawsze `gofmt`, `go vet` i testy, także `tools/demo` i gostudiogo.
+  właściciela z 2026-12-21). Przed commitem jak zawsze `gofmt`, `go vet` i testy, także `tools/slrun` i gostudiogo.
 
 ## Odstępstwa od reguł wspólnych
 

@@ -34,8 +34,11 @@ Early: the language is designed, a program is checked as a whole, and the smalle
   machine counts its steps, so a program stops at the same place on every machine.
 - Queries are written for SQLite, MySQL and PostgreSQL with every value as a parameter (package `sqltext`);
   the examples pass their tests on SQLite, on MySQL 9.6 and on PostgreSQL 19 ([docs/testing.md](docs/testing.md)).
-  `tools/demo` runs a program on a MySQL or PostgreSQL server named by its `connection.ini`; the password in
+  `tools/slrun` runs a program on a MySQL or PostgreSQL server named by its `connection.ini`; the password in
   that file is encrypted with a key of the machine on the first start (package `connection`).
+- `slogic build` makes the package of a program for the person who will use it: the checked files of the
+  program and, on request, `slrun`, the one file that runs them on Windows, macOS or Linux
+  ([examples/README.md](examples/README.md)).
 - A database script written for SQLite, MySQL or PostgreSQL becomes a slogic schema (package `sqlimport`); what
   the schema cannot hold is skipped and reported in notes.
 - Not there yet: rows that belong to a row of another grid.

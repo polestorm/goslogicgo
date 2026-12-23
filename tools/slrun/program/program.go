@@ -1,5 +1,5 @@
 // Package program builds the web application of a slogic program with its database: a SQLite file, or a MySQL
-// or PostgreSQL server named by the connection file of the program. The demo command and
+// or PostgreSQL server named by the connection file of the program. The slrun command and
 // the studio share it, so that both run a program the same way. The SQLite driver lives in this module and
 // not in the main one, which has no driver (ADR 0002, decision 2).
 package program

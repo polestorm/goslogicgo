@@ -223,3 +223,10 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 - 2026-12-23: decision 167. A text that does not stop the work: the program fills a cell of the status bar
   (`[Info].text = "…"; [Info].tone = "success";`), shown in `examples/cards`; needs gosformgo `a7da0f9`.
   `message` in that example now warns about a card without a year.
+- 2026-12-23: decisions 169 to 171. The tool that runs programs with a database is now `slrun` (module
+  `tools/slrun`, before `tools/demo`; the import path of its package `program` changed with it). Without a
+  directory it runs the program next to it or offers the programs in the directories next to it, and a program
+  shown on the same machine takes the next free port when `-addr` is not given. New command `slogic build`: the
+  checked files of a program for the person who will use it, in `dist`, with `-connection` a connection file
+  and with `-os` the `slrun` of that system from the directory `runners`.
+

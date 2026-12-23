@@ -20,7 +20,7 @@ import (
 	"github.com/polestorm/goslogicgo/schema"
 	"github.com/polestorm/goslogicgo/sformbind"
 	"github.com/polestorm/goslogicgo/sqldb"
-	"github.com/polestorm/goslogicgo/tools/demo/program"
+	"github.com/polestorm/goslogicgo/tools/slrun/program"
 )
 
 // app to program z examples/ na bazie SQLite w pamięci, z oknami bez przeglądarki.

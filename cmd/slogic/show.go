@@ -21,7 +21,7 @@ import (
 	"time"
 )
 
-// Ten plik jest taki sam w cmd/slogic i w tools/demo (poza wierszami przed „package”), bo to dwa moduły,
+// Ten plik jest taki sam w cmd/slogic i w tools/slrun (poza wierszami przed „package”), bo to dwa moduły,
 // a biblioteka nie importuje os/exec; pilnuje tego test w internal/project.
 
 // openedEnv zaznacza w środowisku, że okno już otwarto: proces zastąpiony nową wersją programu
@@ -31,7 +31,7 @@ const openedEnv = "SLOGIC_OPENED"
 // instancePath to adres, pod którym działający program potwierdza, że jest tym z pliku instancji.
 const instancePath = "/~slogic-instance"
 
-// sparePorts: tyle kolejnych portów próbuje program w trybie window, gdy pierwszy jest zajęty.
+// sparePorts: tyle kolejnych portów próbuje program, gdy pierwszy jest zajęty.
 const sparePorts = 20
 
 // validRunMode: wartości flagi -runmode i wiersza runmode w app.slogic (ADR 0001 pkt 147).
@@ -48,8 +48,9 @@ type instance struct {
 
 // listenAndShow słucha pod adresem, pokazuje program według trybu i obsługuje żądania. Okno otwiera dopiero
 // po zajęciu portu, żeby nie pokazać strony programu, który nie wystartował. W trybie window program działa
-// raz na katalog i przy zajętym porcie bierze jeden z następnych; w pozostałych trybach adres jest dokładny.
-func listenAndShow(addr, mode, dir string, handler http.Handler) error {
+// raz na katalog. Przy zajętym porcie bierze jeden z następnych w trybie window oraz wtedy, gdy spare i program
+// nie jest serwerem (adres domyślny, nie podany wprost); adres serwera jest zawsze dokładny.
+func listenAndShow(addr, mode, dir string, spare bool, handler http.Handler) error {
 	window := mode == "window"
 	file := ""
 	if window {
@@ -59,7 +60,7 @@ func listenAndShow(addr, mode, dir string, handler http.Handler) error {
 			return show(in.URL, true)
 		}
 	}
-	l, err := listen(addr, window)
+	l, err := listen(addr, window || spare && mode != "server")
 	if err != nil {
 		return err
 	}

@@ -2127,3 +2127,61 @@ i Sakila w trzech smakach) różnią się w tych miejscach:
 1. Szkice programów i wybór składni (`docs/sketches.md`), wspólnie z Michałem.
 2. Specyfikacja języka i kryteria gotowości z kolumną ROADIE (uzupełnienie tego ADR).
 3. Szkielet go*go i pierwszy kod.
+
+#### 169
+
+**[U] Pakiet dla odbiorcy buduje `slogic build`; programy u odbiorcy uruchamia jeden plik `slrun`** (decyzje
+Michała z 2026-12-23: „Wariant A mi się podoba”, potem kolejno o nazwach, katalogu wyjściowym i jednym pliku
+uruchamiającym).
+
+- Plik, który dostaje odbiorca, nazywa się `slrun` (moduł `tools/slrun`, wcześniej `tools/demo`). Ma sterowniki
+  trzech silników bazy, więc zostaje osobnym modułem; `slogic` dalej nie ma żadnego. Odbiorca nie potrzebuje
+  klienta bazy ani edytora.
+- Program jedzie do odbiorcy jako katalog plików tekstowych, jak w PHP: odbiorca może je przeczytać i zmienić.
+  `slrun` nie jest przemianowywany na nazwę programu: jeden plik obsługuje wszystkie programy odbiorcy, a nowy
+  program to kolejny katalog obok. Koszt: wszystkie programy odbiorcy muszą działać na tej samej wersji `slrun`.
+- `slogic build KATALOG` to czynność autora: sprawdza program, kopiuje jego pliki do `KATALOG/dist/<nazwa>/`
+  bez tego, co należy do maszyny autora (baza, `connection.ini`, `migration.sql`, `migrations/`, inne pliki),
+  i mówi, co zostawił. `-connection PLIK` dokłada plik połączenia dla odbiorcy (hasło jawne; `slrun` szyfruje je
+  przy pierwszym uruchomieniu kluczem tamtej maszyny). `-os windows|macos|linux` buduje w `dist/<system>/`
+  i dokłada `slrun` dla tego systemu; `-o` wskazuje inny katalog.
+- `slogic build` niczego nie kompiluje: `slrun` dla systemu docelowego bierze jako gotowy plik z katalogu
+  `runners/` obok narzędzia (`slrun-windows-amd64.exe`, `slrun-macos-arm64`, `slrun-linux-amd64`; `-arch` zmienia
+  procesor, `-runner PLIK` wskazuje plik wprost). Narzędzie nie korzysta z sieci; pobieranie plików to rzecz
+  edytora albo autora. Dotyczy to także systemu autora.
+- Tryb pracy, silnik bazy i adres nie są opcjami budowania: tryb i silnik mówi program (`runmode`, schemat),
+  a `-runmode` i `-addr` podaje się przy uruchomieniu.
+- Edytor (slstudio) ma być nakładką graficzną na te polecenia (okno „Deployment”), tak jak na inne możliwości
+  slogic.
+- Odłożone: źródła wbudowane w plik wykonywalny (`-sources builtin`; doklejone do `slrun`, co ukrywa je tylko
+  przed przypadkowym czytelnikiem) i własny kod pośredni. Maszyna wykonuje drzewo składni wprost, bez kodu
+  pośredniego.
+- [P] Do pakietu jadą pliki `*.slogic`, `*.sform.xml` i `*.sql` (poza `migration.sql`) z katalogu programu, bez
+  podkatalogów i bez przykładowych danych formularzy (`*.sdata.xml`), które czyta tylko edytor; gdy program zacznie mieć inne zasoby (obrazy), lista się wydłuży.
+- [P] Gotowy pakiet jest sprawdzany jeszcze raz tak, jak przeczyta go odbiorca (np. plik połączenia przy
+  programie z bazą w pliku jest błędem).
+
+#### 170
+
+**[U] `slrun` bez katalogu pokazuje listę programów; program na tej samej maszynie sam bierze wolny port**
+(decyzja Michała z 2026-12-23: „zgoda, slrun bez argumentów pokazuje listę programów”).
+
+- `slrun` bez katalogu uruchamia program z własnego katalogu, a gdy go tam nie ma, szuka programów
+  w podkatalogach: jedyny uruchamia od razu, kilka pokazuje jako listę (nazwy z wiersza `program "…"`).
+  Wybrany program startuje we własnym procesie z tymi samymi flagami, a proces listy się kończy.
+- Kilka programów naraz to kilka procesów. Bez `-addr` program w oknie albo w przeglądarce bierze pierwszy
+  wolny port od 8770 (do tej pory robił to tylko tryb `window`). Ten sam program uruchomiony drugi raz w trybie
+  `window` pokazuje okno pierwszego (było wcześniej).
+- [P] Lista jest zwykłą stroną narzędzia, nie oknem sform: jej wygląd można później zamówić w sform.
+
+#### 171
+
+**[U] Serwer: jeden proces `slrun` i jeden port na program** (decyzja Michała z 2026-12-23: „wariant A
+zdecydowanie teraz, i może na zawsze”).
+
+Jeden proces obsługuje wszystkie przeglądarki jednego programu (sesja na przeglądarkę, pkt 150). Kilka
+programów na jednym serwerze to kilka procesów na osobnych portach; wspólny adres i HTTPS składa serwer
+pośredniczący. `slrun -runmode server` bez katalogu jest błędem. Wspólny port dla kilku programów nie jest
+planowany. Przed pierwszym wdrożeniem zostają: znacznik `Secure` ciasteczka sesji, próba na Windows i opis
+wdrożenia (usługa, uprawnienia, kopie bazy).
+

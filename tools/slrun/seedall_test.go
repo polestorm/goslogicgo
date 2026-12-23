@@ -8,7 +8,7 @@ import (
 
 	"github.com/polestorm/goslogicgo/check"
 	"github.com/polestorm/goslogicgo/sformbind"
-	"github.com/polestorm/goslogicgo/tools/demo/program"
+	"github.com/polestorm/goslogicgo/tools/slrun/program"
 )
 
 // TestExampleSeeds: seed.sql każdego przykładu daje się wczytać do nowej bazy z jego schematu.

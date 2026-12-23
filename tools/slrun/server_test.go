@@ -11,7 +11,7 @@ import (
 
 	"github.com/go-sql-driver/mysql"
 	"github.com/polestorm/goslogicgo/sqldb"
-	"github.com/polestorm/goslogicgo/tools/demo/program"
+	"github.com/polestorm/goslogicgo/tools/slrun/program"
 )
 
 // TestServerProgram: program z plikiem połączenia rusza na żywym serwerze (tylko z SLOGIC_TEST_ENGINE). Hasło

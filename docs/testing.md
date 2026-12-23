@@ -22,7 +22,7 @@ Każda własność, którą obiecujemy, ma test uruchamialny z czystego klonu.
 | maszyna | `run`: `TestDecimal`, `TestExpressions`, `TestStatements`, `TestRules`, `TestErrors`, `TestLimits` | wykonanie na atrapie okna: rachunek, polecenia, reguły, kody błędów, limity liczone |
 | program sform | `sformbind`: `TestCalculatorOpens` (znacznik `sform`) | przykład `calculator` jako program sform, strona z wartościami reguł |
 | tekst zapytań | `sqltext`: `TestGolden`, `TestNoSplicedValues` | stały tekst dla trzech silników, wartości i teksty jako parametry |
-| przykłady z bazą | `tools/demo`: `TestContacts`, `TestHolidays`, `TestIssues`, `TestProducts`, `TestLogin`, `TestOrders`, `TestInvoices`, `TestShopCategories` (osobny moduł, znacznik `sform`) | pięć przykładów na SQLite w pamięci, bez przeglądarki: zapis, odmowa, transakcja, siatki, okna |
+| przykłady z bazą | `tools/slrun`: `TestContacts`, `TestHolidays`, `TestIssues`, `TestProducts`, `TestLogin`, `TestOrders`, `TestInvoices`, `TestShopCategories` (osobny moduł, znacznik `sform`) | pięć przykładów na SQLite w pamięci, bez przeglądarki: zapis, odmowa, transakcja, siatki, okna |
 | wiązanie sform | `sformbind`: `TestExamples`, `TestModel` (tylko z `-tags sform`) | przykłady z prawdziwymi plikami sform, model formularza |
 | wrogie wejście | `syntax`: `TestHostile`, `TestTruncated`, `FuzzParse` | głębokie zagnieżdżenie, urwane pliki, dowolne bajty |
 
@@ -32,10 +32,10 @@ wartość o nieznanym typie nie daje błędu.
 
 ### Przykłady na żywym MySQL i PostgreSQL
 
-Testy `tools/demo` biegną domyślnie na SQLite w pamięci. Te same testy na serwerze:
+Testy `tools/slrun` biegną domyślnie na SQLite w pamięci. Te same testy na serwerze:
 
 ```
-cd tools/demo
+cd tools/slrun
 SLOGIC_TEST_ENGINE=postgresql SLOGIC_TEST_POSTGRES=postgres://localhost/postgres \
   GOWORK=$PWD/../../.work/go.work go test -count=1 -tags sform .
 SLOGIC_TEST_ENGINE=mysql SLOGIC_TEST_MYSQL='root@tcp(127.0.0.1:3306)/' \
@@ -48,7 +48,7 @@ móc zakładać i usuwać bazy. Program dla SQLite (`schema for sqlite;`) biegni
 w plikach: test podmienia tylko silnik schematu.
 
 Z tą samą zmienną biegnie `TestServerProgram`: kopia przykładu `cards` z plikiem `connection.ini` rusza na
-serwerze przez `program.Build`, tak jak uruchamia ją `demo`. Test sprawdza zaszyfrowanie hasła w pliku,
+serwerze przez `program.Build`, tak jak uruchamia ją `slrun`. Test sprawdza zaszyfrowanie hasła w pliku,
 pierwszeństwo zmiennej `SLOGIC_DATABASE_PASSWORD`, założenie tabel w pustej bazie, błąd przy bazie z częścią tabel i odmowę z kluczem
 innej maszyny. Klucz maszyny test trzyma w katalogu tymczasowym, nie w katalogu ustawień użytkownika.
 
@@ -103,14 +103,30 @@ Bez znacznika `slogic check` nie czyta zawartości formularzy, a CI nie uruchami
 ### Przykłady z bazą
 
 Sterownik SQLite nie jest zależnością modułu (ADR 0002 pkt 2), więc program, który uruchamia przykłady, jest
-osobnym modułem `tools/demo`. Lokalna przestrzeń robocza musi go obejmować: w `.work/go.work` dochodzi wiersz
-`../tools/demo`. Testy i uruchomienie:
+osobnym modułem `tools/slrun`. Lokalna przestrzeń robocza musi go obejmować: w `.work/go.work` dochodzi wiersz
+`../tools/slrun`. Testy i uruchomienie:
 
 ```
-cd tools/demo
+cd tools/slrun
 GOWORK=$PWD/../../.work/go.work go test -tags sform .
 GOWORK=$PWD/../../.work/go.work go run -tags sform . ../../examples/issues
 ```
+
+### Pliki `slrun` dla `slogic build`
+
+`slogic build -os SYSTEM` kopiuje gotowy plik z katalogu `runners/` obok pliku `slogic` (ADR 0001 pkt 169).
+Sterowniki są w czystym Go, więc pliki dla trzech systemów powstają na jednej maszynie:
+
+```
+cd tools/slrun
+export GOWORK=$PWD/../../.work/go.work CGO_ENABLED=0
+GOOS=windows GOARCH=amd64 go build -tags sform -trimpath -ldflags="-s -w" -o RUNNERS/slrun-windows-amd64.exe .
+GOOS=darwin  GOARCH=arm64 go build -tags sform -trimpath -ldflags="-s -w" -o RUNNERS/slrun-macos-arm64 .
+GOOS=linux   GOARCH=amd64 go build -tags sform -trimpath -ldflags="-s -w" -o RUNNERS/slrun-linux-amd64 .
+```
+
+Rozmiar 2026-12-23 na `fac9c1d` z gosformgo `a7da0f9`: 23,4 MB (Windows), 22,0 MB (macOS), 22,8 MB (Linux).
+Plików dla Windows i Linuksa nikt jeszcze nie uruchomił na tych systemach.
 
 ### Edytor projektu
 

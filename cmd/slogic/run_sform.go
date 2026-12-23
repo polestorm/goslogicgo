@@ -105,7 +105,9 @@ func runProgram(args []string) int {
 	if mode == "" {
 		mode = "browser"
 	}
-	if err := listenAndShow(*addr, mode, flags.Arg(0), store.Wrap(withFonts(handler))); err != nil {
+	exact := false
+	flags.Visit(func(f *flag.Flag) { exact = exact || f.Name == "addr" })
+	if err := listenAndShow(*addr, mode, flags.Arg(0), !exact, store.Wrap(withFonts(handler))); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}

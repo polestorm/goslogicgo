@@ -1,4 +1,4 @@
-module github.com/polestorm/goslogicgo/tools/demo
+module github.com/polestorm/goslogicgo/tools/slrun
 
 go 1.26
 

@@ -11,7 +11,7 @@ import (
 
 // restartOnRebuild zastępuje proces nową wersją programu, gdy ktoś zbudował ją w tym samym miejscu: działający
 // proces sam nie zauważa nowej binarki, a drugi egzemplarz nie dostałby zajętego portu. Argumenty i adres
-// zostają te same; okna otwarte w przeglądarce tracą stan. To samo jest w cmd/slogic i w tools/demo, bo
+// zostają te same; okna otwarte w przeglądarce tracą stan. To samo jest w cmd/slogic i w tools/slrun, bo
 // to dwa moduły, a biblioteka nie importuje os.
 func restartOnRebuild() {
 	exe, err := os.Executable()
