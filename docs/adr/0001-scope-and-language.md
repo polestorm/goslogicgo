@@ -2204,3 +2204,20 @@ kopiuje pliki. Ciasteczko sesji ma znacznik `Secure`, gdy żądanie przyszło po
 z SQLite uruchomiony jako serwer na Linuksie (P16). Znane ograniczenie: dwa programy pod jedną nazwą hosta dzielą
 ciasteczko sesji (także na różnych portach), więc każdy program dostaje własną nazwę hosta.
 
+#### 173
+
+**[U] Ciasteczko sesji ma nazwę własną dla programu** (decyzja Michała z 2026-12-23: „C”).
+
+Przeglądarka przypisuje ciasteczko do nazwy hosta, nie do portu, a każdy program nazywał je `slogic-session`:
+dwa programy z logowaniem pod jedną nazwą hosta (także `127.0.0.1` na jednym komputerze) zastępowały sobie
+sesje, czyli wylogowywały się nawzajem. Nazwa zawiera teraz skrót katalogu programu
+(`slogic-session-<16 znaków>`), ten sam, pod którym leżą ustawienia użytkownika. Nic się nie ustawia. Koszt:
+przeglądarka wysyła ciasteczka wszystkich programów hosta do każdego z nich; cudzych programy nie znają
+i pomijają. Odrzucone na razie: opcja ścieżki programu na serwerze (`-path /faktury/`, ciasteczko ograniczone
+do ścieżki); wracamy do niej, gdy próba programu za serwerem pośredniczącym pod ścieżką pokaże, że jest
+potrzebna. Edytor, który woła `program.NewSessions` ze ścieżką, zachowuje dotychczasową nazwę.
+
+Próba z 2026-12-23 (Chrome, pośrednik testowy obcinający ścieżkę, `login` pod `/login/` i `cards` pod `/cards/`
+na jednym hoście): logowanie, przejście do drugiego programu i powrót działają, osoba zostaje zalogowana. Strony
+adresują wszystko względnie, więc opcja ścieżki nie jest na razie potrzebna.
+

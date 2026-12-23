@@ -40,6 +40,7 @@ func runProgram(args []string) int {
 		trace = &sformbind.Debug{Now: time.Now, Dir: flags.Arg(0)}
 	}
 	store := NewSessions("/")
+	store.For(programKey(flags.Arg(0)))
 	build := func() (http.Handler, error) {
 		loaded, problems, err := check.Load(dir, check.Options{Forms: sformbind.Read})
 		if err != nil {

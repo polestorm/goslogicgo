@@ -100,6 +100,7 @@ func serve(dir, addr, mode, schema string, watch, debug, spare bool) error {
 	log := func(line string) { fmt.Fprintln(os.Stderr, line) }
 	p := &program.Program{Dir: dir, Debug: debug, Log: log, Mode: mode, Schema: schema, Quit: quit, Settings: settingsDir(dir), Servers: true}
 	store := program.NewSessions("/")
+	store.For(programKey(dir)) // programy pod jedną nazwą hosta nie wylogowują się nawzajem (pkt 173)
 	p.Owner, p.Sessions = store.Owner, store.Use
 	defer p.Close()
 	var handler http.Handler

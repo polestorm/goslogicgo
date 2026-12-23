@@ -29,6 +29,7 @@ type Sessions struct {
 	byID map[string]*browser
 	now  func() time.Time
 	path string
+	name string
 }
 
 type browser struct {
@@ -42,7 +43,22 @@ func NewSessions(path string) *Sessions {
 	if path == "" {
 		path = "/"
 	}
-	return &Sessions{byID: map[string]*browser{}, now: time.Now, path: path}
+	return &Sessions{byID: map[string]*browser{}, now: time.Now, path: path, name: sessionCookie}
+}
+
+// For gives the cookie a name of its own, made with key (letters and digits; anything else is left out), so
+// that programs a browser reaches under one host name, also on different ports, do not replace each other's
+// sessions. Call it before the store serves requests. With an empty key the name stays as it was.
+func (s *Sessions) For(key string) {
+	clean := strings.Map(func(r rune) rune {
+		if r >= '0' && r <= '9' || r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' {
+			return r
+		}
+		return -1
+	}, key)
+	if clean != "" {
+		s.name = sessionCookie + "-" + clean
+	}
 }
 
 // Use says whether the program signs people in; without it Wrap passes requests through and sets no cookie. A
@@ -52,7 +68,7 @@ func (s *Sessions) Use(used bool) { s.on.Store(used) }
 // Owner is the function for sform.App.Owner: the key is the identifier of the session, the value is the
 // *sformbind.Session. A request without a known session has no owner; Wrap gives every request one first.
 func (s *Sessions) Owner(r *http.Request) (string, any, bool) {
-	c, err := r.Cookie(sessionCookie)
+	c, err := r.Cookie(s.name)
 	if err != nil {
 		return "", nil, false
 	}
@@ -74,7 +90,7 @@ func (s *Sessions) Wrap(app http.Handler) http.Handler {
 			return
 		}
 		id := ""
-		if c, err := r.Cookie(sessionCookie); err == nil {
+		if c, err := r.Cookie(s.name); err == nil {
 			id = c.Value
 		}
 		s.mu.Lock()
@@ -102,9 +118,9 @@ func (s *Sessions) Wrap(app http.Handler) http.Handler {
 			others := r.Cookies()
 			r = r.Clone(r.Context())
 			r.Header.Del("Cookie")
-			r.AddCookie(&http.Cookie{Name: sessionCookie, Value: id})
+			r.AddCookie(&http.Cookie{Name: s.name, Value: id})
 			for _, c := range others { // cudze ciasteczka zostają, nasze nieznane znika
-				if c.Name != sessionCookie {
+				if c.Name != s.name {
 					r.AddCookie(c)
 				}
 			}
@@ -163,7 +179,7 @@ func (w *rotating) Flush() {
 func (w *rotating) Unwrap() http.ResponseWriter { return w.ResponseWriter }
 
 func (s *Sessions) setCookie(w http.ResponseWriter, id string, secure bool) {
-	http.SetCookie(w, &http.Cookie{Name: sessionCookie, Value: id, Path: s.path, HttpOnly: true, Secure: secure, SameSite: http.SameSiteLaxMode})
+	http.SetCookie(w, &http.Cookie{Name: s.name, Value: id, Path: s.path, HttpOnly: true, Secure: secure, SameSite: http.SameSiteLaxMode})
 }
 
 // secure mówi, czy przeglądarka rozmawia po HTTPS: wprost albo przez serwer pośredniczący, który zapisał to

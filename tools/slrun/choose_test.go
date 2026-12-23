@@ -139,3 +139,41 @@ func TestSessionCookieSecure(t *testing.T) {
 		t.Errorf("HTTP at the proxy: %q", c)
 	}
 }
+
+// REQ: DEP-008
+func TestSessionCookiePerProgram(t *testing.T) {
+	serve := func(store *program.Sessions, cookies ...*http.Cookie) *http.Response {
+		h := store.Wrap(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
+		r := httptest.NewRequest("GET", "http://example.test/", nil)
+		for _, c := range cookies {
+			r.AddCookie(c)
+		}
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w.Result()
+	}
+	a, b := program.NewSessions("/"), program.NewSessions("/")
+	a.Use(true)
+	b.Use(true)
+	a.For("3fa9c1")
+	b.For("77 b0/e2") // znaki spoza liter i cyfr wypadają z nazwy
+	first := serve(a).Cookies()
+	second := serve(b).Cookies()
+	if len(first) != 1 || first[0].Name != "slogic-session-3fa9c1" || len(second) != 1 || second[0].Name != "slogic-session-77b0e2" {
+		t.Fatalf("cookies: %v, %v", first, second)
+	}
+	// przeglądarka niesie oba ciasteczka do obu programów: żaden nie zakłada nowej sesji
+	if got := serve(a, first[0], second[0]).Cookies(); len(got) != 0 {
+		t.Errorf("the first program made a new session: %v", got)
+	}
+	if got := serve(b, first[0], second[0]).Cookies(); len(got) != 0 {
+		t.Errorf("the second program made a new session: %v", got)
+	}
+	// bez klucza nazwa zostaje, jak była
+	plain := program.NewSessions("/")
+	plain.Use(true)
+	plain.For("")
+	if got := serve(plain).Cookies(); len(got) != 1 || got[0].Name != "slogic-session" {
+		t.Errorf("a store without a key: %v", got)
+	}
+}

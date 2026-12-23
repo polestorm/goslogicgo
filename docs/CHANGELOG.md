@@ -234,4 +234,6 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 - 2026-12-23: new package `deploy` says what the package of a program holds (`slogic build` copies the files);
   its errors have the codes `deploy.*`. The session cookie is marked `Secure` when the browser came over HTTPS
   (`X-Forwarded-Proto: https` from a proxy). New page [deployment.md](deployment.md).
+- 2026-12-23: decision 173. The session cookie has a name of its own for every program, so programs under one
+  host name no longer sign each other's users out (`Sessions.For`).
 

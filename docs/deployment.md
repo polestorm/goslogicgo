@@ -89,8 +89,9 @@ slrun -runmode server -addr 127.0.0.1:8081 /srv/slogic/invoices
   process stops, and people sign in again.
 - **HTTPS.** `slrun` speaks HTTP only. Put a proxy in front of it that ends HTTPS, keep `slrun` on `127.0.0.1`,
   and have the proxy send `X-Forwarded-Proto: https`: the session cookie is then marked `Secure`.
-- **One host name per program** (`invoices.example`, `stock.example`). Two programs under one host name, also
-  on different ports, would share the session cookie and sign each other's users out.
+- **Several programs under one host name**, on different ports, keep their sessions apart: the session cookie
+  of every program has a name of its own. A program also works under a path (`example/invoices/`) when the proxy
+  takes the path off before it passes the request on: the pages address everything relative to themselves.
 - **Open requests.** Every page keeps one request open to hear about changes. The proxy must not buffer
   answers and must not cut idle requests after a short time.
 
@@ -99,6 +100,19 @@ A proxy with Caddy:
 ```
 invoices.example {
 	reverse_proxy 127.0.0.1:8081
+}
+```
+
+Two programs under one host name, each under its path:
+
+```
+example {
+	handle_path /invoices/* {
+		reverse_proxy 127.0.0.1:8081
+	}
+	handle_path /stock/* {
+		reverse_proxy 127.0.0.1:8082
+	}
 }
 ```
 
@@ -188,6 +202,6 @@ Nobody else needs to read the directory of the program: it holds the database or
 
 As of 2026-12-23: the examples pass their tests on SQLite, MySQL 9.6 and PostgreSQL 19 on macOS. A packaged
 program with SQLite ran as a server on Linux (amd64), on macOS (arm64) and on Windows 11 on ARM (the arm64 file,
-and the amd64 file under emulation). Not tried yet: the `window` and `browser` modes and the list of programs
+and the amd64 file under emulation). Two programs ran under paths of one host name behind a small test proxy, one of them with signing in. Not tried yet: the `window` and `browser` modes and the list of programs
 on Windows, a database server on another machine or with an encrypted connection, the proxy and service files above, and
 MariaDB.
