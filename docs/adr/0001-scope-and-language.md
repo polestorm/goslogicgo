@@ -2086,6 +2086,22 @@ ponowny import, którego nie ma. Wracamy przy pierwszym programie, który ma dzi
 kogoś innego. Do tego czasu chroni to, co jest: program domyślnie się zatrzymuje, zmiany gubiące dane są
 komentarzem, a `-schema apply` trzeba wpisać świadomie.
 
+#### 167
+
+**[U] Napis niemodalny: przez pasek stanu, bez nowej składni; `notice` i postęp odłożone** (decyzja Michała
+z 2026-12-23: „Ok” na wariant C).
+
+- Program pokazuje napis, który nie zatrzymuje użytkownika, ustawiając pole paska stanu okna:
+  `[Info].text = "Zapisano kartę {[Title]}"; [Info].tone = "success";` przy `<status><cell name="Info"
+  var="text tone"/></status>` w formularzu. To zwykłe przypisanie właściwości kontrolki (pkt 50), nie nowy zapis.
+  Napis zostaje, dopóki program go nie zmieni.
+- Stan z 2026-12-23: kompilator ten zapis przyjmuje, ale napis się nie pokazuje. Przyczyna leży w sform
+  (`Window.Set` zapisuje atrybut, a pasek rysuje pole struktury wypełnione raz przy otwarciu); naprawa zlecona
+  sesji SFORM. Przykład i test dopisujemy po niej.
+- Odłożone: instrukcja `notice "…" [rodzaj];` z napisem, który sam znika (sform nie ma takiego elementu), do
+  czasu, gdy pasek stanu okaże się za mało wygodny; oraz pasek postępu (`<progress>` w sform jest gotowy, slogic
+  nie ma zapisu, który by go uruchamiał), do pierwszego programu z blokiem, który trwa dłużej niż chwilę.
+
 ## Kolejność prac
 
 1. Szkice programów i wybór składni (`docs/sketches.md`), wspólnie z Michałem.
