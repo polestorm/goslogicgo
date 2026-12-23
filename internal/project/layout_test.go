@@ -83,7 +83,7 @@ func TestGoVersion(t *testing.T) {
 // gosformgo (ADR 0002 pkt 2 i 3). Sterowniki baz nie są zależnością modułu.
 // REQ: SAFE-001
 func TestDependencies(t *testing.T) {
-	allowed := map[string]bool{"github.com/polestorm/gosformgo": true}
+	allowed := map[string]bool{"github.com/polestorm/gosformgo": true, "github.com/polestorm/gosqldiffgo": true}
 	for _, line := range strings.Split(readFile(t, "go.mod"), "\n") {
 		f := strings.Fields(line)
 		if len(f) >= 2 && f[0] == "require" && f[1] != "(" {
@@ -141,6 +141,9 @@ func TestImports(t *testing.T) {
 				t.Errorf("%s imports %s", p, path)
 			case strings.HasPrefix(path, "github.com/polestorm/gosformgo/") && strings.HasPrefix(p, "sformbind"+string(filepath.Separator)):
 				// wiązanie z sform to jedyny pakiet, który zna bibliotekę formularzy (ADR 0001 pkt 11)
+			case strings.HasPrefix(path, "github.com/polestorm/gosqldiffgo/") &&
+				(strings.HasPrefix(p, "sqldb"+string(filepath.Separator)) || strings.HasPrefix(p, "sqlimport"+string(filepath.Separator))):
+				// schemat bazy czyta, porównuje i zapisuje gosqldiffgo (ADR 0001 pkt 163)
 			case strings.HasSuffix(path, "/sformbind"):
 				t.Errorf("%s imports the binding %s; the kernel does not know the form library", p, path)
 			case strings.Contains(first, ".") && !strings.HasPrefix(path, "github.com/polestorm/goslogicgo/"):

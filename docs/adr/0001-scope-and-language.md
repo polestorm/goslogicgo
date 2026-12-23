@@ -2003,6 +2003,25 @@ wariant A „para”; odrzucony wariant B: jedno słowo w rodzaju `alert questio
 - Okno z rysunkiem i kolorem rodzaju, tytułem i jednym do trzech przycisków daje gosformgo `085bfd5`
   (`Window.Choose`); przycisk bezpieczny jest domyślny i pod Esc.
 
+#### 163
+
+**[U] goslogicgo korzysta z `gosqldiffgo` (v0.1.0): część mechaniczna** (decyzja Michała z 2026-12-23: „zrób
+część mechaniczną, wybór zostawmy na potem”).
+
+- Moduł główny dostaje pierwszą zależność: wydany, podpisany tag `github.com/polestorm/gosqldiffgo v0.1.0`
+  (moduł rodziny bez własnych zależności). Importują go tylko pakiety `sqldb` i `sqlimport` (`TestImports`).
+- `sqldb.Create` pisze tabele przez `ddl.Create`; własny kod zakładania tabel zniknął. Zapis poleceń jest inny
+  niż dotąd (wiersze, `UNIQUE` i klucze obce jako osobne ograniczenia), znaczenie to samo.
+- `sqldb.Compare` czyta schemat żywej bazy i porównuje go ze schematem programu: lista zmian z klasą (`safe`,
+  `data`, `destructive`) i skrypt zmian. Niczego nie wykonuje. Patrzy tylko na tabele programu: cudze tabele
+  w tej samej bazie zostają.
+- Start programu (`tools/demo`, także edytor): baza bez żadnej tabeli programu dostaje tabele i `seed.sql`, jak
+  dotąd. Baza, która ma tabele programu inne niż w schemacie, nie jest zmieniana: program nie rusza i podaje
+  listę zmian ze skryptem. Dotyczy to także istniejącego pliku SQLite, którego dotąd nikt nie sprawdzał.
+- Otwarte, do decyzji Michała: kto i kiedy wykonuje skrypt (tylko pokazać i osobne polecenie; wykonać zmiany
+  bezpieczne; wykonać wszystkie).
+- Jeszcze niezrobione: `sqlimport` nadal ma własny czytnik skryptów; przejście na `sqlread` to następny krok.
+
 ## Kolejność prac
 
 1. Szkice programów i wybór składni (`docs/sketches.md`), wspólnie z Michałem.

@@ -187,6 +187,11 @@ func Open(dir string, loaded *check.Loaded) (*sql.DB, error) {
 	}
 	db.SetMaxOpenConns(1) // jedno połączenie: transakcje okien nie blokują się nawzajem na pliku
 	if statErr == nil {
+		// istniejący plik: tabele mają być takie jak w schemacie (pusty plik dostaje je teraz)
+		if _, err := Ensure(db, dir, loaded, "sqlite", filepath.Base(path)); err != nil {
+			db.Close()
+			return nil, err
+		}
 		return db, nil
 	}
 	if err := Create(db, dir, loaded); err != nil {

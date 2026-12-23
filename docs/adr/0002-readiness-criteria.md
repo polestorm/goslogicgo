@@ -32,7 +32,8 @@ i porównaniu wyników z bazami uruchamianymi jako czarne skrzynki.
    miałby sens; README pokazuje różnice wobec innych podejść tabelą cech bez liczb (reguła wspólna z 2026-12-07).
 2. **[U] Sterowniki baz nie są zależnością modułu** (Michał, 2026-12-20). Jądro i wiązanie bazy używają `database/sql` z biblioteki
    standardowej; sterownik wybiera i dołącza program, który slogic uruchamia. Sterowniki potrzebne do testów
-   porównujących leżą w osobnych modułach w `tools/`. Dzięki temu moduł główny zależy tylko od `gosformgo`.
+   porównujących leżą w osobnych modułach w `tools/`. Dzięki temu moduł główny zależy tylko od `gosformgo`. Od 2026-12-23 także od `gosqldiffgo`
+   (wydany tag rodziny, ADR 0001 pkt 163).
 3. **[U] Zależność od `gosformgo`** (Michał, 2026-12-20) dopiero od jego wydanego, podpisanego tagu; do tego czasu praca lokalna przez
    `go.work`, a K10 czeka na wydanie sform.
 

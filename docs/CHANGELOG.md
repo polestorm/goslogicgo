@@ -191,3 +191,8 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   kind before its text (`info`, `warning`, `error`, `question`), `title "…"` and three answers (`answers
   yesnocancel`, `cancel "…"`), where cancelling gives an empty value. Incompatible for hosts: `run.Window.Ask`
   now returns `run.Answer` (`Yes`, `No`, `Cancel`) and the interface has `Message`.
+- 2026-12-23: decision 163. The module depends on `github.com/polestorm/gosqldiffgo v0.1.0`. `sqldb.Create`
+  writes the tables with it (the statements are laid out differently and mean the same), and the new
+  `sqldb.Compare` reads a live database and gives the changes and the script that would turn it into the schema
+  of the program; nothing runs the script. `tools/demo/program.Ensure`: a program no longer starts on a database
+  whose tables differ from its schema, also on an existing SQLite file, and says what differs.

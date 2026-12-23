@@ -139,7 +139,8 @@ func TestServerProgram(t *testing.T) {
 	schemaPath := filepath.Join(dir, "schema.sql")
 	text, _ := os.ReadFile(schemaPath)
 	os.WriteFile(schemaPath, append(text, extra...), 0o644)
-	if err := build(&program.Program{Servers: true, KeyDir: keys}); err == nil || !strings.Contains(err.Error(), "lacks tables of the schema: Shelves") {
+	if err := build(&program.Program{Servers: true, KeyDir: keys}); err == nil || !strings.Contains(err.Error(), "differs from the schema") ||
+		!strings.Contains(err.Error(), "change.table-add Shelves") || !strings.Contains(err.Error(), "CREATE TABLE") {
 		t.Errorf("a database with a part of the tables: %v", err)
 	}
 	os.WriteFile(schemaPath, text, 0o644)
@@ -156,4 +157,57 @@ func quoted(engine, name string) string {
 		return "`" + name + "`"
 	}
 	return `"` + name + `"`
+}
+
+// TestSchemaDiffers: istniejącego pliku SQLite program nie zmienia. Baza zgodna ze schematem rusza jak dotąd,
+// a gdy schemat dostał kolumnę i stracił inną, program nie rusza i podaje różnice ze skryptem zmian, w którym
+// usunięcie kolumny stoi jako komentarz.
+// REQ: SQLDB-003
+func TestSchemaDiffers(t *testing.T) {
+	dir := t.TempDir()
+	files, _ := filepath.Glob("../../examples/cards/*")
+	for _, f := range files {
+		if strings.HasSuffix(f, ".db") {
+			continue
+		}
+		src, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, filepath.Base(f)), src, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	build := func() error {
+		p := &program.Program{Dir: dir}
+		defer p.Close()
+		_, err := p.Build()
+		return err
+	}
+	if err := build(); err != nil {
+		t.Fatalf("a new file: %v", err)
+	}
+	if err := build(); err != nil {
+		t.Fatalf("the file the program made itself: %v", err)
+	}
+	schemaPath := filepath.Join(dir, "schema.sql")
+	text, _ := os.ReadFile(schemaPath)
+	changed := strings.Replace(string(text), "    Shelf  text,\n", "    Pages  int,\n", 1)
+	if changed == string(text) {
+		t.Fatal("the example schema has no Shelf column any more")
+	}
+	os.WriteFile(schemaPath, []byte(changed), 0o644)
+	err := build()
+	if err == nil {
+		t.Fatal("a database that differs from the schema started")
+	}
+	for _, part := range []string{"differs from the schema", "change.column-add Books.Pages", "change.column-drop Books.Shelf", "ADD COLUMN \"Pages\"", "-- "} {
+		if !strings.Contains(err.Error(), part) {
+			t.Errorf("no %q in: %v", part, err)
+		}
+	}
+	os.WriteFile(schemaPath, text, 0o644)
+	if err := build(); err != nil {
+		t.Errorf("the old schema again: %v", err)
+	}
 }

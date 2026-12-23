@@ -8,7 +8,7 @@ Każda własność, którą obiecujemy, ma test uruchamialny z czystego klonu.
 |---|---|---|
 | wymagania | `requirements/*.md`, `TestRequirementsCovered` | każde przyjęte wymaganie ma test; każde `REQ:` wskazuje istniejące wymaganie |
 | układ repozytorium | `TestRootFiles`, `TestGoVersion` | pliki katalogu głównego, szkielet `docs/`, `go 1.26`, wersje Go w CI |
-| zależności | `TestDependencies`, `TestImports` | brak zależności; biblioteka bez `os`, sieci, procesów, `unsafe` |
+| zależności | `TestDependencies`, `TestImports` | jedna zależność: wydany tag `gosqldiffgo` (tylko w `sqldb` i `sqlimport`); biblioteka bez `os`, sieci, procesów, `unsafe` |
 | kody błędów | `TestErrorCodesDocumented` | kody w `syntax/errors.go` i w `docs/errors.md` są te same |
 | przykłady | `syntax`: `TestExamples` | wszystkie pliki `examples/*/*.slogic` czytają się bez błędu |
 | błędy składni | `syntax`: `TestErrors`, `TestForeignFile`, `TestErrorLimit`, `TestPositions` | rodzaj błędu, jeden błąd na instrukcję, obcy plik, limit, wiersz i kolumna |

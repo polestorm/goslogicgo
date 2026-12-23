@@ -17,6 +17,7 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/polestorm/goslogicgo/check"
 	"github.com/polestorm/goslogicgo/connection"
+	"github.com/polestorm/goslogicgo/sqldb"
 )
 
 // PasswordEnv is the environment variable that, when set, gives the password of the database server and
@@ -86,44 +87,35 @@ func (p *Program) openServer(loaded *check.Loaded) (*sql.DB, error) {
 }
 
 // tables pilnuje, że baza ma tabele programu. Gdy nie ma żadnej, zakłada je ze schematu i czyta seed.sql, tak
-// jak przy nowym pliku SQLite (ADR 0001 pkt 159). Części tabel nie dokłada: to zmiana schematu istniejącej bazy.
+// jak przy nowym pliku SQLite (ADR 0001 pkt 159). Bazy, która ma tabele programu inne niż w schemacie, nie
+// zmienia: zgłasza różnice i skrypt, który je usuwa (pkt 163).
 func (p *Program) tables(db *sql.DB, loaded *check.Loaded, engine, base string) error {
-	current := map[string]string{"mysql": "DATABASE()", "postgresql": "current_schema()"}[engine]
-	rows, err := db.Query("SELECT table_name FROM information_schema.tables WHERE table_schema = " + current)
+	made, err := Ensure(db, p.Dir, loaded, engine, base)
 	if err != nil {
-		return fmt.Errorf("the database %s: %v", base, err)
-	}
-	defer rows.Close()
-	have := map[string]bool{}
-	for rows.Next() {
-		var name string
-		if err := rows.Scan(&name); err != nil {
-			return err
-		}
-		have[strings.ToLower(name)] = true
-	}
-	if err := rows.Err(); err != nil {
 		return err
 	}
-	var missing []string
-	for _, t := range loaded.Schema.Tables {
-		if !have[strings.ToLower(t.Name.Text)] {
-			missing = append(missing, t.Name.Text)
-		}
-	}
-	switch {
-	case len(missing) == 0:
-		return nil
-	case len(missing) < len(loaded.Schema.Tables):
-		return fmt.Errorf("the database %s lacks tables of the schema: %s", base, strings.Join(missing, ", "))
-	}
-	if err := CreateFor(db, p.Dir, loaded, engine); err != nil {
-		return err
-	}
-	if p.Log != nil {
+	if made && p.Log != nil {
 		p.Log(fmt.Sprintf("the database %s had no tables of the program: made them from the schema", base))
 	}
 	return nil
+}
+
+// Ensure makes the tables of the program in a database that has none of them, and fills them from seed.sql;
+// made reports that it did. A database that has tables of the program is compared with the schema and left
+// as it is: when it differs, the error lists the changes and the script that makes them.
+func Ensure(db *sql.DB, dir string, loaded *check.Loaded, engine, name string) (made bool, err error) {
+	found, err := sqldb.Compare(context.Background(), db, loaded.Schema, engine)
+	if err != nil {
+		return false, fmt.Errorf("the database %s: %v", name, err)
+	}
+	if found.Tables == 0 {
+		return true, CreateFor(db, dir, loaded, engine)
+	}
+	if len(found.Changes) == 0 {
+		return false, nil
+	}
+	return false, fmt.Errorf("the database %s differs from the schema of the program (%d changes):\n  %s\nthe script that makes them (nothing has run it):\n%s",
+		name, len(found.Changes), strings.Join(found.Changes, "\n  "), found.Script)
 }
 
 // filePassword oddaje hasło z pliku połączenia. Hasło jawne zastępuje w pliku zapisem zaszyfrowanym kluczem
