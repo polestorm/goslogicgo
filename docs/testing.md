@@ -133,8 +133,10 @@ powstała ze schematu, lista kontrahentów odpowiada 200 z wierszami, ciasteczko
 `X-Forwarded-Proto: https`, `slrun -runmode server` bez katalogu odmawia. Tego samego dnia na `adaf057`: pakiety `slogic build -os windows` (arm64 i amd64, ten drugi przez emulację)
 uruchomione poleceniami w Windows 11 na ARM (maszyna Parallels na Macu właściciela, 10.0.26300) w trybie `server`,
 z dysku maszyny: wyniki jak na Linuksie, a drugi program pod tym samym dokładnym adresem odmawia. Właściciel potwierdził na pulpicie tej maszyny, że dwuklik na `slrun.exe` (arm64, katalog na dysku `C:`)
-pokazuje listę trzech programów. Nie sprawdzone na Windows: uruchomienie programu z listy, tryby `window`
-i `browser`, zachowanie okna konsoli, prawdziwy procesor amd64. Plików dla linux-arm64 i macos-amd64 nikt nie uruchomił.
+pokazuje listę trzech programów, a wybrany program otwiera się i okno listy się zamyka; ekran mignął przy tym
+około dwóch razy (do sprawdzenia: okna konsoli procesu listy i procesu programu, pkt 172). Nie sprawdzone na
+Windows: ile okien konsoli zostaje i co się z nimi dzieje po zamknięciu programu, tryb `browser`, prawdziwy
+procesor amd64. Plików dla linux-arm64 i macos-amd64 nikt nie uruchomił.
 
 ### Edytor projektu
 

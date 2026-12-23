@@ -202,6 +202,5 @@ Nobody else needs to read the directory of the program: it holds the database or
 
 As of 2026-12-23: the examples pass their tests on SQLite, MySQL 9.6 and PostgreSQL 19 on macOS. A packaged
 program with SQLite ran as a server on Linux (amd64), on macOS (arm64) and on Windows 11 on ARM (the arm64 file,
-and the amd64 file under emulation). Two programs ran under paths of one host name behind a small test proxy, one of them with signing in. On Windows a double click on `slrun.exe` showed the list of programs. Not tried yet: a program started from
-that list and the `window` and `browser` modes on Windows, a database server on another machine or with an encrypted connection, the proxy and service files above, and
+and the amd64 file under emulation). Two programs ran under paths of one host name behind a small test proxy, one of them with signing in. On Windows a double click on `slrun.exe` showed the list of programs, and the chosen program opened. Not tried yet: the `browser` mode on Windows, a database server on another machine or with an encrypted connection, the proxy and service files above, and
 MariaDB.
