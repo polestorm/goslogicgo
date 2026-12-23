@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/polestorm/goslogicgo/tools/slrun/program"
 )
 
 func writeProgram(t *testing.T, dir, name string) {
@@ -110,5 +112,30 @@ func TestSparePort(t *testing.T) {
 	defer l.Close()
 	if l.Addr().String() == addr {
 		t.Fatal("the same address twice")
+	}
+}
+
+// REQ: DEP-007
+func TestSessionCookieSecure(t *testing.T) {
+	cookie := func(header, value string) string {
+		store := program.NewSessions("/")
+		store.Use(true)
+		h := store.Wrap(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
+		r := httptest.NewRequest("GET", "http://example.test/", nil)
+		if header != "" {
+			r.Header.Set(header, value)
+		}
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w.Header().Get("Set-Cookie")
+	}
+	if c := cookie("", ""); c == "" || strings.Contains(c, "Secure") || !strings.Contains(c, "HttpOnly") {
+		t.Errorf("plain HTTP: %q", c)
+	}
+	if c := cookie("X-Forwarded-Proto", "https"); !strings.Contains(c, "Secure") || !strings.Contains(c, "HttpOnly") {
+		t.Errorf("HTTPS at the proxy: %q", c)
+	}
+	if c := cookie("X-Forwarded-Proto", "http"); strings.Contains(c, "Secure") {
+		t.Errorf("HTTP at the proxy: %q", c)
 	}
 }

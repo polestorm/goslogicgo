@@ -3,6 +3,7 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -10,17 +11,14 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/polestorm/goslogicgo/check"
 	"github.com/polestorm/goslogicgo/connection"
+	"github.com/polestorm/goslogicgo/deploy"
 	"github.com/polestorm/goslogicgo/sformbind"
 )
 
-// runnerName to nazwa pliku, który uruchamia programy u odbiorcy (moduł tools/slrun).
-const runnerName = "slrun"
-
 // buildProgram makes the package of a program for the person who will use it (ADR 0001, decision 169): the
 // checked files of the program, without what belongs to the author's machine, and on request the file that
-// runs them on the system of that person.
+// runs them on the system of that person. Package deploy says what goes in; this command copies the files.
 func buildProgram(args []string, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("build", flag.ContinueOnError)
 	flags.SetOutput(stderr)
@@ -40,62 +38,37 @@ func buildProgram(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "slogic build: "+format+"\n", a...)
 		return 1
 	}
-	if *target != "" && *target != "windows" && *target != "macos" && *target != "linux" {
-		return fail("-os is windows, macos or linux")
-	}
-	if *arch != "" && *arch != "amd64" && *arch != "arm64" {
-		return fail("-arch is amd64 or arm64")
-	}
-	if *target == "" && (*arch != "" || *runner != "") {
-		return fail("-arch and -runner need -os")
+	if *target == "" && *runner != "" {
+		return fail("-runner needs -os")
 	}
 	src, err := filepath.Abs(flags.Arg(0))
 	if err != nil {
 		return fail("%v", err)
 	}
 	name := filepath.Base(src)
-
-	// program z błędami nie trafia do odbiorcy
-	loaded, problems, err := check.Load(os.DirFS(src), check.Options{Forms: sformbind.Read})
-	if err != nil {
-		return fail("%v", err)
-	}
-	failed := false
-	for _, p := range problems {
-		fmt.Fprintln(stderr, filepath.Join(flags.Arg(0), p.File)+":"+p.Error.Error())
-		failed = failed || !p.Warning
-	}
-	if failed {
-		return fail("the program in %s has errors; nothing was built", flags.Arg(0))
-	}
-
-	var connText []byte
+	opts := deploy.Options{System: *target, Processor: *arch, Forms: sformbind.Read}
 	if *conn != "" {
-		if connText, err = os.ReadFile(*conn); err != nil {
+		if opts.Connection, err = os.ReadFile(*conn); err != nil {
 			return fail("%v", err)
 		}
-		cfg, errs := connection.Parse(connText)
-		if len(errs) > 0 {
-			return fail("%s: %v", *conn, errs[0])
+	}
+	pkg, problems, err := deploy.Plan(os.DirFS(src), opts)
+	for _, p := range problems {
+		fmt.Fprintln(stderr, filepath.Join(flags.Arg(0), p.File)+":"+p.Error.Error())
+	}
+	if err != nil {
+		var de *deploy.Error
+		if errors.As(err, &de) && de.Code == deploy.CodeProgram {
+			return fail("the program in %s has errors; nothing was built", flags.Arg(0))
 		}
-		if cfg.Sealed() {
-			return fail("the password in %s is sealed with the key of this machine and cannot be read on another; write it in the open, it is sealed again on the first start there", *conn)
+		if errors.As(err, &de) && (de.Code == deploy.CodeConnection || de.Code == deploy.CodeSealed) {
+			return fail("%s: %v", *conn, err)
 		}
+		return fail("%v", err)
 	}
 
-	runnerFile, runnerOut := "", ""
-	if *target != "" {
-		if *arch == "" {
-			*arch = "amd64"
-			if *target == "macos" {
-				*arch = "arm64"
-			}
-		}
-		ext := ""
-		if *target == "windows" {
-			ext = ".exe"
-		}
-		runnerOut = runnerName + ext
+	runnerFile := ""
+	if pkg.RunnerSource != "" {
 		if runnerFile = *runner; runnerFile == "" {
 			exe, err := os.Executable()
 			if err != nil {
@@ -104,19 +77,16 @@ func buildProgram(args []string, stdout, stderr io.Writer) int {
 			if real, err := filepath.EvalSymlinks(exe); err == nil {
 				exe = real
 			}
-			runnerFile = filepath.Join(filepath.Dir(exe), "runners", runnerName+"-"+*target+"-"+*arch+ext)
+			runnerFile = filepath.Join(filepath.Dir(exe), "runners", pkg.RunnerSource)
 		}
 		if info, err := os.Stat(runnerFile); err != nil || !info.Mode().IsRegular() {
-			return fail("no file that runs programs on %s (%s): %s is missing; put it there or name one with -runner", *target, *arch, runnerFile)
+			return fail("no file that runs programs on %s: %s is missing; put it there or name one with -runner", *target, runnerFile)
 		}
 	}
 
 	dist := *out
 	if dist == "" {
-		dist = filepath.Join(src, "dist")
-		if *target != "" {
-			dist = filepath.Join(dist, *target)
-		}
+		dist = filepath.Join(src, "dist", pkg.Dir)
 	}
 	dest := filepath.Join(dist, name)
 	if err := os.MkdirAll(dest, 0o755); err != nil {
@@ -129,85 +99,39 @@ func buildProgram(args []string, stdout, stderr io.Writer) int {
 		return fail("%v", err)
 	}
 	for _, e := range old {
-		if !e.IsDir() && travels(e.Name()) {
+		if !e.IsDir() && deploy.Travels(e.Name()) {
 			if err := os.Remove(filepath.Join(dest, e.Name())); err != nil {
 				return fail("%v", err)
 			}
 		}
 	}
-	entries, err := os.ReadDir(src)
-	if err != nil {
-		return fail("%v", err)
-	}
-	copied := 0
-	var left []string
-	for _, e := range entries {
-		switch {
-		case strings.HasPrefix(e.Name(), "."):
-		case e.IsDir():
-			if e.Name() != "dist" {
-				left = append(left, e.Name()+string(filepath.Separator))
-			}
-		case !travels(e.Name()):
-			left = append(left, e.Name())
-		default:
-			if err := copyFile(filepath.Join(src, e.Name()), filepath.Join(dest, e.Name()), 0o644); err != nil {
-				return fail("%v", err)
-			}
-			copied++
+	for _, f := range pkg.Files {
+		if err := copyFile(filepath.Join(src, f), filepath.Join(dest, f), 0o644); err != nil {
+			return fail("%v", err)
 		}
 	}
-	fmt.Fprintf(stdout, "%s: %d files of the program\n", dest, copied)
-	if len(left) > 0 {
-		fmt.Fprintf(stdout, "left out: %s\n", strings.Join(left, ", "))
+	fmt.Fprintf(stdout, "%s: %d files of the program\n", dest, len(pkg.Files))
+	if len(pkg.Left) > 0 {
+		fmt.Fprintf(stdout, "left out: %s\n", strings.Join(pkg.Left, ", "))
 	}
 	switch {
-	case connText != nil:
-		if err := os.WriteFile(filepath.Join(dest, connection.File), connText, 0o600); err != nil {
+	case pkg.Connection != nil:
+		if err := os.WriteFile(filepath.Join(dest, connection.File), pkg.Connection, 0o600); err != nil {
 			return fail("%v", err)
 		}
 		fmt.Fprintf(stdout, "%s: from %s\n", filepath.Join(dest, connection.File), *conn)
-	case loaded.Schema != nil && loaded.Schema.Dialect != "sqlite":
-		fmt.Fprintf(stdout, "note: the program works on a %s server and the package has no %s; write one where the program will run\n", loaded.Schema.Dialect, connection.File)
-	}
-	// pakiet sprawdzamy tak, jak przeczyta go odbiorca: np. plik połączenia przy programie z bazą w pliku
-	// to błąd, którego źródła autora nie mają
-	if _, problems, err := check.Load(os.DirFS(dest), check.Options{Forms: sformbind.Read}); err != nil {
-		return fail("%v", err)
-	} else {
-		bad := false
-		for _, p := range problems {
-			if !p.Warning {
-				fmt.Fprintln(stderr, filepath.Join(dest, p.File)+":"+p.Error.Error())
-				bad = true
-			}
-		}
-		if bad {
-			if connText != nil {
-				os.Remove(filepath.Join(dest, connection.File))
-			}
-			return fail("the package in %s does not pass the check", dest)
-		}
+	case pkg.NeedsConnection:
+		fmt.Fprintf(stdout, "note: the program works on a %s server and the package has no %s; write one where the program will run\n", pkg.Engine, connection.File)
 	}
 	if runnerFile != "" {
-		if err := copyFile(runnerFile, filepath.Join(dist, runnerOut), 0o755); err != nil {
+		if err := copyFile(runnerFile, filepath.Join(dist, pkg.RunnerName), 0o755); err != nil {
 			return fail("%v", err)
 		}
-		fmt.Fprintf(stdout, "%s: runs the program on %s (%s)\n", filepath.Join(dist, runnerOut), *target, *arch)
-	} else if *target == "" {
-		fmt.Fprintf(stdout, "note: the package has no %s; put the directory %s next to one (build with -os to add it)\n", runnerName, name)
+		fmt.Fprintf(stdout, "%s: runs the program on %s\n", filepath.Join(dist, pkg.RunnerName), *target)
+	} else {
+		fmt.Fprintf(stdout, "note: the package has no %s; put the directory %s next to one (build with -os to add it)\n", deploy.Runner, name)
 	}
 	return 0
-}
-
-// travels mówi, czy plik katalogu programu jedzie do odbiorcy: skrypty, formularze, schemat i dane początkowe.
-// Baza, plik połączenia, plik zmian bazy, przykładowe dane formularzy dla edytora i wszystko inne zostaje.
-func travels(name string) bool {
-	lower := strings.ToLower(name)
-	if lower == "migration.sql" {
-		return false
-	}
-	return strings.HasSuffix(lower, ".slogic") || strings.HasSuffix(lower, ".sform.xml") || strings.HasSuffix(lower, ".sql")
 }
 
 func copyFile(from, to string, mode os.FileMode) error {

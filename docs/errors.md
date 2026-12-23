@@ -153,3 +153,16 @@ Package `sqldb` runs the file that changes a database into the schema of the pro
 | `migration.not-a-migration` | The file does not start with the two heading lines `Difference.Migration` writes. |
 | `migration.stale` | The database or the schema changed since the file was written; nothing ran. |
 | `migration.failed` | A statement failed, or a check query gave rows. Where the engine has transactions, nothing was changed. |
+
+## Errors of building a package
+
+Package `deploy`, which the command `slogic build` uses.
+
+| Code | Meaning |
+|---|---|
+| `deploy.system` | The target system is not `windows`, `macos` or `linux`. |
+| `deploy.processor` | The processor is not `amd64` or `arm64`, or it was given without a system. |
+| `deploy.program` | The program, read as the package will hold it, has errors; they are returned next to this one. |
+| `deploy.connection` | The connection file for the package cannot be read. |
+| `deploy.sealed` | The password of the connection file is sealed with the key of the author's machine, so no other machine can read it. |
+

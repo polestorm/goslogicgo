@@ -134,7 +134,7 @@ func TestBuildAddsTheRunner(t *testing.T) {
 	if code != 1 || !strings.Contains(errs, "slrun-macos-arm64") || !strings.Contains(errs, "runners") {
 		t.Fatalf("missing runner: %d\n%s", code, errs)
 	}
-	if code, _, errs := build("-os", "amiga", dir); code != 1 || !strings.Contains(errs, "-os is") {
+	if code, _, errs := build("-os", "amiga", dir); code != 1 || !strings.Contains(errs, "deploy.system") {
 		t.Fatalf("unknown system: %d\n%s", code, errs)
 	}
 }

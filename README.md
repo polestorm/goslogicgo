@@ -38,7 +38,8 @@ Early: the language is designed, a program is checked as a whole, and the smalle
   that file is encrypted with a key of the machine on the first start (package `connection`).
 - `slogic build` makes the package of a program for the person who will use it: the checked files of the
   program and, on request, `slrun`, the one file that runs them on Windows, macOS or Linux
-  ([examples/README.md](examples/README.md)).
+  ([examples/README.md](examples/README.md)). How to install a program, run it as a server and keep copies of
+  its database is in [docs/deployment.md](docs/deployment.md).
 - A database script written for SQLite, MySQL or PostgreSQL becomes a slogic schema (package `sqlimport`); what
   the schema cannot hold is skipped and reported in notes.
 - Not there yet: rows that belong to a row of another grid.

@@ -127,7 +127,11 @@ Bez nazw powstają `windows-amd64`, `macos-arm64` i `linux-amd64`; w katalogu do
 woła `go build -tags sform -trimpath -ldflags="-s -w"` z `CGO_ENABLED=0` dla każdego celu.
 
 Rozmiar 2026-12-23 na `fac9c1d` z gosformgo `a7da0f9`: 23,4 MB (Windows), 22,0 MB (macOS), 22,8 MB (Linux).
-Plików dla Windows i Linuksa nikt jeszcze nie uruchomił na tych systemach.
+2026-12-23, drzewo robocze na `5ee6865` ze znacznikiem `Secure`: pakiet `slogic build -os linux` z przykładami
+`contacts` i `login` uruchomiony ręcznie na P16 (linux/amd64, Ubuntu 24.04) w trybie `server`: baza SQLite
+powstała ze schematu, lista kontrahentów odpowiada 200 z wierszami, ciasteczko sesji ma `Secure` tylko z
+`X-Forwarded-Proto: https`, `slrun -runmode server` bez katalogu odmawia. Pliku dla Windows nikt jeszcze nie
+uruchomił; plików dla procesorów innych niż amd64 na Linuksie i arm64 na macOS też nie.
 
 ### Edytor projektu
 

@@ -160,10 +160,10 @@ func TestImports(t *testing.T) {
 // TestErrorCodesDocumented: kody błędów w kodzie i w docs/errors.md są te same.
 // REQ: API-005
 func TestErrorCodesDocumented(t *testing.T) {
-	code := regexp.MustCompile("= \"((?:syntax|sql|schema|program|name|type|rule|grid|warn|run|sqltext|migration)\\.[a-z-]+)\"")
-	doc := regexp.MustCompile("`((?:syntax|sql|schema|program|name|type|rule|grid|warn|run|sqltext|migration)\\.[a-z-]+)`")
+	code := regexp.MustCompile("= \"((?:syntax|sql|schema|program|name|type|rule|grid|warn|run|sqltext|migration|deploy)\\.[a-z-]+)\"")
+	doc := regexp.MustCompile("`((?:syntax|sql|schema|program|name|type|rule|grid|warn|run|sqltext|migration|deploy)\\.[a-z-]+)`")
 	inCode, inDoc := map[string]bool{}, map[string]bool{}
-	for _, f := range []string{"syntax/errors.go", "schema/schema.go", "check/check.go", "run/machine.go", "run/db.go", "sqltext/sqltext.go", "sqldb/migration.go"} {
+	for _, f := range []string{"syntax/errors.go", "schema/schema.go", "check/check.go", "run/machine.go", "run/db.go", "sqltext/sqltext.go", "sqldb/migration.go", "deploy/deploy.go"} {
 		for _, m := range code.FindAllStringSubmatch(readFile(t, f), -1) {
 			inCode[m[1]] = true
 		}

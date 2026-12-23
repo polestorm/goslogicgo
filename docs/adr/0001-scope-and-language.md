@@ -2196,3 +2196,11 @@ połączenia) wypisuje jako tekst. Po dwukliku Windows i macOS otwierają więc 
 tak zostaje, bo błąd startu jest wtedy widoczny. Odłożone: uruchamianie bez konsoli na trzech systemach (flaga
 budowy na Windows, paczka `.app` na macOS, skrót `.desktop` na Linuksie) razem z pokazywaniem błędów startu w
 oknie zamiast w konsoli; wracamy do tego po próbie na Windows.
+
+Dopisek z 2026-12-23 do pkt 169 i 171: logika pakietu jest w bibliotece (`deploy.Plan`: co jedzie, co zostaje,
+który plik `slrun`; niczego nie zapisuje), żeby edytor mógł ją wołać bez osobnego programu; `slogic build` tylko
+kopiuje pliki. Ciasteczko sesji ma znacznik `Secure`, gdy żądanie przyszło po HTTPS (wprost albo z nagłówkiem
+`X-Forwarded-Proto: https` od serwera pośredniczącego). Opis wdrożenia: `docs/deployment.md`. Spakowany program
+z SQLite uruchomiony jako serwer na Linuksie (P16). Znane ograniczenie: dwa programy pod jedną nazwą hosta dzielą
+ciasteczko sesji (także na różnych portach), więc każdy program dostaje własną nazwę hosta.
+

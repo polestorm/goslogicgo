@@ -231,4 +231,7 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   and with `-os` the `slrun` of that system from the directory `runners`.
 - 2026-12-23: `go run ./release` in `tools/slrun` builds the `slrun` files of every system for `slogic build`,
   with their checksums.
+- 2026-12-23: new package `deploy` says what the package of a program holds (`slogic build` copies the files);
+  its errors have the codes `deploy.*`. The session cookie is marked `Secure` when the browser came over HTTPS
+  (`X-Forwarded-Proto: https` from a proxy). New page [deployment.md](deployment.md).
 

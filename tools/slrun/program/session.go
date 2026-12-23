@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"net/http"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -107,9 +108,9 @@ func (s *Sessions) Wrap(app http.Handler) http.Handler {
 					r.AddCookie(c)
 				}
 			}
-			s.setCookie(w, id)
+			s.setCookie(w, id, secure(r))
 		}
-		app.ServeHTTP(&rotating{ResponseWriter: w, s: s, id: id, b: b}, r)
+		app.ServeHTTP(&rotating{ResponseWriter: w, s: s, id: id, b: b, secure: secure(r)}, r)
 	})
 }
 
@@ -121,6 +122,8 @@ type rotating struct {
 	id   string
 	b    *browser
 	done bool
+	// secure: żądanie przyszło po HTTPS, więc nowe ciasteczko też ma wracać tylko po HTTPS
+	secure bool
 }
 
 func (w *rotating) rotate() {
@@ -136,7 +139,7 @@ func (w *rotating) rotate() {
 	delete(w.s.byID, w.id)
 	w.s.byID[id] = w.b
 	w.s.mu.Unlock()
-	w.s.setCookie(w.ResponseWriter, id)
+	w.s.setCookie(w.ResponseWriter, id, w.secure)
 }
 
 func (w *rotating) WriteHeader(code int) {
@@ -159,8 +162,16 @@ func (w *rotating) Flush() {
 
 func (w *rotating) Unwrap() http.ResponseWriter { return w.ResponseWriter }
 
-func (s *Sessions) setCookie(w http.ResponseWriter, id string) {
-	http.SetCookie(w, &http.Cookie{Name: sessionCookie, Value: id, Path: s.path, HttpOnly: true, SameSite: http.SameSiteLaxMode})
+func (s *Sessions) setCookie(w http.ResponseWriter, id string, secure bool) {
+	http.SetCookie(w, &http.Cookie{Name: sessionCookie, Value: id, Path: s.path, HttpOnly: true, Secure: secure, SameSite: http.SameSiteLaxMode})
+}
+
+// secure mówi, czy przeglądarka rozmawia po HTTPS: wprost albo przez serwer pośredniczący, który zapisał to
+// w nagłówku X-Forwarded-Proto. Ciasteczko sesji dostaje wtedy znacznik Secure i nie wyjdzie zwykłym HTTP.
+// Po zwykłym HTTP (program na własnej maszynie) znacznika nie ma, bo przeglądarka nie odesłałaby ciasteczka.
+// Kto dopisze nagłówek sam, szkodzi tylko sobie: jego przeglądarka nie odda ciasteczka po HTTP.
+func secure(r *http.Request) bool {
+	return r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https")
 }
 
 func newSessionID() string {
