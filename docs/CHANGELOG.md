@@ -205,3 +205,6 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   again, `-schema apply` makes the changes that lose no data without asking and `-schema ignore` starts with a
   warning. New: `sqldb.Difference.Steps`, `Difference.Migration`, `sqldb.Migrate`, error codes `migration.*`;
   `program.Program.Schema`, `Program.Migrate`, `program.SchemaError`. `program.Ensure` returns the difference.
+- 2026-12-23: decision 165. A migration that changed the database is kept: the file as it ran goes to
+  `migrations/` in the directory of the program, named by date, time and database, with a `-- done:` line.
+  New: `program.MigrationsDir`.

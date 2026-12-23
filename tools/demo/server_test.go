@@ -194,6 +194,7 @@ func quoted(engine, name string) string {
 // „apply” robi zmiany, które nie gubią danych, a migrate wykonuje plik i porównuje ponownie.
 // REQ: SQLDB-003
 // REQ: SQLDB-004
+// REQ: SQLDB-005
 func TestSchemaDiffers(t *testing.T) {
 	dir := t.TempDir()
 	files, _ := filepath.Glob("../../examples/cards/*")
@@ -264,6 +265,17 @@ func TestSchemaDiffers(t *testing.T) {
 	if !strings.Contains(string(file), ", 1 changes") || strings.Contains(string(file), "my note") {
 		t.Errorf("the file after the migration:\n%s", file)
 	}
+	// wykonany plik zostaje w katalogu historii, z poprawką autora i z wynikiem w nagłówku
+	history := func() []string {
+		names, _ := filepath.Glob(filepath.Join(dir, program.MigrationsDir, "*_cards.db*.sql"))
+		return names
+	}
+	if names := history(); len(names) != 1 {
+		t.Fatalf("the kept files: %v", names)
+	} else if kept, _ := os.ReadFile(names[0]); !strings.Contains(string(kept), "of 2 changes made\n") || !strings.Contains(string(kept), "my note") ||
+		!strings.Contains(string(kept), "-- done: 20") {
+		t.Errorf("the kept file:\n%s", kept)
+	}
 	// plik sprzed zmiany bazy jest nieaktualny i nic nie robi
 	os.WriteFile(migration, []byte(edited), 0o644)
 	if _, _, err := p.Migrate(); err == nil || !strings.Contains(err.Error(), "migration.stale") {
@@ -279,6 +291,10 @@ func TestSchemaDiffers(t *testing.T) {
 	if _, left, err := p.Migrate(); err != nil || len(left.Steps) != 1 {
 		t.Errorf("the failed file left a change behind: %+v, %v", left, err)
 	}
+	// plik nieaktualny, nieudany i taki, który niczego nie zmienił, nie zostawia śladu
+	if names := history(); len(names) != 1 {
+		t.Errorf("the kept files after runs that changed nothing: %v", names)
+	}
 	// odkomentowane usunięcie kolumny: baza zgadza się ze schematem, plik znika
 	file, _ = os.ReadFile(migration)
 	os.WriteFile(migration, []byte(strings.Replace(string(file), "\n-- ALTER TABLE", "\nALTER TABLE", 1)), 0o644)
@@ -288,6 +304,9 @@ func TestSchemaDiffers(t *testing.T) {
 	if _, err := os.Stat(migration); err == nil {
 		t.Error("the file stayed after the last change")
 	}
+	if names := history(); len(names) != 2 {
+		t.Errorf("the kept files after two migrations: %v", names)
+	}
 	if err := build(""); err != nil || len(log) != 0 {
 		t.Errorf("after the migration: %v, %v", err, log)
 	}
@@ -296,5 +315,8 @@ func TestSchemaDiffers(t *testing.T) {
 	if err := build(program.SchemaApply); err != nil || !strings.Contains(strings.Join(log, "\n"), "made 1 of 2 changes") ||
 		!strings.Contains(strings.Join(log, "\n"), "change.column-drop Books.Pages") {
 		t.Errorf("apply: %v, %v", err, log)
+	}
+	if names := history(); len(names) != 3 {
+		t.Errorf("the kept files after apply: %v", names)
 	}
 }

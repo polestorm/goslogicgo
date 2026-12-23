@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/polestorm/goslogicgo/check"
 	"github.com/polestorm/goslogicgo/sformbind"
@@ -27,6 +28,46 @@ const (
 
 // MigrationFile is the name of the file with the changes, in the directory of the program.
 const MigrationFile = "migration.sql"
+
+// MigrationsDir is the directory, inside the directory of the program, that keeps every migration that was
+// run: the file as it ran, with the time and the number of changes made in its heading.
+const MigrationsDir = "migrations"
+
+// keep zapisuje wykonany plik zmian w katalogu historii (ADR 0001 pkt 165). Nazwa niesie datę, godzinę i bazę;
+// drugi plik tej samej minuty dostaje numer.
+func keep(dir, name, text string, made, of int, now time.Time) error {
+	head, rest, _ := strings.Cut(text, "\n")
+	state, rest, _ := strings.Cut(rest, "\n")
+	text = fmt.Sprintf("%s\n%s\n-- done: %s, %d of %d changes made\n%s", head, state, now.Format("2006-01-02 15:04"), made, of, rest)
+	safe := strings.Map(func(r rune) rune {
+		if r == '/' || r == '\\' || r == ':' || r == ' ' {
+			return '_'
+		}
+		return r
+	}, name)
+	folder := filepath.Join(dir, MigrationsDir)
+	if err := os.MkdirAll(folder, 0o755); err != nil {
+		return err
+	}
+	for n := 1; ; n++ {
+		file := now.Format("2006-01-02_1504") + "_" + safe
+		if n > 1 {
+			file += fmt.Sprintf("-%d", n)
+		}
+		f, err := os.OpenFile(filepath.Join(folder, file+".sql"), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+		if os.IsExist(err) && n < 1000 {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		_, err = f.WriteString(text)
+		if cerr := f.Close(); err == nil {
+			err = cerr
+		}
+		return err
+	}
+}
 
 // SchemaError is the error of a build that stopped because the database differs from the schema.
 type SchemaError struct {
@@ -57,9 +98,15 @@ func (p *Program) settle(db *sql.DB, loaded *check.Loaded, engine, name string, 
 		return nil
 	}
 	if p.Schema == SchemaApply {
-		left, err := sqldb.Migrate(context.Background(), db, loaded.Schema, engine, found.Migration(name))
+		text := found.Migration(name)
+		left, err := sqldb.Migrate(context.Background(), db, loaded.Schema, engine, text)
 		if err != nil {
 			return fmt.Errorf("the database %s: %v", name, err)
+		}
+		if made := len(found.Steps) - len(left.Steps); made > 0 {
+			if err := keep(p.Dir, name, text, made, len(found.Steps), time.Now()); err != nil {
+				log("warning: the changes were made, and their file cannot be kept in %s: %v", MigrationsDir, err)
+			}
 		}
 		log("the database %s differed from the schema: made %d of %d changes", name, len(found.Steps)-len(left.Steps), len(found.Steps))
 		if found = left; len(found.Steps) == 0 {
@@ -94,7 +141,8 @@ func sameState(a, b string) bool {
 
 // Migrate runs MigrationFile of the directory on the database of the program and compares the database with
 // the schema again. made is the number of changes that are gone; left is what still differs. When nothing
-// differs any more the file is removed; otherwise it is written again for the new state.
+// differs any more the file is removed; otherwise it is written again for the new state. The file as it ran
+// is kept in MigrationsDir.
 func (p *Program) Migrate() (made int, left *sqldb.Difference, err error) {
 	loaded, problems, err := check.Load(os.DirFS(p.Dir), check.Options{Forms: sformbind.Read})
 	if err != nil {
@@ -114,11 +162,9 @@ func (p *Program) Migrate() (made int, left *sqldb.Difference, err error) {
 		return 0, nil, fmt.Errorf("no %s in %s: start the program, and it writes the file when the database differs from the schema", MigrationFile, p.Dir)
 	}
 	// baza otwierana bez rozstrzygania różnic: to właśnie robi to polecenie
-	keep := p.Schema
-	p.Schema = SchemaIgnore
-	log := p.Log
-	p.Log = nil
-	defer func() { p.Schema, p.Log = keep, log }()
+	mode, log := p.Schema, p.Log
+	p.Schema, p.Log = SchemaIgnore, nil
+	defer func() { p.Schema, p.Log = mode, log }()
 	engine := loaded.Schema.Dialect
 	var db *sql.DB
 	if engine == "sqlite" {
@@ -139,17 +185,23 @@ func (p *Program) Migrate() (made int, left *sqldb.Difference, err error) {
 	if err != nil {
 		return 0, nil, err
 	}
+	head, _, _ := strings.Cut(string(text), "\n")
+	name := strings.TrimPrefix(head, "-- slogic migration: ")
+	if i := strings.LastIndex(name, " ("); i >= 0 {
+		name = name[:i]
+	}
+	made = len(before.Steps) - len(left.Steps)
+	if made > 0 {
+		if err := keep(p.Dir, name, string(text), made, len(before.Steps), time.Now()); err != nil {
+			return made, left, fmt.Errorf("the changes were made, and their file cannot be kept in %s: %v", MigrationsDir, err)
+		}
+	}
 	if len(left.Steps) == 0 {
 		os.Remove(path)
 	} else {
-		head, _, _ := strings.Cut(string(text), "\n")
-		name := strings.TrimPrefix(head, "-- slogic migration: ")
-		if i := strings.LastIndex(name, " ("); i >= 0 {
-			name = name[:i]
-		}
 		if err := os.WriteFile(path, []byte(left.Migration(name)), 0o644); err != nil {
 			return 0, left, err
 		}
 	}
-	return len(before.Steps) - len(left.Steps), left, nil
+	return made, left, nil
 }

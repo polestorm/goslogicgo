@@ -2056,6 +2056,22 @@ potwierdził 2026-12-23 („zgoda”).
 - Otwarte: przypadek schematu pobranego z cudzej bazy, gdzie prawdą jest baza i właściwą reakcją jest ponowny
   import, a nie zmiana bazy; ponowne porównanie po zmianie `schema.sql` przy działającym `-watch`.
 
+#### 165
+
+**[U] Wykonane zmiany bazy zostają w katalogu `migrations/`** (decyzja Michała z 2026-12-23: „Zgoda na A, niech
+zostaną ślady, może komuś się przydadzą”).
+
+- Po każdym wykonaniu, które zmieniło bazę (`migrate` albo `-schema apply`), plik zmian trafia do
+  `migrations/` w katalogu programu pod nazwą `RRRR-MM-DD_GGMM_baza.sql` (drugi plik tej samej minuty dostaje
+  numer). Jest to plik taki, jaki został wykonany, czyli z poprawkami autora, z dopisanym w nagłówku wierszem
+  `-- done: data godzina, N of M changes made`.
+- Przy częściowym wykonaniu `migration.sql` jest pisany od nowa z resztą, jak w pkt 164. Przebieg, który
+  niczego nie zmienił (plik nieaktualny, nieudane polecenie), śladu nie zostawia.
+- Katalog nie jest w `.gitignore`: to historia, o której losie decyduje autor. Plik z historii nie wykona się
+  sam na innej bazie (nagłówek ma odcisk stanu); przeniesienie zmian na drugą bazę z historii to osobny temat.
+- **[U] Historii nie trzymamy w tabeli bazy** (wariant C): migracja to chwila, w której baza może nie wstać,
+  a wtedy do tabeli z historią nie da się dotrzeć. Plik obok programu jest dostępny zawsze.
+
 ## Kolejność prac
 
 1. Szkice programów i wybór składni (`docs/sketches.md`), wspólnie z Michałem.

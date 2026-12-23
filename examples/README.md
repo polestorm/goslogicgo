@@ -42,7 +42,7 @@ A database whose tables differ from `schema.sql` (the schema changed after the d
 start: the tool lists the changes and writes them to `migration.sql` in the directory of the program, every
 change with its statements and the ones that lose data as comments. Read the file, correct it if needed, and
 run it with `go run -tags sform . migrate ../../examples/contacts`; the tool compares again and says what is
-left. `-schema apply` makes the changes that lose no data without asking, and `-schema ignore` starts the
+left. A file that ran is kept in `migrations/`, named by date and time. `-schema apply` makes the changes that lose no data without asking, and `-schema ignore` starts the
 program on the database as it is.
 
 With `-debug` the windows show a debugging log where their forms have a `<debug>` element: one line for every
