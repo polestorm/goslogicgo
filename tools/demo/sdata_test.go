@@ -31,20 +31,6 @@ func TestExampleData(t *testing.T) {
 	for _, file := range forms {
 		dir, name := filepath.Dir(file), strings.TrimSuffix(filepath.Base(file), ".sform.xml")
 		target := filepath.Join(dir, name+".sdata.xml")
-		xml, err := os.ReadFile(file)
-		if err != nil {
-			t.Fatal(err)
-		}
-		parsed, err := sform.Parse(bytes.NewReader(xml))
-		if err != nil {
-			t.Fatalf("%s: %v", file, err)
-		}
-		if parsed.Data() != nil { // wartości w samym formularzu (formfillfile sform): pliku obok nie ma
-			if _, err := (sform.Preview{}).Run(parsed); err != nil {
-				t.Errorf("%s does not fit its own data: %v", file, err)
-			}
-			continue
-		}
 		if write {
 			a := apps[dir]
 			if a == nil {
@@ -73,6 +59,14 @@ func TestExampleData(t *testing.T) {
 		if err != nil {
 			t.Errorf("%s: %v", target, err)
 			continue
+		}
+		xml, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		parsed, err := sform.Parse(bytes.NewReader(xml))
+		if err != nil {
+			t.Fatal(err)
 		}
 		if _, err := (sform.Preview{Data: data}).Run(parsed); err != nil {
 			t.Errorf("%s does not fit its form: %v", target, err)

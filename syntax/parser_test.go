@@ -55,7 +55,6 @@ func TestErrors(t *testing.T) {
 		{"shared file with handler", "function f(): int { return 1; }\non click in [B] { }", "misplaced"},
 		{"window file with start", window + "start [W];", "misplaced"},
 		{"window file with runmode", window + "runmode window;", "misplaced"},
-		{"window file with formfillfile", window + "formfillfile sform;", "misplaced"},
 		{"bad insertion", window + "on click in [B] { fail \"a {1 +} b\"; }", "unexpected"},
 		{"empty insertion", window + "on click in [B] { fail \"a {} b\"; }", "unexpected"},
 		{"one error per statement", window + "on click in [B] { [A] = = = ; [C] = ) ) ; }", "unexpected unexpected"},

@@ -42,15 +42,6 @@ func TestModel(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if f.Filled {
-		t.Error("a form without <data> reads as filled")
-	}
-	if src, err = os.ReadFile("../examples/formfill/Hello.sform.xml"); err != nil {
-		t.Fatal(err)
-	}
-	if own, err := Read("Hello.sform.xml", src); err != nil || !own.Filled {
-		t.Errorf("a form with <data>: %+v %v", own, err)
-	}
 	lines := f.Control("lines")
 	if f.Name != "InvoiceForm" || lines == nil || lines.Kind != "grid" || len(lines.Columns) != 6 || len(lines.Variable) != 3 {
 		t.Fatalf("form %q, Lines %+v", f.Name, lines)

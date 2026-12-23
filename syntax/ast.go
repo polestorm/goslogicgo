@@ -154,13 +154,6 @@ type RunModeDecl struct {
 	Mode Name // browser, window or server; the check reports another word
 }
 
-// FormFillDecl says in which file the values that fill the forms of the program stand: formfillfile sform;
-type FormFillDecl struct {
-	Pos  Pos
-	File Name // sdata or sform; the check reports another word
-}
-
-func (*FormFillDecl) declNode() {}
 func (*RunModeDecl) declNode()  {}
 func (*FormDecl) declNode()     {}
 func (*BindDecl) declNode()     {}

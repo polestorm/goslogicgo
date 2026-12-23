@@ -29,7 +29,7 @@ func Read(name string, src []byte) (*form.Form, error) {
 	for _, g := range c.Grids {
 		rows[g.Name] = g.Columns
 	}
-	f := &form.Form{Name: c.FormName, Kinds: kinds(), Filled: parsed.Data() != nil}
+	f := &form.Form{Name: c.FormName, Kinds: kinds()}
 	nodes := map[string]*sform.Node{}
 	var walk func(n *sform.Node)
 	walk = func(n *sform.Node) {

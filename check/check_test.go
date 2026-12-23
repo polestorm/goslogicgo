@@ -136,7 +136,7 @@ func TestNames(t *testing.T) {
 }
 
 // TestProgramRules: reguły katalogu programu z ADR 0001 pkt 102.
-// REQ: NAME-006, NAME-015
+// REQ: NAME-006
 func TestProgramRules(t *testing.T) {
 	file := func(s string) *fstest.MapFile { return &fstest.MapFile{Data: []byte(s)} }
 	cases := []struct {
@@ -169,18 +169,6 @@ func TestProgramRules(t *testing.T) {
 		{"runmode twice", fstest.MapFS{
 			"A.sform.xml": file("<form/>"), "app.slogic": file("runmode window;\nrunmode server;\n"),
 		}, "app.slogic program.runmode"},
-		{"formfillfile unknown", fstest.MapFS{
-			"A.sform.xml": file("<form/>"), "app.slogic": file("formfillfile any;\n"),
-		}, "app.slogic program.formfill"},
-		{"formfillfile twice", fstest.MapFS{
-			"A.sform.xml": file("<form/>"), "app.slogic": file("formfillfile sdata;\nformfillfile sform;\n"),
-		}, "app.slogic program.formfill"},
-		{"formfillfile sform with a data file", fstest.MapFS{
-			"A.sform.xml": file("<form/>"), "A.sdata.xml": file("<data/>"), "app.slogic": file("formfillfile sform;\n"),
-		}, "A.sdata.xml program.formfill"},
-		{"formfillfile sdata with a data file", fstest.MapFS{
-			"A.sform.xml": file("<form/>"), "A.sdata.xml": file("<data/>"), "app.slogic": file("formfillfile sdata;\n"),
-		}, ""},
 		{"login twice", fstest.MapFS{
 			"A.sform.xml": file("<form/>"), "B.sform.xml": file("<form/>"), "app.slogic": file("start [B];\nlogin [A];\nlogin [A];\n"),
 		}, "app.slogic program.login"},
@@ -288,13 +276,6 @@ func TestProgramName(t *testing.T) {
 	}
 	if loaded.RunMode != "browser" {
 		t.Errorf("runmode of a program that does not say: %q", loaded.RunMode)
-	}
-	if loaded.FormFill != FormFillData {
-		t.Errorf("formfillfile of a program that does not say: %q", loaded.FormFill)
-	}
-	dir["app.slogic"] = file("program \"Faktury\";\nformfillfile SForm;\n")
-	if loaded, errs, _ = Load(dir, Options{}); len(errs) > 0 || loaded.FormFill != FormFillForm {
-		t.Errorf("formfillfile sform: %q %v", loaded.FormFill, errs)
 	}
 	dir["app.slogic"] = file("program \"Faktury\";\nrunmode Window;\n")
 	if loaded, errs, _ = Load(dir, Options{}); len(errs) > 0 || loaded.RunMode != "window" {

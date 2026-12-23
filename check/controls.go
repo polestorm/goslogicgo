@@ -37,32 +37,6 @@ func (p *program) loadForms(read form.Reader) {
 	}
 }
 
-// The files that may hold the values filling a form (Loaded.FormFill).
-const (
-	FormFillData = "sdata" // the file Window.sdata.xml next to the form file
-	FormFillForm = "sform" // the form file itself
-)
-
-// checkFormFill wskazuje formularz, który trzyma wartości w innym pliku, niż mówi program (ADR 0001 pkt 160).
-// Plik obok formularza widać zawsze; wartości w samym formularzu tylko wtedy, gdy formularze są czytane.
-func (p *program) checkFormFill() {
-	var names []string
-	for name := range p.windows {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-	start := syntax.Pos{Line: 1, Col: 1}
-	for _, name := range names {
-		file := p.windows[name]
-		if data, ok := p.fillFiles[name]; ok && p.formFill == FormFillForm {
-			p.report(data, start, ErrFormFill, "the program keeps the values of its forms in the form files (formfillfile sform), and %s has them in this file", file)
-		}
-		if f := p.forms[name]; f != nil && f.Filled && p.formFill == FormFillData {
-			p.report(file, start, ErrFormFill, "the program keeps the values of its forms in files like %s.sdata.xml, and this form holds its own", strings.TrimSuffix(file, file[len(file)-len(".sform.xml"):]))
-		}
-	}
-}
-
 // control znajduje kontrolkę okna. Zwraca nil także wtedy, gdy formularzy nie czytamy albo gdy nazwa oznacza
 // samo okno; brak kontrolki zgłasza.
 func (c *fileCheck) control(name syntax.Name) *form.Control {

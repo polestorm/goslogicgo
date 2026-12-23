@@ -72,7 +72,6 @@ Reported by package `check` (`slogic check DIR`), together with the errors of ev
 | `program.no-database` | A table or a query is used, but `app.slogic` has no `database …;`. Reported once for a file. |
 | `program.schema-file` | The schema file named in `app.slogic` cannot be read. |
 | `program.connection` | `connection.ini` has a mistake (the message names the line), or the database is named twice: a program with `connection.ini` writes `database schema "…";` without a file name, a program on SQLite names its file and has no `connection.ini`. Also: `engine` in the file differs from the schema. |
-| `program.formfill` | `formfillfile …;` names a file other than `sdata` and `sform`, the line stands twice, or a form keeps its values in the other place: a `Window.sdata.xml` file in a program that says `sform`, a `<data>` element in a form of a program that keeps them in `sdata`. |
 | `program.runmode` | `runmode …;` names a mode other than `browser`, `window` and `server`, or the line stands twice. |
 | `program.name` | The name or the version in `program "…" version "…";` is empty or holds `{…}`, or the line stands twice. |
 | `program.login` | `login [Window];` stands twice in `app.slogic`, or names the start window. |

@@ -1,5 +1,0 @@
-// Program, którego formularze trzymają swoje wartości w sobie: element <data> na końcu pliku formularza,
-// bez osobnego pliku Hello.sdata.xml. Bez tego wiersza obowiązuje sdata (plik obok formularza).
-
-program "Hello" version "0.1";
-formfillfile sform;
