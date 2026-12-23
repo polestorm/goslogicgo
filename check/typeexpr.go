@@ -74,7 +74,7 @@ func (t *typeCheck) expr(x syntax.Expr) typ {
 		return typ{k: kBool}
 	case *syntax.AskExpr:
 		t.asks(x.Pos)
-		for _, s := range []*syntax.StringLit{x.Text, x.Yes, x.No} {
+		for _, s := range []*syntax.StringLit{x.Text, x.Title, x.Yes, x.No, x.Cancel} {
 			if s != nil {
 				t.expr(s)
 			}

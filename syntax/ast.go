@@ -268,21 +268,22 @@ type ExprStmt struct {
 	X   Expr
 }
 
-func (*Block) stmtNode()      {}
-func (*LetStmt) stmtNode()    {}
-func (*AssignStmt) stmtNode() {}
-func (*IfStmt) stmtNode()     {}
-func (*ForStmt) stmtNode()    {}
-func (*WhileStmt) stmtNode()  {}
-func (*ReturnStmt) stmtNode() {}
-func (*FailStmt) stmtNode()   {}
-func (*LogStmt) stmtNode()    {}
-func (*CloseStmt) stmtNode()  {}
-func (*LoginStmt) stmtNode()  {}
-func (*LogoutStmt) stmtNode() {}
-func (*ActionStmt) stmtNode() {}
-func (*FillStmt) stmtNode()   {}
-func (*ExprStmt) stmtNode()   {}
+func (*Block) stmtNode()       {}
+func (*LetStmt) stmtNode()     {}
+func (*AssignStmt) stmtNode()  {}
+func (*IfStmt) stmtNode()      {}
+func (*ForStmt) stmtNode()     {}
+func (*WhileStmt) stmtNode()   {}
+func (*ReturnStmt) stmtNode()  {}
+func (*FailStmt) stmtNode()    {}
+func (*LogStmt) stmtNode()     {}
+func (*MessageStmt) stmtNode() {}
+func (*CloseStmt) stmtNode()   {}
+func (*LoginStmt) stmtNode()   {}
+func (*LogoutStmt) stmtNode()  {}
+func (*ActionStmt) stmtNode()  {}
+func (*FillStmt) stmtNode()    {}
+func (*ExprStmt) stmtNode()    {}
 
 // NumberLit is a number as written. Decimal is true when it has a fraction part.
 type NumberLit struct {
@@ -367,14 +368,34 @@ type NewExpr struct {
 }
 
 // AskExpr asks the user a question and gives true when they agree:
-// ask "…" answers okcancel yes "…" no "…" skip.
+// ask warning "…" title "…" answers yesnocancel yes "…" no "…" cancel "…" skip.
 type AskExpr struct {
 	Pos     Pos
+	Kind    Name // info, warning, error or question; Text is empty when the script names none
 	Text    *StringLit
-	Answers Name       // yesno or okcancel; Text is empty when the script names no pair
+	Title   *StringLit // the title of the window; nil for the default one
+	Answers Name       // yesno, okcancel or yesnocancel; Text is empty when the script names no set
 	Yes, No *StringLit // own texts of the two answers; nil when the script gives none
+	Cancel  *StringLit // own text of the third answer; it makes the question one with three answers
 	Skip    bool       // the question offers not to be asked again
 }
+
+// Three reports whether the question has three answers, so that its value may be empty.
+func (x *AskExpr) Three() bool { return x.Cancel != nil || x.Answers.Text == "yesnocancel" }
+
+// MessageStmt tells the user something in a modal window with one button:
+// message warning "…" title "…" ok "…" skip.
+type MessageStmt struct {
+	Pos   Pos
+	Kind  Name // info, warning, error or question; Text is empty when the script names none
+	Text  *StringLit
+	Title *StringLit // the title of the window; nil for the default one
+	OK    *StringLit // own text of the button; nil for the default one
+	Skip  bool       // the message offers not to be shown again
+}
+
+// MessageKinds lists the kinds of a message and of a question.
+var MessageKinds = []string{"info", "warning", "error", "question"}
 
 // UserExpr reads the person who is signed in: user.id, user.name, user.isEmpty, user.isSet. Field is the
 // word after the dot, in lower case.

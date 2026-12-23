@@ -36,6 +36,8 @@ type app struct {
 	userKey  any
 	userName string
 	restarts int
+	// answer: co „użytkownik” odpowiada na pytania
+	answer run.Answer
 }
 
 // Login, Logout i User: okno testowe zna zalogowaną osobę programu, jak gospodarz z sesjami.
@@ -65,6 +67,9 @@ type window struct {
 	result any
 	opened []*window
 	logs   []string
+	// pytania i komunikaty, które okno pokazało
+	asked    []run.Question
+	messages []run.Message
 	// next mówi, co zrobić z oknem otwartym z czekaniem, zanim „użytkownik” je zamknie
 	next func(w *window)
 	// wiersze siatek: co maszyna wpisała przez SetRow i SetCell, według klucza wiersza
@@ -87,7 +92,16 @@ func (w *window) Close(value any) error {
 	return nil
 }
 
-func (w *window) Ask(q run.Question) (bool, error) { return true, nil }
+func (w *window) Ask(q run.Question) (run.Answer, error) {
+	w.asked = append(w.asked, q)
+	return w.a.answer, nil
+}
+
+// Message: okno testowe zbiera komunikaty w kolejności pokazania.
+func (w *window) Message(m run.Message) error {
+	w.messages = append(w.messages, m)
+	return nil
+}
 
 func (w *window) Refresh(grid string) error {
 	w.refreshed = append(w.refreshed, grid)
@@ -170,7 +184,7 @@ func loadDir(t *testing.T, dir, example string) *app {
 		t.Fatal(err)
 	}
 	today := func() time.Time { return time.Date(2026, 12, 20, 10, 0, 0, 0, time.UTC) }
-	a := &app{t: t, db: db, engine: engine}
+	a := &app{t: t, db: db, engine: engine, answer: run.Yes}
 	// sól w testach jest stała: maszyna sama niczego nie losuje
 	random := func(b []byte) (int, error) {
 		for i := range b {
@@ -1251,10 +1265,19 @@ func TestCards(t *testing.T) {
 	if got := a.scalar(`select "Shelf" from "Books" where "Id" = 1`); got != "Z9" || w.props["title.value"] != "Solaris" {
 		t.Fatalf("autosave on the way: shelf %v, now on %v", got, w.props["title.value"])
 	}
+	// komunikat z after save: tekst z chwili instrukcji (zapisana karta), pokazany po zapisie
+	// REQ: RUN-038
+	want := run.Message{Kind: "info", Text: "Zapisano kartę Lalka", Title: "Kartoteka", Skip: "CardForm: Zapisano kartę {}"}
+	if len(w.messages) != 1 || w.messages[0] != want {
+		t.Errorf("message after save: %+v", w.messages)
+	}
 	w.props["year.value"] = int64(2999)
 	var user *run.UserError
 	if err := w.in.Handle("", "action", next); !errors.As(err, &user) || user.Control != "Year" || w.props["title.value"] != "Solaris" {
 		t.Fatalf("a card that cannot be saved: %v", err)
+	}
+	if len(w.messages) != 1 {
+		t.Errorf("a refused save showed a message: %+v", w.messages)
 	}
 }
 

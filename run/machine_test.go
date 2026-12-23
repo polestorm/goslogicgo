@@ -20,7 +20,14 @@ type fakeWindow struct {
 	result  any
 	refuse  string // właściwość, której ustawienie okno odrzuca
 	asked   []Question
-	answers []bool // odpowiedzi na kolejne pytania
+	answers []Answer // odpowiedzi na kolejne pytania
+	// shown: komunikaty w kolejności pokazania, z tym, czy okno było już wtedy zamknięte
+	shown []Message
+}
+
+func (w *fakeWindow) Message(m Message) error {
+	w.shown = append(w.shown, m)
+	return nil
 }
 
 func (w *fakeWindow) Get(control, property string) (any, error) {
@@ -42,10 +49,10 @@ func (w *fakeWindow) Open(window string, arg []any, prepare func(Window) error, 
 func (w *fakeWindow) Refresh(grid string) error { return nil }
 
 // Ask zapamiętuje pytanie i odpowiada kolejną wartością z answers; bez niej odmawia.
-func (w *fakeWindow) Ask(q Question) (bool, error) {
+func (w *fakeWindow) Ask(q Question) (Answer, error) {
 	w.asked = append(w.asked, q)
 	if len(w.answers) == 0 {
-		return false, nil
+		return No, nil
 	}
 	agreed := w.answers[0]
 	w.answers = w.answers[1:]
@@ -150,7 +157,7 @@ func TestAsk(t *testing.T) {
 	if err := in.Handle("W", "create", nil); err != nil {
 		t.Fatal(err)
 	}
-	w.answers = []bool{false, true}
+	w.answers = []Answer{No, Yes}
 	if err := in.Handle("Go", "click", nil); err != nil {
 		t.Fatal(err)
 	}
@@ -158,11 +165,85 @@ func TestAsk(t *testing.T) {
 		t.Errorf("window: %s", got)
 	}
 	want := []Question{
-		{Text: "Delete 7 rows?"},
-		{Text: "Close 7?", Answers: "okcancel", Yes: "Close", No: "Stay", Skip: "W: Close {}?"},
+		{Kind: "question", Text: "Delete 7 rows?", Answers: "yesno"},
+		{Kind: "question", Text: "Close 7?", Answers: "okcancel", Yes: "Close", No: "Stay", Skip: "W: Close {}?"},
 	}
 	if len(w.asked) != 2 || w.asked[0] != want[0] || w.asked[1] != want[1] {
 		t.Errorf("asked %+v, want %+v", w.asked, want)
+	}
+}
+
+// TestAskThree: pytanie z trzema odpowiedziami daje prawdę, fałsz albo wartość pustą przy anulowaniu; rodzaj
+// i tytuł trafiają do okna. Anulowanie pytania z dwiema odpowiedziami to odmowa.
+// REQ: RUN-038
+func TestAskThree(t *testing.T) {
+	in, w, _ := start(t, `on click in [Go] {
+    let $a = ask warning "Save {1 + 1}?" title "Changes" answers yesnocancel;
+    [Name] = if $a.isEmpty { "cancel" } else { if $a { "yes" } else { "no" } };
+    let $b = ask "Keep?" yes "Keep" no "Drop" cancel "Back";
+    [B] = if $b.isEmpty { 1 } else { 0 };
+    [C] = if ask "Sure?" { 1 } else { 0 };
+}`, Options{})
+	if err := in.Handle("W", "create", nil); err != nil {
+		t.Fatal(err)
+	}
+	w.answers = []Answer{Cancel, No, Cancel}
+	if err := in.Handle("Go", "click", nil); err != nil {
+		t.Fatal(err)
+	}
+	if got := w.dump(); got != "b.value=0 c.value=0 name.value=cancel" {
+		t.Errorf("window: %s", got)
+	}
+	want := []Question{
+		{Kind: "warning", Text: "Save 2?", Title: "Changes", Answers: "yesnocancel"},
+		{Kind: "question", Text: "Keep?", Answers: "yesnocancel", Yes: "Keep", No: "Drop", Cancel: "Back"},
+		{Kind: "question", Text: "Sure?", Answers: "yesno"},
+	}
+	for i := range want {
+		if i >= len(w.asked) || w.asked[i] != want[i] {
+			t.Errorf("asked %+v, want %+v", w.asked, want)
+			break
+		}
+	}
+}
+
+// TestMessage: komunikaty pokazują się po zakończeniu zdarzenia, w kolejności instrukcji, z rodzajem, tytułem,
+// własnym przyciskiem i kluczem „nie pokazuj więcej”; po fail nie pokazuje się żaden.
+// REQ: RUN-038
+func TestMessage(t *testing.T) {
+	in, w, _ := start(t, `on click in [Go] {
+    message "Saved {2 + 1} lines";
+    [A] = 1;
+    message error "Not sent" title "Mail" ok "Got it" skip;
+    [B] = 1;
+}
+on click in [Other] {
+    message "Saved";
+    fail "no";
+}
+function message($n: int): int { return $n + 1; }
+on change in [Name] { [A] = message(1); }`, Options{})
+	if err := in.Handle("W", "create", nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := in.Handle("Go", "click", nil); err != nil {
+		t.Fatal(err)
+	}
+	want := []Message{
+		{Kind: "info", Text: "Saved 3 lines"},
+		{Kind: "error", Text: "Not sent", Title: "Mail", OK: "Got it", Skip: "W: Not sent"},
+	}
+	if len(w.shown) != 2 || w.shown[0] != want[0] || w.shown[1] != want[1] || w.props["b.value"] != int64(1) {
+		t.Errorf("shown %+v, want %+v", w.shown, want)
+	}
+	w.shown = nil
+	var user *UserError
+	if err := in.Handle("Other", "click", nil); !errors.As(err, &user) || len(w.shown) != 0 {
+		t.Errorf("after fail: %v, shown %+v", err, w.shown)
+	}
+	// słowo message nie jest zastrzeżone: funkcja może się tak nazywać
+	if err := in.Handle("Name", "change", nil); err != nil || w.props["a.value"] != int64(2) {
+		t.Errorf("a function named message: %v %v", err, w.props["a.value"])
 	}
 }
 

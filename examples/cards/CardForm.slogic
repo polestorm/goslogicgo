@@ -22,6 +22,8 @@ before save {
 // Okno z przewijaniem po zapisie zostaje otwarte, więc after save nie ma close.
 after save {
   [Count] = sql(select count(*) from Books);
+  // Komunikat pokazuje się, gdy zapis jest już w bazie; "skip" dodaje „Nie pokazuj więcej”.
+  message "Zapisano kartę {[Title]}" title "Kartoteka" skip;
 }
 
 // Przechwycenia nawigacji: after widzi już nową kartę.

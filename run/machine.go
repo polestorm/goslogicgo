@@ -73,8 +73,10 @@ type Window interface {
 	Open(window string, arg []any, prepare func(Window) error, wait bool) (any, error)
 	// Refresh makes a grid ask for its rows again.
 	Refresh(grid string) error
-	// Ask shows the question and waits for the answer; true means that the user agreed.
-	Ask(q Question) (bool, error)
+	// Ask shows the question and waits for the answer: Yes, No or, for a question with three answers, Cancel.
+	Ask(q Question) (Answer, error)
+	// Message shows a message with one button and waits until the user closes it.
+	Message(m Message) error
 }
 
 // Logger is what a window offers on top of Window when its host keeps a debugging log: log writes there. A
@@ -96,14 +98,40 @@ type Session interface {
 	User() (key any, name string)
 }
 
+// Answer is what the user chose in a question.
+type Answer int
+
+// The answers of a question. Cancel comes only from a question with three answers.
+const (
+	No Answer = iota
+	Yes
+	Cancel
+)
+
+// Message is what the statement message shows to the user: a modal window with one button.
+type Message struct {
+	// Kind is "info", "warning", "error" or "question".
+	Kind string
+	// Text is the message with its values filled in. Title is the title of the window, or empty for the
+	// default one. OK is the script's own text of the button, or empty.
+	Text, Title, OK string
+	// Skip is not empty when the message offers not to be shown again: it is the key under which the window
+	// keeps the consent.
+	Skip string
+}
+
 // Question is what the expression ask shows to the user.
 type Question struct {
-	// Text is the question with its values filled in.
-	Text string
-	// Answers names the pair of answers: "yesno", "okcancel" or empty for the default pair.
+	// Kind is "info", "warning", "error" or "question".
+	Kind string
+	// Text is the question with its values filled in. Title is the title of the window, or empty for the
+	// default one.
+	Text, Title string
+	// Answers names the set of answers: "yesno", "okcancel" or "yesnocancel".
 	Answers string
-	// Yes and No are the script's own texts of the two answers; an empty one comes from Answers.
-	Yes, No string
+	// Yes and No are the script's own texts of the two answers, and Cancel of the third; an empty one comes
+	// from Answers.
+	Yes, No, Cancel string
 	// Skip is not empty when the question offers not to be asked again: it is the key under which the window
 	// keeps the consent. A question the user agreed to for good gives true without being shown.
 	Skip string
@@ -346,6 +374,7 @@ type Instance struct {
 	details  map[string]*detail          // bufory wierszy siatek detail
 	nextRow  int                         // licznik kluczy tymczasowych nowych wierszy
 	ran      []Block                     // bloki wykonane przez ostatnie zdarzenie
+	messages []Message                   // komunikaty zdarzenia: pokażą się po zapisie danych
 }
 
 // Block names one block of the script that an event ran: a handler ("on click [Save]", "before save") or a
@@ -427,7 +456,7 @@ func (in *Instance) Handle(element, event string, args map[string]any) (err erro
 	if in.closed {
 		return nil
 	}
-	in.wrote, in.ran = false, nil
+	in.wrote, in.ran, in.messages = false, nil, nil
 	x := &exec{in: in, unit: in.unit, left: in.m.opts.MaxSteps}
 	defer func() {
 		if r := recover(); r != nil {
@@ -457,6 +486,13 @@ func (in *Instance) Handle(element, event string, args map[string]any) (err erro
 		in.wrote = false
 		return &Error{Code: ErrDatabase, Msg: err.Error(), File: in.unit.File}
 	}
+	// komunikaty dopiero teraz: dane są zapisane, a po fail nie byłoby czego ogłaszać (pkt 162)
+	for _, m := range in.messages {
+		if err := in.host.Message(m); err != nil {
+			return x.host(x.pos, err)
+		}
+	}
+	in.messages = nil
 	if flow == flowClose {
 		in.closed = true
 		if x.gone {

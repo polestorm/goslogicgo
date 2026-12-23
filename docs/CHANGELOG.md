@@ -186,3 +186,8 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 - 2026-12-23: the statement `log "text {expression}";` (decision 161) writes a line to the debugging log with the
   file and line of the statement: `syntax.LogStmt`, `run.Logger` for hosts, `sformbind.DebugLog` entries with
   `DebugEvent.File` and `Line`. `log` is now a reserved word: a function can no longer have this name.
+- 2026-12-23: decision 162. New statement `message "…";`: a modal window with one button, shown when the event
+  has finished and its data is saved (`syntax.MessageStmt`, `run.Message`, `run.Window.Message`). `ask` takes a
+  kind before its text (`info`, `warning`, `error`, `question`), `title "…"` and three answers (`answers
+  yesnocancel`, `cancel "…"`), where cancelling gives an empty value. Incompatible for hosts: `run.Window.Ask`
+  now returns `run.Answer` (`Yes`, `No`, `Cancel`) and the interface has `Message`.

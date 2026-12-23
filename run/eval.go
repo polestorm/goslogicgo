@@ -220,6 +220,22 @@ func (x *exec) stmt(s syntax.Stmt) flow {
 				l.Log(x.unit.File, s.Pos.Line, msg)
 			}
 		}
+	case *syntax.MessageStmt:
+		x.pos = s.Pos
+		m := Message{Kind: s.Kind.Text, Text: text(x.eval(s.Text))}
+		if m.Kind == "" {
+			m.Kind = "info"
+		}
+		if s.Title != nil {
+			m.Title = text(x.eval(s.Title))
+		}
+		if s.OK != nil {
+			m.OK = text(x.eval(s.OK))
+		}
+		if s.Skip {
+			m.Skip = x.in.unit.Form.Name + ": " + askKey(s.Text)
+		}
+		x.in.messages = append(x.in.messages, m)
 	case *syntax.FailStmt:
 		x.pos = s.Pos
 		e := &UserError{Text: text(x.eval(s.Message)), File: x.unit.File, Line: s.Pos.Line}

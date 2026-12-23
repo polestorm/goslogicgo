@@ -268,13 +268,33 @@ close $record.Id;                            // zamknięcie z wynikiem
 - Zamknięcie bez wartości (krzyżyk, Anuluj, samo `close;`) daje wynik pusty ([76](adr/0001-scope-and-language.md#76)).
 - Wszystkie `close wartość;` okna oddają ten sam typ; z niego wynika typ wyniku okna ([116](adr/0001-scope-and-language.md#116)).
 
-### Pytanie do użytkownika
+### Pytanie i komunikat
+
+Dwa okna modalne o wspólnym wyglądzie i wspólnych opcjach: `ask` pyta i daje odpowiedź, `message` informuje
+([162](adr/0001-scope-and-language.md#162)).
 
 ```
 if ask "Usunąć fakturę {[Number]}?" { delete; }           // „Tak” / „Nie”
 let $ok = ask "Zamknąć miesiąc?" answers okcancel;         // „OK” / „Anuluj”
 if ask "Usunąć tabelę?" yes "Usuń" no "Anuluj" skip { … }  // własne teksty i „Nie pokazuj więcej”
+if ask warning "Termin minął. Zapisać?" title "Termin" { save; }   // rodzaj i tytuł okna
+let $a = ask "Zapisać zmiany?" answers yesnocancel;        // trzy odpowiedzi: prawda, fałsz albo puste
+
+message "Zapisano {$count} pozycji";                       // informacja z przyciskiem OK
+message warning "Stan poniżej minimum" title "Magazyn";    // rodzaj i tytuł
+message error "Nie udało się wysłać" ok "Rozumiem" skip;   // własny tekst przycisku i „Nie pokazuj więcej”
 ```
+
+- Rodzaj okna stoi przed tekstem: `info`, `warning`, `error` albo `question`. Bez niego `message` to `info`,
+  a `ask` to `question`. Rodzaj wybiera ikonę i kolor z bieżącego tematu.
+- `title "…"` daje tytuł okna; bez niego tytułem jest nazwa programu.
+- `message` jest instrukcją bez wyniku. Blok nie czeka na użytkownika: okno pokazuje się po zakończeniu
+  zdarzenia, gdy dane są już zapisane, w kolejności instrukcji. Dlatego wolno je napisać po `save`, a po `fail`
+  albo błędzie żaden komunikat zdarzenia się nie pokazuje. Opcje: `title`, `ok "…"` (tekst przycisku), `skip`.
+- Pytanie z trzema odpowiedziami (`answers yesnocancel` albo własny tekst `cancel "…"`) daje wartość pustą, gdy
+  użytkownik anuluje: `if $a.isEmpty { return; }`. Esc w pytaniu z dwiema odpowiedziami to odmowa, z trzema
+  anulowanie, a w komunikacie to samo co OK.
+- `message` nie jest słowem zastrzeżonym: instrukcję poznaje się po tekście, który po nim stoi.
 
 - `ask` jest wyrażeniem: prawda przy zgodzie, fałsz przy odmowie. Odmowa jest przyciskiem domyślnym, więc Enter
   nie potwierdza ([146](adr/0001-scope-and-language.md#146)).

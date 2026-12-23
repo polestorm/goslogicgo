@@ -467,7 +467,22 @@ func (x *exec) open(window syntax.Name, key []syntax.Expr, isNew bool, as *synta
 // na które blok czeka: sprawdzanie nie pozwala zmienić danych przed pytaniem.
 func (x *exec) ask(e *syntax.AskExpr) any {
 	in := x.in
-	q := Question{Text: text(x.eval(e.Text)), Answers: e.Answers.Text}
+	q := Question{Kind: e.Kind.Text, Text: text(x.eval(e.Text)), Answers: e.Answers.Text}
+	if q.Kind == "" {
+		q.Kind = "question"
+	}
+	if q.Answers == "" {
+		q.Answers = "yesno"
+	}
+	if e.Three() {
+		q.Answers = "yesnocancel"
+	}
+	if e.Title != nil {
+		q.Title = text(x.eval(e.Title))
+	}
+	if e.Cancel != nil {
+		q.Cancel = text(x.eval(e.Cancel))
+	}
 	if e.Yes != nil {
 		q.Yes = text(x.eval(e.Yes))
 	}
@@ -481,11 +496,14 @@ func (x *exec) ask(e *syntax.AskExpr) any {
 	if err := in.end(true); err != nil {
 		x.fail(ErrDatabase, "%v", err)
 	}
-	agreed, err := in.host.Ask(q)
+	answer, err := in.host.Ask(q)
 	if err != nil {
 		panic(stopped{x.host(e.Pos, err)})
 	}
-	return agreed
+	if answer == Cancel && e.Three() {
+		return nil // pytanie z trzema odpowiedziami: anulowanie to wartość pusta (pkt 162)
+	}
+	return answer == Yes
 }
 
 // askKey: tekst pytania tak, jak stoi w skrypcie, z {} w miejscu wstawek. Zgoda „nie pytaj więcej” dotyczy

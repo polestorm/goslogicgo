@@ -129,6 +129,12 @@ func (p *program) effects(file *sourceFile, fn *syntax.FuncDecl) effect {
 			expr(s.Message)
 		case *syntax.LogStmt:
 			expr(s.Message)
+		case *syntax.MessageStmt:
+			for _, text := range []*syntax.StringLit{s.Text, s.Title, s.OK} {
+				if text != nil {
+					expr(text)
+				}
+			}
 		case *syntax.CloseStmt:
 			expr(s.Value)
 		case *syntax.LoginStmt:

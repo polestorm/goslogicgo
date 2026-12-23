@@ -172,6 +172,12 @@ func (c *fileCheck) stmt(s syntax.Stmt) {
 		c.expr(s.Message)
 	case *syntax.LogStmt:
 		c.expr(s.Message)
+	case *syntax.MessageStmt:
+		for _, text := range []*syntax.StringLit{s.Text, s.Title, s.OK} {
+			if text != nil {
+				c.expr(text)
+			}
+		}
 	case *syntax.CloseStmt:
 		c.expr(s.Value)
 	case *syntax.LoginStmt:
@@ -216,7 +222,7 @@ func (c *fileCheck) expr(x syntax.Expr) {
 			c.expr(ref)
 		}
 	case *syntax.AskExpr:
-		for _, s := range []*syntax.StringLit{x.Text, x.Yes, x.No} {
+		for _, s := range []*syntax.StringLit{x.Text, x.Title, x.Yes, x.No, x.Cancel} {
 			if s != nil {
 				c.expr(s)
 			}

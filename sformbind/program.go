@@ -100,11 +100,17 @@ var Messages = map[string]map[string]string{
 		run.ErrConflict:   "Ten rekord zmienił w międzyczasie ktoś inny. Otwórz go ponownie, żeby zobaczyć aktualne dane. Zmienione pola:",
 		run.ErrRecordGone: "Tego rekordu już nie ma: ktoś go usunął.",
 		run.ErrUnsaved:    "Okno ma niezapisane zmiany. Zapisz je albo anuluj, zanim przejdziesz do innego rekordu.",
+		answerYes:         "Tak",
+		answerNo:          "Nie",
+		answerCancel:      "Anuluj",
 	},
 	"en": {
 		run.ErrConflict:   "Someone else has changed this record in the meantime. Open it again to see the current data. Changed fields:",
 		run.ErrRecordGone: "This record is no longer there: someone deleted it.",
 		run.ErrUnsaved:    "The window has changes that were not saved. Save or cancel them before you go to another record.",
+		answerYes:         "Yes",
+		answerNo:          "No",
+		answerCancel:      "Cancel",
 	},
 }
 
@@ -346,8 +352,51 @@ func fromSform(v any) any {
 func (a *window) Refresh(grid string) error { return a.w.Refresh(grid) }
 
 // Ask shows the question in the window of sform that the attribute confirm uses.
-func (a *window) Ask(q run.Question) (bool, error) {
-	return a.w.Confirm(sform.Question{Text: q.Text, Answers: q.Answers, Yes: q.Yes, No: q.No, Skip: q.Skip}), nil
+func (a *window) Ask(q run.Question) (run.Answer, error) {
+	if q.Answers == "yesnocancel" {
+		// TODO(sform): okno z rodzajem, tytułem i trzema odpowiedziami jest zamówione w gosformgo; do tego
+		// czasu trzy odpowiedzi idą przez Window.Ask, bez ikony, tytułu i „Nie pokazuj więcej”.
+		yes, no, cancel := caption(q.Yes, answerYes), caption(q.No, answerNo), caption(q.Cancel, answerCancel)
+		switch a.w.Ask(q.Text, cancel, no, yes) {
+		case yes:
+			return run.Yes, nil
+		case no:
+			return run.No, nil
+		}
+		return run.Cancel, nil
+	}
+	if a.w.Confirm(sform.Question{Text: q.Text, Answers: q.Answers, Yes: q.Yes, No: q.No, Skip: q.Skip}) {
+		return run.Yes, nil
+	}
+	return run.No, nil
+}
+
+// Message shows the message in the question window of sform, with one button.
+func (a *window) Message(m run.Message) error {
+	if m.OK != "" {
+		a.w.Ask(m.Text, m.OK)
+	} else {
+		a.w.Ask(m.Text)
+	}
+	return nil
+}
+
+// Keys of Messages for the answers of a question with three answers.
+const (
+	answerYes    = "answer.yes"
+	answerNo     = "answer.no"
+	answerCancel = "answer.cancel"
+)
+
+// caption gives the script's own text of an answer, or the text of the language.
+func caption(own, key string) string {
+	if own != "" {
+		return own
+	}
+	if text := Messages[Language][key]; text != "" {
+		return text
+	}
+	return Messages["en"][key]
 }
 
 // Open creates another window, lets the machine prepare it and shows it.

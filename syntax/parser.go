@@ -660,6 +660,10 @@ func (p *parser) parseStmt() Stmt {
 		}
 	}
 
+	if p.atMessage() {
+		return p.parseMessage()
+	}
+
 	x := p.parseExpr()
 	if p.at(Assign) {
 		p.advance()
@@ -958,19 +962,21 @@ func (p *parser) parseWindowBlock(verb string, window Name) (*Name, *Block) {
 // Pytanie i teksty odpowiedzi są tekstami w cudzysłowie, bo stały tekst pytania jest kluczem zgody przy skip.
 func (p *parser) parseAsk() Expr {
 	x := &AskExpr{Pos: p.advance().Pos}
-	text := func(want string) *StringLit {
-		if !p.at(String) {
-			p.unexpected(want)
-		}
-		return p.parseStringLit(p.advance())
-	}
+	text := p.quoted
+	x.Kind = p.messageKind()
 	x.Text = text("the question in double quotes")
 	for {
 		switch {
+		case p.atWord("title") && x.Title == nil:
+			p.advance()
+			x.Title = text("the title in double quotes")
+		case p.atKw("cancel") && p.peekTok(1).Kind == String && x.Cancel == nil:
+			p.advance()
+			x.Cancel = text("the text of the answer in double quotes")
 		case p.atWord("answers") && x.Answers.Text == "":
 			p.advance()
-			if !p.atWord("yesno") && !p.atWord("okcancel") {
-				p.unexpected("yesno or okcancel")
+			if !p.atWord("yesno") && !p.atWord("okcancel") && !p.atWord("yesnocancel") {
+				p.unexpected("yesno, okcancel or yesnocancel")
 			}
 			t := p.advance()
 			x.Answers = Name{Text: t.Word, Pos: t.Pos}
@@ -984,7 +990,67 @@ func (p *parser) parseAsk() Expr {
 			p.advance()
 			x.Skip = true
 		default:
+			if x.Cancel != nil && x.Answers.Text != "" && x.Answers.Text != "yesnocancel" {
+				p.report(x.Answers.Pos, ErrUnexpected,
+					"answers %s has two buttons, and cancel \"…\" names the third; write answers yesnocancel, or name the second button with no \"…\"", x.Answers.Text)
+			}
 			return x
+		}
+	}
+}
+
+// quoted czyta tekst w cudzysłowie, którego wymaga pytanie albo komunikat.
+func (p *parser) quoted(want string) *StringLit {
+	if !p.at(String) {
+		p.unexpected(want)
+	}
+	return p.parseStringLit(p.advance())
+}
+
+// messageKind czyta rodzaj okna, jeśli stoi przed tekstem: info, warning, error albo question.
+func (p *parser) messageKind() Name {
+	t := p.tok()
+	if t.Kind != Ident || p.peekTok(1).Kind != String {
+		return Name{}
+	}
+	for _, k := range MessageKinds {
+		if t.Word == k {
+			p.advance()
+			return Name{Text: k, Pos: t.Pos}
+		}
+	}
+	return Name{}
+}
+
+// atMessage: słowo message zaczyna instrukcję tylko wtedy, gdy po nim stoi tekst albo rodzaj i tekst; poza
+// tym jest zwykłą nazwą, więc funkcja może się tak nazywać.
+func (p *parser) atMessage() bool {
+	if !p.atWord("message") {
+		return false
+	}
+	next := p.peekTok(1)
+	return next.Kind == String || next.Kind == Ident && p.peekTok(2).Kind == String
+}
+
+// parseMessage czyta komunikat: message "…" i opcje w dowolnej kolejności, każda najwyżej raz (pkt 162).
+func (p *parser) parseMessage() Stmt {
+	s := &MessageStmt{Pos: p.advance().Pos}
+	s.Kind = p.messageKind()
+	s.Text = p.quoted("the message in double quotes, or info, warning, error or question before it")
+	for {
+		switch {
+		case p.atWord("title") && s.Title == nil:
+			p.advance()
+			s.Title = p.quoted("the title in double quotes")
+		case p.atWord("ok") && s.OK == nil:
+			p.advance()
+			s.OK = p.quoted("the text of the button in double quotes")
+		case p.atWord("skip") && !s.Skip:
+			p.advance()
+			s.Skip = true
+		default:
+			p.expect(Semicolon)
+			return s
 		}
 	}
 }

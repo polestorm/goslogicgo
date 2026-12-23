@@ -1978,6 +1978,30 @@ wariant A; propozycja przyszła od sesji STUDIO).
   program biegnie tak samo z dziennikiem i bez niego.
 - [P] Komunikat musi być tekstem, jak w `fail` (`type.mismatch`).
 
+#### 162
+
+**[U] Dwa okna modalne o wspólnych opcjach: `message` informuje, `ask` pyta** (decyzja Michała z 2026-12-23,
+wariant A „para”; odrzucony wariant B: jedno słowo w rodzaju `alert question "…" answers yesno` zamiast `ask`).
+
+- Wzór: `ShowMessage` i `MessageDlg` z Delphi. Mechanizm jest jeden (to samo okno, te same opcje, styl
+  bieżącego tematu), słowa są dwa, bo `ask` jako jedyny daje wybór.
+- Wspólne opcje: rodzaj przed tekstem (`info`, `warning`, `error`, `question`; domyślnie `info` dla `message`
+  i `question` dla `ask`), `title "…"` (domyślnie nazwa programu), `skip` („Nie pokazuj więcej”).
+- `message "…";` ma jeden przycisk (`ok "…"` zmienia jego tekst) i nie daje wyniku.
+- `ask` dostaje trzeci zestaw odpowiedzi: `answers yesnocancel` albo własny tekst `cancel "…"`. Wynik to nadal
+  prawda albo fałsz, a przy trzech odpowiedziach także wartość pusta dla anulowania; typ się nie zmienia, więc
+  dotychczasowe programy działają bez poprawek.
+- Esc: w `message` jak OK, w `ask` z dwiema odpowiedziami odmowa, z trzema anulowanie.
+- [P] `message` nie zatrzymuje bloku: okna pokazują się po zakończeniu zdarzenia i zapisaniu danych,
+  w kolejności instrukcji, a po `fail` albo błędzie przepadają. Dzięki temu „Zapisano” po `save` jest
+  dozwolone, choć `ask` po zmianie danych pozostaje błędem (pkt 133).
+- [P] `message` nie jest słowem zastrzeżonym: instrukcję poznaje się po tekście (albo rodzaju i tekście) po
+  słowie, więc funkcja i kolumna mogą się tak nazywać. `cancel "…"` z `answers yesno` albo `okcancel` jest
+  błędem: drugi przycisk nazywa `no "…"`.
+- Odłożone: więcej niż trzy przyciski (wymagałyby innego typu wyniku) i element niemodalny (napis albo
+  postęp na ekranie), który jest osobnym tematem.
+- Okno z ikoną rodzaju, tytułem i trzema przyciskami zamówione w gosformgo (sesja SFORM).
+
 ## Kolejność prac
 
 1. Szkice programów i wybór składni (`docs/sketches.md`), wspólnie z Michałem.
