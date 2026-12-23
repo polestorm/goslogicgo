@@ -2016,8 +2016,10 @@ część mechaniczną, wybór zostawmy na potem”).
   `data`, `destructive`) i skrypt zmian. Niczego nie wykonuje. Patrzy tylko na tabele programu: cudze tabele
   w tej samej bazie zostają.
 - Start programu (`tools/demo`, także edytor): baza bez żadnej tabeli programu dostaje tabele i `seed.sql`, jak
-  dotąd. Baza, która ma tabele programu inne niż w schemacie, nie jest zmieniana: program nie rusza i podaje
-  listę zmian ze skryptem. Dotyczy to także istniejącego pliku SQLite, którego dotąd nikt nie sprawdzał.
+  dotąd. Baza, która ma tabele programu inne niż w schemacie, nie jest zmieniana: **program rusza na niej tak
+  jak dotąd i ostrzega** listą zmian ze skryptem (decyzja Michała z 2026-12-23, po tym jak pierwsza wersja,
+  która w takim razie nie ruszała, zablokowała istniejące bazy, np. `orders` sprzed dodania `check` i indeksu).
+  Dotyczy to także istniejącego pliku SQLite, którego dotąd nikt nie sprawdzał.
 - Otwarte, do decyzji Michała: kto i kiedy wykonuje skrypt (tylko pokazać i osobne polecenie; wykonać zmiany
   bezpieczne; wykonać wszystkie).
 - Jeszcze niezrobione: `sqlimport` nadal ma własny czytnik skryptów; przejście na `sqlread` to następny krok.

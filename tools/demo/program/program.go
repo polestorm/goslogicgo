@@ -110,7 +110,11 @@ func (p *Program) Build() (http.Handler, error) {
 		// baza zostaje ta sama między budowami: zmiana pliku schematu nie zmienia istniejącej bazy
 		if p.db == nil {
 			if loaded.Schema.Dialect == "sqlite" {
-				p.db, err = Open(p.Dir, loaded)
+				var differs string
+				p.db, differs, err = open(p.Dir, loaded)
+				if differs != "" && p.Log != nil {
+					p.Log(differs)
+				}
 			} else {
 				p.db, err = p.openServer(loaded)
 			}
@@ -164,8 +168,14 @@ func (p *Program) Close() {
 
 // Open opens the database file the program names in app.slogic, inside dir, and creates its tables from the
 // schema (and fills them from seed.sql) when the file is new. When that fails, the new file is removed, so that
-// the next call tries again and reports the same error.
+// the next call tries again and reports the same error. An existing file is left as it is, also when its
+// tables differ from the schema: Program.Build passes that warning to Log, and Ensure gives it to other callers.
 func Open(dir string, loaded *check.Loaded) (*sql.DB, error) {
+	db, _, err := open(dir, loaded)
+	return db, err
+}
+
+func open(dir string, loaded *check.Loaded) (*sql.DB, string, error) {
 	name := ""
 	for _, u := range loaded.Units {
 		for _, d := range u.Tree.Decls {
@@ -177,22 +187,23 @@ func Open(dir string, loaded *check.Loaded) (*sql.DB, error) {
 		}
 	}
 	if name == "" {
-		return nil, fmt.Errorf("app.slogic names no database file")
+		return nil, "", fmt.Errorf("app.slogic names no database file")
 	}
 	path := filepath.Join(dir, filepath.Base(name))
 	_, statErr := os.Stat(path)
 	db, err := sql.Open("sqlite", "file:"+path+"?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)")
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	db.SetMaxOpenConns(1) // jedno połączenie: transakcje okien nie blokują się nawzajem na pliku
 	if statErr == nil {
-		// istniejący plik: tabele mają być takie jak w schemacie (pusty plik dostaje je teraz)
-		if _, err := Ensure(db, dir, loaded, "sqlite", filepath.Base(path)); err != nil {
+		// istniejący plik zostaje, jaki jest (pusty dostaje tabele teraz); różnice ze schematem to ostrzeżenie
+		_, differs, err := Ensure(db, dir, loaded, "sqlite", filepath.Base(path))
+		if err != nil {
 			db.Close()
-			return nil, err
+			return nil, "", err
 		}
-		return db, nil
+		return db, differs, nil
 	}
 	if err := Create(db, dir, loaded); err != nil {
 		// plik założony przed chwilą i niedokończony znika: inaczej następne otwarcie wzięłoby go za gotową
@@ -201,9 +212,9 @@ func Open(dir string, loaded *check.Loaded) (*sql.DB, error) {
 		for _, suffix := range []string{"", "-journal", "-wal", "-shm"} {
 			os.Remove(path + suffix)
 		}
-		return nil, err
+		return nil, "", err
 	}
-	return db, nil
+	return db, "", nil
 }
 
 // Create makes the tables of the schema and fills them from seed.sql, when the program has one (see Seed).

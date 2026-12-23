@@ -196,3 +196,6 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   `sqldb.Compare` reads a live database and gives the changes and the script that would turn it into the schema
   of the program; nothing runs the script. `tools/demo/program.Ensure`: a program no longer starts on a database
   whose tables differ from its schema, also on an existing SQLite file, and says what differs.
+- 2026-12-23: a database whose tables differ from the schema no longer stops the start: the program runs on it
+  as before and the list of changes with the script is a warning (`Program.Log`). `program.Ensure` returns the
+  warning as a second result.
