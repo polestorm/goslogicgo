@@ -1,0 +1,7 @@
+// To samo okno co w przykładzie hello; różni się tylko miejscem wartości formularza (app.slogic).
+
+form [Hello];
+
+rules {
+  [Greeting] = "Witaj, {[Name] ?? "świecie"}!";
+}

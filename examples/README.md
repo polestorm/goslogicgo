@@ -7,6 +7,7 @@ syntax while the language is being designed, and later the material for learning
 | Example | Shows |
 |---|---|
 | [`hello/`](hello/) | the hello-world program: one window and one rule, nothing else |
+| [`formfill/`](formfill/) | the same window with `formfillfile sform;` in `app.slogic`: the values that fill the form stand in its own `<data>` element, not in a `.sdata.xml` file next to it |
 | [`calculator/`](calculator/) | the smallest program: one window, no database, no `app.slogic`; rules that recalculate fields |
 | [`contacts/`](contacts/) | **runs with SQLite**: a list with search and a filter (`CustomersWindow`), a record window with defaults, checks before saving and deleting, buttons that go to the first, previous, next and last record (`CustomerForm`) |
 | [`server/`](server/) | **runs with PostgreSQL**: the program of `cards/` on a database server. `app.slogic` says `database schema "schema.sql";` and names no database; `connection.ini` on the machine does (copy `connection.example.ini`). The first start makes the tables in the database the file names |

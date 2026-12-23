@@ -30,7 +30,7 @@ func Parse(src []byte, opts Options) (*File, []*Error) {
 		file.Kind = WindowFile
 	case first.Kind == Keyword && first.Word == "function":
 		file.Kind = SharedFile
-	case first.Kind == Ident && (first.Word == "database" || first.Word == "start" || first.Word == "runmode"),
+	case first.Kind == Ident && (first.Word == "database" || first.Word == "start" || first.Word == "runmode" || first.Word == "formfillfile"),
 		first.Kind == Keyword && first.Word == "login" && len(toks) > 1 && toks[1].Kind == LBracket,
 		// "program P;" zaczyna też plik Pascala: nasz wiersz ma po słowie tekst w cudzysłowie
 		first.Kind == Ident && first.Word == "program" && len(toks) > 1 && toks[1].Kind == String:
@@ -229,16 +229,16 @@ func (p *parser) parseFile(file *File) {
 		_, isDatabase := decl.(*DatabaseDecl)
 		_, isStart := decl.(*StartDecl)
 		switch decl.(type) {
-		case *ProgramDecl, *RunModeDecl, *LoginDecl:
+		case *ProgramDecl, *RunModeDecl, *LoginDecl, *FormFillDecl:
 			isStart = true // ta sama reguła miejsca: tylko plik programu
 		}
 		switch {
 		case file.Kind == SharedFile && !isFunc:
 			p.report(pos, ErrMisplaced, "a file of shared functions holds functions only")
 		case file.Kind == AppFile && !isDatabase && !isStart:
-			p.report(pos, ErrMisplaced, "the program file holds only program, database, runmode, start and login")
+			p.report(pos, ErrMisplaced, "the program file holds only program, database, runmode, formfillfile, start and login")
 		case file.Kind == WindowFile && (isDatabase || isStart):
-			p.report(pos, ErrMisplaced, "program, database, runmode, start and login [Window] belong in the program file, not in a window file")
+			p.report(pos, ErrMisplaced, "program, database, runmode, formfillfile, start and login [Window] belong in the program file, not in a window file")
 		case isForm && hasForm:
 			p.report(pos, ErrMisplaced, "a window file has one form line, at its start")
 		}
@@ -292,6 +292,13 @@ func (p *parser) parseDecl() Decl {
 		p.advance()
 		mode := p.advance()
 		d := &RunModeDecl{Pos: t.Pos, Mode: Name{Pos: mode.Pos, Text: mode.Word}}
+		p.expect(Semicolon)
+		return d
+	}
+	if next := p.peekTok(1); t.Kind == Ident && t.Word == "formfillfile" && (next.Kind == Ident || next.Kind == Keyword) {
+		p.advance()
+		file := p.advance()
+		d := &FormFillDecl{Pos: t.Pos, File: Name{Pos: file.Pos, Text: file.Word}}
 		p.expect(Semicolon)
 		return d
 	}

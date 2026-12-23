@@ -1948,6 +1948,28 @@ Sterowniki tylko w module `tools/demo`: `github.com/go-sql-driver/mysql` (MPL 2.
   być.
 - Przykład: `examples/server` z wzorem `connection.example.ini`; `.gitignore` pomija `connection.ini`.
 
+#### 160
+
+**Miejsce wartości formularzy: `formfillfile sdata;` albo `formfillfile sform;` w `app.slogic`.** Od gosformgo
+`942dfd1` formularz może mieć wartości w sąsiednim pliku `Okno.sdata.xml` albo we własnym elemencie `<data>`
+(oba naraz to `sform.conflict`), więc edytor nie wie, gdzie je tworzyć i zapisywać.
+
+- **[U, według przekazu sesji STUDIO]** (rozmowa Michała ze STUDIO, 2026-12-23; w sesji SLOGIC do potwierdzenia)
+  Deklaracja jest jedna na program i stoi w `app.slogic`, nie w `<form>`. Dwie wartości: `sdata` (plik
+  `Okno.sdata.xml` obok formularza) i `sform` (element `<data>` w pliku formularza); wartości „dowolnie” nie
+  ma. Bez deklaracji obowiązuje `sdata`, więc istniejące programy się nie zmieniają. Sprawdzanie programu
+  wskazuje formularz, który trzyma wartości inaczej. Nazwa `FormFillFile`: samo „data” w `app.slogic` myliłoby
+  się z bazą. Element `<data>` i plik `.sdata.xml` nazw nie zmieniają.
+- [P] Zapis jak `runmode`: jedno słowo małymi literami i wartość, `formfillfile sform;` (wielkość liter bez
+  znaczenia, jak w całym języku). Inne słowo albo drugi taki wiersz to `program.formfill`.
+- [P] Niezgodność jest błędem, nie ostrzeżeniem (ten sam kod `program.formfill`): plik `Okno.sdata.xml`
+  w programie `sform` jest zgłaszany na tym pliku, a formularz z `<data>` w programie `sdata` na pliku
+  formularza. Pierwsze widać zawsze, drugie tylko wtedy, gdy sprawdzanie czyta formularze (`form.Form.Filled`).
+- [P] Program bez `app.slogic` (jedno okno) trzyma wartości w `sdata`; żeby mieć je w formularzu, dostaje
+  `app.slogic` z tym jednym wierszem.
+- Maszyna z deklaracji nie korzysta: działający program wypełnia okna sam. Czytają ją narzędzia przez
+  `check.Loaded.FormFill` (`check.FormFillData`, `check.FormFillForm`). Przykład: `examples/formfill`.
+
 ## Kolejność prac
 
 1. Szkice programów i wybór składni (`docs/sketches.md`), wspólnie z Michałem.

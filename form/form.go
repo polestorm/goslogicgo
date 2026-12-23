@@ -12,6 +12,8 @@ type Form struct {
 	Name     string
 	Controls []Control       // the named controls and containers, in the order of the file
 	Kinds    map[string]Kind // every kind of element the form library knows, by name
+	// Filled says that the form file itself holds the values that fill the form (in sform: its <data> element).
+	Filled bool
 }
 
 // Control is a named control or container of a form.

@@ -5,6 +5,11 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 
 ## Unreleased
 
+- 2026-12-23: `formfillfile sdata;` or `formfillfile sform;` in `app.slogic` (decision 160) says where the values
+  that fill the forms of a program stand: the file `Window.sdata.xml` next to the form (also without the line) or
+  the `<data>` element of the form file. A form that keeps them in the other place is `program.formfill`. Tools
+  read `check.Loaded.FormFill`; `form.Form.Filled` says that a form file holds its own values. Example:
+  `examples/formfill`.
 - 2026-12-20: repository layout of the go*go family (requirements with the coverage test, CI) and package
   `syntax`: the lexer and the parser of slogic files, error codes in [docs/errors.md](errors.md), the command
   `slogic check`. The parser checks the shape of a file only: no names, no types, and `sql( … )` is kept as text.

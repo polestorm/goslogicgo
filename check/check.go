@@ -26,6 +26,7 @@ const (
 	ErrNoDatabase        = "program.no-database"     // a table or a query in a program without database …;
 	ErrSchemaFile        = "program.schema-file"     // the schema file named in app.slogic cannot be read
 	ErrConnection        = "program.connection"      // connection.ini is wrong, or disagrees with app.slogic or the schema
+	ErrFormFill          = "program.formfill"        // formfillfile names an unknown file or stands twice, or a form keeps its values in the other file
 	ErrRunMode           = "program.runmode"         // runmode in app.slogic names an unknown mode or stands twice
 	ErrProgramName       = "program.name"            // the name or version in app.slogic is empty, composed or repeated
 	ErrLogin             = "program.login"           // login [Window] in app.slogic stands twice or names the start window
@@ -120,6 +121,11 @@ type Loaded struct {
 	// "server". A program that does not say is shown in the browser. The tool that starts the program acts on
 	// it; the machine does not.
 	RunMode string
+	// FormFill says in which file the values that fill a form of the program stand (formfillfile …; in
+	// app.slogic): FormFillData, the file Window.sdata.xml next to the form, or FormFillForm, the form file
+	// itself. A program that does not say keeps them in FormFillData. An editor acts on it; the machine does
+	// not.
+	FormFill string
 	// Login is the name of the window where a person signs in (login [Window]; in app.slogic), in lower case,
 	// or empty: then the program shows its windows to everybody.
 	Login string
@@ -172,13 +178,15 @@ func Load(dir fs.FS, opts Options) (*Loaded, []Problem, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	p := &program{dir: dir, max: max, windows: map[string]string{}, files: map[string]*sourceFile{}, errs: map[string][]*syntax.Error{}}
+	p := &program{dir: dir, max: max, windows: map[string]string{}, fillFiles: map[string]string{}, files: map[string]*sourceFile{}, errs: map[string][]*syntax.Error{}}
 	var names []string
 	for _, e := range entries {
 		name := e.Name()
 		lower := strings.ToLower(name)
 		switch {
 		case e.IsDir():
+		case strings.HasSuffix(lower, ".sdata.xml"):
+			p.fillFiles[strings.TrimSuffix(lower, ".sdata.xml")] = name
 		case strings.HasSuffix(lower, ".sform.xml"):
 			p.windows[strings.TrimSuffix(lower, ".sform.xml")] = name
 		case strings.HasSuffix(lower, ".slogic"):
@@ -204,6 +212,7 @@ func Load(dir fs.FS, opts Options) (*Loaded, []Problem, error) {
 	}
 	p.readApp()
 	p.loadForms(opts.Forms)
+	p.checkFormFill()
 	for _, f := range p.order {
 		(&fileCheck{p: p, f: f}).run()
 	}
@@ -249,7 +258,7 @@ func Load(dir fs.FS, opts Options) (*Loaded, []Problem, error) {
 		}
 		return out[i].Warning && out[i].Msg < out[j].Msg
 	})
-	loaded := &Loaded{Schema: p.schema, Connection: p.connection, Columns: p.columns, Rules: p.rules, RunMode: "browser"}
+	loaded := &Loaded{Schema: p.schema, Connection: p.connection, Columns: p.columns, Rules: p.rules, RunMode: "browser", FormFill: p.formFill}
 	windows := 0
 	for _, f := range p.order {
 		u := &Unit{File: f.name, Name: strings.TrimSuffix(f.name, f.name[len(f.name)-len(".slogic"):]), Tree: f.tree, Funcs: f.funcs}
@@ -318,6 +327,8 @@ type program struct {
 	results     map[string]typ                   // okno małymi literami → typ wyniku
 	userKeyDone bool                             // userKey już policzony albo właśnie liczony
 	userKeyType typ                              // typ klucza zalogowanej osoby (pkt 150)
+	formFill    string                           // gdzie leżą wartości formularzy: FormFillData albo FormFillForm
+	fillFiles   map[string]string                // pliki *.sdata.xml katalogu według nazwy okna małymi literami
 	hasDatabase bool                             // app.slogic ma wiersz database
 	connection  *connection.Config               // plik połączenia bez błędów
 	columns     map[*syntax.SelectQuery][]Column // typy kolumn wyniku każdego select (pkt 138)
@@ -352,7 +363,8 @@ func (p *program) report(file string, pos syntax.Pos, code, format string, args 
 // readApp czyta app.slogic: bazę ze schematem i okno startowe, i pilnuje reguł z ADR 0001 pkt 102.
 func (p *program) readApp() {
 	app := p.files["app"]
-	hasStart, hasProgram, hasRunMode, hasLogin := false, false, false, false
+	hasStart, hasProgram, hasRunMode, hasLogin, hasFormFill := false, false, false, false, false
+	p.formFill = FormFillData
 	if app != nil {
 		for _, d := range app.tree.Decls {
 			switch d := d.(type) {
@@ -379,6 +391,17 @@ func (p *program) readApp() {
 					p.report(app.name, d.Pos, ErrRunMode, "the program file says runmode once")
 				}
 				hasRunMode = true
+			case *syntax.FormFillDecl:
+				switch mode := strings.ToLower(d.File.Text); mode {
+				case FormFillData, FormFillForm:
+					p.formFill = mode
+				default:
+					p.report(app.name, d.File.Pos, ErrFormFill, "formfillfile is sdata or sform, found %q", d.File.Text)
+				}
+				if hasFormFill {
+					p.report(app.name, d.Pos, ErrFormFill, "the program file says formfillfile once")
+				}
+				hasFormFill = true
 			case *syntax.LoginDecl:
 				if hasLogin {
 					p.report(app.name, d.Pos, ErrLogin, "the program file names the login window once")

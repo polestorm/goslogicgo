@@ -116,3 +116,35 @@ func TestControls(t *testing.T) {
 		t.Errorf("broken form: %q", got)
 	}
 }
+
+// TestFormFill: formularz, który trzyma wartości w sobie, jest wskazany w programie, który ich tam nie trzyma.
+// REQ: NAME-015
+func TestFormFill(t *testing.T) {
+	file := func(s string) *fstest.MapFile { return &fstest.MapFile{Data: []byte(s)} }
+	filled := func(name string, src []byte) (*form.Form, error) {
+		f, err := testForm(name, src)
+		f.Filled = true
+		return f, err
+	}
+	for _, c := range []struct{ name, app, want string }{
+		{"no line", "", "W.sform.xml program.formfill"},
+		{"sdata", "formfillfile sdata;\n", "W.sform.xml program.formfill"},
+		{"sform", "formfillfile sform;\n", ""},
+	} {
+		fsys := fstest.MapFS{"W.sform.xml": file("<form/>"), "W.slogic": file("form [W];\n")}
+		if c.app != "" {
+			fsys["app.slogic"] = file(c.app)
+		}
+		problems, err := Program(fsys, Options{Forms: filled})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out []string
+		for _, p := range problems {
+			out = append(out, p.File+" "+p.Code)
+		}
+		if got := strings.Join(out, " "); got != c.want {
+			t.Errorf("%s: got %q, want %q", c.name, got, c.want)
+		}
+	}
+}
