@@ -52,3 +52,4 @@ Status: przyjęte
 | RUN-043 | Tekst, którego użytkownik szuka w kolumnie siatki albo w polu wyboru („zawiera”), jest dosłowny: jego znaki `%` i `_` nie są znakami wzorca; wielkość liter dalej nie ma znaczenia (pkt 139, 175). |
 | RUN-044 | Schemat, który między budowami programu zmienił silnik bazy, nie dostaje bazy otwartej dla poprzedniego silnika: narzędzie otwiera bazę od nowa albo odmawia. |
 | RUN-045 | Liczba dziesiętna z ułamkiem trafia do MySQL i PostgreSQL dokładnie, także gdy ma więcej cyfr, niż mieści liczba zmiennoprzecinkowa, i w warunku zapytania porównuje się jak liczba (pkt 113, 175). |
+| RUN-046 | Zapytanie, które zwraca więcej niż 100 000 wierszy, zatrzymuje zdarzenie błędem `run.limit`; czytanie kończy się na limicie, a nie po wczytaniu całego wyniku (pkt 175). |

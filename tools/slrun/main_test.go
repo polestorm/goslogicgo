@@ -1708,3 +1708,44 @@ on click in [Go] {
 		t.Errorf("10 / 4 saved as %v", got)
 	}
 }
+
+// TestRowLimit: zapytanie, które zwraca więcej wierszy niż limit, zatrzymuje zdarzenie; wynik równy limitowi
+// przechodzi.
+//
+// REQ: RUN-046
+func TestRowLimit(t *testing.T) {
+	if liveEngine() != "sqlite" {
+		t.Skip("the rows are made by a recursive query of SQLite")
+	}
+	a := small(t, "rowlimit", map[string]string{
+		"app.slogic":  "database \"d.db\" schema \"schema.sql\";\nstart [W];\n",
+		"schema.sql":  "schema for sqlite;\ncreate table Log (Id int primary key);\n",
+		"W.sform.xml": `<form name="W"><number name="Count"/><button name="Go" caption="go"/><button name="Over" caption="over"/></form>`,
+		"W.slogic": fmt.Sprintf(`form [W];
+on click in [Go] {
+  let $rows = sql(select Id from Log where Id <= %d);
+  [Count] = 1;
+}
+on click in [Over] {
+  let $rows = sql(select Id from Log);
+  [Count] = 2;
+}
+`, run.MaxRows),
+	})
+	fill := fmt.Sprintf(`with recursive n(i) as (select 1 union all select i + 1 from n where i < %d) insert into "Log" ("Id") select i from n`, run.MaxRows+1)
+	if _, err := a.db.Exec(fill); err != nil {
+		t.Fatal(err)
+	}
+	w, err := a.open("W", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.must("Go", "click", nil)
+	if w.props["count.value"] != int64(1) {
+		t.Fatalf("a result as long as the limit did not pass: %v", w.props["count.value"])
+	}
+	var failed *run.Error
+	if err := w.in.Handle("Over", "click", nil); !errors.As(err, &failed) || failed.Code != run.ErrLimit {
+		t.Errorf("a result longer than the limit: %v, want run.limit", err)
+	}
+}

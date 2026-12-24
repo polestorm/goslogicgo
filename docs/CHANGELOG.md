@@ -267,3 +267,5 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   175); PostgreSQL used to stop the query and MySQL in strict mode stopped a write.
 - 2026-12-24: `coalesce` checks the types of all its values, a second `database …;` line in `app.slogic` is the
   error `program.database`, and an insert for which the database gives no key stops the event (decision 175).
+- 2026-12-24: one query returns at most 100 000 rows (`run.MaxRows`); a longer result stops the event with
+  `run.limit` and is not read to the end (decision 175).

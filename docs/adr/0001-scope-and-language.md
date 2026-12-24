@@ -2313,3 +2313,8 @@ z nich, które zmieniają zachowanie języka albo maszyny, a nie tylko usuwają 
   Tekst dodany do wartości, która nie jest tekstem, zatrzymuje zdarzenie zamiast ją zgubić. Nie zmienione:
   `detail … of` bez kontroli klucza obcego (maszyna tego zapisu jeszcze nie wykonuje, pkt 157; kontrola przyjdzie
   razem z nim).
+- **[U] Jedno zapytanie zwraca najwyżej 100 000 wierszy** (Michał, 2026-12-24: „zgoda na stały limit 100 000
+  wierszy, komunikat ma być jak każdy inny w kodzie”). Dłuższy wynik zatrzymuje zdarzenie błędem `run.limit`,
+  a czytanie kończy się na limicie (`run.MaxRows`, `run.ErrTooManyRows`; pilnuje `sqldb`). Dotyczy zapytań
+  skryptu i siatki szczegółów; siatka związana z tabelą czyta stronami. Odrzucone: limit ustawiany przez
+  uruchamiającego (można dodać później) i brak limitu. Słownik tłumaczeń błędów uruchomienia to osobny pomysł.

@@ -1,6 +1,7 @@
 package run
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"strconv"
@@ -27,10 +28,17 @@ type Database interface {
 	Begin() (Tx, error)
 }
 
+// MaxRows is the number of rows one query may return; a longer result stops the event with run.limit.
+const MaxRows = 100_000
+
+// ErrTooManyRows is what Query returns when a result has more than MaxRows rows.
+var ErrTooManyRows = errors.New("the query returned more than 100000 rows")
+
 // Tx is one transaction. Values pass as nil, int64, float64, string, []byte, bool and time.Time, as with
 // database/sql.
 type Tx interface {
-	// Query returns the names of the columns and all rows.
+	// Query returns the names of the columns and all rows. It reads no further than MaxRows rows: for a longer
+	// result it returns ErrTooManyRows, so that one query cannot take all the memory.
 	Query(sql string, args []any) (columns []string, rows [][]any, err error)
 	// Exec runs a statement and returns the key the database gave an inserted row, or 0.
 	Exec(sql string, args []any) (insertID int64, err error)
@@ -376,6 +384,9 @@ func (x *exec) selectRows(q *syntax.SelectQuery) []*row {
 
 func (x *exec) queryRows(sql string, args []any, kinds map[string]schema.Kind) []*row {
 	names, raw, err := x.tx().Query(sql, args)
+	if errors.Is(err, ErrTooManyRows) || len(raw) > MaxRows {
+		x.fail(ErrLimit, "the query returned more than %d rows; narrow it with where or limit", MaxRows)
+	}
 	if err != nil {
 		x.fail(ErrDatabase, "%v", err)
 	}

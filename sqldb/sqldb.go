@@ -66,6 +66,9 @@ func (t transaction) Query(query string, args []any) ([]string, [][]any, error) 
 		if err := rows.Scan(targets...); err != nil {
 			return nil, nil, err
 		}
+		if len(out) == run.MaxRows {
+			return nil, nil, run.ErrTooManyRows // dalej nie czytamy: wynik nie może zająć całej pamięci
+		}
 		out = append(out, values)
 	}
 	return names, out, rows.Err()
