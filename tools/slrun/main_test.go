@@ -1409,3 +1409,139 @@ func TestNotes(t *testing.T) {
 		t.Errorf("a wrong diagram is not shown as its source:\n%s", body)
 	}
 }
+
+// small zapisuje program z podanych plików w katalogu tymczasowym i wczytuje go jak przykład.
+func small(t *testing.T, name string, files map[string]string) *app {
+	t.Helper()
+	dir := t.TempDir()
+	for file, text := range files {
+		if err := os.WriteFile(filepath.Join(dir, file), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return loadDir(t, dir, name)
+}
+
+// TestGridLoopOrder: pętla po siatce idzie w kolejności pokazanej strony, a nie w kolejności napisów kluczy
+// (1, 10, 11, 12, 2, …).
+//
+// REQ: RUN-041
+func TestGridLoopOrder(t *testing.T) {
+	seed := ""
+	for i := 1; i <= 12; i++ {
+		seed += fmt.Sprintf("insert into \"Items\" (\"Id\", \"Name\") values (%d, 'n%02d');\n", i, i)
+	}
+	a := small(t, "looporder", map[string]string{
+		"app.slogic":  "database \"loop.db\" schema \"schema.sql\";\nstart [W];\n",
+		"schema.sql":  "schema for sqlite;\ncreate table Items (Id int primary key, Name text not null);\n",
+		"seed.sql":    seed,
+		"W.sform.xml": `<form name="W"><grid name="Items"><column field="Id"/><column field="Name"/></grid><edit name="Out"/><button name="Go" caption="go"/></form>`,
+		"W.slogic": `form [W];
+grid [Items] for sql(select Id, Name from Items);
+on click in [Go] {
+  let $all = "";
+  for $row in [Items] { $all = "{$all}{$row.Id},"; }
+  [Out] = $all;
+}
+`,
+	})
+	w, err := a.open("W", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		sort run.Sort
+		want string
+	}{
+		{run.Sort{Column: "Id"}, "1,2,3,4,5,6,7,8,9,10,11,12,"},
+		{run.Sort{Column: "Name", Desc: true}, "12,11,10,9,8,7,6,5,4,3,2,1,"},
+	} {
+		if _, _, err := w.in.Rows("Items", run.RowsQuery{Sort: []run.Sort{c.sort}}); err != nil {
+			t.Fatal(err)
+		}
+		w.must("Go", "click", nil)
+		if got := w.props["out.value"]; got != c.want {
+			t.Errorf("sorted by %v: %v, want %v", c.sort, got, c.want)
+		}
+	}
+}
+
+// TestGridDeleteOverwriteControl: usunięcie wiersza siatki odmawia, gdy ktoś inny zmienił go od pokazania,
+// a wiersz, którego już nie ma, usuwa się jak udane (pkt 142).
+//
+// REQ: RUN-022
+func TestGridDeleteOverwriteControl(t *testing.T) {
+	a := small(t, "griddelete", map[string]string{
+		"app.slogic":  "database \"d.db\" schema \"schema.sql\";\nstart [W];\n",
+		"schema.sql":  "schema for sqlite;\ncreate table Items (Id int primary key, Name text not null);\n",
+		"seed.sql":    "insert into \"Items\" (\"Id\", \"Name\") values (1, 'a');\ninsert into \"Items\" (\"Id\", \"Name\") values (2, 'b');\ninsert into \"Items\" (\"Id\", \"Name\") values (3, 'c');\n",
+		"W.sform.xml": `<form name="W"><grid name="Items" editable="true"><column field="Id"/><column field="Name"/></grid></form>`,
+		"W.slogic":    "form [W];\ngrid [Items] for @Items;\n",
+	})
+	w, err := a.open("W", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := w.in.Rows("Items", run.RowsQuery{}); err != nil {
+		t.Fatal(err)
+	}
+	for _, change := range []string{`update "Items" set "Name" = 'other' where "Id" = 1`, `delete from "Items" where "Id" = 2`} {
+		if a.engine == "mysql" {
+			change = strings.ReplaceAll(change, `"`, "`")
+		}
+		if _, err := a.db.Exec(change); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var user *run.UserError
+	if err := w.in.Handle("Items", "delete", map[string]any{"row": "1"}); !errors.As(err, &user) || user.Code != run.ErrConflict {
+		t.Errorf("delete of a row someone else changed: %v", err)
+	}
+	if got := a.scalar(`select count(*) from "Items" where "Id" = 1`); got != int64(1) {
+		t.Errorf("the changed row was deleted: %v", got)
+	}
+	w.must("Items", "delete", map[string]any{"row": "2"})
+	w.must("Items", "delete", map[string]any{"row": "3"})
+	if got := a.scalar(`select count(*) from "Items"`); got != int64(1) {
+		t.Errorf("rows left: %v, want 1", got)
+	}
+}
+
+// TestUnreadableNumber: wartość z bazy, której nie da się przeczytać jako liczba kolumny, zatrzymuje zdarzenie
+// błędem bazy; program nie liczy dalej z zerem.
+//
+// REQ: RUN-042
+func TestUnreadableNumber(t *testing.T) {
+	if liveEngine() != "sqlite" {
+		t.Skip("only SQLite stores a text in a number column")
+	}
+	a := small(t, "badnumber", map[string]string{
+		"app.slogic":  "database \"d.db\" schema \"schema.sql\";\nstart [W];\n",
+		"schema.sql":  "schema for sqlite;\ncreate table Items (Id int primary key, Count int, Price decimal(10,2));\n",
+		"seed.sql":    "insert into \"Items\" (\"Id\", \"Count\", \"Price\") values (1, 3, 2.50);\n",
+		"W.sform.xml": `<form name="W"><number name="Count"/><number name="Price"/><button name="Go" caption="go"/></form>`,
+		"W.slogic": `form [W];
+on click in [Go] {
+  [Count] = sql(select Count from Items where Id = 1);
+  [Price] = sql(select Price from Items where Id = 1);
+}
+`,
+	})
+	w, err := a.open("W", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.must("Go", "click", nil)
+	if w.props["count.value"] != int64(3) || text(w.props["price.value"]) != "2.5" {
+		t.Fatalf("numbers: %v %v", w.props["count.value"], w.props["price.value"])
+	}
+	for _, change := range []string{`update "Items" set "Count" = 'many'`, `update "Items" set "Count" = 3, "Price" = 'cheap'`, `update "Items" set "Price" = 1, "Count" = 2.5`} {
+		if _, err := a.db.Exec(change); err != nil {
+			t.Fatal(err)
+		}
+		var failed *run.Error
+		if err := w.in.Handle("Go", "click", nil); !errors.As(err, &failed) || failed.Code != run.ErrDatabase {
+			t.Errorf("%s: %v, want an error of the database", change, err)
+		}
+	}
+}

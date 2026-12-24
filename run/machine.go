@@ -371,6 +371,7 @@ type Instance struct {
 	isNew    bool                        // rekordu nie ma jeszcze w bazie
 	grids    map[string]*syntax.BindDecl // siatki okna, nazwy małymi literami
 	shown    map[string]map[string]*row  // siatka → klucz → wiersz ostatnio pokazanej strony
+	pageKeys map[string][]string         // siatka → klucze tej strony w kolejności, w jakiej ją pokazano
 	details  map[string]*detail          // bufory wierszy siatek detail
 	nextRow  int                         // licznik kluczy tymczasowych nowych wierszy
 	ran      []Block                     // bloki wykonane przez ostatnie zdarzenie

@@ -373,12 +373,22 @@ func (x *exec) rowEvent(grid, event string, args map[string]any) flow {
 		}
 		if known != nil {
 			x.updateRow(t, known.orig, r)
+			// okno zna odtąd wiersz po własnej zmianie: następny zapis albo usunięcie nie bierze jej za cudzą
+			if in.shown[name][key] != nil {
+				in.shown[name][key] = r
+			}
 			return flowNext
 		}
 		stored := x.insertRow(t, r, nil, nil)
 		if newKey := pkKey(t, stored); newKey != "" {
 			if in.shown[name] == nil {
 				in.shown[name] = map[string]*row{}
+			}
+			if _, known := in.shown[name][newKey]; !known {
+				if in.pageKeys == nil {
+					in.pageKeys = map[string][]string{}
+				}
+				in.pageKeys[name] = append(in.pageKeys[name], newKey) // nowy wiersz stoi na końcu strony
 			}
 			in.shown[name][newKey] = stored
 			x.rowRules(grid, stored)
@@ -448,13 +458,21 @@ func (x *exec) pkWhere(t *schema.Table, r *row, from int) (string, []any) {
 
 // stale sprawdza przed zapisem wiersza, czy nikt go w międzyczasie nie zmienił ani nie usunął (pkt 142).
 func (x *exec) stale(t *schema.Table, orig *row) {
+	if !x.unchangedRow(t, orig) {
+		panic(stopped{&UserError{Code: ErrRecordGone, Text: "the record is no longer there"}})
+	}
+}
+
+// unchangedRow czyta wiersz ponownie po kluczu i porównuje z tym, co pokazano: różnica zatrzymuje zdarzenie
+// konfliktem z nazwami kolumn; false znaczy, że wiersza już nie ma.
+func (x *exec) unchangedRow(t *schema.Table, orig *row) bool {
 	key := make([]any, len(t.PrimaryKey))
 	for i, c := range t.PrimaryKey {
 		key[i] = orig.vals[strings.ToLower(c.Name.Text)]
 	}
 	now := x.byKeyLocked(t, key, true)
 	if now == nil {
-		panic(stopped{&UserError{Code: ErrRecordGone, Text: "the record is no longer there"}})
+		return false
 	}
 	var changed []string
 	for _, c := range t.Columns {
@@ -467,6 +485,7 @@ func (x *exec) stale(t *schema.Table, orig *row) {
 	if len(changed) > 0 {
 		panic(stopped{&UserError{Code: ErrConflict, Detail: changed, Text: "someone else has changed the record: " + strings.Join(changed, ", ")}})
 	}
+	return true
 }
 
 // insertRow wstawia wiersz i oddaje go tak, jak zapisała go baza; link i parent nadają kolumnę powiązania.
@@ -540,6 +559,10 @@ func (x *exec) updateRow(t *schema.Table, orig, r *row) {
 
 func (x *exec) deleteRow(t *schema.Table, orig *row) {
 	where, key := x.pkWhere(t, orig, 0)
+	// wiersz zmieniony przez kogoś innego nie znika po cichu; wiersz, którego już nie ma, to usunięcie udane (pkt 142)
+	if !x.unchangedRow(t, orig) {
+		return
+	}
 	if _, err := x.tx().Exec("DELETE FROM "+x.in.m.quote(t.Name.Text)+" WHERE "+where, key); err != nil {
 		x.fail(ErrDatabase, "%v", err)
 	}
@@ -647,13 +670,11 @@ func (x *exec) gridRows(grid string) ([]*row, bool) {
 		}
 		return out, true
 	}
-	keys := make([]string, 0, len(x.in.shown[name]))
-	for key := range x.in.shown[name] {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-	for _, key := range keys {
-		out = append(out, x.in.shown[name][key])
+	// kolejność strony, a nie napisów kluczy: "10" stoi po "9"
+	for _, key := range x.in.pageKeys[name] {
+		if r := x.in.shown[name][key]; r != nil {
+			out = append(out, r)
+		}
 	}
 	return out, true
 }

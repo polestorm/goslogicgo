@@ -24,6 +24,7 @@ const (
 	ErrDollar            = "syntax.dollar"              // a variable name without $
 	ErrBareName          = "syntax.bare-name"           // a bare name used as a value
 	ErrSingleQuote       = "syntax.single-quote"        // a 'text' outside sql( … )
+	ErrSQLComment        = "syntax.sql-comment"         // -- inside sql( … ), where SQL comments do not exist
 	ErrSQLVerb           = "syntax.sql-verb"            // sql( … ) does not start with select, insert, update or delete
 	ErrUnknownType       = "syntax.unknown-type"        // a type name outside the fixed list
 	ErrUnknownAction     = "syntax.unknown-action"      // before/after with a word that is not an action

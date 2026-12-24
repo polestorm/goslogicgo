@@ -242,3 +242,9 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   (`<note format="markdown">`, `<note format="mermaid">`): `slrun` and `slogic run` draw them with gomdgo v0.2.1
   and gomermaidgo v0.3.3 through the new hook `sformbind.Markdown`. `slrun` grows from 22.0 to 26.6 MB. The
   example `issues` shows the flow of an issue as a diagram.
+- 2026-12-24: fixes after a code review (decision 175). `--` inside `sql( … )` is the error `syntax.sql-comment`
+  and no longer a silent subtraction. A loop over a grid follows the order of the page. Deleting a grid row
+  refuses when someone else changed the row. A value of the database that is not a number of its column stops
+  the event (`run.database`) and is no longer read as 0. An alias of the select list in `having` is written as
+  its expression, so the query runs on PostgreSQL. A dollar-quoted text in a check of an imported schema keeps
+  its content.

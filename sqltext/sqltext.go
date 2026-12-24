@@ -173,6 +173,10 @@ type renderer struct {
 	params    []Param
 	sources   []source // tabele bieżącego zapytania i zapytań zewnętrznych
 	aliases   []string // aliasy kolumn w pisowni z deklaracji
+	// Wyrażenia aliasów (równolegle do aliases) i znak, że renderer pisze HAVING: tam alias z listy select
+	// zastępuje jego wyrażenie, bo PostgreSQL nie zna aliasów w HAVING.
+	aliasExprs []syntax.SQLNode
+	having     bool
 }
 
 func (r *renderer) fail(format string, args ...any) {
@@ -262,6 +266,7 @@ func (r *renderer) sel(q *syntax.SelectQuery) {
 	for _, item := range q.Items {
 		if item.Alias != nil {
 			r.aliases = append(r.aliases, item.Alias.Text)
+			r.aliasExprs = append(r.aliasExprs, item.Expr)
 		}
 	}
 	r.w("SELECT ")
@@ -309,7 +314,9 @@ func (r *renderer) sel(q *syntax.SelectQuery) {
 	}
 	if q.Having != nil {
 		r.w(" HAVING ")
+		r.having = true
 		r.node(q.Having)
+		r.having = false
 	}
 	for i, o := range q.OrderBy {
 		if i == 0 {
@@ -325,7 +332,23 @@ func (r *renderer) sel(q *syntax.SelectQuery) {
 		r.w(" LIMIT ")
 		r.node(q.Limit)
 	}
-	r.sources, r.aliases = r.sources[:outer], r.aliases[:outerAliases]
+	r.sources, r.aliases, r.aliasExprs = r.sources[:outer], r.aliases[:outerAliases], r.aliasExprs[:outerAliases]
+}
+
+// aliased zwraca wyrażenie aliasu z listy select, gdy nazwa bez tabeli nie jest kolumną żadnego źródła.
+func (r *renderer) aliased(c *syntax.SQLColumn) syntax.SQLNode {
+	if c.Table != nil {
+		return nil
+	}
+	if _, col := r.column(c); col != nil {
+		return nil
+	}
+	for i := len(r.aliases) - 1; i >= 0; i-- {
+		if strings.EqualFold(r.aliases[i], c.Name.Text) {
+			return r.aliasExprs[i]
+		}
+	}
+	return nil
 }
 
 // sourceName: nazwa tabeli albo aliasu w pisowni z deklaracji.
@@ -362,6 +385,16 @@ func (r *renderer) column(c *syntax.SQLColumn) (string, *schema.Column) {
 func (r *renderer) node(n syntax.SQLNode) {
 	switch n := n.(type) {
 	case *syntax.SQLColumn:
+		if r.having {
+			if x := r.aliased(n); x != nil {
+				r.having = false // wyrażenie aliasu czyta już tylko kolumny źródeł
+				r.w("(")
+				r.node(x)
+				r.w(")")
+				r.having = true
+				return
+			}
+		}
 		name, _ := r.column(n)
 		if n.Table != nil {
 			r.w(r.ident(r.sourceName(n.Table.Text)), ".")

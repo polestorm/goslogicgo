@@ -16,6 +16,10 @@ type lexer struct {
 	errs *errorList
 
 	sqlComments bool // „-- do końca wiersza” jest komentarzem (plik schematu)
+	// W sql( … ) „--” jest zgłaszane jako błąd (pkt 25): sqlDepth to głębokość nawiasów zapytania (0 poza nim),
+	// sqlWord mówi, że poprzedni token to słowo sql.
+	sqlDepth int
+	sqlWord  bool
 }
 
 func newLexer(src string, start Pos, errs *errorList) *lexer {
@@ -68,10 +72,30 @@ func (l *lexer) all() []Token {
 		t, ok := l.scan()
 		if ok {
 			toks = append(toks, t)
+			l.track(t)
 		}
 		if t.Kind == EOF && ok {
 			return toks
 		}
+	}
+}
+
+// track pilnuje, czy lexer jest w sql( … ). Średnik i klamra kończą zapytanie także bez nawiasu, tak jak
+// w parserze, żeby niezamknięte zapytanie nie zmieniło czytania reszty pliku.
+func (l *lexer) track(t Token) {
+	word := l.sqlWord
+	l.sqlWord = l.sqlDepth == 0 && t.Kind == Keyword && t.Word == "sql"
+	switch t.Kind {
+	case LParen:
+		if l.sqlDepth > 0 || word {
+			l.sqlDepth++
+		}
+	case RParen:
+		if l.sqlDepth > 0 {
+			l.sqlDepth--
+		}
+	case Semicolon, LBrace, RBrace:
+		l.sqlDepth = 0
 	}
 }
 
@@ -82,6 +106,13 @@ func (l *lexer) skipSpace() {
 		switch {
 		case r == ' ' || r == '\t' || r == '\n' || r == '\r' || r == '\uFEFF':
 			l.next()
+		case l.sqlDepth > 0 && r == '-' && l.peekAt(1) == '-':
+			// komentarz SQL w zapytaniu jest pomyłką (pkt 25); bez zgłoszenia byłby odejmowaniem liczby ujemnej.
+			// Reszta wiersza wypada, żeby treść komentarza nie dała następnych błędów.
+			l.errs.add(l.pos(), ErrSQLComment, "-- does not start a comment in sql( … ): write // for a comment, or - - with a space to subtract a negative number")
+			for r := l.peek(); r != '\n' && r != -1; r = l.peek() {
+				l.next()
+			}
 		case r == '/' && l.peekAt(1) == '/', l.sqlComments && r == '-' && l.peekAt(1) == '-':
 			for r := l.peek(); r != '\n' && r != -1; r = l.peek() {
 				l.next()

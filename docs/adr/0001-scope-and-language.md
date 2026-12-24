@@ -2242,3 +2242,23 @@ SVG w stronie; diagram z błędem zostaje pokazany jako kod z komunikatem.
 - [P] Język slogic się nie zmienia: treść notatki od programu (`[Note].text`) jest źródłem markdown albo diagramu
   tak jak w sform.
 - Przykład: `examples/issues` (lista, grupa „Obieg zgłoszenia”).
+
+#### 175
+
+Poprawki po przeglądzie kodu z 2026-12-24 (sesja PGX; każde zgłoszenie odtworzone testem przed poprawką). Te
+z nich, które zmieniają zachowanie języka albo maszyny, a nie tylko usuwają pomyłkę, zapisujemy tutaj jako [P].
+
+- **[P] `--` w `sql( … )` jest błędem `syntax.sql-comment`.** Komentarzy SQL w zapytaniu nie ma (pkt 25), ale
+  dwa minusy były dotąd czytane jako odejmowanie liczby ujemnej, więc wklejone zapytanie z komentarzem dawało
+  po cichu inne zapytanie. Komunikat podaje oba wyjścia: `//` dla komentarza i `- -` z odstępem dla odejmowania
+  liczby ujemnej. Reszta wiersza wypada, żeby treść komentarza nie dała następnych błędów.
+- **[P] Nieczytelna liczba z bazy zatrzymuje zdarzenie** błędem `run.database`: tekst w kolumnie liczbowej, ułamek
+  w kolumnie `int` albo liczba większa, niż mieści maszyna, dawały dotąd po cichu 0 (albo obcięty ułamek).
+  Liczba całkowita zapisana z zerowym ułamkiem (`3.00`) czyta się dalej jako całkowita. Dat to nie dotyczy:
+  nieczytelna data zostaje pustą wartością, jak dotąd.
+- Usunięcie wiersza siatki przechodzi tę samą kontrolę nadpisania co zapis (pkt 142 mówił o `save` i `delete`,
+  a wiersze siatki ją pomijały); okno pamięta wiersz po własnej zmianie, więc drugi zapis albo usunięcie tego
+  samego wiersza nie bierze jej za cudzą.
+- Pętla po siatce idzie w kolejności pokazanej strony (była kolejność napisów kluczy: 1, 10, 11, 2).
+- Alias z listy `select` użyty w `having` trafia do zapytania jako swoje wyrażenie, bo PostgreSQL nie zna tam
+  aliasów (SQLite i MySQL je znały, więc program działał tylko na nich).

@@ -1,6 +1,8 @@
 package run
 
 import (
+	"fmt"
+	"math"
 	"strconv"
 	"strings"
 	"time"
@@ -104,7 +106,14 @@ func (m *Machine) toDB(v any) any {
 	return v
 }
 
-// fromDB zamienia wartość sterownika na wartość maszyny; kind to typ kolumny, gdy jest znany.
+// badValue zatrzymuje zdarzenie: baza oddała wartość, której nie da się przeczytać jako typ kolumny. Bez tego
+// program liczyłby dalej z zerem zamiast z tym, co jest w bazie.
+func badValue(v any, want string) {
+	panic(stopped{&Error{Code: ErrDatabase, Msg: fmt.Sprintf("the database returned %q, which is not %s", fmt.Sprint(v), want)}})
+}
+
+// fromDB zamienia wartość sterownika na wartość maszyny; kind to typ kolumny, gdy jest znany. Wartość, która
+// nie jest liczbą w kolumnie liczbowej, zatrzymuje zdarzenie (badValue).
 func fromDB(v any, kind schema.Kind, known bool) any {
 	if b, ok := v.([]byte); ok {
 		v = string(b)
@@ -128,9 +137,21 @@ func fromDB(v any, kind schema.Kind, known bool) any {
 		case int64:
 			return v
 		case float64:
+			if v != math.Trunc(v) || math.Abs(v) >= 1<<63 {
+				badValue(v, "an integer")
+			}
 			return int64(v)
 		case string:
-			n, _ := strconv.ParseInt(v, 10, 64)
+			n, err := strconv.ParseInt(strings.TrimSpace(v), 10, 64)
+			if err != nil {
+				// liczba całkowita zapisana z ułamkiem zerowym ("3.00") jest dalej liczbą całkowitą
+				d, parsed := ParseDecimal(strings.TrimSpace(v))
+				whole, ok := d.Int64()
+				if !parsed || !ok {
+					badValue(v, "an integer")
+				}
+				return whole
+			}
 			return n
 		case bool:
 			if v {
@@ -143,10 +164,16 @@ func fromDB(v any, kind schema.Kind, known bool) any {
 		case int64:
 			return NewDecimal(v, 0)
 		case float64:
-			d, _ := ParseDecimal(strconv.FormatFloat(v, 'f', -1, 64))
+			d, ok := ParseDecimal(strconv.FormatFloat(v, 'f', -1, 64))
+			if !ok {
+				badValue(v, "a number the program can hold")
+			}
 			return d
 		case string:
-			d, _ := ParseDecimal(v)
+			d, ok := ParseDecimal(strings.TrimSpace(v))
+			if !ok {
+				badValue(v, "a number")
+			}
 			return d
 		}
 	case schema.Bool:

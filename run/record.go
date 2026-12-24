@@ -733,6 +733,7 @@ func (in *Instance) Rows(grid string, q RowsQuery) (rows []GridRow, total int, e
 	}
 	found := x.queryRows("SELECT *"+from+order+page, fromArgs, kinds)
 	shown := map[string]*row{}
+	keys := make([]string, 0, len(found))
 	for i, r := range found {
 		key := fmt.Sprintf("#%d", q.Offset+i)
 		if k := pkKey(table, r); k != "" {
@@ -740,9 +741,14 @@ func (in *Instance) Rows(grid string, q RowsQuery) (rows []GridRow, total int, e
 		}
 		x.rowRules(grid, r)
 		shown[key] = r
+		keys = append(keys, key)
 		rows = append(rows, GridRow{Key: key, Values: x.cells(grid, copyRow(r))})
 	}
 	in.shown[strings.ToLower(grid)] = shown
+	if in.pageKeys == nil {
+		in.pageKeys = map[string][]string{}
+	}
+	in.pageKeys[strings.ToLower(grid)] = keys
 	return rows, total, nil
 }
 

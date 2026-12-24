@@ -69,6 +69,13 @@ func TestGolden(t *testing.T) {
 			`SELECT "c"."Name", SUM("o"."Total") AS "Spent" FROM "Customers" AS "c" LEFT JOIN "Orders" AS "o" ON ("o"."CustomerId" = "c"."Id") WHERE (("c"."City" = $1) AND ("o"."Paid" = TRUE)) GROUP BY "c"."Name" HAVING (SUM("o"."Total") > 100.50) ORDER BY "Spent" DESC, "c"."Name" LIMIT 10`,
 		},
 		{
+			// alias z listy select w having: w tekście stoi jego wyrażenie, bo PostgreSQL nie zna tam aliasów
+			`select CustomerId, sum(Total) as Spent from Orders group by CustomerId having spent > 100 order by spent`,
+			`SELECT "CustomerId", SUM("Total") AS "Spent" FROM "Orders" GROUP BY "CustomerId" HAVING ((SUM("Total")) > 100) ORDER BY "Spent"`,
+			"SELECT `CustomerId`, SUM(`Total`) AS `Spent` FROM `Orders` GROUP BY `CustomerId` HAVING ((SUM(`Total`)) > 100) ORDER BY `Spent`",
+			`SELECT "CustomerId", SUM("Total") AS "Spent" FROM "Orders" GROUP BY "CustomerId" HAVING ((SUM("Total")) > 100) ORDER BY "Spent"`,
+		},
+		{
 			`select Total / Qty, Name || '!', div(Qty, 2), mod(Qty, 2), round(Total), round(Total, 1) from Orders join Customers on Customers.Id = CustomerId where Total != 0`,
 			`SELECT ROUND(CAST("Total" AS REAL) / ("Qty"), 10), ("Name" || ?), (CAST("Qty" AS INTEGER) / CAST(2 AS INTEGER)), (CAST("Qty" AS INTEGER) % CAST(2 AS INTEGER)), CAST(ROUND("Total") AS INTEGER), ROUND("Total", 1) FROM "Orders" JOIN "Customers" ON ("Customers"."Id" = "CustomerId") WHERE ("Total" <> 0)`,
 			"SELECT ROUND(CAST(`Total` AS DECIMAL(38,10)) / (`Qty`), 10), CONCAT(`Name`, ?), (`Qty` DIV 2), MOD(`Qty`, 2), CAST(ROUND(`Total`) AS SIGNED), ROUND(`Total`, 1) FROM `Orders` JOIN `Customers` ON (`Customers`.`Id` = `CustomerId`) WHERE (`Total` <> 0)",

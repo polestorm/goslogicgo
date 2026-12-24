@@ -46,6 +46,8 @@ func TestErrors(t *testing.T) {
 		{"loop over controls", window + "on click in [B] { for $e in [Box].edit { $e.value = null; } for $c in [Box].* { $c.enabled = false; } }", ""},
 		{"star outside a loop", window + "on click in [B] { [A] = [Box].*; }", "unexpected"},
 		{"sql verb", window + "on click in [B] { let $x = sql(grant all); }", "sql-verb"},
+		{"sql comment", window + "on click in [B] { let $x = sql(select Id -- it's ( a comment\n from T); let $y = 1 -- 2; }", "sql-comment"},
+		{"language comment in sql", window + "on click in [B] { let $x = sql(select Id // it's ( a comment\n from T where Id = 1 - -2); }", ""},
 		{"sql not closed", window + "on click in [B] { let $x = sql(select 1; }", "unterminated"},
 		{"string not closed", window + "on click in [B] { fail \"abc; }\n", "unterminated unexpected"},
 		{"comment not closed", window + "/* abc", "unterminated"},
@@ -434,7 +436,7 @@ func TestSQLHostile(t *testing.T) {
 		"parens":     "select " + strings.Repeat("(", 50000) + "1" + strings.Repeat(")", 50000),
 		"subqueries": "select " + strings.Repeat("(select ", 50000) + "1" + strings.Repeat(")", 50000),
 		"not":        "select 1 from T where " + strings.Repeat("not ", 50000) + "a",
-		"minus":      "select " + strings.Repeat("-", 50000) + "1",
+		"minus":      "select " + strings.Repeat("- ", 50000) + "1", // z odstępami: dwa minusy obok siebie to komentarz
 		"case":       "select " + strings.Repeat("case when ", 50000) + "1",
 		"sum":        "select 1" + strings.Repeat(" + 1", 50000),
 		"or":         "select 1 from T where a" + strings.Repeat(" or a", 50000),
@@ -450,5 +452,25 @@ func TestLanguageWordAsFunctionName(t *testing.T) {
 	_, errs := Parse([]byte("function Next($a: int): int { return $a; }"), Options{})
 	if len(errs) != 1 || !strings.Contains(errs[0].Msg, `"Next" is a word of the language`) {
 		t.Errorf("got %v", errs)
+	}
+}
+
+// Dwa minusy w sql( … ) są błędem, a nie po cichu odejmowaniem liczby ujemnej; poza zapytaniem to dalej dwa minusy.
+//
+// REQ: SYN-011
+func TestSQLComment(t *testing.T) {
+	toks, errs := Tokens([]byte("let $x = sql(select Id -- note\n from T) - sql(select 1); let $y = 1 -- 2;"), false, 0)
+	if codes(errs) != "sql-comment" || errs[0].Pos.Col != 24 {
+		t.Fatalf("errors: %v", errs)
+	}
+	minus, note := 0, false
+	for _, tok := range toks {
+		if tok.Kind == Minus {
+			minus++
+		}
+		note = note || tok.Text == "note"
+	}
+	if note || minus != 3 {
+		t.Errorf("%d minus tokens (want 3), the comment is read: %v", minus, note)
 	}
 }

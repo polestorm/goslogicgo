@@ -16,6 +16,7 @@ file, and `program.` and `name.` for the check of a whole program directory. The
 | `syntax.dollar` | A variable name written without `$`. |
 | `syntax.bare-name` | A bare name where a value is needed; the message shows the three ways to write it (`$x`, `[x]`, `@x`). |
 | `syntax.single-quote` | A text in single quotes outside `sql( … )`. |
+| `syntax.sql-comment` | `--` inside `sql( … )`: SQL comments do not exist there; a comment is `//` or `/* … */`, and subtracting a negative number needs a space (`1 - -2`). |
 | `syntax.sql-verb` | `sql( … )` that does not start with `select`, `insert`, `update` or `delete`. |
 | `syntax.unknown-type` | A type name outside the fixed list. |
 | `syntax.unknown-action` | `before` or `after` with a word that is not a data action. |
