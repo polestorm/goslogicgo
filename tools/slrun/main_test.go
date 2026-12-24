@@ -1749,3 +1749,41 @@ on click in [Over] {
 		t.Errorf("a result longer than the limit: %v, want run.limit", err)
 	}
 }
+
+// TestDecimalParameters: dwie liczby dziesiętne ze skryptu porównane w zapytaniu porównują się jak liczby,
+// także gdy żadna strona nie jest kolumną, a liczba porównana z kolumną trafia w nią dokładnie.
+//
+// REQ: RUN-045
+func TestDecimalParameters(t *testing.T) {
+	a := small(t, "decimalparams", map[string]string{
+		"app.slogic":  "database \"d.db\" schema \"schema.sql\";\nstart [W];\n",
+		"schema.sql":  "schema for sqlite;\ncreate table Rates (Id int primary key, Rate decimal(20,8));\n",
+		"seed.sql":    "insert into \"Rates\" (\"Id\", \"Rate\") values (1, 0);\n",
+		"W.sform.xml": `<form name="W"><number name="Less"/><number name="Between"/><number name="Picked"/><number name="Exact"/><button name="Go" caption="go"/></form>`,
+		"W.slogic": `form [W];
+on click in [Go] {
+  let $p: decimal = 2.5;
+  let $q: decimal = 10.1;
+  let $rate: decimal = 1234567890.12345678;
+  [Less] = sql(select count(*) from Rates where $p < $q);
+  [Between] = sql(select count(*) from Rates where $p between 1.5 and $q and $q in (10.1, $p));
+  [Picked] = sql(select count(*) from Rates where case when $p > $q then 1 else 2 end = 2);
+  sql(update Rates set Rate = $rate where Id = 1);
+  [Exact] = sql(select count(*) from Rates where Rate = $rate);
+}
+`,
+	})
+	w, err := a.open("W", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.must("Go", "click", nil)
+	for _, name := range []string{"less", "between", "picked", "exact"} {
+		if name == "exact" && a.engine == "sqlite" {
+			continue // SQLite przechowuje liczbę z ułamkiem binarnie
+		}
+		if w.props[name+".value"] != int64(1) {
+			t.Errorf("%s: %v rows, want 1", name, w.props[name+".value"])
+		}
+	}
+}

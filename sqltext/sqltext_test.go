@@ -54,6 +54,24 @@ func render(t *testing.T, query string, d Dialect) Text {
 
 // TestGolden: tekst zapytania dla każdego silnika jest stały; nazwy mają pisownię ze schematu.
 // REQ: SQLT-001, SQLT-003
+// TestRenderExact: parametr z liczbą dziesiętną jako tekstem dostaje rzutowanie na liczbę tam, gdzie nie jest
+// zapisywany wprost do kolumny; SQLite go nie potrzebuje.
+//
+// REQ: SQLT-002
+func TestRenderExact(t *testing.T) {
+	q := queries(t, "sql(update Orders set Total = $a where Total > $a and $a < Qty);")[0]
+	for d, want := range map[Dialect]string{
+		SQLite:     `UPDATE "Orders" SET "Total" = ? WHERE (("Total" > ?) AND (? < "Qty"))`,
+		MySQL:      "UPDATE `Orders` SET `Total` = ? WHERE ((`Total` > CAST(? AS DECIMAL(65,10))) AND (? < `Qty`))",
+		PostgreSQL: `UPDATE "Orders" SET "Total" = $1 WHERE (("Total" > CAST($2 AS NUMERIC)) AND ($3 < "Qty"))`,
+	} {
+		text, err := RenderExact(q, d, nil, []int{0, 1})
+		if err != nil || text.SQL != want || len(text.Params) != 3 {
+			t.Errorf("engine %d: %v %v\n  got  %s\n  want %s", d, err, len(text.Params), text.SQL, want)
+		}
+	}
+}
+
 func TestGolden(t *testing.T) {
 	for _, c := range []struct{ query, sqlite, mysql, postgres string }{
 		{

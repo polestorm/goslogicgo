@@ -185,8 +185,9 @@ func (t typ) findColumn(name string) (typ, bool) {
 // typeCheck sprawdza typy jednego pliku (ADR 0001 pkt 3, 54, 61, 68, 111, 116, 127, 132, 133).
 type typeCheck struct {
 	c       *fileCheck
-	silent  bool // przebieg pomocniczy: tylko zbiera typy z close, nic nie zgłasza
-	quiet   bool // drugi obrót pętli: zgłasza tylko czekanie na okno po zmianie danych
+	silent  bool                  // przebieg pomocniczy: tylko zbiera typy z close, nic nie zgłasza
+	quiet   bool                  // drugi obrót pętli: zgłasza tylko czekanie na okno po zmianie danych
+	ruled   map[syntax.Query]bool // zapytania, które przeszły już sqlRules
 	scopes  []map[string]typ
 	table   *schema.Table  // tabela okna
 	record  typ            // rekord okna

@@ -325,6 +325,9 @@ func TestReviewFindings(t *testing.T) {
 		{"div of a decimal in a query", "", "on click in [Save] { let $n = sql(select div(Total, 2) + mod(Qty, 2.5) + div(Qty, 2) + mod(round(Total), 3) from Orders where Id = 1); }", "type.mismatch type.mismatch"},
 		{"coalesce of three", "", "on click in [Save] { let $n: int = coalesce($rec.Qty, 2, \"x\"); let $t: text = coalesce($rec.Qty, 2, 3); }", "type.mismatch type.mismatch"},
 		{"text plus number", "", "on click in [Save] { let $t = \"a\" + 5; }", "type.mismatch"},
+		{"cast of a text as bool", "", "on click in [Save] { let $n = sql(select count(*) from Customers where cast(Name as bool) or cast(Count as bool) or cast(Id as bool)); }", "type.mismatch"},
+		{"div of a decimal in where", "", "on click in [Save] { sql(delete from Lines where div(Price, 2) = 1 and mod(Qty, 2) = 0); let $n = sql(select count(*) from Orders where exists (select 1 from Lines where OrderId = Orders.Id and mod(Price, 2) = 1)); }", "type.mismatch type.mismatch"},
+		{"div of a decimal in a grid query", "form [W] for @Orders as $rec;\ngrid [Lines] for sql(select Id, Price from Lines where div(Price, 2) = 1);\n", "", "type.mismatch"},
 		{"window on a table without a key", "form [W] for @NoKey as $rec;\n", "", "name.key-count"},
 	} {
 		if got := typeCodes(t, typesProgram(c.header, c.body)); got != c.want {

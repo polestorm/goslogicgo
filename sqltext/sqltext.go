@@ -91,10 +91,24 @@ func (e *Error) Error() string { return e.Code + ": " + e.Msg }
 
 // Render writes query for the engine. The schema gives names their declared spelling; it may be nil.
 func Render(query syntax.Query, d Dialect, s *schema.Schema) (text Text, err error) {
+	return RenderExact(query, d, s, nil)
+}
+
+// RenderExact is Render for a run in which the parameters with the given indexes (in Text.Params) carry a
+// decimal number as a text. MySQL and PostgreSQL get such a parameter in a cast to a number, so that it
+// compares as a number also where no column gives it a type; a stored parameter and SQLite need no cast. The
+// parameters and their order are those of Render.
+func RenderExact(query syntax.Query, d Dialect, s *schema.Schema, exact []int) (text Text, err error) {
 	if query == nil {
 		return Text{}, &Error{ErrNoQuery, "the query was not parsed"}
 	}
 	r := &renderer{d: d, schema: s}
+	for _, i := range exact {
+		if r.exact == nil {
+			r.exact = map[int]bool{}
+		}
+		r.exact[i] = true
+	}
 	defer func() {
 		if p := recover(); p != nil {
 			e, ok := p.(*Error)
@@ -177,6 +191,7 @@ type renderer struct {
 	// zastępuje jego wyrażenie, bo PostgreSQL nie zna aliasów w HAVING.
 	aliasExprs []syntax.SQLNode
 	having     bool
+	exact      map[int]bool // parametry niosące liczbę dziesiętną jako tekst (RenderExact)
 }
 
 func (r *renderer) fail(format string, args ...any) {
@@ -241,11 +256,19 @@ func (r *renderer) push(src syntax.TableSource) *schema.Table {
 
 func (r *renderer) param(p Param) {
 	r.params = append(r.params, p)
+	cast := r.exact[len(r.params)-1] && !p.Stored && r.d != SQLite
+	if cast {
+		r.w("CAST(")
+	}
 	if r.d == PostgreSQL {
 		r.w("$", strconv.Itoa(len(r.params)))
-		return
+	} else {
+		r.w("?")
 	}
-	r.w("?")
+	if cast {
+		// skala jak w dzieleniu (pkt 113)
+		r.w(map[Dialect]string{MySQL: " AS DECIMAL(65,10))", PostgreSQL: " AS NUMERIC)"}[r.d])
+	}
 }
 
 func (r *renderer) from(src syntax.TableSource) {

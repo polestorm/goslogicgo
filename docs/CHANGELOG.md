@@ -269,3 +269,5 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   error `program.database`, and an insert for which the database gives no key stops the event (decision 175).
 - 2026-12-24: one query returns at most 100 000 rows (`run.MaxRows`); a longer result stops the event with
   `run.limit` and is not read to the end (decision 175).
+- 2026-12-24: a decimal parameter that is not stored into a column is cast to a number on MySQL and PostgreSQL,
+  so two script values compare as numbers (`sqltext.RenderExact`); `cast(x as bool)` takes a number, not a text.

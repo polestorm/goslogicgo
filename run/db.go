@@ -219,8 +219,36 @@ func fromDB(v any, kind schema.Kind, known bool) any {
 }
 
 // params liczy wartości parametrów zapytania.
-func (x *exec) params(text sqltext.Text) []any {
-	args := make([]any, len(text.Params))
+// render pisze zapytanie dla bazy i liczy jego parametry. Liczba dziesiętna z ułamkiem idzie do MySQL
+// i PostgreSQL jako tekst (pkt 175); gdzie nie trafia wprost do kolumny, zapytanie dostaje przy niej rzutowanie
+// na liczbę, bo dwa takie parametry porównane ze sobą porównałyby się jak teksty.
+func (x *exec) render(q syntax.Query) (string, []any, error) {
+	m := x.in.m
+	text, err := sqltext.Render(q, m.dialect, m.prog.Schema)
+	if err != nil {
+		return "", nil, err
+	}
+	args, decimal := x.params(text)
+	if m.dialect == sqltext.SQLite {
+		return text.SQL, args, nil
+	}
+	var exact []int
+	for i, p := range text.Params {
+		if _, isText := args[i].(string); isText && p.Kind == sqltext.ParamExpr && !p.Stored && decimal[i] {
+			exact = append(exact, i)
+		}
+	}
+	if len(exact) > 0 {
+		if text, err = sqltext.RenderExact(q, m.dialect, m.prog.Schema, exact); err != nil {
+			return "", nil, err
+		}
+	}
+	return text.SQL, args, nil
+}
+
+// params liczy parametry zapytania; decimal mówi, które z nich niosą liczbę dziesiętną.
+func (x *exec) params(text sqltext.Text) (args []any, decimal []bool) {
+	args, decimal = make([]any, len(text.Params)), make([]bool, len(text.Params))
 	for i, p := range text.Params {
 		switch p.Kind {
 		case sqltext.ParamExpr:
@@ -230,6 +258,9 @@ func (x *exec) params(text sqltext.Text) []any {
 				v = "" // pusty tekst w kolumnie not null idzie do bazy jako '', tak jak przy save (pkt 135)
 			case v == nil && !p.Stored:
 				v = x.emptyField(p.Expr)
+			}
+			if _, ok := v.(Decimal); ok {
+				decimal[i] = true
 			}
 			args[i] = x.in.m.toDB(v)
 		case sqltext.ParamText:
@@ -246,7 +277,7 @@ func (x *exec) params(text sqltext.Text) []any {
 			}
 		}
 	}
-	return args
+	return args, decimal
 }
 
 // emptyField: puste pole tekstowe wchodzi do zapytania jako pusty tekst, a puste pole zaznaczenia jako fałsz
@@ -375,11 +406,11 @@ var castKinds = map[string]schema.Kind{"text": schema.Text, "int": schema.Int, "
 
 // selectRows wykonuje select i oddaje wiersze z wartościami maszyny.
 func (x *exec) selectRows(q *syntax.SelectQuery) []*row {
-	text, err := sqltext.Render(q, x.in.m.dialect, x.in.m.prog.Schema)
+	query, args, err := x.render(q)
 	if err != nil {
 		x.fail(ErrDatabase, "%v", err)
 	}
-	return x.queryRows(text.SQL, x.params(text), x.in.m.kinds(q))
+	return x.queryRows(query, args, x.in.m.kinds(q))
 }
 
 func (x *exec) queryRows(sql string, args []any, kinds map[string]schema.Kind) []*row {
@@ -442,11 +473,11 @@ func (x *exec) sql(e *syntax.SQLExpr) any {
 	case nil:
 		x.fail(ErrInternal, "a query that was not parsed")
 	default:
-		text, err := sqltext.Render(q, x.in.m.dialect, x.in.m.prog.Schema)
+		query, args, err := x.render(q)
 		if err != nil {
 			x.fail(ErrDatabase, "%v", err)
 		}
-		if _, err := x.tx().Exec(text.SQL, x.params(text)); err != nil {
+		if _, err := x.tx().Exec(query, args); err != nil {
 			x.fail(ErrDatabase, "%v", err)
 		}
 		x.in.wrote = true

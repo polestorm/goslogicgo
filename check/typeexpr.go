@@ -465,6 +465,130 @@ func (t *typeCheck) sqlValues(x *syntax.SQLExpr) {
 		t.value(v)
 	}
 	t.writtenValues(x.Query)
+	t.sqlRules(x.Query)
+}
+
+// sourcesOf: tabele zapytania pod nazwami, pod którymi zapytanie je widzi.
+func (t *typeCheck) sourcesOf(q *syntax.SelectQuery) []sqlSource {
+	var sources []sqlSource
+	add := func(src syntax.TableSource) {
+		s := sqlSource{name: src.Table.Text, table: t.tableOf(&src.Table)}
+		if src.Alias != nil {
+			s.name = src.Alias.Text
+		}
+		sources = append(sources, s)
+	}
+	if q.From != nil {
+		add(*q.From)
+	}
+	for _, j := range q.Joins {
+		add(j.Source)
+	}
+	return sources
+}
+
+// sqlRules sprawdza typy argumentów tam, gdzie silniki baz rozumieją je różnie (pkt 175), w każdym miejscu
+// zapytania: div i mod biorą liczby całkowite, a cast na bool liczbę albo wartość logiczną.
+func (t *typeCheck) sqlRules(query syntax.Query) {
+	if t.quiet || t.silent || query == nil || t.ruled[query] {
+		return
+	}
+	if t.ruled == nil {
+		t.ruled = map[syntax.Query]bool{}
+	}
+	t.ruled[query] = true
+	var node func(sources []sqlSource, n syntax.SQLNode)
+	var sel func(q *syntax.SelectQuery)
+	list := func(sources []sqlSource, l []syntax.SQLNode) {
+		for _, n := range l {
+			node(sources, n)
+		}
+	}
+	node = func(sources []sqlSource, n syntax.SQLNode) {
+		switch n := n.(type) {
+		case *syntax.SQLUnary:
+			node(sources, n.X)
+		case *syntax.SQLBinary:
+			node(sources, n.X)
+			node(sources, n.Y)
+		case *syntax.SQLIsNull:
+			node(sources, n.X)
+		case *syntax.SQLIn:
+			node(sources, n.X)
+			list(sources, n.List)
+			if n.Sub != nil {
+				sel(n.Sub)
+			}
+		case *syntax.SQLBetween:
+			node(sources, n.X)
+			node(sources, n.Low)
+			node(sources, n.High)
+		case *syntax.SQLLike:
+			node(sources, n.X)
+			node(sources, n.Pattern)
+		case *syntax.SQLCase:
+			for _, w := range n.Whens {
+				node(sources, w.Cond)
+				node(sources, w.Then)
+			}
+			node(sources, n.Else)
+		case *syntax.SQLCall:
+			list(sources, n.Args)
+			if n.Func == "div" || n.Func == "mod" {
+				for i, a := range n.Args {
+					if t.sqlNode(sources, a).k == kDecimal {
+						t.report(n.Name.Pos, ErrTypeMismatch, "%s takes whole numbers, and value %d is a decimal; round(…) makes a whole number of it", n.Func, i+1)
+					}
+				}
+			}
+		case *syntax.SQLCast:
+			node(sources, n.X)
+			if castTypes[strings.ToLower(n.Type.Text)] == "bool" {
+				// tekst każdy silnik czytał inaczej
+				if from := t.sqlNode(sources, n.X); !from.loose() && !from.numeric() && from.k != kBool {
+					t.report(n.Type.Pos, ErrTypeMismatch, "cast as bool takes a number, and this is %s; compare the value instead, as in Name = 'yes'", from)
+				}
+			}
+		case *syntax.SQLSubquery:
+			sel(n.Query)
+		case *syntax.SQLExists:
+			sel(n.Query)
+		case *syntax.SQLParen:
+			node(sources, n.X)
+		}
+	}
+	sel = func(q *syntax.SelectQuery) {
+		if q == nil {
+			return
+		}
+		sources := t.sourcesOf(q)
+		for _, item := range q.Items {
+			node(sources, item.Expr)
+		}
+		for _, j := range q.Joins {
+			node(sources, j.On)
+		}
+		node(sources, q.Where)
+		list(sources, q.GroupBy)
+		node(sources, q.Having)
+		for _, o := range q.OrderBy {
+			node(sources, o.Expr)
+		}
+	}
+	switch q := query.(type) {
+	case *syntax.SelectQuery:
+		sel(q)
+	case *syntax.InsertQuery:
+		list(nil, q.Values)
+	case *syntax.UpdateQuery:
+		sources := []sqlSource{{name: q.Table.Text, table: t.tableOf(&q.Table)}}
+		for _, a := range q.Set {
+			node(sources, a.Value)
+		}
+		node(sources, q.Where)
+	case *syntax.DeleteQuery:
+		node([]sqlSource{{name: q.Table.Text, table: t.tableOf(&q.Table)}}, q.Where)
+	}
 }
 
 // writtenValues: wartość wpisywana przez insert i update musi pasować do typu kolumny.
@@ -506,20 +630,7 @@ func (t *typeCheck) writtenValues(q syntax.Query) {
 
 // selectColumns: nazwy i typy kolumn wyniku zapytania; open, gdy lista może być niepełna.
 func (t *typeCheck) selectColumns(q *syntax.SelectQuery) ([]column, bool) {
-	var sources []sqlSource
-	add := func(src syntax.TableSource) {
-		s := sqlSource{name: src.Table.Text, table: t.tableOf(&src.Table)}
-		if src.Alias != nil {
-			s.name = src.Alias.Text
-		}
-		sources = append(sources, s)
-	}
-	if q.From != nil {
-		add(*q.From)
-	}
-	for _, j := range q.Joins {
-		add(j.Source)
-	}
+	sources := t.sourcesOf(q)
 	node := func(n syntax.SQLNode) typ { return t.sqlNode(sources, n) }
 	var cols []column
 	open := false
@@ -657,15 +768,6 @@ func (t *typeCheck) sqlNode(sources []sqlSource, n syntax.SQLNode) typ {
 		}
 		switch n.Func {
 		case "div", "mod":
-			for i, a := range n.Args {
-				v := first
-				if i > 0 {
-					v = node(a)
-				}
-				if v.k == kDecimal {
-					t.report(n.Name.Pos, ErrTypeMismatch, "%s takes whole numbers, and value %d is a decimal; round(…) makes a whole number of it", n.Func, i+1)
-				}
-			}
 			return typ{k: kInt}
 		case "date":
 			return typ{k: kDate}

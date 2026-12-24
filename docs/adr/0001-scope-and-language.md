@@ -2318,3 +2318,12 @@ z nich, które zmieniają zachowanie języka albo maszyny, a nie tylko usuwają 
   a czytanie kończy się na limicie (`run.MaxRows`, `run.ErrTooManyRows`; pilnuje `sqldb`). Dotyczy zapytań
   skryptu i siatki szczegółów; siatka związana z tabelą czyta stronami. Odrzucone: limit ustawiany przez
   uruchamiającego (można dodać później) i brak limitu. Słownik tłumaczeń błędów uruchomienia to osobny pomysł.
+- **[P] Poprawki po drugim przeglądzie PGX (2026-12-24).** (1) Liczba dziesiętna wysłana jako tekst porównywała
+  się jak tekst tam, gdzie żadna strona nie była kolumną (`where $p > $q`: `'2.5' > '10.1'` na MySQL
+  i PostgreSQL). Parametr z liczbą dziesiętną, który nie trafia wprost do kolumny, dostaje więc rzutowanie:
+  `CAST(? AS DECIMAL(65,10))` na MySQL i `CAST($n AS NUMERIC)` na PostgreSQL (`sqltext.RenderExact`; maszyna
+  pisze zapytanie drugi raz, gdy taki parametr wystąpi). (2) `cast(x as bool)` przyjmuje liczbę albo wartość
+  logiczną; tekst jest błędem typu, bo każdy silnik czytał go inaczej. (3) Reguły typów `div`, `mod` i `cast`
+  sprawdzane są w każdym miejscu zapytania (`where`, `having`, `on`, podzapytania, siatki), nie tylko na liście
+  `select`. Skutek uboczny zapisu liczby tekstem:
+  na MySQL kolumna tekstowa z `'123.45abc'` nie jest już równa liczbie `123.45`.

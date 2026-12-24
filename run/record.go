@@ -636,19 +636,19 @@ func (in *Instance) Rows(grid string, q RowsQuery) (rows []GridRow, total int, e
 		if !ok {
 			x.fail(ErrInternal, "a grid needs a select")
 		}
-		text, rerr := sqltext.Render(sel, m.dialect, m.prog.Schema)
-		if rerr != nil {
+		x.scopes = []map[string]*variable{{}}
+		var rerr error
+		if inner, args, rerr = x.render(sel); rerr != nil {
 			x.fail(ErrDatabase, "%v", rerr)
 		}
-		x.scopes = []map[string]*variable{{}}
-		inner, args, kinds = text.SQL, x.params(text), m.kinds(sel)
+		kinds = m.kinds(sel)
 		// Kolejność autora liczy się tylko wtedy, gdy użytkownik nie posortował siatki; do liczenia wierszy
 		// nie jest potrzebna nigdy. Zapytanie z limit zostaje całe, bo tam kolejność wybiera wiersze.
 		if len(sel.OrderBy) > 0 && sel.Limit == nil {
 			plain := *sel
 			plain.OrderBy = nil
-			if bare, berr := sqltext.Render(&plain, m.dialect, m.prog.Schema); berr == nil {
-				unordered, unorderedArgs = bare.SQL, x.params(bare)
+			if bare, bareArgs, berr := x.render(&plain); berr == nil {
+				unordered, unorderedArgs = bare, bareArgs
 			}
 		}
 		if sel.From != nil && len(sel.Joins) == 0 && m.prog.Schema != nil {
