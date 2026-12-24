@@ -273,3 +273,5 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   so two script values compare as numbers (`sqltext.RenderExact`); `cast(x as bool)` takes a number, not a text.
 - 2026-12-24: an empty field of a new record leaves the column to the database, also a text field of a
   `not null` column with a default: the window of a record used to store an empty text there (decision 175).
+- 2026-12-24: the module depends on `github.com/polestorm/gosqldiffgo v0.1.1` (signed tag). A quoted column name
+  with a doubled quote (`"a""b"`) is no longer split into a name and a type when a script is imported.

@@ -2010,6 +2010,8 @@ część mechaniczną, wybór zostawmy na potem”).
 
 - Moduł główny dostaje pierwszą zależność: wydany, podpisany tag `github.com/polestorm/gosqldiffgo v0.1.0`
   (moduł rodziny bez własnych zależności). Importują go tylko pakiety `sqldb` i `sqlimport` (`TestImports`).
+  Od 2026-12-24 jest to `v0.1.1` (podpisany tag): `sqlread` nie dzieli już nazwy z podwojonym cudzysłowem
+  (`"a""b"`) na nazwę i typ; błąd zgłosiliśmy sami, pilnuje go `TestDoubledQuoteInColumnName`.
 - `sqldb.Create` pisze tabele przez `ddl.Create`; własny kod zakładania tabel zniknął. Zapis poleceń jest inny
   niż dotąd (wiersze, `UNIQUE` i klucze obce jako osobne ograniczenia), znaczenie to samo.
 - `sqldb.Compare` czyta schemat żywej bazy i porównuje go ze schematem programu: lista zmian z klasą (`safe`,

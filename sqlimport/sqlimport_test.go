@@ -317,3 +317,17 @@ func TestQuotedNamesInChecks(t *testing.T) {
 		t.Errorf("quoted names: %q", names)
 	}
 }
+
+// Podwojony cudzysłów w nazwie kolumny nie dzieli jej na nazwę i typ (gosqldiffgo v0.1.1).
+//
+// REQ: IMP-002
+func TestDoubledQuoteInColumnName(t *testing.T) {
+	_, parsed, text := read(t, []byte("CREATE TABLE t (id integer PRIMARY KEY, \"a\"\"b\" integer, after_it text);\n"), "postgresql")
+	table := parsed.Table("T")
+	if table == nil || len(table.Columns) != 3 {
+		t.Fatalf("columns are lost:\n%s", text)
+	}
+	if kind := table.Columns[1].Type.Kind; kind != schema.Int {
+		t.Errorf("the column with a doubled quote has the type %v:\n%s", kind, text)
+	}
+}
