@@ -2327,5 +2327,7 @@ z nich, które zmieniają zachowanie języka albo maszyny, a nie tylko usuwają 
   sprawdzane są w każdym miejscu zapytania (`where`, `having`, `on`, podzapytania, siatki), nie tylko na liście
   `select`. (4) Rzutowania z (1) nie dostaje wartość stojąca tam, gdzie zapytanie chce tekstu:
   argument `upper`, `lower`, `trim`, `replace`, `substring`, `length`, obie strony `like` i `||`. PostgreSQL
-  nie ma `upper(numeric)`, a MySQL dopisałby do liczby zera (`2.5000000000`). Skutek uboczny zapisu liczby tekstem:
+  nie ma `upper(numeric)`, a MySQL dopisałby do liczby zera (`2.5000000000`). (5) `coalesce` i `nullif`
+  w zapytaniu wymagają wartości jednego typu, jak w skrypcie (dotąd `coalesce($liczba, 'x')` przechodziło
+  sprawdzanie, a na PostgreSQL kończyło się błędem bazy). Skutek uboczny zapisu liczby tekstem:
   na MySQL kolumna tekstowa z `'123.45abc'` nie jest już równa liczbie `123.45`.

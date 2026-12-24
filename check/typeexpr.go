@@ -534,6 +534,20 @@ func (t *typeCheck) sqlRules(query syntax.Query) {
 			node(sources, n.Else)
 		case *syntax.SQLCall:
 			list(sources, n.Args)
+			if n.Func == "coalesce" || n.Func == "nullif" {
+				// wartości jednego typu, jak w skrypcie: liczba obok tekstu daje na każdym silniku co innego
+				var out typ
+				for i, a := range n.Args {
+					v := t.sqlNode(sources, a)
+					if i > 0 && !comparable(out, v) {
+						t.report(n.Name.Pos, ErrTypeMismatch, "%s takes values of the same type, and these are %s and %s", n.Func, out, v)
+						break
+					}
+					if i == 0 || out.loose() {
+						out = v
+					}
+				}
+			}
 			if n.Func == "div" || n.Func == "mod" {
 				for i, a := range n.Args {
 					if t.sqlNode(sources, a).k == kDecimal {

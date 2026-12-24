@@ -328,6 +328,7 @@ func TestReviewFindings(t *testing.T) {
 		{"cast of a text as bool", "", "on click in [Save] { let $n = sql(select count(*) from Customers where cast(Name as bool) or cast(Count as bool) or cast(Id as bool)); }", "type.mismatch"},
 		{"div of a decimal in where", "", "on click in [Save] { sql(delete from Lines where div(Price, 2) = 1 and mod(Qty, 2) = 0); let $n = sql(select count(*) from Orders where exists (select 1 from Lines where OrderId = Orders.Id and mod(Price, 2) = 1)); }", "type.mismatch type.mismatch"},
 		{"div of a decimal in a grid query", "form [W] for @Orders as $rec;\ngrid [Lines] for sql(select Id, Price from Lines where div(Price, 2) = 1);\n", "", "type.mismatch"},
+		{"coalesce of a number and a text in a query", "", "on click in [Save] { let $p = 2.5; let $j = sql(select upper(coalesce($p, 'x')) from Customers where coalesce(Name, 'a') = nullif(City, '') and coalesce(Count, 0, 1.5) > nullif(Id, 'x')); }", "type.mismatch type.mismatch"},
 		{"window on a table without a key", "form [W] for @NoKey as $rec;\n", "", "name.key-count"},
 	} {
 		if got := typeCodes(t, typesProgram(c.header, c.body)); got != c.want {
