@@ -236,4 +236,5 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   (`X-Forwarded-Proto: https` from a proxy). New page [deployment.md](deployment.md).
 - 2026-12-23: decision 173. The session cookie has a name of its own for every program, so programs under one
   host name no longer sign each other's users out (`Sessions.For`).
-
+- 2026-12-24: `slogic build` without `-connection` removes a `connection.ini` that an earlier build left in the
+  package and says so, so that an old password does not travel. `sformbind` follows sform's `Window.Ask`.

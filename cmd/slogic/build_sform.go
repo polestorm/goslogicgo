@@ -114,6 +114,15 @@ func buildProgram(args []string, stdout, stderr io.Writer) int {
 	if len(pkg.Left) > 0 {
 		fmt.Fprintf(stdout, "left out: %s\n", strings.Join(pkg.Left, ", "))
 	}
+	if pkg.Connection == nil {
+		// plik połączenia z poprzedniego budowania woziłby dalej stare hasło
+		switch err := os.Remove(filepath.Join(dest, connection.File)); {
+		case err == nil:
+			fmt.Fprintf(stdout, "%s: removed, it came from an earlier build\n", filepath.Join(dest, connection.File))
+		case !os.IsNotExist(err):
+			return fail("%v", err)
+		}
+	}
 	switch {
 	case pkg.Connection != nil:
 		if err := os.WriteFile(filepath.Join(dest, connection.File), pkg.Connection, 0o600); err != nil {

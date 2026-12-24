@@ -166,7 +166,18 @@ func TestBuildConnection(t *testing.T) {
 		t.Fatalf("connection.ini in the package: %q", got)
 	}
 
-	// program z bazą w pliku nie przyjmuje pliku połączenia: pakiet nie przeszedłby sprawdzenia u odbiorcy
+	// następne budowanie bez pliku połączenia nie zostawia w pakiecie starego hasła
+	again := filepath.Join(t.TempDir(), "again")
+	if code, out, errs := build("-connection", file, "-o", again, dir); code != 0 {
+		t.Fatalf("build: %d\n%s%s", code, out, errs)
+	}
+	if code, out, errs := build("-o", again, dir); code != 0 || !strings.Contains(out, "removed") {
+		t.Fatalf("build: %d\n%s%s", code, out, errs)
+	}
+	if exists(again, "server", "connection.ini") {
+		t.Error("the connection file of an earlier build stayed in the package")
+	}
+
 	local := program(t, "cards")
 	if code, _, errs := build("-connection", file, local); code != 1 || !strings.Contains(errs, "program.connection") {
 		t.Fatalf("a connection file for a program on SQLite: %d\n%s", code, errs)

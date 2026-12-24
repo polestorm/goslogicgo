@@ -2160,6 +2160,8 @@ uruchamiającym).
   podkatalogów i bez przykładowych danych formularzy (`*.sdata.xml`), które czyta tylko edytor; gdy program zacznie mieć inne zasoby (obrazy), lista się wydłuży.
 - [P] Gotowy pakiet jest sprawdzany jeszcze raz tak, jak przeczyta go odbiorca (np. plik połączenia przy
   programie z bazą w pliku jest błędem).
+- [P] Budowanie bez `-connection` usuwa z pakietu `connection.ini` z poprzedniego budowania i to wypisuje, żeby
+  pakiet nie woził starego hasła (2026-12-24; tak samo robi okno „Deploy” w slstudio).
 
 #### 170
 
