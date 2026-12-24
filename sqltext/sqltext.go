@@ -192,6 +192,10 @@ type renderer struct {
 	aliasExprs []syntax.SQLNode
 	having     bool
 	exact      map[int]bool // parametry niosące liczbę dziesiętną jako tekst (RenderExact)
+	// asText: wartości stojące tam, gdzie zapytanie chce tekstu (argument funkcji tekstowej, like, ||); takiej
+	// rzutowanie na liczbę by szkodziło: upper(numeric) nie istnieje w PostgreSQL, a MySQL dopisałby zera
+	asText    map[*syntax.SQLValue]bool
+	plainText bool // pisany właśnie parametr jest taką wartością
 }
 
 func (r *renderer) fail(format string, args ...any) {
@@ -254,9 +258,28 @@ func (r *renderer) push(src syntax.TableSource) *schema.Table {
 	return t
 }
 
+// text zaznacza wartości ze skryptu, które stoją wprost (także w nawiasie) w miejscu na tekst.
+func (r *renderer) text(nodes ...syntax.SQLNode) {
+	for _, n := range nodes {
+		for {
+			p, ok := n.(*syntax.SQLParen)
+			if !ok {
+				break
+			}
+			n = p.X
+		}
+		if v, ok := n.(*syntax.SQLValue); ok {
+			if r.asText == nil {
+				r.asText = map[*syntax.SQLValue]bool{}
+			}
+			r.asText[v] = true
+		}
+	}
+}
+
 func (r *renderer) param(p Param) {
 	r.params = append(r.params, p)
-	cast := r.exact[len(r.params)-1] && !p.Stored && r.d != SQLite
+	cast := r.exact[len(r.params)-1] && !p.Stored && !r.plainText && r.d != SQLite
 	if cast {
 		r.w("CAST(")
 	}
@@ -424,7 +447,9 @@ func (r *renderer) node(n syntax.SQLNode) {
 		}
 		r.w(r.ident(name))
 	case *syntax.SQLValue:
+		r.plainText = r.asText[n]
 		r.param(Param{Kind: ParamExpr, Expr: n.Expr, Stored: r.storing, EmptyText: r.storing && r.emptyText})
+		r.plainText = false
 	case *syntax.SQLLiteral:
 		r.literal(n)
 	case *syntax.SQLParen:
@@ -478,6 +503,7 @@ func (r *renderer) node(n syntax.SQLNode) {
 		r.node(n.High)
 		r.w(")")
 	case *syntax.SQLLike:
+		r.text(n.X, n.Pattern)
 		r.w("(")
 		r.node(n.X)
 		if n.Not {
@@ -571,6 +597,7 @@ var operators = map[string]string{
 func (r *renderer) binary(n *syntax.SQLBinary) {
 	switch n.Op {
 	case "||":
+		r.text(n.X, n.Y)
 		if r.d == MySQL {
 			r.w("CONCAT(")
 			r.node(n.X)

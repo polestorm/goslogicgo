@@ -6,6 +6,10 @@ import "github.com/polestorm/goslogicgo/syntax"
 // Zapis dla MySQL i PostgreSQL pochodzi z dokumentacji silników i nie był jeszcze uruchomiony na żywej bazie;
 // zapis dla SQLite sprawdza docs/testing.md.
 func (r *renderer) call(n *syntax.SQLCall) {
+	switch n.Func {
+	case "upper", "lower", "trim", "replace", "substring", "length":
+		r.text(n.Args...)
+	}
 	arg := func(i int) {
 		if i < len(n.Args) {
 			r.node(n.Args[i])

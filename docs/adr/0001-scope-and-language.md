@@ -2325,5 +2325,7 @@ z nich, które zmieniają zachowanie języka albo maszyny, a nie tylko usuwają 
   pisze zapytanie drugi raz, gdy taki parametr wystąpi). (2) `cast(x as bool)` przyjmuje liczbę albo wartość
   logiczną; tekst jest błędem typu, bo każdy silnik czytał go inaczej. (3) Reguły typów `div`, `mod` i `cast`
   sprawdzane są w każdym miejscu zapytania (`where`, `having`, `on`, podzapytania, siatki), nie tylko na liście
-  `select`. Skutek uboczny zapisu liczby tekstem:
+  `select`. (4) Rzutowania z (1) nie dostaje wartość stojąca tam, gdzie zapytanie chce tekstu:
+  argument `upper`, `lower`, `trim`, `replace`, `substring`, `length`, obie strony `like` i `||`. PostgreSQL
+  nie ma `upper(numeric)`, a MySQL dopisałby do liczby zera (`2.5000000000`). Skutek uboczny zapisu liczby tekstem:
   na MySQL kolumna tekstowa z `'123.45abc'` nie jest już równa liczbie `123.45`.

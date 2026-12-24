@@ -1759,10 +1759,12 @@ func TestDecimalParameters(t *testing.T) {
 		"app.slogic":  "database \"d.db\" schema \"schema.sql\";\nstart [W];\n",
 		"schema.sql":  "schema for sqlite;\ncreate table Rates (Id int primary key, Rate decimal(20,8));\n",
 		"seed.sql":    "insert into \"Rates\" (\"Id\", \"Rate\") values (1, 0);\n",
-		"W.sform.xml": `<form name="W"><number name="Less"/><number name="Between"/><number name="Picked"/><number name="Exact"/><button name="Go" caption="go"/></form>`,
+		"W.sform.xml": `<form name="W"><number name="Less"/><number name="Between"/><number name="Picked"/><number name="Exact"/><edit name="Joined"/><number name="Long"/><button name="Go" caption="go"/></form>`,
 		"W.slogic": `form [W];
 on click in [Go] {
   let $p: decimal = 2.5;
+  [Joined] = sql(select upper($p) || 'x' || $p from Rates where Id = 1);
+  [Long] = sql(select length($p) + $p from Rates where Id = 1);
   let $q: decimal = 10.1;
   let $rate: decimal = 1234567890.12345678;
   [Less] = sql(select count(*) from Rates where $p < $q);
@@ -1778,6 +1780,12 @@ on click in [Go] {
 		t.Fatal(err)
 	}
 	w.must("Go", "click", nil)
+	if got := w.props["joined.value"]; got != "2.5x2.5" {
+		t.Errorf("a decimal where the query wants a text: %v, want 2.5x2.5", got)
+	}
+	if got := text(w.props["long.value"]); got != "5.5" {
+		t.Errorf("length of a decimal plus the decimal: %v, want 5.5", got)
+	}
 	for _, name := range []string{"less", "between", "picked", "exact"} {
 		if name == "exact" && a.engine == "sqlite" {
 			continue // SQLite przechowuje liczbę z ułamkiem binarnie

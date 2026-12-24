@@ -59,7 +59,18 @@ func render(t *testing.T, query string, d Dialect) Text {
 //
 // REQ: SQLT-002
 func TestRenderExact(t *testing.T) {
-	q := queries(t, "sql(update Orders set Total = $a where Total > $a and $a < Qty);")[0]
+	// w miejscu na tekst wartość zostaje tekstem
+	q := queries(t, "sql(select upper($a), 'x' || ($a), length($a) + $a from Orders where $t like $a);")[0]
+	for d, want := range map[Dialect]string{
+		MySQL:      "SELECT UPPER(?), CONCAT(?, (?)), (CHAR_LENGTH(?) + CAST(? AS DECIMAL(65,10))) FROM `Orders` WHERE (? LIKE ? COLLATE utf8mb4_0900_as_ci)",
+		PostgreSQL: `SELECT UPPER($1), ($2 || ($3)), (CHAR_LENGTH($4) + CAST($5 AS NUMERIC)) FROM "Orders" WHERE ($6 ILIKE $7)`,
+	} {
+		text, err := RenderExact(q, d, nil, []int{0, 2, 3, 4, 6})
+		if err != nil || text.SQL != want {
+			t.Errorf("engine %d: %v\n  got  %s\n  want %s", d, err, text.SQL, want)
+		}
+	}
+	q = queries(t, "sql(update Orders set Total = $a where Total > $a and $a < Qty);")[0]
 	for d, want := range map[Dialect]string{
 		SQLite:     `UPDATE "Orders" SET "Total" = ? WHERE (("Total" > ?) AND (? < "Qty"))`,
 		MySQL:      "UPDATE `Orders` SET `Total` = ? WHERE ((`Total` > CAST(? AS DECIMAL(65,10))) AND (? < `Qty`))",
