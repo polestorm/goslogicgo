@@ -259,3 +259,5 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   schema takes a quoted column name; a migration file for MySQL reads backslash escapes.
 - 2026-12-24: a decimal with a fraction goes to MySQL and PostgreSQL as a text, so the server stores every digit
   (decision 175); it used to go as a floating-point number.
+- 2026-12-24: `div` and `mod` take whole numbers only (decision 175); a decimal argument is a type error in code
+  and in `sql( … )`, because the engines disagreed on how to make a whole number of it.

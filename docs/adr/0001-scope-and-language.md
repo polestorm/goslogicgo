@@ -2290,3 +2290,8 @@ z nich, które zmieniają zachowanie języka albo maszyny, a nie tylko usuwają 
   zmiennoprzecinkową, która gubi cyfry po kilkunastej (`1234567890.12345678` w `decimal(20,8)`). Serwer czyta
   liczbę z tekstu dokładnie; warunki zapytań działają jak dotąd (sprawdzone na MySQL 9.6 i PostgreSQL 19).
   SQLite zostaje bez zmian, bo i tak przechowuje takie liczby binarnie.
+- **[U] `div` i `mod` biorą tylko liczby całkowite** (Michał, 2026-12-24: wariant „A”). Argument dziesiętny jest
+  błędem typu, w kodzie i w `sql( … )`, ze wskazówką `round(…)`. Powód: ułamek każdy silnik zamieniał inaczej
+  (`div(7.9, 2)` to 3 na SQLite i MySQL, 4 na PostgreSQL; `mod(7.9, 5)` to 2 na SQLite i 2.9 na pozostałych).
+  Odrzucone: obcinanie ułamka na każdym silniku tak samo (dzieje się po cichu) i sam opis różnicy. Pole liczbowe
+  formularza przechodzi sprawdzanie; czy jego wartość jest całkowita, sprawdza maszyna przy liczeniu.

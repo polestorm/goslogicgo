@@ -311,7 +311,7 @@ func TestLoginTypes(t *testing.T) {
 // TestReviewFindings: poprawne programy, które sprawdzanie odrzucało, i pomyłki, które przepuszczało
 // (przegląd z 2026-12-24, ADR 0001 pkt 175).
 //
-// REQ: TYPE-001, TYPE-002
+// REQ: TYPE-001, TYPE-002, TYPE-022
 func TestReviewFindings(t *testing.T) {
 	for _, c := range []struct{ name, header, body, want string }{
 		// zmienna okna czytana w zapytaniu siatki, które sprawdzanie liczy przed deklaracjami
@@ -321,6 +321,8 @@ func TestReviewFindings(t *testing.T) {
 		{"write in a value before the window", "", "on click in [Save] { let $x = sql(delete from Free where Id = 1); new [F]; }", "run.write-before-window"},
 		{"rows of two columns compared", "", "on click in [Save] { if sql(select Id, Price from Lines) < sql(select Id, Price from Lines) { } }", "type.mismatch"},
 		{"unknown property of an event variable", "", "on change in [Name] as $s { let $x = $s.colour; }", "name.unknown-property"},
+		{"div of a decimal", "", "on click in [Save] { let $n = div($rec.Total, 2) + mod(7, 2.5); }", "type.mismatch type.mismatch"},
+		{"div of a decimal in a query", "", "on click in [Save] { let $n = sql(select div(Total, 2) + mod(Qty, 2.5) + div(Qty, 2) + mod(round(Total), 3) from Orders where Id = 1); }", "type.mismatch type.mismatch"},
 		{"window on a table without a key", "form [W] for @NoKey as $rec;\n", "", "name.key-count"},
 	} {
 		if got := typeCodes(t, typesProgram(c.header, c.body)); got != c.want {

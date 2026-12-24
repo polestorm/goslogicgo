@@ -376,8 +376,11 @@ func (t *typeCheck) builtin(x *syntax.CallExpr, args []typ) typ {
 		}
 		return typ{k: kInt}
 	case "div", "mod":
-		need(0, "a number", number)
-		need(1, "a number", number)
+		// tylko liczby całkowite (pkt 175): ułamek każdy silnik bazy zamienia inaczej, więc zamianę pisze autor
+		// pole liczbowe formularza może być całkowite; czy jest, sprawdza maszyna przy liczeniu
+		whole := func(v typ) bool { return number(v) && v.k != kDecimal }
+		need(0, "a whole number (round(…) makes one of a decimal)", whole)
+		need(1, "a whole number (round(…) makes one of a decimal)", whole)
 		return typ{k: kInt}
 	case "today":
 		return typ{k: kDate}
@@ -647,9 +650,20 @@ func (t *typeCheck) sqlNode(sources []sqlSource, n syntax.SQLNode) typ {
 			first = node(n.Args[0])
 		}
 		switch n.Func {
+		case "div", "mod":
+			for i, a := range n.Args {
+				v := first
+				if i > 0 {
+					v = node(a)
+				}
+				if v.k == kDecimal {
+					t.report(n.Name.Pos, ErrTypeMismatch, "%s takes whole numbers, and value %d is a decimal; round(…) makes a whole number of it", n.Func, i+1)
+				}
+			}
+			return typ{k: kInt}
 		case "date":
 			return typ{k: kDate}
-		case "count", "length", "year", "month", "day", "weekday", "daysbetween", "div", "mod":
+		case "count", "length", "year", "month", "day", "weekday", "daysbetween":
 			return typ{k: kInt}
 		case "avg":
 			return typ{k: kDecimal}
