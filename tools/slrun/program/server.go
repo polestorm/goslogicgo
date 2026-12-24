@@ -189,18 +189,30 @@ func (p *Program) machineKey(create bool) ([]byte, error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, err
 	}
-	// O_EXCL: dwa programy startujące naraz nie nadpiszą sobie klucza
-	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	// Klucz powstaje w pliku tymczasowym i dopiero cały dostaje właściwą nazwę (dowiązanie odmawia, gdy plik
+	// już jest): drugi program startujący w tej samej chwili nie przeczyta klucza w połowie zapisanego,
+	// a przerwany zapis nie zostawi uszkodzonego pliku pod właściwą nazwą.
+	tmp, err := os.CreateTemp(dir, "machine.key.*")
 	if err != nil {
+		return nil, err
+	}
+	defer os.Remove(tmp.Name())
+	if err := tmp.Chmod(0o600); err != nil {
+		tmp.Close()
+		return nil, err
+	}
+	if _, err := tmp.Write(key); err != nil {
+		tmp.Close()
+		return nil, err
+	}
+	if err := tmp.Close(); err != nil {
+		return nil, err
+	}
+	if err := os.Link(tmp.Name(), path); err != nil {
 		if os.IsExist(err) {
-			return p.machineKey(false)
+			return p.machineKey(false) // ktoś był pierwszy: obowiązuje jego klucz
 		}
 		return nil, err
 	}
-	if _, err := f.Write(key); err != nil {
-		f.Close()
-		os.Remove(path)
-		return nil, err
-	}
-	return key, f.Close()
+	return key, nil
 }

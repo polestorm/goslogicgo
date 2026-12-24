@@ -136,6 +136,7 @@ func TestErrors(t *testing.T) {
 		{"reference without key", head + "create table U (Id int); create table T (A int references U);", "unknown-reference"},
 		{"forward reference", head + "create table T (A int references U); create table U (Id int primary key);", ""},
 		{"engine word for auto", head + "create table T (Id int primary key auto_increment);", "unsupported"},
+		{"check on a quoted column", head + "create table T (\"Order\" int check (\"Order\" > 0), \"Group\" text, check (\"Group\" <> 'x' and \"Order\" between 1 and 9));", ""},
 		{"check with a function", head + "create table T (A text check (length(A) > 0));", "unsupported"},
 		{"check with arithmetic", head + "create table T (A int, check (A + 1 > 0));", "unsupported"},
 		{"check with null", head + "create table T (A int check (A <> null));", "unsupported"},

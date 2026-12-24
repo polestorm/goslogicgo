@@ -166,6 +166,10 @@ func (p *parser) condValue() *Cond {
 		return &Cond{Op: "value", Value: p.parseDefault()}
 	case p.w("null"):
 		p.fail(t.Pos, ErrUnsupported, "an empty value is tested with is null and is not null")
+	case syntax.QuotedName(t):
+		// kolumna o nazwie w cudzysłowie, na przykład "Order"
+		p.advance()
+		return &Cond{Op: "column", Column: syntax.Name{Pos: t.Pos, Text: t.Text, Quoted: true}}
 	case t.Kind == syntax.Ident || t.Kind == syntax.Keyword:
 		if p.toks[p.i+1].Kind == syntax.LParen {
 			p.fail(t.Pos, ErrUnsupported, "%s; %s( … ) is a function", condHelp, t.Text)

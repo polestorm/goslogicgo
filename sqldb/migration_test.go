@@ -70,3 +70,16 @@ func TestReadMigration(t *testing.T) {
 		t.Errorf("the uncommented step: %+v", s)
 	}
 }
+
+// TestSplitMigrationBackslash: w pliku zmian dla MySQL znak po ukośniku w tekście jest dosłowny, więc apostrof
+// po nim nie kończy tekstu; w pliku dla innego silnika ukośnik jest zwykłym znakiem.
+// REQ: SQLDB-004
+func TestSplitMigrationBackslash(t *testing.T) {
+	body := "UPDATE t SET a = 'x\\'; y' WHERE b = 1;\nUPDATE t SET a = 2;\n"
+	if got := splitMigration("-- slogic migration: x (mysql), 1 changes\n" + body); len(got) != 2 || !strings.HasSuffix(got[0].sql, "WHERE b = 1") {
+		t.Errorf("mysql: %d statements, want 2 with the first whole: %+v", len(got), got)
+	}
+	if got := splitMigration("-- slogic migration: x (postgresql), 1 changes\nUPDATE t SET a = 'x\\'; UPDATE t SET a = 2;\n"); len(got) != 2 {
+		t.Errorf("postgresql: %d statements, want 2: %+v", len(got), got)
+	}
+}

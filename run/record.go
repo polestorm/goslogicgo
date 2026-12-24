@@ -667,7 +667,7 @@ func (in *Instance) Rows(grid string, q RowsQuery) (rows []GridRow, total int, e
 		}
 		column := m.quote(f.Column)
 		if f.Op == "contains" {
-			v = "%" + text(fromHost(f.Value)) + "%"
+			v = contains(text(fromHost(f.Value)))
 			cast := "CAST(" + column + " AS " + map[sqltext.Dialect]string{sqltext.SQLite: "TEXT", sqltext.MySQL: "CHAR", sqltext.PostgreSQL: "TEXT"}[m.dialect] + ")"
 			filters = append(filters, func(n int) string { return m.like(cast, m.hole(n)) })
 		} else {
@@ -912,7 +912,7 @@ func (in *Instance) Find(finder, typed string) (found []Lookup, err error) {
 	var args []any
 	for _, name := range shown {
 		if c := t.Column(name); c != nil && c.Type.Kind == schema.Text {
-			args = append(args, "%"+typed+"%")
+			args = append(args, contains(typed))
 			conds = append(conds, m.like(m.quote(c.Name.Text), m.hole(len(args))))
 		}
 	}
@@ -988,13 +988,20 @@ func (m *Machine) FinderKinds(window, finder string) map[string]schema.Kind {
 	return out
 }
 
-// like pisze porównanie ze wzorcem bez względu na wielkość liter, tak jak sqltext dla zapytań skryptu.
+// like pisze porównanie ze wzorcem bez względu na wielkość liter, tak jak sqltext dla zapytań skryptu. Wzorzec
+// składa maszyna z tekstu wpisanego przez użytkownika (contains), więc znaki % i _ tego tekstu są w nim
+// poprzedzone znakiem ucieczki "!" i znaczą same siebie.
 func (m *Machine) like(left, pattern string) string {
 	switch m.dialect {
 	case sqltext.PostgreSQL:
-		return left + " ILIKE " + pattern
+		return left + " ILIKE " + pattern + " ESCAPE '!'"
 	case sqltext.MySQL:
-		return left + " LIKE " + pattern + " COLLATE " + sqltext.MySQLLikeCollation
+		return left + " LIKE " + pattern + " COLLATE " + sqltext.MySQLLikeCollation + " ESCAPE '!'"
 	}
-	return left + " LIKE " + pattern
+	return left + " LIKE " + pattern + " ESCAPE '!'"
+}
+
+// contains: wzorzec „zawiera ten tekst” dla like; znaki wzorca w tekście stają się dosłowne.
+func contains(typed string) string {
+	return "%" + strings.NewReplacer("!", "!!", "%", "!%", "_", "!_").Replace(typed) + "%"
 }

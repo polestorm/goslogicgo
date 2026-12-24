@@ -253,3 +253,7 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   after a variable that names a control, and counts `sql(delete …)` used as a value as a write. The parser
   reports an invalid UTF-8 byte inside texts and comments too, once for a file, and gives one error for a wrong
   statement in `rules`.
+- 2026-12-24: more fixes after the review (decision 175). The text a user searches for in a grid column or a
+  lookup is literal (`%` and `_` no longer widen the search; new `sqldb.LikeEscape`). A window on a table
+  without a primary key is an error of `check`. The key of the machine is created atomically. A check of the
+  schema takes a quoted column name; a migration file for MySQL reads backslash escapes.

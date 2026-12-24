@@ -33,3 +33,25 @@ func TestLike(t *testing.T) {
 		}
 	}
 }
+
+// Znak po znaku ucieczki jest dosłowny: wzorzec z tekstu wpisanego przez użytkownika nie rozszerza szukania.
+//
+// REQ: SQLDB-001
+func TestLikeEscape(t *testing.T) {
+	for _, c := range []struct {
+		pattern, text string
+		want          bool
+	}{
+		{"%100!%%", "rabat 100% dziś", true},
+		{"%100!%%", "1000X", false},
+		{"%a!_b%", "a_b", true},
+		{"%a!_b%", "axb", false},
+		{"%!!%", "wow!", true},
+		{"%Ż!%%", "ż%", true},
+		{"%a_b%", "axb", true},
+	} {
+		if got := LikeEscape(c.pattern, c.text, '!'); got != c.want {
+			t.Errorf("LikeEscape(%q, %q) = %v", c.pattern, c.text, got)
+		}
+	}
+}

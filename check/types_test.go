@@ -15,6 +15,7 @@ create table Orders (Id int primary key auto, CustomerId int not null references
 create table Lines (Id int primary key auto, OrderId int not null references Orders on delete cascade,
     Price decimal(12,2), Qty int);
 create table Free (Id int primary key, A int);
+create table NoKey (A int, B text);
 create table Two (Id int primary key, O1 int references Orders, O2 int references Orders);
 `
 
@@ -320,6 +321,7 @@ func TestReviewFindings(t *testing.T) {
 		{"write in a value before the window", "", "on click in [Save] { let $x = sql(delete from Free where Id = 1); new [F]; }", "run.write-before-window"},
 		{"rows of two columns compared", "", "on click in [Save] { if sql(select Id, Price from Lines) < sql(select Id, Price from Lines) { } }", "type.mismatch"},
 		{"unknown property of an event variable", "", "on change in [Name] as $s { let $x = $s.colour; }", "name.unknown-property"},
+		{"window on a table without a key", "form [W] for @NoKey as $rec;\n", "", "name.key-count"},
 	} {
 		if got := typeCodes(t, typesProgram(c.header, c.body)); got != c.want {
 			t.Errorf("%s: got %q, want %q", c.name, got, c.want)

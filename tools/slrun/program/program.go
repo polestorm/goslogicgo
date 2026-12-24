@@ -25,13 +25,28 @@ import (
 )
 
 // LIKE w SQLite zrównuje wielkość tylko liter a–z; własna funkcja like robi to dla każdego alfabetu,
-// więc „ż” znajduje „Żywność” (ADR 0001 pkt 139).
+// więc „ż” znajduje „Żywność” (ADR 0001 pkt 139). Trzeci argument to znak ucieczki z LIKE … ESCAPE, którym
+// maszyna szuka tekstu wpisanego przez użytkownika; sterownik przyjmuje jedną funkcję na nazwę, więc ta sama
+// obsługuje dwa i trzy argumenty.
 func init() {
-	sqlite.MustRegisterDeterministicScalarFunction("like", 2, func(_ *sqlite.FunctionContext, args []driver.Value) (driver.Value, error) {
-		if args[0] == nil || args[1] == nil {
-			return nil, nil
+	sqlite.MustRegisterDeterministicScalarFunction("like", -1, func(_ *sqlite.FunctionContext, args []driver.Value) (driver.Value, error) {
+		if len(args) != 2 && len(args) != 3 {
+			return nil, fmt.Errorf("wrong number of arguments to function like()")
 		}
-		return sqldb.Like(fmt.Sprint(textOf(args[0])), fmt.Sprint(textOf(args[1]))), nil
+		for _, a := range args {
+			if a == nil {
+				return nil, nil
+			}
+		}
+		pattern, value := fmt.Sprint(textOf(args[0])), fmt.Sprint(textOf(args[1]))
+		if len(args) == 2 {
+			return sqldb.Like(pattern, value), nil
+		}
+		escape := []rune(fmt.Sprint(textOf(args[2])))
+		if len(escape) != 1 {
+			return nil, fmt.Errorf("ESCAPE expression must be a single character")
+		}
+		return sqldb.LikeEscape(pattern, value, escape[0]), nil
 	})
 }
 
@@ -85,6 +100,7 @@ type Program struct {
 	KeyDir  string
 	db      *sql.DB
 	dbName  string // nazwa bazy do komunikatów
+	dbKind  string // silnik otwartej bazy: schemat, który zmienił silnik, otwiera bazę od nowa
 	settled string // stan bazy i schematu, dla którego różnice są już rozstrzygnięte
 }
 
@@ -115,7 +131,13 @@ func (p *Program) Build() (http.Handler, error) {
 		}
 		// baza zostaje ta sama między budowami; schemat, który zmienił się od ostatniej budowy, jest z nią
 		// porównywany od nowa (ADR 0001 pkt 164)
+		if p.db != nil && p.dbKind != loaded.Schema.Dialect {
+			// schemat zmienił silnik między budowami: zapytania dla nowego silnika nie mogą iść do starej bazy
+			p.db.Close()
+			p.db = nil
+		}
 		if p.db == nil {
+			p.dbKind = loaded.Schema.Dialect
 			if loaded.Schema.Dialect == "sqlite" {
 				var found *sqldb.Difference
 				if p.db, p.dbName, found, err = open(p.Dir, loaded); err == nil {

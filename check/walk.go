@@ -36,6 +36,12 @@ func (c *fileCheck) run() {
 			}
 			if d.Source != nil {
 				c.source(*d.Source)
+				// rekord okna czyta się, zapisuje i usuwa po kluczu: tabela bez klucza nie może być tabelą okna
+				if d.Source.Table != nil && c.p.schema != nil && !c.p.schemaBad {
+					if t := c.p.schema.Table(d.Source.Table.Text); t != nil && len(t.PrimaryKey) == 0 {
+						c.report(d.Source.Table.Pos, ErrKeyCount, "table %s has no primary key, so a window cannot hold its record", t.Name.Text)
+					}
+				}
 			}
 			if d.Autosave && (d.Source == nil || d.Source.Table == nil) {
 				c.report(d.Name.Pos, ErrAutosave, "autosave needs a window of one record: form [%s] for @Table autosave;", d.Name.Text)

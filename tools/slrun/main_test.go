@@ -1545,3 +1545,63 @@ on click in [Go] {
 		}
 	}
 }
+
+// TestFilterTextIsLiteral: znaki % i _ w tekście, którego użytkownik szuka w kolumnie, znaczą same siebie,
+// a szukanie dalej nie patrzy na wielkość liter.
+//
+// REQ: RUN-043
+func TestFilterTextIsLiteral(t *testing.T) {
+	a := load(t, "contacts")
+	list, err := a.open("CustomersWindow", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, all, err := list.in.Rows("Customers", run.RowsQuery{})
+	if err != nil || all < 3 {
+		t.Fatalf("rows: %d %v", all, err)
+	}
+	for typed, want := range map[string]int{"%": 0, "_": 0, "a%a": 0, "!": 0, "ALFA": 1, "łódź": 1} {
+		column := "Name"
+		if typed == "łódź" {
+			column = "City"
+		}
+		_, n, err := list.in.Rows("Customers", run.RowsQuery{Filters: []run.Filter{{Column: column, Op: "contains", Value: typed}}})
+		if err != nil || n != want {
+			t.Errorf("contains %q: %d rows, want %d (%v)", typed, n, want, err)
+		}
+	}
+}
+
+// TestSchemaChangesEngine: schemat, który między budowami zmienił silnik, nie dostaje bazy otwartej dla
+// poprzedniego; narzędzie bez serwerów odmawia wprost.
+//
+// REQ: RUN-044
+func TestSchemaChangesEngine(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.CopyFS(dir, os.DirFS(filepath.Join("..", "..", "examples", "contacts"))); err != nil {
+		t.Fatal(err)
+	}
+	p := &program.Program{Dir: dir}
+	if _, err := p.Build(); err != nil {
+		t.Fatal(err)
+	}
+	defer p.Close()
+	file := filepath.Join(dir, "schema.sql")
+	schema, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(file, []byte(strings.Replace(string(schema), "schema for sqlite;", "schema for postgresql;", 1)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.Build(); err == nil || !strings.Contains(err.Error(), "postgresql") {
+		t.Fatalf("a build after the schema changed its engine: %v", err)
+	}
+	// po powrocie do SQLite program rusza na swojej bazie
+	if err := os.WriteFile(file, schema, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.Build(); err != nil {
+		t.Fatalf("a build after the schema came back: %v", err)
+	}
+}

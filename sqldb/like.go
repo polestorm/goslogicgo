@@ -9,19 +9,45 @@ import "unicode"
 // registers this function with its driver under the name like, with two arguments (pattern, text); SQLite
 // then uses it for every LIKE (ADR 0001, decision 139). This package links no driver and cannot do it itself.
 func Like(pattern, text string) bool {
-	return like([]rune(pattern), []rune(text))
+	return like(pattern, 0, []rune(text))
+}
+
+// LikeEscape is Like for a pattern written with an escape character (LIKE … ESCAPE): the character after it
+// stands for itself, so with the escape "!" the pattern "100!%" matches only the text "100%". A program
+// registers it with SQLite under the name like with three arguments (pattern, text, escape).
+func LikeEscape(pattern, text string, escape rune) bool {
+	return like(pattern, escape, []rune(text))
+}
+
+// sign to jeden znak wzorca: dosłowny albo % czy _ w znaczeniu wzorca.
+type sign struct {
+	r   rune
+	any bool // % albo _ jako znak wzorca
 }
 
 // like: dopasowanie z nawrotem tylko do ostatniego %, więc czas jest najwyżej iloczynem długości.
-func like(p, s []rune) bool {
+func like(pattern string, escape rune, s []rune) bool {
+	var p []sign
+	literal := false
+	for _, r := range pattern {
+		switch {
+		case literal:
+			p = append(p, sign{r: r})
+			literal = false
+		case escape != 0 && r == escape:
+			literal = true
+		default:
+			p = append(p, sign{r: r, any: r == '%' || r == '_'})
+		}
+	}
 	pi, si := 0, 0
 	star, mark := -1, 0
 	for si < len(s) {
 		switch {
-		case pi < len(p) && p[pi] == '%':
+		case pi < len(p) && p[pi].any && p[pi].r == '%':
 			star, mark = pi, si
 			pi++
-		case pi < len(p) && (p[pi] == '_' || fold(p[pi]) == fold(s[si])):
+		case pi < len(p) && (p[pi].any || fold(p[pi].r) == fold(s[si])):
 			pi++
 			si++
 		case star >= 0:
@@ -31,7 +57,7 @@ func like(p, s []rune) bool {
 			return false
 		}
 	}
-	for pi < len(p) && p[pi] == '%' {
+	for pi < len(p) && p[pi].any && p[pi].r == '%' {
 		pi++
 	}
 	return pi == len(p)

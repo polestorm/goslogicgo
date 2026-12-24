@@ -314,6 +314,7 @@ type program struct {
 
 	forms       map[string]*form.Form // nazwa okna małymi literami; nil, gdy formularzy nie czytamy
 	schema      *schema.Schema
+	schemaBad   bool                             // plik schematu ma błędy: tabelom może brakować tego, co w nim zapisano
 	effectOf    map[*syntax.FuncDecl]effect      // skutki funkcji (pkt 133)
 	results     map[string]typ                   // okno małymi literami → typ wyniku
 	userKeyDone bool                             // userKey już policzony albo właśnie liczony
@@ -394,6 +395,7 @@ func (p *program) readApp() {
 				}
 				s, errs := schema.Parse(src, schema.Options{MaxErrors: p.max})
 				p.schema = s
+				p.schemaBad = len(errs) > 0
 				p.errs[path] = append(p.errs[path], errs...)
 				p.readConnection(app.name, d, s)
 			}

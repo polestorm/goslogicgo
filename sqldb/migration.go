@@ -131,6 +131,10 @@ func stepHead(note string) (id, class string, ok bool) {
 // splitMigration tnie tekst na polecenia przy średnikach, które nie stoją w tekście, nazwie ani komentarzu.
 // Komentarz „-- setting” albo „-- check:” przed poleceniem nadaje mu rodzaj; inne komentarze nic nie znaczą.
 func splitMigration(text string) []statement {
+	// MySQL czyta w tekście znak po ukośniku dosłownie ('a\'b'); pozostałe silniki nie. Silnik stoi w pierwszym
+	// wierszu pliku: „-- slogic migration: nazwa (mysql), …”.
+	head, _, _ := strings.Cut(text, "\n")
+	backslash := strings.Contains(head, "(mysql)")
 	var out []statement
 	var cur strings.Builder
 	kind, step := "", ""
@@ -173,6 +177,10 @@ func splitMigration(text string) []statement {
 		case c == '\'' || c == '"' || c == '`':
 			j := i + 1
 			for j < len(text) {
+				if backslash && c != '`' && text[j] == '\\' {
+					j += 2
+					continue
+				}
 				if text[j] == c {
 					if j+1 < len(text) && text[j+1] == c {
 						j += 2

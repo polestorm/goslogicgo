@@ -2271,3 +2271,17 @@ z nich, które zmieniają zachowanie języka albo maszyny, a nie tylko usuwają 
 - Parser: bajt spoza UTF-8 jest zgłaszany także w napisie i w komentarzu, raz na plik, a poprawnie zapisany
   znak U+FFFD nie jest brany za taki bajt; instrukcja w `rules`, która już dała błąd, nie dostaje drugiego
   w tym samym miejscu; zbyt długi łańcuch nazw w wartości zapytania daje `syntax.too-deep`.
+- **[P] Tekst szukany przez użytkownika jest dosłowny.** Filtr „zawiera” siatki i pole wyboru składały wzorzec
+  `like` wprost z wpisanego tekstu, więc `%` i `_` rozszerzały szukanie („100%” znajdowało „1000X”). Maszyna
+  poprzedza je teraz znakiem ucieczki `!` i pisze `LIKE … ESCAPE '!'` na każdym silniku; funkcja `like` dla
+  SQLite (pkt 139) przyjmuje trzeci argument (`sqldb.LikeEscape`). `like` w zapytaniach programu się nie zmienia:
+  tam wzorzec pisze autor.
+- **[P] Okno na tabeli bez klucza głównego jest błędem sprawdzania** (`name.key-count`): rekord okna czyta się,
+  zapisuje i usuwa po kluczu, a bez niego maszyna pisała polecenia bez warunku.
+- Narzędzie: klucz maszyny powstaje w pliku tymczasowym i dopiero cały dostaje nazwę; schemat, który zmienił
+  silnik między budowami, otwiera bazę od nowa (to drugie poprawione z czytania kodu, bez odtworzenia: wymaga
+  serwera bazy i trybu `-watch`).
+- Schemat i import: warunek `check` przyjmuje kolumnę o nazwie w cudzysłowie (`check ("Order" > 0)`); import
+  czyta podwojony cudzysłów jako część nazwy; plik zmian dla MySQL czyta znak po ukośniku w tekście dosłownie.
+- Nie potwierdziło się: podwójna wymiana identyfikatora sesji przy dwóch równoległych żądaniach
+  (`Session.Changed` oddaje zmianę tylko raz, pod blokadą).

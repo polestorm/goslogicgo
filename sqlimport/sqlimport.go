@@ -165,14 +165,29 @@ func scan(src string, dialect string) [][]token {
 			if c == '[' {
 				closing = ']'
 			}
-			end := strings.IndexByte(src[i+1:], closing)
-			if end < 0 || strings.Contains(src[i+1:i+1+end], "\n") {
+			// podwojony znak zamykający jest częścią nazwy: "a""b" to nazwa a"b
+			var name strings.Builder
+			end := -1
+			for j := i + 1; j < len(src) && src[j] != '\n'; j++ {
+				if src[j] != closing {
+					name.WriteByte(src[j])
+					continue
+				}
+				if closing != ']' && j+1 < len(src) && src[j+1] == closing {
+					name.WriteByte(closing)
+					j++
+					continue
+				}
+				end = j
+				break
+			}
+			if end < 0 {
 				emit('p', string(c), at)
 				i++
 				break
 			}
-			emit('q', src[i+1:i+1+end], at)
-			i += end + 2
+			emit('q', name.String(), at)
+			i = end + 1
 		case c == '$' && dialect != "mysql" && dollarTag(src[i:]) != "":
 			tag := dollarTag(src[i:])
 			end := strings.Index(src[i+len(tag):], tag)

@@ -295,3 +295,25 @@ func TestDollarQuotedCheck(t *testing.T) {
 		t.Errorf("the text in dollars is lost:\n%s", text)
 	}
 }
+
+// Nazwa kolumny w cudzysłowie trafia do warunku check, także gdy jest słowem SQL; podwojony cudzysłów jest
+// częścią nazwy, a nie jej końcem.
+//
+// REQ: IMP-002
+func TestQuotedNamesInChecks(t *testing.T) {
+	_, parsed, text := read(t, []byte("CREATE TABLE t (id integer PRIMARY KEY, \"order\" integer CHECK (\"order\" > 0));\n"), "postgresql")
+	if table := parsed.Table("T"); table == nil || len(table.Checks) != 1 {
+		t.Errorf("the check on a quoted column is lost:\n%s", text)
+	}
+	var names []string
+	for _, statement := range scan("check (\"a\"\"b\" > 0 and `c``d` < 1 and [e] = 2)", "postgresql") {
+		for _, tok := range statement {
+			if tok.kind == 'q' {
+				names = append(names, tok.text)
+			}
+		}
+	}
+	if strings.Join(names, "|") != "a\"b|c`d|e" {
+		t.Errorf("quoted names: %q", names)
+	}
+}
