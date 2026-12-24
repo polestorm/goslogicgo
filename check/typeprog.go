@@ -53,21 +53,11 @@ func (p *program) effects(file *sourceFile, fn *syntax.FuncDecl) effect {
 		}
 	}
 	expr = func(x syntax.Expr) {
+		for _, sub := range children(x) {
+			expr(sub)
+		}
 		switch x := x.(type) {
-		case *syntax.StringLit:
-			if x != nil {
-				for _, part := range x.Parts {
-					expr(part.Expr)
-				}
-			}
-		case *syntax.TableRef:
-			for _, k := range x.Key {
-				expr(k)
-			}
 		case *syntax.CallExpr:
-			for _, a := range x.Args {
-				expr(a)
-			}
 			if f, called := p.function(file, x); called != nil {
 				sub := p.effects(f, called)
 				e.writes, e.waits = e.writes || sub.writes, e.waits || sub.waits
@@ -87,22 +77,6 @@ func (p *program) effects(file *sourceFile, fn *syntax.FuncDecl) effect {
 		case *syntax.NewExpr:
 			e.waits = true
 			block(x.Body)
-		case *syntax.CondExpr:
-			expr(x.Cond)
-			expr(x.Then)
-			expr(x.Else)
-		case *syntax.UnaryExpr:
-			expr(x.X)
-		case *syntax.BinaryExpr:
-			expr(x.X)
-			expr(x.Y)
-		case *syntax.MemberExpr:
-			expr(x.X)
-		case *syntax.IndexExpr:
-			expr(x.X)
-			expr(x.Index)
-		case *syntax.ParenExpr:
-			expr(x.X)
 		}
 	}
 	stmt = func(s syntax.Stmt) {
@@ -226,15 +200,49 @@ func ruleKey(target syntax.Expr) string {
 	return ""
 }
 
-// ruleReads zbiera właściwości, które wyrażenie czyta; row to nazwa wiersza reguły siatki (albo pusta).
-func ruleReads(x syntax.Expr, grid, row string, out map[string]bool) {
+// children: wyrażenia stojące wprost wewnątrz x, dla zapisów, które tylko składają inne wyrażenia: tekst ze
+// wstawkami, rekord po kluczu, wywołanie, warunek, działanie, nazwa po kropce, indeks, nawias. Każde przejście
+// po wyrażeniach bierze je stąd, żeby żadne nie pominęło któregoś z tych zapisów. Zapytanie, pytanie i okno
+// mają własne reguły w każdym przejściu, więc tu ich nie ma.
+func children(x syntax.Expr) []syntax.Expr {
+	var out []syntax.Expr
+	add := func(list ...syntax.Expr) {
+		for _, e := range list {
+			if e != nil {
+				out = append(out, e)
+			}
+		}
+	}
 	switch x := x.(type) {
 	case *syntax.StringLit:
 		if x != nil {
 			for _, part := range x.Parts {
-				ruleReads(part.Expr, grid, row, out)
+				add(part.Expr)
 			}
 		}
+	case *syntax.TableRef:
+		add(x.Key...)
+	case *syntax.CallExpr:
+		add(x.Args...)
+	case *syntax.CondExpr:
+		add(x.Cond, x.Then, x.Else)
+	case *syntax.UnaryExpr:
+		add(x.X)
+	case *syntax.BinaryExpr:
+		add(x.X, x.Y)
+	case *syntax.MemberExpr:
+		add(x.X)
+	case *syntax.IndexExpr:
+		add(x.X, x.Index)
+	case *syntax.ParenExpr:
+		add(x.X)
+	}
+	return out
+}
+
+// ruleReads zbiera właściwości, które wyrażenie czyta; row to nazwa wiersza reguły siatki (albo pusta).
+func ruleReads(x syntax.Expr, grid, row string, out map[string]bool) {
+	switch x := x.(type) {
 	case *syntax.FormRef:
 		out["["+strings.ToLower(x.Name.Text)+"].value"] = true
 	case *syntax.SQLExpr:
@@ -259,24 +267,10 @@ func ruleReads(x syntax.Expr, grid, row string, out map[string]bool) {
 			}
 		}
 		ruleReads(x.X, grid, row, out)
-	case *syntax.CallExpr:
-		for _, a := range x.Args {
-			ruleReads(a, grid, row, out)
+	default:
+		for _, sub := range children(x) {
+			ruleReads(sub, grid, row, out)
 		}
-	case *syntax.CondExpr:
-		ruleReads(x.Cond, grid, row, out)
-		ruleReads(x.Then, grid, row, out)
-		ruleReads(x.Else, grid, row, out)
-	case *syntax.UnaryExpr:
-		ruleReads(x.X, grid, row, out)
-	case *syntax.BinaryExpr:
-		ruleReads(x.X, grid, row, out)
-		ruleReads(x.Y, grid, row, out)
-	case *syntax.IndexExpr:
-		ruleReads(x.X, grid, row, out)
-		ruleReads(x.Index, grid, row, out)
-	case *syntax.ParenExpr:
-		ruleReads(x.X, grid, row, out)
 	}
 }
 
@@ -287,13 +281,10 @@ func (t *typeCheck) ruleTraits(x syntax.Expr) (database, always bool) {
 	walk = func(x syntax.Expr) {
 		switch x := x.(type) {
 		case nil, *syntax.FormRef:
-		case *syntax.StringLit:
-			if x != nil {
-				for _, part := range x.Parts {
-					if part.Expr != nil {
-						walk(part.Expr)
-					}
-				}
+		case *syntax.StringLit, *syntax.CondExpr, *syntax.UnaryExpr, *syntax.BinaryExpr, *syntax.ParenExpr,
+			*syntax.MemberExpr, *syntax.IndexExpr:
+			for _, sub := range children(x) {
+				walk(sub)
 			}
 		case *syntax.SQLExpr:
 			database = true
@@ -304,32 +295,16 @@ func (t *typeCheck) ruleTraits(x syntax.Expr) (database, always bool) {
 			}
 		case *syntax.TableRef:
 			database = true
-			for _, k := range x.Key {
-				walk(k)
+			for _, sub := range children(x) {
+				walk(sub)
 			}
 		case *syntax.CallExpr:
 			if _, fn := t.c.p.function(t.c.f, x); fn != nil {
 				always = true
 			}
-			for _, a := range x.Args {
-				walk(a)
+			for _, sub := range children(x) {
+				walk(sub)
 			}
-		case *syntax.CondExpr:
-			walk(x.Cond)
-			walk(x.Then)
-			walk(x.Else)
-		case *syntax.UnaryExpr:
-			walk(x.X)
-		case *syntax.BinaryExpr:
-			walk(x.X)
-			walk(x.Y)
-		case *syntax.ParenExpr:
-			walk(x.X)
-		case *syntax.MemberExpr:
-			walk(x.X)
-		case *syntax.IndexExpr:
-			walk(x.X)
-			walk(x.Index)
 		case *syntax.VarRef:
 			always = true
 		default:
@@ -366,32 +341,10 @@ func hasQuery(x syntax.Expr) (syntax.Pos, bool) {
 			pos, found = x.Pos, true
 		case *syntax.NewExpr:
 			pos, found = x.Pos, true
-		case *syntax.StringLit:
-			if x != nil {
-				for _, part := range x.Parts {
-					walk(part.Expr)
-				}
+		default:
+			for _, sub := range children(x) {
+				walk(sub)
 			}
-		case *syntax.CallExpr:
-			for _, a := range x.Args {
-				walk(a)
-			}
-		case *syntax.CondExpr:
-			walk(x.Cond)
-			walk(x.Then)
-			walk(x.Else)
-		case *syntax.UnaryExpr:
-			walk(x.X)
-		case *syntax.BinaryExpr:
-			walk(x.X)
-			walk(x.Y)
-		case *syntax.MemberExpr:
-			walk(x.X)
-		case *syntax.IndexExpr:
-			walk(x.X)
-			walk(x.Index)
-		case *syntax.ParenExpr:
-			walk(x.X)
 		}
 	}
 	walk(x)

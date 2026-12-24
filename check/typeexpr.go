@@ -505,35 +505,13 @@ func (t *typeCheck) sqlRules(query syntax.Query) {
 		}
 	}
 	node = func(sources []sqlSource, n syntax.SQLNode) {
+		nodes, subs := sqlParts(n)
+		list(sources, nodes)
+		for _, sub := range subs {
+			sel(sub)
+		}
 		switch n := n.(type) {
-		case *syntax.SQLUnary:
-			node(sources, n.X)
-		case *syntax.SQLBinary:
-			node(sources, n.X)
-			node(sources, n.Y)
-		case *syntax.SQLIsNull:
-			node(sources, n.X)
-		case *syntax.SQLIn:
-			node(sources, n.X)
-			list(sources, n.List)
-			if n.Sub != nil {
-				sel(n.Sub)
-			}
-		case *syntax.SQLBetween:
-			node(sources, n.X)
-			node(sources, n.Low)
-			node(sources, n.High)
-		case *syntax.SQLLike:
-			node(sources, n.X)
-			node(sources, n.Pattern)
-		case *syntax.SQLCase:
-			for _, w := range n.Whens {
-				node(sources, w.Cond)
-				node(sources, w.Then)
-			}
-			node(sources, n.Else)
 		case *syntax.SQLCall:
-			list(sources, n.Args)
 			if n.Func == "coalesce" || n.Func == "nullif" {
 				// wartości jednego typu, jak w skrypcie: liczba obok tekstu daje na każdym silniku co innego
 				var out typ
@@ -556,19 +534,12 @@ func (t *typeCheck) sqlRules(query syntax.Query) {
 				}
 			}
 		case *syntax.SQLCast:
-			node(sources, n.X)
 			if castTypes[strings.ToLower(n.Type.Text)] == "bool" {
 				// tekst każdy silnik czytał inaczej
 				if from := t.sqlNode(sources, n.X); !from.loose() && !from.numeric() && from.k != kBool {
 					t.report(n.Type.Pos, ErrTypeMismatch, "cast as bool takes a number, and this is %s; compare the value instead, as in Name = 'yes'", from)
 				}
 			}
-		case *syntax.SQLSubquery:
-			sel(n.Query)
-		case *syntax.SQLExists:
-			sel(n.Query)
-		case *syntax.SQLParen:
-			node(sources, n.X)
 		}
 	}
 	sel = func(q *syntax.SelectQuery) {

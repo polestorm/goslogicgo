@@ -177,43 +177,62 @@ func (q *queryCheck) node(n syntax.SQLNode, s *scope, aliases bool) {
 		q.column(n, s, aliases)
 	case *syntax.SQLEmpty:
 		q.column(n.Column, s, aliases)
-	case *syntax.SQLUnary:
-		q.node(n.X, s, aliases)
-	case *syntax.SQLBinary:
-		q.node(n.X, s, aliases)
-		q.node(n.Y, s, aliases)
-	case *syntax.SQLIsNull:
-		q.node(n.X, s, aliases)
-	case *syntax.SQLIn:
-		q.node(n.X, s, aliases)
-		q.nodes(n.List, s, aliases)
-		if n.Sub != nil {
-			q.sel(n.Sub, s)
+	default:
+		nodes, subs := sqlParts(n)
+		q.nodes(nodes, s, aliases)
+		for _, sub := range subs {
+			q.sel(sub, s)
 		}
+	}
+}
+
+// sqlParts: to, co stoi wprost wewnątrz zapisu zapytania: jego części i podzapytania. Każde przejście po
+// zapytaniu bierze je stąd, żeby żadne nie pominęło któregoś zapisu.
+func sqlParts(n syntax.SQLNode) (nodes []syntax.SQLNode, subs []*syntax.SelectQuery) {
+	add := func(list ...syntax.SQLNode) {
+		for _, e := range list {
+			if e != nil {
+				nodes = append(nodes, e)
+			}
+		}
+	}
+	sub := func(q *syntax.SelectQuery) {
+		if q != nil {
+			subs = append(subs, q)
+		}
+	}
+	switch n := n.(type) {
+	case *syntax.SQLUnary:
+		add(n.X)
+	case *syntax.SQLBinary:
+		add(n.X, n.Y)
+	case *syntax.SQLIsNull:
+		add(n.X)
+	case *syntax.SQLIn:
+		add(n.X)
+		add(n.List...)
+		sub(n.Sub)
 	case *syntax.SQLBetween:
-		q.node(n.X, s, aliases)
-		q.node(n.Low, s, aliases)
-		q.node(n.High, s, aliases)
+		add(n.X, n.Low, n.High)
 	case *syntax.SQLLike:
-		q.node(n.X, s, aliases)
-		q.node(n.Pattern, s, aliases)
+		add(n.X, n.Pattern)
 	case *syntax.SQLCase:
 		for _, w := range n.Whens {
-			q.node(w.Cond, s, aliases)
-			q.node(w.Then, s, aliases)
+			add(w.Cond, w.Then)
 		}
-		q.node(n.Else, s, aliases)
+		add(n.Else)
 	case *syntax.SQLCall:
-		q.nodes(n.Args, s, aliases)
+		add(n.Args...)
 	case *syntax.SQLCast:
-		q.node(n.X, s, aliases)
+		add(n.X)
 	case *syntax.SQLSubquery:
-		q.sel(n.Query, s)
+		sub(n.Query)
 	case *syntax.SQLExists:
-		q.sel(n.Query, s)
+		sub(n.Query)
 	case *syntax.SQLParen:
-		q.node(n.X, s, aliases)
+		add(n.X)
 	}
+	return nodes, subs
 }
 
 // sqlValues zbiera wartości wzięte ze skryptu, żeby sprawdzić je jak każde inne wyrażenie.
@@ -230,42 +249,12 @@ func sqlValues(query syntax.Query) []syntax.Expr {
 		switch n := n.(type) {
 		case *syntax.SQLValue:
 			out = append(out, n.Expr)
-		case *syntax.SQLUnary:
-			node(n.X)
-		case *syntax.SQLBinary:
-			node(n.X)
-			node(n.Y)
-		case *syntax.SQLIsNull:
-			node(n.X)
-		case *syntax.SQLIn:
-			node(n.X)
-			list(n.List)
-			if n.Sub != nil {
-				sel(n.Sub)
+		default:
+			nodes, subs := sqlParts(n)
+			list(nodes)
+			for _, sub := range subs {
+				sel(sub)
 			}
-		case *syntax.SQLBetween:
-			node(n.X)
-			node(n.Low)
-			node(n.High)
-		case *syntax.SQLLike:
-			node(n.X)
-			node(n.Pattern)
-		case *syntax.SQLCase:
-			for _, w := range n.Whens {
-				node(w.Cond)
-				node(w.Then)
-			}
-			node(n.Else)
-		case *syntax.SQLCall:
-			list(n.Args)
-		case *syntax.SQLCast:
-			node(n.X)
-		case *syntax.SQLSubquery:
-			sel(n.Query)
-		case *syntax.SQLExists:
-			sel(n.Query)
-		case *syntax.SQLParen:
-			node(n.X)
 		}
 	}
 	sel = func(q *syntax.SelectQuery) {
