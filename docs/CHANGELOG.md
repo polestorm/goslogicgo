@@ -271,3 +271,5 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   `run.limit` and is not read to the end (decision 175).
 - 2026-12-24: a decimal parameter that is not stored into a column is cast to a number on MySQL and PostgreSQL,
   so two script values compare as numbers (`sqltext.RenderExact`); `cast(x as bool)` takes a number, not a text.
+- 2026-12-24: an empty field of a new record leaves the column to the database, also a text field of a
+  `not null` column with a default: the window of a record used to store an empty text there (decision 175).

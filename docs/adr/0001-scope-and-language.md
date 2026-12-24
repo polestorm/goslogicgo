@@ -2331,3 +2331,8 @@ z nich, które zmieniają zachowanie języka albo maszyny, a nie tylko usuwają 
   w zapytaniu wymagają wartości jednego typu, jak w skrypcie (dotąd `coalesce($liczba, 'x')` przechodziło
   sprawdzanie, a na PostgreSQL kończyło się błędem bazy). Skutek uboczny zapisu liczby tekstem:
   na MySQL kolumna tekstowa z `'123.45abc'` nie jest już równa liczbie `123.45`.
+- **[U] Puste pole nowego wiersza oznacza wartość domyślną, w oknie rekordu i w siatce tak samo** (Michał,
+  2026-12-24: wariant „A”). Okno rekordu zapisywało w kolumnie `text not null default 'x'` pusty tekst, więc
+  wartość domyślna tekstu nigdy tam nie działała; siatka zostawiała kolumnę bazie. Teraz jedno miejsce pisze
+  wstawienie dla obu (`insertText`): pusta wartość zostawia kolumnę bazie, a pusty tekst w kolumnie `not null`
+  bez wartości domyślnej idzie jako `''`. Zmiana istniejącego rekordu jest bez zmian.

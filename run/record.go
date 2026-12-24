@@ -220,56 +220,26 @@ func (x *exec) action(name string) flow {
 		if !in.isNew && !x.unchanged() {
 			panic(stopped{&UserError{Code: ErrRecordGone, Text: "the record is no longer there"}})
 		}
-		var cols []*schema.Column
-		var args []any
-		for _, c := range in.table.Columns {
-			v := x.recordGet(c.Name.Text)
-			if in.isNew && c.Auto && v == nil {
-				continue
-			}
-			if v == nil && c.NotNull && c.Type.Kind == schema.Text {
-				v = "" // pusty tekst w kolumnie not null idzie do bazy jako '' (spec, rozdz. 12)
-			}
-			if v == nil && in.isNew && c.Default != nil {
-				continue // baza wstawi wartość domyślną
-			}
-			cols = append(cols, c)
-			args = append(args, m.toDB(v))
-		}
-		var b strings.Builder
-		if in.isNew {
-			b.WriteString("INSERT INTO " + m.quote(in.table.Name.Text) + " (")
-			for i, c := range cols {
-				if i > 0 {
-					b.WriteString(", ")
-				}
-				b.WriteString(m.quote(c.Name.Text))
-			}
-			b.WriteString(") VALUES (")
-			for i := range cols {
-				if i > 0 {
-					b.WriteString(", ")
-				}
-				b.WriteString(m.hole(i + 1))
-			}
-			b.WriteString(")")
-		} else {
-			b.WriteString("UPDATE " + m.quote(in.table.Name.Text) + " SET ")
-			for i, c := range cols {
-				if i > 0 {
-					b.WriteString(", ")
-				}
-				b.WriteString(m.quote(c.Name.Text) + " = " + m.hole(i+1))
-			}
-			where, key := m.keyWhere(in.table, in.rec.key(in.table), len(cols))
-			b.WriteString(" WHERE " + where)
-			args = append(args, key...)
-		}
 		var id int64
 		if in.isNew {
-			id = x.insert(in.table, b.String(), args)
-		} else if _, err := x.tx().Exec(b.String(), args); err != nil {
-			x.fail(ErrDatabase, "%v", err)
+			query, args := m.insertText(in.table, func(c *schema.Column) any { return x.recordGet(c.Name.Text) })
+			id = x.insert(in.table, query, args)
+		} else {
+			var sets []string
+			var args []any
+			for _, c := range in.table.Columns {
+				v := x.recordGet(c.Name.Text)
+				if v == nil && c.NotNull && c.Type.Kind == schema.Text {
+					v = "" // pusty tekst w kolumnie not null idzie do bazy jako '' (spec, rozdz. 12)
+				}
+				args = append(args, m.toDB(v))
+				sets = append(sets, m.quote(c.Name.Text)+" = "+m.hole(len(args)))
+			}
+			where, key := m.keyWhere(in.table, in.rec.key(in.table), len(args))
+			query := "UPDATE " + m.quote(in.table.Name.Text) + " SET " + strings.Join(sets, ", ") + " WHERE " + where
+			if _, err := x.tx().Exec(query, append(args, key...)); err != nil {
+				x.fail(ErrDatabase, "%v", err)
+			}
 		}
 		in.wrote = true
 		// rekord po zapisie czytamy z bazy: klucz nadany przez bazę i wartości domyślne

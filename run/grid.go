@@ -465,31 +465,14 @@ func (x *exec) unchangedRow(t *schema.Table, orig *row) bool {
 
 // insertRow wstawia wiersz i oddaje go tak, jak zapisała go baza; link i parent nadają kolumnę powiązania.
 func (x *exec) insertRow(t *schema.Table, r *row, link *schema.Column, parent any) *row {
-	m := x.in.m
-	var cols []string
-	var args []any
-	for _, c := range t.Columns {
-		v, _ := r.get(c.Name.Text)
+	query, args := x.in.m.insertText(t, func(c *schema.Column) any {
 		if link != nil && c == link {
-			v = parent
+			return parent
 		}
-		if v == nil && c.Auto {
-			continue
-		}
-		if v == nil && c.NotNull && c.Type.Kind == schema.Text && c.Default == nil {
-			v = ""
-		}
-		if v == nil {
-			continue // baza wstawi wartość domyślną albo NULL
-		}
-		cols = append(cols, m.quote(c.Name.Text))
-		args = append(args, m.toDB(toColumn(v, c)))
-	}
-	holes := make([]string, len(cols))
-	for i := range cols {
-		holes[i] = m.hole(i + 1)
-	}
-	id := x.insert(t, "INSERT INTO "+m.quote(t.Name.Text)+" ("+strings.Join(cols, ", ")+") VALUES ("+strings.Join(holes, ", ")+")", args)
+		v, _ := r.get(c.Name.Text)
+		return v
+	})
+	id := x.insert(t, query, args)
 	x.in.wrote = true
 	key := make([]any, len(t.PrimaryKey))
 	for i, c := range t.PrimaryKey {

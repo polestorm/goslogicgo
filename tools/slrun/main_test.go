@@ -1795,3 +1795,24 @@ on click in [Go] {
 		}
 	}
 }
+
+// TestNewRecordDefaults: puste pole nowego rekordu zostawia kolumnę bazie, także pole tekstowe kolumny not null
+// z wartością domyślną; bez wartości domyślnej taki tekst idzie jako pusty. Okno rekordu i siatka robią to samo.
+//
+// REQ: RUN-047
+func TestNewRecordDefaults(t *testing.T) {
+	a := small(t, "recorddefaults", map[string]string{
+		"app.slogic":  "database \"d.db\" schema \"schema.sql\";\nstart [W];\n",
+		"schema.sql":  "schema for sqlite;\ncreate table Orders (Id int primary key auto, Status text not null default 'new', Note text not null, Qty int default 3, Extra text);\n",
+		"W.sform.xml": `<form name="W"><edit name="Status"/><edit name="Note"/><number name="Qty"/><edit name="Extra"/><button name="Save" caption="save"/></form>`,
+		"W.slogic":    "form [W] for @Orders as $rec;\non click in [Save] { save; }\n",
+	})
+	w, err := a.open("W", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.must("Save", "click", nil)
+	if got := a.text(`select "Status", "Note", "Qty", coalesce("Extra", 'null') from "Orders"`); got != "new||3|null" {
+		t.Errorf("a new record left empty is stored as %q, want new||3|null", got)
+	}
+}

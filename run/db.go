@@ -508,6 +508,30 @@ func tableKinds(t *schema.Table) map[string]schema.Kind {
 }
 
 // byKey czyta jeden wiersz tabeli po kluczu głównym; nil, gdy go nie ma.
+// insertText pisze polecenie wstawiające nowy wiersz, dla rekordu okna i dla wiersza siatki tak samo (pkt 175):
+// pusta wartość zostawia kolumnę bazie, która wstawi wartość domyślną, numer albo NULL; pusty tekst w kolumnie
+// not null bez wartości domyślnej idzie jako ” (spec, rozdz. 12).
+func (m *Machine) insertText(t *schema.Table, get func(c *schema.Column) any) (string, []any) {
+	var cols, holes []string
+	var args []any
+	for _, c := range t.Columns {
+		v := get(c)
+		if v == nil && !c.Auto && c.NotNull && c.Type.Kind == schema.Text && c.Default == nil {
+			v = ""
+		}
+		if v == nil {
+			continue
+		}
+		args = append(args, m.toDB(toColumn(v, c)))
+		cols = append(cols, m.quote(c.Name.Text))
+		holes = append(holes, m.hole(len(args)))
+	}
+	if len(cols) == 0 && m.dialect != sqltext.MySQL {
+		return "INSERT INTO " + m.quote(t.Name.Text) + " DEFAULT VALUES", nil
+	}
+	return "INSERT INTO " + m.quote(t.Name.Text) + " (" + strings.Join(cols, ", ") + ") VALUES (" + strings.Join(holes, ", ") + ")", args
+}
+
 // formatTime zapisuje datę; godzinę dopisuje tylko wtedy, gdy nie jest północą.
 func formatTime(v time.Time) string {
 	if h, m, s := v.Clock(); h == 0 && m == 0 && s == 0 {
