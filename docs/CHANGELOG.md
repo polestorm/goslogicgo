@@ -257,3 +257,5 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   lookup is literal (`%` and `_` no longer widen the search; new `sqldb.LikeEscape`). A window on a table
   without a primary key is an error of `check`. The key of the machine is created atomically. A check of the
   schema takes a quoted column name; a migration file for MySQL reads backslash escapes.
+- 2026-12-24: a decimal with a fraction goes to MySQL and PostgreSQL as a text, so the server stores every digit
+  (decision 175); it used to go as a floating-point number.

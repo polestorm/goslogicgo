@@ -1605,3 +1605,42 @@ func TestSchemaChangesEngine(t *testing.T) {
 		t.Fatalf("a build after the schema came back: %v", err)
 	}
 }
+
+// TestExactDecimals: liczba z ułamkiem trafia do MySQL i PostgreSQL dokładnie, także gdy ma więcej cyfr, niż
+// mieści liczba zmiennoprzecinkowa; w warunku zapytania porównuje się jak liczba.
+//
+// REQ: RUN-045
+func TestExactDecimals(t *testing.T) {
+	a := small(t, "exactdecimals", map[string]string{
+		"app.slogic":  "database \"d.db\" schema \"schema.sql\";\nstart [W];\n",
+		"schema.sql":  "schema for sqlite;\ncreate table Rates (Id int primary key, Rate decimal(20,8), Small decimal(10,2));\n",
+		"seed.sql":    "insert into \"Rates\" (\"Id\", \"Rate\", \"Small\") values (1, 0, 0);\n",
+		"W.sform.xml": `<form name="W"><number name="Back" decimals="8"/><number name="Found"/><button name="Go" caption="go"/></form>`,
+		"W.slogic": `form [W];
+on click in [Go] {
+  let $rate: decimal = 1234567890.12345678;
+  let $small: decimal = 0.1 + 0.2;
+  sql(update Rates set Rate = $rate, Small = $small where Id = 1);
+  [Back] = sql(select Rate from Rates where Id = 1);
+  [Found] = sql(select count(*) from Rates where Small = $small and Rate > $rate - 0.5 and Rate < $rate + 0.5);
+}
+`,
+	})
+	w, err := a.open("W", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.must("Go", "click", nil)
+	if w.props["found.value"] != int64(1) {
+		t.Errorf("the row is not found by its decimal values: %v", w.props["found.value"])
+	}
+	if a.engine == "sqlite" {
+		return // SQLite przechowuje liczbę z ułamkiem binarnie
+	}
+	if got := a.scalar(`select count(*) from "Rates" where "Rate" = 1234567890.12345678 and "Small" = 0.3`); got != int64(1) {
+		t.Errorf("the stored numbers are not exact: %v", a.text(`select "Rate", "Small" from "Rates"`))
+	}
+	if got := text(w.props["back.value"]); got != "1234567890.12345678" {
+		t.Errorf("read back: %v", got)
+	}
+}

@@ -2285,3 +2285,8 @@ z nich, które zmieniają zachowanie języka albo maszyny, a nie tylko usuwają 
   czyta podwojony cudzysłów jako część nazwy; plik zmian dla MySQL czyta znak po ukośniku w tekście dosłownie.
 - Nie potwierdziło się: podwójna wymiana identyfikatora sesji przy dwóch równoległych żądaniach
   (`Session.Changed` oddaje zmianę tylko raz, pod blokadą).
+- **[U] Liczba dziesiętna idzie do MySQL i PostgreSQL jako tekst** (Michał, 2026-12-24: „zgoda, liczby dziesiętne
+  jako tekst”). Maszyna liczy dokładnie (pkt 113), ale liczbę z ułamkiem wysyłała do bazy jako liczbę
+  zmiennoprzecinkową, która gubi cyfry po kilkunastej (`1234567890.12345678` w `decimal(20,8)`). Serwer czyta
+  liczbę z tekstu dokładnie; warunki zapytań działają jak dotąd (sprawdzone na MySQL 9.6 i PostgreSQL 19).
+  SQLite zostaje bez zmian, bo i tak przechowuje takie liczby binarnie.

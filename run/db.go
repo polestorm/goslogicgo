@@ -86,6 +86,11 @@ func (m *Machine) toDB(v any) any {
 		if n, ok := v.Int64(); ok {
 			return n
 		}
+		if m.dialect != sqltext.SQLite {
+			// serwer czyta liczbę z tekstu dokładnie; liczba zmiennoprzecinkowa gubi cyfry po kilkunastej
+			// (pkt 113, 175). SQLite i tak przechowuje takie liczby binarnie.
+			return v.String()
+		}
 		f, _ := strconv.ParseFloat(v.String(), 64)
 		return f
 	case time.Time:
