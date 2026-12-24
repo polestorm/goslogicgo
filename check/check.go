@@ -487,5 +487,3 @@ func codeFunction(name string) (syntax.SQLFunction, bool) {
 	}
 	return fn, true
 }
-
-func readFile(dir fs.FS, name string) ([]byte, error) { return fs.ReadFile(dir, name) }

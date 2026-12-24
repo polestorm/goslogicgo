@@ -17,7 +17,6 @@ type record struct{}
 // windowRef to inne okno, nazwane blokiem „as $w { … }”.
 type windowRef struct {
 	host Window
-	unit *check.Unit
 }
 
 // keyOf zamienia argument otwarcia okna na wartości klucza.
@@ -87,6 +86,20 @@ func (x *exec) unchanged() bool {
 			}
 			return name
 		})
+}
+
+// reading kończy czytanie danych dla okna (strona siatki, podpowiedzi pola wyboru); wołane przez defer. Zamyka
+// transakcję bez zapisu, a zatrzymanie maszyny zamienia na błąd: clear zeruje wtedy wyniki.
+func (in *Instance) reading(err *error, clear func()) {
+	in.end(false)
+	if r := recover(); r != nil {
+		stop, ok := r.(stopped)
+		if !ok {
+			panic(r)
+		}
+		clear()
+		*err = stop.err
+	}
 }
 
 // unchangedSince czyta wiersz ponownie po kluczu, z blokadą, i porównuje z tym, co okno o nim wie: read daje
@@ -438,7 +451,7 @@ func (x *exec) open(window syntax.Name, key []syntax.Expr, isNew bool, as *synta
 		if body == nil || as == nil {
 			return nil
 		}
-		x.scopes = append(x.scopes, map[string]*variable{strings.ToLower(as.Text): {windowRef{child, unit}}})
+		x.scopes = append(x.scopes, map[string]*variable{strings.ToLower(as.Text): {windowRef{child}}})
 		f := x.block(body)
 		x.scopes = x.scopes[:len(x.scopes)-1]
 		if f != flowNext {
@@ -584,16 +597,7 @@ func (in *Instance) Rows(grid string, q RowsQuery) (rows []GridRow, total int, e
 	in.mu.Lock()
 	defer in.mu.Unlock()
 	x := &exec{in: in, unit: in.unit, left: in.m.opts.MaxSteps}
-	defer func() {
-		in.end(false)
-		if r := recover(); r != nil {
-			stop, ok := r.(stopped)
-			if !ok {
-				panic(r)
-			}
-			rows, total, err = nil, 0, stop.err
-		}
-	}()
+	defer in.reading(&err, func() { rows, total = nil, 0 })
 	b := in.grids[strings.ToLower(grid)]
 	if b == nil || in.closed {
 		return nil, 0, nil
@@ -888,16 +892,7 @@ func (in *Instance) Find(finder, typed string) (found []Lookup, err error) {
 	in.mu.Lock()
 	defer in.mu.Unlock()
 	x := &exec{in: in, unit: in.unit, left: in.m.opts.MaxSteps}
-	defer func() {
-		in.end(false)
-		if r := recover(); r != nil {
-			stop, ok := r.(stopped)
-			if !ok {
-				panic(r)
-			}
-			found, err = nil, stop.err
-		}
-	}()
+	defer in.reading(&err, func() { found = nil })
 	t, shown := in.m.finder(in.unit, in, finder)
 	if t == nil || in.closed {
 		return nil, nil

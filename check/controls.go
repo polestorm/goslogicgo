@@ -1,6 +1,7 @@
 package check
 
 import (
+	"io/fs"
 	"sort"
 	"strings"
 
@@ -25,7 +26,7 @@ func (p *program) loadForms(read form.Reader) {
 	sort.Strings(names)
 	for _, name := range names {
 		file := p.windows[name]
-		src, err := readFile(p.dir, file)
+		src, err := fs.ReadFile(p.dir, file)
 		if err == nil {
 			var f *form.Form
 			if f, err = read(file, src); err == nil {

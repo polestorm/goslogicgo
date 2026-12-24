@@ -777,10 +777,7 @@ func text(v any) string {
 		}
 		return "false"
 	case time.Time:
-		if h, m, s := v.Clock(); h == 0 && m == 0 && s == 0 {
-			return v.Format("2006-01-02")
-		}
-		return v.Format("2006-01-02 15:04:05")
+		return formatTime(v)
 	case control:
 		return v.name
 	}

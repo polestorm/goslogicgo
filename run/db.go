@@ -102,10 +102,7 @@ func (m *Machine) toDB(v any) any {
 		f, _ := strconv.ParseFloat(v.String(), 64)
 		return f
 	case time.Time:
-		if h, min, s := v.Clock(); h == 0 && min == 0 && s == 0 {
-			return v.Format("2006-01-02")
-		}
-		return v.Format("2006-01-02 15:04:05")
+		return formatTime(v)
 	case bool:
 		if m.dialect == sqltext.SQLite {
 			if v {
@@ -511,6 +508,14 @@ func tableKinds(t *schema.Table) map[string]schema.Kind {
 }
 
 // byKey czyta jeden wiersz tabeli po kluczu głównym; nil, gdy go nie ma.
+// formatTime zapisuje datę; godzinę dopisuje tylko wtedy, gdy nie jest północą.
+func formatTime(v time.Time) string {
+	if h, m, s := v.Clock(); h == 0 && m == 0 && s == 0 {
+		return v.Format("2006-01-02")
+	}
+	return v.Format("2006-01-02 15:04:05")
+}
+
 // keyWhere pisze warunek „klucz główny równy key” i jego parametry; from to liczba parametrów, które
 // polecenie ma już przed nim.
 func (m *Machine) keyWhere(t *schema.Table, key []any, from int) (string, []any) {

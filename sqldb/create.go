@@ -182,8 +182,8 @@ func model(s *schema.Schema, engine ds.Engine) *ds.Schema {
 					nc.Default = &ds.Default{Kind: ds.DefaultNumber, Text: d.Text}
 				case "text":
 					nc.Default = &ds.Default{Kind: ds.DefaultText, Text: d.Text}
-				case "bool", "true", "false":
-					yes := strings.EqualFold(d.Text, "true") || d.Kind == "true"
+				case "bool":
+					yes := strings.EqualFold(d.Text, "true")
 					if engine == ds.SQLite {
 						nc.Default = &ds.Default{Kind: ds.DefaultNumber, Text: map[bool]string{true: "1", false: "0"}[yes]}
 					} else {

@@ -408,16 +408,12 @@ func TestErrors(t *testing.T) {
 		`let $n = 9223372036854775807; $n = $n + 1;`:  ErrOverflow,
 		`let $n = 3037000500; $n = $n * $n;`:          ErrOverflow,
 		`let $n = -9223372036854775807; $n = $n - 2;`: ErrOverflow,
-		`[A] = round(1e30);`:                          "",
 		`[A] = round(99999999999999999999.5);`:        ErrOverflow,
 		`[Day] = addYears(today(), 9000);`:            ErrOverflow,
 		`[Day] = date(2026, 2, 30);`:                  ErrOverflow,
 		`[Day] = date(2026, 13, 1);`:                  ErrOverflow,
 		`first;`:                                      ErrInternal,
 	} {
-		if strings.Contains(body, "1e30") {
-			continue
-		}
 		_, err := click(t, body)
 		var e *Error
 		if !errors.As(err, &e) || e.Code != want || e.File != "W.slogic" || e.Pos.Line != 2 {
