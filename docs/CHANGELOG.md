@@ -248,3 +248,8 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   the event (`run.database`) and is no longer read as 0. An alias of the select list in `having` is written as
   its expression, so the query runs on PostgreSQL. A dollar-quoted text in a check of an imported schema keeps
   its content.
+- 2026-12-24: more fixes after the review (decision 175). `check` no longer reports a window variable read by a
+  grid query as declared twice, reads a query in parentheses as rows, reports an unknown word after a grid or
+  after a variable that names a control, and counts `sql(delete …)` used as a value as a write. The parser
+  reports an invalid UTF-8 byte inside texts and comments too, once for a file, and gives one error for a wrong
+  statement in `rules`.

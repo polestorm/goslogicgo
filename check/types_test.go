@@ -306,3 +306,23 @@ func TestLoginTypes(t *testing.T) {
 		}
 	}
 }
+
+// TestReviewFindings: poprawne programy, które sprawdzanie odrzucało, i pomyłki, które przepuszczało
+// (przegląd z 2026-12-24, ADR 0001 pkt 175).
+//
+// REQ: TYPE-001, TYPE-002
+func TestReviewFindings(t *testing.T) {
+	for _, c := range []struct{ name, header, body, want string }{
+		// zmienna okna czytana w zapytaniu siatki, które sprawdzanie liczy przed deklaracjami
+		{"window variable in a grid query", "form [W] for @Orders as $rec;\ngrid [Lines] for sql(select Id, Price + $limit as P from Lines);\n", "let $limit: int = 5;", ""},
+		{"row loop in parentheses", "", "on click in [Save] { for $r in (sql(select Price from Lines)) { } }", ""},
+		{"unknown column of a grid", "", "on click in [Save] { let $x = [Lines].Nope; }", "name.unknown-property"},
+		{"write in a value before the window", "", "on click in [Save] { let $x = sql(delete from Free where Id = 1); new [F]; }", "run.write-before-window"},
+		{"rows of two columns compared", "", "on click in [Save] { if sql(select Id, Price from Lines) < sql(select Id, Price from Lines) { } }", "type.mismatch"},
+		{"unknown property of an event variable", "", "on change in [Name] as $s { let $x = $s.colour; }", "name.unknown-property"},
+	} {
+		if got := typeCodes(t, typesProgram(c.header, c.body)); got != c.want {
+			t.Errorf("%s: got %q, want %q", c.name, got, c.want)
+		}
+	}
+}

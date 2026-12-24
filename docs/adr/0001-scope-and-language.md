@@ -2262,3 +2262,12 @@ z nich, które zmieniają zachowanie języka albo maszyny, a nie tylko usuwają 
 - Pętla po siatce idzie w kolejności pokazanej strony (była kolejność napisów kluczy: 1, 10, 11, 2).
 - Alias z listy `select` użyty w `having` trafia do zapytania jako swoje wyrażenie, bo PostgreSQL nie zna tam
   aliasów (SQLite i MySQL je znały, więc program działał tylko na nich).
+- Sprawdzanie programu (`check`), poprawki bez zmiany języka: zmienna okna czytana w zapytaniu siatki nie daje
+  już fałszywego „declared twice”; zapytanie w nawiasie to dalej wiersze (`for $r in (sql(…))`); nieznane słowo
+  po siatce (`[Siatka].Kolumna`) i po zmiennej, która wskazuje kontrolkę (`on change in [X] as $s`, `$s.colour`),
+  jest błędem `name.unknown-property`; `sql(delete …)` użyte jako wartość liczy się jako zapis przed oknem
+  (pkt 133). Zgłoszenie o porównywaniu zapytań (`sql(…) < sql(…)`) nie potwierdziło się: zapytanie o jednej
+  kolumnie jest w wyrażeniu wartością, więc takie porównanie jest poprawne.
+- Parser: bajt spoza UTF-8 jest zgłaszany także w napisie i w komentarzu, raz na plik, a poprawnie zapisany
+  znak U+FFFD nie jest brany za taki bajt; instrukcja w `rules`, która już dała błąd, nie dostaje drugiego
+  w tym samym miejscu; zbyt długi łańcuch nazw w wartości zapytania daje `syntax.too-deep`.

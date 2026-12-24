@@ -51,6 +51,9 @@ func (t *typeCheck) expr(x syntax.Expr) typ {
 		return t.call(x)
 	case *syntax.SQLExpr:
 		t.sqlValues(x)
+		if x.Verb != "" && x.Verb != "select" {
+			t.written = true // także jako wartość: let $n = sql(delete …)
+		}
 		if sel, ok := x.Query.(*syntax.SelectQuery); ok {
 			cols, open := t.selectColumns(sel)
 			return typ{k: kRows, cols: cols, open: open}
@@ -119,7 +122,7 @@ func (t *typeCheck) expr(x syntax.Expr) typ {
 		}
 		return typ{}
 	case *syntax.ParenExpr:
-		return t.value(x.X)
+		return t.expr(x.X) // nawias nie zmienia tego, czym jest wyrażenie: zapytanie w nawiasie to dalej wiersze
 	}
 	return typ{}
 }
@@ -160,7 +163,7 @@ func (t *typeCheck) binary(x *syntax.BinaryExpr) typ {
 		}
 		return typ{k: kBool}
 	case "<", "<=", ">", ">=":
-		if !comparable(a, b) || a.k == kBool || b.k == kBool || a.k == kRow || b.k == kRow || a.k == kControl || b.k == kControl {
+		if !comparable(a, b) || a.k == kBool || b.k == kBool || a.k == kRow || b.k == kRow || a.k == kRows || b.k == kRows || a.k == kControl || b.k == kControl {
 			return mismatch(hint)
 		}
 		return typ{k: kBool}
@@ -235,6 +238,10 @@ func (t *typeCheck) member(m *syntax.MemberExpr) typ {
 			}
 			if k.Rows && k.Value {
 				return t.lookupColumn(x, m)
+			}
+			// słowo po [Kontrolka] sprawdził już etap nazw; po zmiennej, która wskazuje kontrolkę, nikt
+			if _, direct := m.X.(*syntax.FormRef); !direct {
+				t.report(m.Name.Pos, ErrUnknownProperty, "[%s] (%s) has no %s", x.ctl.Name, x.ctl.Kind, m.Name.Text)
 			}
 		}
 		return typ{}

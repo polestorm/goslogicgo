@@ -73,6 +73,9 @@ func (p *program) effects(file *sourceFile, fn *syntax.FuncDecl) effect {
 				e.writes, e.waits = e.writes || sub.writes, e.waits || sub.waits
 			}
 		case *syntax.SQLExpr:
+			if x.Verb != "" && x.Verb != "select" {
+				e.writes = true
+			}
 			for _, v := range sqlValues(x.Query) {
 				expr(v)
 			}
@@ -148,15 +151,7 @@ func (p *program) effects(file *sourceFile, fn *syntax.FuncDecl) effect {
 			expr(s.Target)
 			expr(s.Source)
 		case *syntax.ExprStmt:
-			switch x := s.X.(type) {
-			case *syntax.SQLExpr:
-				if x.Verb != "" && x.Verb != "select" {
-					e.writes = true
-				}
-				expr(x)
-			default:
-				expr(s.X)
-			}
+			expr(s.X)
 		}
 	}
 	block(fn.Body)

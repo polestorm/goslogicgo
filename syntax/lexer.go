@@ -20,6 +20,7 @@ type lexer struct {
 	// sqlWord mówi, że poprzedni token to słowo sql.
 	sqlDepth int
 	sqlWord  bool
+	badUTF8  bool // zgłoszono już bajt spoza UTF-8
 }
 
 func newLexer(src string, start Pos, errs *errorList) *lexer {
@@ -50,6 +51,12 @@ func (l *lexer) next() rune {
 		return -1
 	}
 	r, size := utf8.DecodeRuneInString(l.src[l.off:])
+	if r == utf8.RuneError && size == 1 && !l.badUTF8 {
+		// bajt, który nie jest znakiem UTF-8, także w napisie i w komentarzu; jedno zgłoszenie na plik.
+		// Poprawnie zapisany znak U+FFFD ma trzy bajty i tu nie trafia.
+		l.badUTF8 = true
+		l.errs.add(l.pos(), ErrBadChar, "the file is not valid UTF-8 here")
+	}
 	l.off += size
 	if r == '\n' {
 		l.line++
@@ -257,11 +264,10 @@ func (l *lexer) scan() (Token, bool) {
 			return tok(Concat)
 		}
 	}
-	if r == utf8.RuneError {
-		l.errs.add(start, ErrBadChar, "the file is not valid UTF-8 here")
-	} else {
-		l.errs.add(start, ErrBadChar, "unexpected character %q", string(r))
+	if size := len(l.src[begin:l.off]); r == utf8.RuneError && size == 1 {
+		return Token{}, false // zgłosił to już next
 	}
+	l.errs.add(start, ErrBadChar, "unexpected character %q", string(r))
 	return Token{}, false
 }
 

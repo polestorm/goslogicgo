@@ -495,9 +495,11 @@ func (p *parser) parseRules() Decl {
 	for !p.at(RBrace) && !p.at(EOF) {
 		pos := p.tok().Pos
 		p.guarded(true, func() {
+			before := len(p.errs.errs)
 			if assign, ok := p.parseStmt().(*AssignStmt); ok {
 				d.Rules = append(d.Rules, assign)
-			} else {
+			} else if len(p.errs.errs) == before {
+				// instrukcja, która już dała błąd, nie dostaje drugiego w tym samym miejscu
 				p.report(pos, ErrRuleNotAssignment, "a rules block holds assignments only")
 			}
 		})

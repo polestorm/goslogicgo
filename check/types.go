@@ -233,7 +233,11 @@ func (t *typeCheck) lookup(name syntax.Name) typ {
 		}
 	}
 	t.report(name.Pos, ErrUnknownVariable, "there is no variable $%s here", name.Text)
-	t.scopes[len(t.scopes)-1][key] = typ{} // jedno zgłoszenie na nazwę
+	if !t.quiet && !t.silent {
+		// jedno zgłoszenie na nazwę; cichy przebieg niczego nie zgłosił, więc nie zostawia też śladu, który
+		// późniejsza deklaracja wzięłaby za drugą
+		t.scopes[len(t.scopes)-1][key] = typ{}
+	}
 	return typ{}
 }
 
@@ -687,15 +691,7 @@ func (t *typeCheck) stmt(s syntax.Stmt) {
 	case *syntax.FillStmt:
 		t.fill(s)
 	case *syntax.ExprStmt:
-		switch x := s.X.(type) {
-		case *syntax.SQLExpr:
-			t.sqlValues(x)
-			if x.Verb != "" && x.Verb != "select" {
-				t.written = true
-			}
-		default:
-			t.expr(s.X)
-		}
+		t.expr(s.X)
 	}
 }
 

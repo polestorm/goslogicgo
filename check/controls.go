@@ -168,7 +168,7 @@ func (c *fileCheck) property(m *syntax.MemberExpr, assigned bool) {
 			c.report(m.Name.Pos, ErrNotVariable,
 				"[%s].%s cannot change while the form is open; name it in the form file: var=\"%s\"", ctl.Name, word, word)
 		}
-	case k.Rows:
+	case k.Rows && k.Value:
 		// kolumna rekordu, na który wskazuje pole wyboru; sprawdzi ją etap typów
 	default:
 		c.report(m.Name.Pos, ErrUnknownProperty, "[%s] (%s) has no %s", ctl.Name, ctl.Kind, m.Name.Text)

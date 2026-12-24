@@ -759,7 +759,11 @@ func (p *parser) parseScriptMembers(x Expr) Expr {
 	for n := 0; p.at(Dot); n++ {
 		t := p.peekTok(1)
 		quoted := QuotedName(t)
-		if (t.Kind != Ident && t.Kind != Keyword && !quoted) || n > maxChain {
+		if n > maxChain {
+			p.report(t.Pos, ErrTooDeep, "more than %d names in one chain", maxChain)
+			panic(stopParsing{})
+		}
+		if t.Kind != Ident && t.Kind != Keyword && !quoted {
 			p.advance()
 			p.sqlUnexpected("a name after \".\"")
 		}
