@@ -263,3 +263,5 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   and in `sql( … )`, because the engines disagreed on how to make a whole number of it.
 - 2026-12-24: `cast(x as bool)` and `cast(x as date)` mean the same on every engine (decision 175): a number
   other than zero is true, also a negative one and also on PostgreSQL, and a date loses its time on SQLite too.
+- 2026-12-24: division by zero in a query (`/`, `div`, `mod`) gives an empty value on every engine (decision
+  175); PostgreSQL used to stop the query and MySQL in strict mode stopped a write.

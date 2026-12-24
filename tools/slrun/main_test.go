@@ -1671,3 +1671,40 @@ on click in [Go] {
 		t.Errorf("cast as bool finds %v rows and cast as date %v, want 1 and 1", w.props["yes.value"], w.props["same.value"])
 	}
 }
+
+// TestDivisionByZeroInQuery: dzielenie przez zero w zapytaniu daje na każdym silniku pustą wartość, także
+// w div, w mod i w zapisie; nie przerywa zapytania.
+//
+// REQ: SQLT-006
+func TestDivisionByZeroInQuery(t *testing.T) {
+	a := small(t, "divzero", map[string]string{
+		"app.slogic":  "database \"d.db\" schema \"schema.sql\";\nstart [W];\n",
+		"schema.sql":  "schema for sqlite;\ncreate table Lines (Id int primary key, Total decimal(10,2), Qty int, Price decimal(10,2), Part int);\n",
+		"seed.sql":    "insert into \"Lines\" (\"Id\", \"Total\", \"Qty\") values (1, 10, 4);\ninsert into \"Lines\" (\"Id\", \"Total\", \"Qty\") values (2, 10, 0);\n",
+		"W.sform.xml": `<form name="W"><number name="Empty"/><number name="Whole"/><number name="Rest"/><number name="Saved"/><number name="One" decimals="2"/><button name="Go" caption="go"/></form>`,
+		"W.slogic": `form [W];
+on click in [Go] {
+  let $zero = 0;
+  [Empty] = sql(select count(*) from Lines where Total / Qty is null);
+  [Whole] = sql(select count(*) from Lines where div(10, Qty) is null);
+  [Rest] = sql(select count(*) from Lines where mod(10, Qty) is null and Total / $zero is null);
+  sql(update Lines set Price = Total / Qty, Part = div(10, Qty) where true);
+  [Saved] = sql(select count(*) from Lines where Price is null and Part is null);
+  [One] = sql(select Price from Lines where Id = 1);
+}
+`,
+	})
+	w, err := a.open("W", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.must("Go", "click", nil)
+	for _, name := range []string{"empty", "whole", "rest", "saved"} {
+		if w.props[name+".value"] != int64(1) {
+			t.Errorf("%s: %v rows, want 1", name, w.props[name+".value"])
+		}
+	}
+	if got := text(w.props["one.value"]); got != "2.5" && got != "2.50" {
+		t.Errorf("10 / 4 saved as %v", got)
+	}
+}

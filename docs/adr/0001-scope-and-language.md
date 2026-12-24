@@ -2299,3 +2299,10 @@ z nich, które zmieniają zachowanie języka albo maszyny, a nie tylko usuwają 
   od zera: MySQL zawijał liczby ujemne (`CAST AS UNSIGNED`), SQLite oddawał liczbę zamiast 0 albo 1, a PostgreSQL
   odmawiał kolumnie `int` (`cannot cast type bigint to boolean`). Kolumna, która już jest `bool`, przechodzi bez
   zmiany. `cast(x as date)` na SQLite ucina godzinę (`DATE(x)`), jak na pozostałych silnikach.
+- **[U] Dzielenie przez zero w zapytaniu daje wszędzie pustą wartość** (Michał, 2026-12-24: „tak”). Dotyczy `/`,
+  `div` i `mod` w `sql( … )`. SQLite dawał ją zawsze; PostgreSQL przerywał całe zapytanie, a MySQL w trybie
+  ścisłym przerywał zapis (`update … set X = A / B`, błąd 1365). Dzielnik idzie przez `NULLIF(…, 0)`. W samym
+  skrypcie dzielenie przez zero dalej zatrzymuje zdarzenie (`run.divide-by-zero`).
+- **[U] `date(rok, miesiąc, dzień)` z dniem, którego nie ma, zostaje znaną różnicą** (ta sama decyzja): w zapytaniu
+  SQLite i MySQL dają pustą wartość, PostgreSQL przerywa zapytanie. Wyrównanie wymagałoby długiego warunku
+  w każdym zapytaniu z tą funkcją, a to rzadka pomyłka autora. W skrypcie taka data jest błędem.

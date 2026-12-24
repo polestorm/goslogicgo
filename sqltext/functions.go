@@ -77,16 +77,18 @@ func (r *renderer) call(n *syntax.SQLCall) {
 		case SQLite:
 			seq("(CAST(", 0, " AS INTEGER) / CAST(", 1, " AS INTEGER))")
 		case MySQL:
-			seq("(", 0, " DIV ", 1, ")")
+			seq("(", 0, " DIV NULLIF(", 1, ", 0))")
 		default:
-			seq("(CAST(", 0, " AS BIGINT) / CAST(", 1, " AS BIGINT))")
+			seq("(CAST(", 0, " AS BIGINT) / NULLIF(CAST(", 1, " AS BIGINT), 0))")
 		}
 	case "mod":
 		switch d {
 		case SQLite:
 			seq("(CAST(", 0, " AS INTEGER) % CAST(", 1, " AS INTEGER))")
+		case MySQL:
+			seq("MOD(", 0, ", NULLIF(", 1, ", 0))")
 		default:
-			seq("MOD(", 0, ", ", 1, ")")
+			seq("MOD(CAST(", 0, " AS BIGINT), NULLIF(CAST(", 1, " AS BIGINT), 0))")
 		}
 	case "today", "current_date":
 		// data przychodzi z zewnątrz jak w kodzie, żeby today() znaczyło wszędzie to samo
@@ -118,7 +120,8 @@ func (r *renderer) call(n *syntax.SQLCall) {
 			seq("CAST(", 0, " + (", 1, ") * INTERVAL '1 "+unit+"' AS DATE)")
 		}
 	case "date":
-		// data z roku, miesiąca i dnia (pkt 137); dla dnia, którego nie ma, silniki odpowiadają różnie
+		// data z roku, miesiąca i dnia (pkt 137); dla dnia, którego nie ma, silniki odpowiadają różnie: SQLite
+		// i MySQL dają pustą wartość, PostgreSQL przerywa zapytanie (znana różnica, pkt 175)
 		switch d {
 		case SQLite:
 			seq("DATE(PRINTF('%04d-%02d-%02d', ", 0, ", ", 1, ", ", 2, "))")

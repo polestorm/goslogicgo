@@ -12,3 +12,4 @@ Status: przyjęte
 | SQLT-003 | Nazwy tabel, kolumn i aliasów są zapisane w cudzysłowie silnika, w pisowni z deklaracji, bez względu na pisownię w zapytaniu (pkt 67). |
 | SQLT-004 | Parametr zapisywany wprost w kolumnie przez `insert` albo `update` jest oznaczony (`Param.Stored`), a gdy kolumna to tekst `not null`, także `Param.EmptyText`, żeby maszyna zapisała pustą wartość jak `save` (pkt 135). |
 | SQLT-005 | `cast(x as bool)` i `cast(x as date)` znaczą to samo na każdym silniku: liczba różna od zera (także ujemna) to prawda, a data z godziną traci godzinę (pkt 175). |
+| SQLT-006 | Dzielenie przez zero w zapytaniu (`/`, `div`, `mod`) daje na każdym silniku pustą wartość, także w zapisie, i nie przerywa zapytania (pkt 175). |

@@ -567,9 +567,22 @@ func (r *renderer) binary(n *syntax.SQLBinary) {
 		r.w("ROUND(CAST(")
 		r.node(n.X)
 		r.w(map[Dialect]string{SQLite: " AS REAL) / ", MySQL: " AS DECIMAL(38,10)) / ", PostgreSQL: " AS NUMERIC) / "}[r.d])
-		r.w("(")
-		r.node(n.Y)
-		r.w("), 10)")
+		// dzielenie przez zero daje wszędzie pustą wartość (pkt 175), jak w SQLite: PostgreSQL przerywał
+		// zapytanie zawsze, a MySQL w trybie ścisłym przy zapisie
+		switch r.d {
+		case MySQL:
+			r.w("NULLIF(")
+			r.node(n.Y)
+			r.w(", 0), 10)")
+		case PostgreSQL:
+			r.w("NULLIF(CAST(")
+			r.node(n.Y)
+			r.w(" AS NUMERIC), 0), 10)")
+		default:
+			r.w("(")
+			r.node(n.Y)
+			r.w("), 10)")
+		}
 		return
 	}
 	op, ok := operators[n.Op]

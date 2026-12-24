@@ -85,8 +85,8 @@ func TestGolden(t *testing.T) {
 		{
 			`select Total / Qty, Name || '!', div(Qty, 2), mod(Qty, 2), round(Total), round(Total, 1) from Orders join Customers on Customers.Id = CustomerId where Total != 0`,
 			`SELECT ROUND(CAST("Total" AS REAL) / ("Qty"), 10), ("Name" || ?), (CAST("Qty" AS INTEGER) / CAST(2 AS INTEGER)), (CAST("Qty" AS INTEGER) % CAST(2 AS INTEGER)), CAST(ROUND("Total") AS INTEGER), ROUND("Total", 1) FROM "Orders" JOIN "Customers" ON ("Customers"."Id" = "CustomerId") WHERE ("Total" <> 0)`,
-			"SELECT ROUND(CAST(`Total` AS DECIMAL(38,10)) / (`Qty`), 10), CONCAT(`Name`, ?), (`Qty` DIV 2), MOD(`Qty`, 2), CAST(ROUND(`Total`) AS SIGNED), ROUND(`Total`, 1) FROM `Orders` JOIN `Customers` ON (`Customers`.`Id` = `CustomerId`) WHERE (`Total` <> 0)",
-			`SELECT ROUND(CAST("Total" AS NUMERIC) / ("Qty"), 10), ("Name" || $1), (CAST("Qty" AS BIGINT) / CAST(2 AS BIGINT)), MOD("Qty", 2), CAST(ROUND(CAST("Total" AS NUMERIC)) AS BIGINT), ROUND(CAST("Total" AS NUMERIC), 1) FROM "Orders" JOIN "Customers" ON ("Customers"."Id" = "CustomerId") WHERE ("Total" <> 0)`,
+			"SELECT ROUND(CAST(`Total` AS DECIMAL(38,10)) / NULLIF(`Qty`, 0), 10), CONCAT(`Name`, ?), (`Qty` DIV NULLIF(2, 0)), MOD(`Qty`, NULLIF(2, 0)), CAST(ROUND(`Total`) AS SIGNED), ROUND(`Total`, 1) FROM `Orders` JOIN `Customers` ON (`Customers`.`Id` = `CustomerId`) WHERE (`Total` <> 0)",
+			`SELECT ROUND(CAST("Total" AS NUMERIC) / NULLIF(CAST("Qty" AS NUMERIC), 0), 10), ("Name" || $1), (CAST("Qty" AS BIGINT) / NULLIF(CAST(2 AS BIGINT), 0)), MOD(CAST("Qty" AS BIGINT), NULLIF(CAST(2 AS BIGINT), 0)), CAST(ROUND(CAST("Total" AS NUMERIC)) AS BIGINT), ROUND(CAST("Total" AS NUMERIC), 1) FROM "Orders" JOIN "Customers" ON ("Customers"."Id" = "CustomerId") WHERE ("Total" <> 0)`,
 		},
 		{
 			`select year(Day), addDays(Day, 3), addMonths(Day, $a), daysBetween(Day, today()), length(Name) from Orders join Customers on Customers.Id = CustomerId where Day < current_date`,

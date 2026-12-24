@@ -566,8 +566,8 @@ Listę z opisami i liczbą argumentów podaje narzędziom `syntax.Vocab()`. Jedn
 |---|---|
 | Puste wartości | `coalesce(a, b)`, `nullif(a, b)` |
 | Tekst | `upper(t)`, `lower(t)`, `trim(t)`, `length(t)`, `replace(t, a, b)`; w zapytaniu także `substring(t from 1 for 3)` |
-| Liczby | `abs(n)`, `round(n, 2)`, `div(a, b)`, `mod(a, b)` (tylko liczby całkowite, [175](adr/0001-scope-and-language.md#175)); `/` zawsze daje liczbę dziesiętną ([112](adr/0001-scope-and-language.md#112)), z 10 miejscami po przecinku ([113](adr/0001-scope-and-language.md#113)) |
-| Daty | `today()`, `date(rok, miesiąc, dzień)`, `weekday(d)` (1 = poniedziałek, 7 = niedziela; [137](adr/0001-scope-and-language.md#137)), `year(d)`, `month(d)`, `day(d)`, `addDays(d, n)`, `addMonths(d, n)`, `addYears(d, n)`, `daysBetween(a, b)` |
+| Liczby | `abs(n)`, `round(n, 2)`, `div(a, b)`, `mod(a, b)` (tylko liczby całkowite, [175](adr/0001-scope-and-language.md#175)); `/` zawsze daje liczbę dziesiętną ([112](adr/0001-scope-and-language.md#112)), z 10 miejscami po przecinku ([113](adr/0001-scope-and-language.md#113)); dzielenie przez zero zatrzymuje zdarzenie w skrypcie, a w zapytaniu daje pustą wartość ([175](adr/0001-scope-and-language.md#175)) |
+| Daty | `today()`, `date(rok, miesiąc, dzień)`, `weekday(d)` (1 = poniedziałek, 7 = niedziela; [137](adr/0001-scope-and-language.md#137)), `year(d)`, `month(d)`, `day(d)`, `addDays(d, n)`, `addMonths(d, n)`, `addYears(d, n)`, `daysBetween(a, b)`; dzień, którego nie ma, jest błędem w skrypcie, a w zapytaniu daje pustą wartość na SQLite i MySQL i błąd na PostgreSQL ([175](adr/0001-scope-and-language.md#175)) |
 | Tylko w kodzie | `passwordHash(hasło)`: zapis hasła do kolumny; `passwordVerify(hasło, zapis)`: tak albo nie ([143](adr/0001-scope-and-language.md#143)); `sha256(t)`: skrót SHA-256 tekstu w UTF-8, 64 małe cyfry szesnastkowe, do sum kontrolnych i starych baz; `md5(t)`: skrót MD5, 32 cyfry, wyłącznie do czytania starych baz |
 | Tylko w zapytaniu | `current_date`, `current_timestamp`, `extract(year from d)`, `cast(x as typ)`, `count`, `sum`, `min`, `max`, `avg` |
 
