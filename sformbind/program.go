@@ -347,8 +347,8 @@ func (a *window) Refresh(grid string) error { return a.w.Refresh(grid) }
 
 // Ask shows the question in the window of sform that the attribute confirm uses.
 func (a *window) Ask(q run.Question) (run.Answer, error) {
-	reply := a.w.Choose(sform.Question{Text: q.Text, Title: q.Title, Kind: q.Kind, Answers: q.Answers,
-		Yes: q.Yes, No: q.No, Cancel: q.Cancel, Skip: q.Skip})
+	reply := a.w.Ask(sform.Question{Text: q.Text, Title: q.Title, Kind: q.Kind, Answers: q.Answers,
+		Yes: q.Yes, No: q.No, Cancel: q.Cancel, Skip: q.Skip}).Reply
 	switch reply {
 	case sform.ReplyYes:
 		return run.Yes, nil
@@ -360,7 +360,7 @@ func (a *window) Ask(q run.Question) (run.Answer, error) {
 
 // Message shows the message in the same window, with one button.
 func (a *window) Message(m run.Message) error {
-	a.w.Choose(sform.Question{Text: m.Text, Title: m.Title, Kind: m.Kind, Answers: "ok", Yes: m.OK, Skip: m.Skip})
+	a.w.Ask(sform.Question{Text: m.Text, Title: m.Title, Kind: m.Kind, Answers: "ok", Yes: m.OK, Skip: m.Skip})
 	return nil
 }
 
