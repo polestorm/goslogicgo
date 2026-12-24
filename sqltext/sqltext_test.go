@@ -69,6 +69,13 @@ func TestGolden(t *testing.T) {
 			`SELECT "c"."Name", SUM("o"."Total") AS "Spent" FROM "Customers" AS "c" LEFT JOIN "Orders" AS "o" ON ("o"."CustomerId" = "c"."Id") WHERE (("c"."City" = $1) AND ("o"."Paid" = TRUE)) GROUP BY "c"."Name" HAVING (SUM("o"."Total") > 100.50) ORDER BY "Spent" DESC, "c"."Name" LIMIT 10`,
 		},
 		{
+			// cast na bool i date znaczy to samo na każdym silniku (pkt 175)
+			`select cast(Qty as bool), cast(Paid as bool), cast(Day as date) from Orders`,
+			`SELECT (("Qty") <> 0), "Paid", DATE("Day") FROM "Orders"`,
+			"SELECT ((`Qty`) <> 0), `Paid`, CAST(`Day` AS DATE) FROM `Orders`",
+			`SELECT (CAST("Qty" AS NUMERIC) <> 0), "Paid", CAST("Day" AS DATE) FROM "Orders"`,
+		},
+		{
 			// alias z listy select w having: w tekście stoi jego wyrażenie, bo PostgreSQL nie zna tam aliasów
 			`select CustomerId, sum(Total) as Spent from Orders group by CustomerId having spent > 100 order by spent`,
 			`SELECT "CustomerId", SUM("Total") AS "Spent" FROM "Orders" GROUP BY "CustomerId" HAVING ((SUM("Total")) > 100) ORDER BY "Spent"`,

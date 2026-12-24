@@ -261,3 +261,5 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   (decision 175); it used to go as a floating-point number.
 - 2026-12-24: `div` and `mod` take whole numbers only (decision 175); a decimal argument is a type error in code
   and in `sql( … )`, because the engines disagreed on how to make a whole number of it.
+- 2026-12-24: `cast(x as bool)` and `cast(x as date)` mean the same on every engine (decision 175): a number
+  other than zero is true, also a negative one and also on PostgreSQL, and a date loses its time on SQLite too.

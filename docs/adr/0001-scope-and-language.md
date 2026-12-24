@@ -2295,3 +2295,7 @@ z nich, które zmieniają zachowanie języka albo maszyny, a nie tylko usuwają 
   (`div(7.9, 2)` to 3 na SQLite i MySQL, 4 na PostgreSQL; `mod(7.9, 5)` to 2 na SQLite i 2.9 na pozostałych).
   Odrzucone: obcinanie ułamka na każdym silniku tak samo (dzieje się po cichu) i sam opis różnicy. Pole liczbowe
   formularza przechodzi sprawdzanie; czy jego wartość jest całkowita, sprawdza maszyna przy liczeniu.
+- **[P] `cast(x as bool)` i `cast(x as date)` znaczą to samo na każdym silniku.** Prawda to każda liczba różna
+  od zera: MySQL zawijał liczby ujemne (`CAST AS UNSIGNED`), SQLite oddawał liczbę zamiast 0 albo 1, a PostgreSQL
+  odmawiał kolumnie `int` (`cannot cast type bigint to boolean`). Kolumna, która już jest `bool`, przechodzi bez
+  zmiany. `cast(x as date)` na SQLite ucina godzinę (`DATE(x)`), jak na pozostałych silnikach.

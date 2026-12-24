@@ -1644,3 +1644,30 @@ on click in [Go] {
 		t.Errorf("read back: %v", got)
 	}
 }
+
+// TestCastAgrees: cast na bool i na date daje to samo na każdym silniku: liczba ujemna to prawda, a data
+// z godziną traci godzinę.
+//
+// REQ: SQLT-005
+func TestCastAgrees(t *testing.T) {
+	a := small(t, "castagrees", map[string]string{
+		"app.slogic":  "database \"d.db\" schema \"schema.sql\";\nstart [W];\n",
+		"schema.sql":  "schema for sqlite;\ncreate table Events (Id int primary key, Delta int, At datetime);\n",
+		"seed.sql":    "insert into \"Events\" (\"Id\", \"Delta\", \"At\") values (1, -1, '2024-01-05 10:00:00');\ninsert into \"Events\" (\"Id\", \"Delta\", \"At\") values (2, 0, '2024-01-06 00:00:00');\n",
+		"W.sform.xml": `<form name="W"><number name="Yes"/><number name="Same"/><button name="Go" caption="go"/></form>`,
+		"W.slogic": `form [W];
+on click in [Go] {
+  [Yes] = sql(select count(*) from Events where cast(Delta as bool) = true);
+  [Same] = sql(select count(*) from Events where cast(At as date) = date(2024, 1, 5));
+}
+`,
+	})
+	w, err := a.open("W", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.must("Go", "click", nil)
+	if w.props["yes.value"] != int64(1) || w.props["same.value"] != int64(1) {
+		t.Errorf("cast as bool finds %v rows and cast as date %v, want 1 and 1", w.props["yes.value"], w.props["same.value"])
+	}
+}

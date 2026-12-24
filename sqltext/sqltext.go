@@ -628,6 +628,33 @@ func (r *renderer) cast(n *syntax.SQLCast) {
 	if strings.ToLower(n.Type.Text) != "decimal" {
 		size = ""
 	}
+	switch kind := strings.ToLower(n.Type.Text); {
+	case kind == "bool":
+		// prawda to każda liczba różna od zera. CAST AS UNSIGNED w MySQL zawijał liczby ujemne, CAST AS INTEGER
+		// w SQLite zostawiał liczbę, a nie 0 albo 1, a CAST AS BOOLEAN w PostgreSQL nie przyjmuje bigint.
+		if c, ok := n.X.(*syntax.SQLColumn); ok {
+			if _, col := r.column(c); col != nil && col.Type.Kind == schema.Bool {
+				r.node(n.X) // kolumna jest już wartością logiczną
+				return
+			}
+		}
+		if r.d == PostgreSQL {
+			r.w("(CAST(")
+			r.node(n.X)
+			r.w(" AS NUMERIC) <> 0)")
+			return
+		}
+		r.w("((")
+		r.node(n.X)
+		r.w(") <> 0)")
+		return
+	case kind == "date" && r.d == SQLite:
+		// CAST AS TEXT zostawiłby godzinę; DATE ucina ją tak jak CAST AS DATE w pozostałych silnikach
+		r.w("DATE(")
+		r.node(n.X)
+		r.w(")")
+		return
+	}
 	r.w("CAST(")
 	r.node(n.X)
 	r.w(" AS ", t[r.d], size, ")")
