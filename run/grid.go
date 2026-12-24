@@ -321,7 +321,11 @@ func (x *exec) rowEvent(grid, event string, args map[string]any) flow {
 		in.nextRow++
 		key = fmt.Sprintf("new/%d", in.nextRow)
 		// Wartość domyślną ze schematu, która jest stałą, wiersz dostaje od razu, żeby użytkownik ją widział.
-		for _, col := range in.unit.Form.Control(grid).Columns {
+		ctl := in.unit.Form.Control(grid)
+		if ctl == nil {
+			x.fail(ErrInternal, "the form has no grid %s", grid)
+		}
+		for _, col := range ctl.Columns {
 			var v any
 			if t != nil {
 				if c := t.Column(col.Name); c != nil && c.Default != nil {
@@ -520,7 +524,7 @@ func (x *exec) insertRow(t *schema.Table, r *row, link *schema.Column, parent an
 	for i, c := range t.PrimaryKey {
 		key[i], _ = r.get(c.Name.Text)
 		if key[i] == nil && c.Auto {
-			key[i] = id
+			key[i] = x.newKey(id)
 		}
 	}
 	if stored := x.byKey(t, key); stored != nil {

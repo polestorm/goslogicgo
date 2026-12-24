@@ -2306,3 +2306,10 @@ z nich, które zmieniają zachowanie języka albo maszyny, a nie tylko usuwają 
 - **[U] `date(rok, miesiąc, dzień)` z dniem, którego nie ma, zostaje znaną różnicą** (ta sama decyzja): w zapytaniu
   SQLite i MySQL dają pustą wartość, PostgreSQL przerywa zapytanie. Wyrównanie wymagałoby długiego warunku
   w każdym zapytaniu z tą funkcją, a to rzadka pomyłka autora. W skrypcie taka data jest błędem.
+- **[P] Drobne poprawki z tego samego przeglądu.** `coalesce` z trzema i więcej wartościami sprawdza typy każdej
+  (dotąd tylko dla dwóch, a wynik nie miał typu). Drugi wiersz `database …;` w `app.slogic` jest błędem
+  `program.database` (dotąd drugi schemat po cichu zastępował pierwszy). Gdy baza nie poda klucza nowego wiersza,
+  zdarzenie się zatrzymuje (`run.database`), bo wiersz zostałby „nowy” i następny zapis dopisałby go drugi raz.
+  Tekst dodany do wartości, która nie jest tekstem, zatrzymuje zdarzenie zamiast ją zgubić. Nie zmienione:
+  `detail … of` bez kontroli klucza obcego (maszyna tego zapisu jeszcze nie wykonuje, pkt 157; kontrola przyjdzie
+  razem z nim).

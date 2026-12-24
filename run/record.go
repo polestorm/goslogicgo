@@ -260,7 +260,7 @@ func (x *exec) action(name string) flow {
 		for i, c := range in.table.PrimaryKey {
 			key[i] = x.recordGet(c.Name.Text)
 			if key[i] == nil && c.Auto {
-				key[i] = id
+				key[i] = x.newKey(id)
 			}
 		}
 		if r := x.byKey(in.table, key); r != nil {

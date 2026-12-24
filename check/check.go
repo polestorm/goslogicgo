@@ -26,6 +26,7 @@ const (
 	ErrNoDatabase        = "program.no-database"     // a table or a query in a program without database …;
 	ErrSchemaFile        = "program.schema-file"     // the schema file named in app.slogic cannot be read
 	ErrConnection        = "program.connection"      // connection.ini is wrong, or disagrees with app.slogic or the schema
+	ErrDatabaseTwice     = "program.database"        // database …; stands twice in app.slogic
 	ErrRunMode           = "program.runmode"         // runmode in app.slogic names an unknown mode or stands twice
 	ErrProgramName       = "program.name"            // the name or version in app.slogic is empty, composed or repeated
 	ErrLogin             = "program.login"           // login [Window] in app.slogic stands twice or names the start window
@@ -386,6 +387,11 @@ func (p *program) readApp() {
 				}
 				hasLogin = true
 			case *syntax.DatabaseDecl:
+				if p.hasDatabase {
+					// drugi schemat po cichu zastępowałby pierwszy
+					p.report(app.name, d.Pos, ErrDatabaseTwice, "the program file names the database once")
+					continue
+				}
 				p.hasDatabase = true
 				path := literal(d.Schema)
 				src, err := fs.ReadFile(p.dir, path)

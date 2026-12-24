@@ -71,15 +71,18 @@ func liveDatabase(t *testing.T, engine, example string) *sql.DB {
 		t.Fatalf("%s: %v", create, err)
 	}
 	db, err := sql.Open(driver, own)
-	if err != nil {
-		t.Fatal(err)
-	}
 	t.Cleanup(func() {
-		db.Close()
+		// także gdy własnej bazy nie udało się otworzyć: założona baza znika, a połączenie z serwerem się zamyka
+		if db != nil {
+			db.Close()
+		}
 		if _, err := server.Exec("DROP DATABASE " + name); err != nil {
 			t.Errorf("drop %s: %v", name, err)
 		}
 		server.Close()
 	})
+	if err != nil {
+		t.Fatal(err)
+	}
 	return db
 }

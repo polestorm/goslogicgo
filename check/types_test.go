@@ -323,6 +323,8 @@ func TestReviewFindings(t *testing.T) {
 		{"unknown property of an event variable", "", "on change in [Name] as $s { let $x = $s.colour; }", "name.unknown-property"},
 		{"div of a decimal", "", "on click in [Save] { let $n = div($rec.Total, 2) + mod(7, 2.5); }", "type.mismatch type.mismatch"},
 		{"div of a decimal in a query", "", "on click in [Save] { let $n = sql(select div(Total, 2) + mod(Qty, 2.5) + div(Qty, 2) + mod(round(Total), 3) from Orders where Id = 1); }", "type.mismatch type.mismatch"},
+		{"coalesce of three", "", "on click in [Save] { let $n: int = coalesce($rec.Qty, 2, \"x\"); let $t: text = coalesce($rec.Qty, 2, 3); }", "type.mismatch type.mismatch"},
+		{"text plus number", "", "on click in [Save] { let $t = \"a\" + 5; }", "type.mismatch"},
 		{"window on a table without a key", "form [W] for @NoKey as $rec;\n", "", "name.key-count"},
 	} {
 		if got := typeCodes(t, typesProgram(c.header, c.body)); got != c.want {

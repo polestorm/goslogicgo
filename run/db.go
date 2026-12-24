@@ -500,6 +500,15 @@ func (x *exec) byKeyLocked(t *schema.Table, key []any, lock bool) *row {
 
 // insert wstawia wiersz i oddaje klucz nadany przez bazę albo 0. PostgreSQL nie podaje klucza ostatniego
 // wiersza, więc tam pytamy o niego w samym poleceniu (returning).
+// newKey: klucz, który baza nadała nowemu wierszowi. Zero znaczy, że baza go nie podała; taki wiersz zostałby
+// w oknie „nowym” i następny zapis dopisałby go drugi raz, więc zdarzenie się zatrzymuje.
+func (x *exec) newKey(id int64) int64 {
+	if id == 0 {
+		x.fail(ErrDatabase, "the database gave no key for the new row")
+	}
+	return id
+}
+
 func (x *exec) insert(t *schema.Table, query string, args []any) int64 {
 	m := x.in.m
 	if m.dialect == sqltext.PostgreSQL && len(t.PrimaryKey) == 1 && t.PrimaryKey[0].Auto {

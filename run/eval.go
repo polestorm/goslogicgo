@@ -634,7 +634,11 @@ func (x *exec) binary(e *syntax.BinaryExpr) any {
 		return nil // rachunek z pustym daje puste (pkt 68)
 	}
 	if s, ok := a.(string); ok && e.Op == "+" {
-		t, _ := b.(string)
+		t, ok := b.(string)
+		if !ok {
+			// sprawdzanie odrzuca tekst + liczba; tu trafia tylko wartość o typie nieznanym przed uruchomieniem
+			x.fail(ErrInternal, "a text and a value of type %T cannot be added", b)
+		}
 		if len(s)+len(t) > maxText {
 			x.fail(ErrLimit, "a text longer than %d bytes", maxText)
 		}

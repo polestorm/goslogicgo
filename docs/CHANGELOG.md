@@ -265,3 +265,5 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   other than zero is true, also a negative one and also on PostgreSQL, and a date loses its time on SQLite too.
 - 2026-12-24: division by zero in a query (`/`, `div`, `mod`) gives an empty value on every engine (decision
   175); PostgreSQL used to stop the query and MySQL in strict mode stopped a write.
+- 2026-12-24: `coalesce` checks the types of all its values, a second `database …;` line in `app.slogic` is the
+  error `program.database`, and an insert for which the database gives no key stops the event (decision 175).

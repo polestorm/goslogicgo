@@ -154,6 +154,10 @@ func TestProgramRules(t *testing.T) {
 			"A.sform.xml": file("<form/>"), "B.sform.xml": file("<form/>"),
 			"app.slogic": file("database \"x\" schema \"schema.sql\";\n"), "schema.sql": file("schema for sqlite;\n"),
 		}, "app.slogic program.start-required"},
+		{"database named twice", fstest.MapFS{
+			"A.sform.xml": file("<form/>"), "schema.sql": file("schema for sqlite;\n"), "other.sql": file("schema for sqlite;\n"),
+			"app.slogic": file("database \"x\" schema \"schema.sql\";\ndatabase \"y\" schema \"other.sql\";\n"),
+		}, "app.slogic program.database"},
 		{"program name composed", fstest.MapFS{
 			"A.sform.xml": file("<form/>"), "app.slogic": file("program \"A {1}\";\n"),
 		}, "app.slogic program.name"},

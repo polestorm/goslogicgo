@@ -404,13 +404,19 @@ func (t *typeCheck) builtin(x *syntax.CallExpr, args []typ) typ {
 		need(1, "a date", day)
 		return typ{k: kInt}
 	case "coalesce", "nullif":
-		if len(args) == 2 && !comparable(args[0], args[1]) {
-			t.report(exprPos(x.Args[1]), ErrTypeMismatch, "%s takes two values of the same type, and these are %s and %s", x.Name.Text, args[0], args[1])
+		// coalesce bierze dwie wartości albo więcej; każda następna ma pasować do poprzednich
+		if len(args) < 2 {
 			return typ{}
 		}
-		if len(args) == 2 {
-			return join(args[0], args[1])
+		out := args[0]
+		for i := 1; i < len(args); i++ {
+			if !comparable(out, args[i]) {
+				t.report(exprPos(x.Args[i]), ErrTypeMismatch, "%s takes values of the same type, and these are %s and %s", x.Name.Text, out, args[i])
+				return typ{}
+			}
+			out = join(out, args[i])
 		}
+		return out
 	}
 	return typ{}
 }
