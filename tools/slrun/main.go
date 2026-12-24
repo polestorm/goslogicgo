@@ -37,7 +37,10 @@ func main() {
 	debug := flag.Bool("debug", false, "show the debugging log in forms with a <debug> element")
 	schema := flag.String("schema", "stop", "a database that differs from the schema: stop (write migration.sql), ignore, or apply the changes that lose no data")
 	flag.Parse()
-	if flag.NArg() == 2 && flag.Arg(0) == "migrate" {
+	if flag.NArg() >= 1 && flag.Arg(0) == "migrate" {
+		if flag.NArg() != 2 {
+			usage()
+		}
 		if err := migrate(flag.Arg(1)); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)

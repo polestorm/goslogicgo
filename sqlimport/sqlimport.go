@@ -179,8 +179,10 @@ func scan(src string, dialect string) [][]token {
 			stop := len(src)
 			if end >= 0 {
 				stop = i + len(tag) + end + len(tag)
+				emit('s', src[i+len(tag):i+len(tag)+end], at)
+			} else {
+				emit('p', "$", at) // niedomknięty napis: znak, którego warunek nie przyjmie, zamiast pustego tekstu
 			}
-			emit('s', "", at)
 			line += strings.Count(src[i:stop], "\n")
 			i = stop
 		case c >= '0' && c <= '9':

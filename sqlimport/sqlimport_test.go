@@ -285,3 +285,13 @@ func TestSakila(t *testing.T) {
 		})
 	}
 }
+
+// Napis w dolarach z PostgreSQL trafia do warunku ze swoją treścią; niedomknięty nie daje warunku z pustym napisem.
+//
+// REQ: IMP-002
+func TestDollarQuotedCheck(t *testing.T) {
+	_, parsed, text := read(t, []byte("CREATE TABLE t (id integer PRIMARY KEY, state text CHECK (state = $$active$$), kind text CHECK (kind = $k$a'b$k$));\n"), "postgresql")
+	if table := parsed.Table("T"); table == nil || len(table.Checks) != 2 || !strings.Contains(text, "'active'") || !strings.Contains(text, "'a''b'") {
+		t.Errorf("the text in dollars is lost:\n%s", text)
+	}
+}
