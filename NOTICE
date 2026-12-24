@@ -8,6 +8,11 @@ SQLite driver, which is not part of this product:
 
   modernc.org/sqlite (BSD 3-Clause License), https://gitlab.com/cznic/sqlite
 
+It also links two modules of the same family and licence, which turn the Markdown notes and the Mermaid diagrams
+of forms into HTML:
+
+  github.com/polestorm/gomdgo, github.com/polestorm/gomermaidgo (Apache License 2.0)
+
 Its tests also link two drivers, to run the examples on live servers:
 
   github.com/go-sql-driver/mysql (Mozilla Public License 2.0), https://github.com/go-sql-driver/mysql

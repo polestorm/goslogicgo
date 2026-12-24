@@ -2223,3 +2223,22 @@ Próba z 2026-12-23 (Chrome, pośrednik testowy obcinający ścieżkę, `login` 
 na jednym hoście): logowanie, przejście do drugiego programu i powrót działają, osoba zostaje zalogowana. Strony
 adresują wszystko względnie, więc opcja ścieżki nie jest na razie potrzebna.
 
+#### 174
+
+**[U] Notatki markdown i diagramy mermaid w programach** (Michał, 2026-12-24: „zgoda” na wariant A). Formularz
+programu może mieć `<note format="markdown">` (tekst z listami i wyróżnieniami, diagram jako blok
+```` ```mermaid ````) i `<note format="mermaid">` (sam diagram; gosformgo ADR 0021 pkt 8 i 9). Rysuje je
+narzędzie, które uruchamia program: `slrun` i `slogic run` podłączają gomdgo v0.2.1 i gomermaidgo v0.3.3 (wydane,
+podpisane tagi; v0.1.1 gomdgo, którego używa demo sform, nie ma podpisu). Diagram powstaje po stronie serwera jako
+SVG w stronie; diagram z błędem zostaje pokazany jako kod z komunikatem.
+
+- Jeden `slrun` dla wszystkich programów, zawsze z konwerterem. Odrzucone: dwa pliki (chudy i pełny), bo wspólny
+  `slrun` dla kilku programów (pkt 169 i 170) przestałby być oczywisty. Znacznik kompilacji dla budujących
+  samodzielnie odłożony do czasu cięższych modułów (wydruk do PDF, gosformgo ADR 0064).
+- Koszt, 2026-12-24, macOS arm64, `-trimpath -ldflags="-s -w"`: `slrun` 26,6 MB zamiast 22,0 MB (o 4,6 MB więcej).
+- [P] Biblioteka nie dostaje zależności: `sformbind.Markdown` to zaczep, który ustawia narzędzie; konwerter leży
+  w `tools/slrun/program/markdown.go` (kopia w `cmd/slogic`, pilnuje `TestSharedToolFiles`). Edytor, który
+  uruchamia programy przez pakiet `program`, dostaje go razem z nim.
+- [P] Język slogic się nie zmienia: treść notatki od programu (`[Note].text`) jest źródłem markdown albo diagramu
+  tak jak w sform.
+- Przykład: `examples/issues` (lista, grupa „Obieg zgłoszenia”).

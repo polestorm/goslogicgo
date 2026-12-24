@@ -25,6 +25,22 @@
   <buttons>
     <button name="New" caption="Nowe zgłoszenie"/>
   </buttons>
+  <!-- Notatka z diagramem: format="mermaid" rysuje sam diagram, format="markdown" tekst z listami
+       i wyróżnieniami (diagram jest w nim blokiem ```mermaid). Rysuje je narzędzie, które uruchamia program. -->
+  <group caption="Obieg zgłoszenia" collapsible="true" collapsed="true">
+    <note format="markdown">
+      Zgłoszenie zaczyna jako **otwarte**. Przyciski w oknie zgłoszenia przenoszą je dalej:
+
+      ```mermaid
+      stateDiagram-v2
+        [*] --> otwarta
+        otwarta --> w_toku: Podejmij
+        otwarta --> zamknięta: Zamknij zgłoszenie
+        w_toku --> zamknięta: Zamknij zgłoszenie
+        zamknięta --> otwarta: Otwórz ponownie
+      ```
+    </note>
+  </group>
   <!-- Dziennik debugowania: widać go tylko po uruchomieniu z -debug. -->
   <debug lines="8"/>
 </form>

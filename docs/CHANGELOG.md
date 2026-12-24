@@ -238,3 +238,7 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   host name no longer sign each other's users out (`Sessions.For`).
 - 2026-12-24: `slogic build` without `-connection` removes a `connection.ini` that an earlier build left in the
   package and says so, so that an old password does not travel. `sformbind` follows sform's `Window.Ask`.
+- 2026-12-24: decision 174. Forms of a program may hold Markdown notes and Mermaid diagrams
+  (`<note format="markdown">`, `<note format="mermaid">`): `slrun` and `slogic run` draw them with gomdgo v0.2.1
+  and gomermaidgo v0.3.3 through the new hook `sformbind.Markdown`. `slrun` grows from 22.0 to 26.6 MB. The
+  example `issues` shows the flow of an issue as a diagram.

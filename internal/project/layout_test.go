@@ -205,6 +205,7 @@ func TestSharedToolFiles(t *testing.T) {
 	for _, pair := range [][2]string{
 		{filepath.Join("cmd", "slogic", "show.go"), filepath.Join("tools", "slrun", "show.go")},
 		{filepath.Join("cmd", "slogic", "session.go"), filepath.Join("tools", "slrun", "program", "session.go")},
+		{filepath.Join("cmd", "slogic", "markdown.go"), filepath.Join("tools", "slrun", "program", "markdown.go")},
 		{filepath.Join("cmd", "slogic", "restart_unix.go"), filepath.Join("tools", "slrun", "restart_unix.go")},
 		{filepath.Join("cmd", "slogic", "restart_windows.go"), filepath.Join("tools", "slrun", "restart_windows.go")},
 	} {

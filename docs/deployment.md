@@ -10,7 +10,7 @@ One file, `slrun` (`slrun.exe` on Windows), and the directory of every program n
 
 ```
 slogic/
-  slrun            the file that runs programs, about 23 MB
+  slrun            the file that runs programs, about 27 MB
   invoices/        a program: scripts, forms, schema.sql
   stock/           another program
 ```

@@ -111,6 +111,17 @@ var Messages = map[string]map[string]string{
 // Language chooses the language of the machine's messages; App sets it.
 var Language = "en"
 
+// Markdown, when set, turns the Markdown text of a note into HTML: App hands it to sform, which also sends it
+// the notes with format="mermaid" as a block of that language. A program with such a note needs it; this
+// package depends on no converter, so the tool that runs programs sets one before the first App.
+var Markdown func(src []byte) []byte
+
+// notesCSS: rysunek z konwertera narzędzia (figure.slogic-diagram) mieści się w notatce.
+const notesCSS = `.slogic-diagram { margin: 0.75rem 0; }
+.slogic-diagram svg { display: block; max-width: 100%; height: auto; border-radius: var(--sf-radius); }
+.slogic-diagram-error p { color: var(--sf-err); }
+`
+
 // userText gives the text of a message for the user: the script's own for fail, a translated one for a
 // message of the machine.
 func userText(user *run.UserError) string {
@@ -509,7 +520,8 @@ func App(dir fs.FS, loaded *check.Loaded, m *run.Machine, lang string, debug ...
 		Language = lang
 	}
 	app := sform.NewApp(lang)
-	app.CSS = FiguresCSS
+	app.CSS = FiguresCSS + notesCSS
+	app.Markdown = Markdown
 	// Nazwa i wersja na pasku aplikacji: z app.slogic (program "…" version "…";), a bez tego zapisu nazwą
 	// jest tytuł okna startowego.
 	app.Name, app.Version = loaded.Name, loaded.Version

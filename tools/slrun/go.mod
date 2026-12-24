@@ -5,6 +5,8 @@ go 1.26
 require (
 	github.com/go-sql-driver/mysql v1.11.0
 	github.com/jackc/pgx/v5 v5.13.0
+	github.com/polestorm/gomdgo v0.2.1
+	github.com/polestorm/gomermaidgo v0.3.3
 	modernc.org/sqlite v1.56.0
 )
 

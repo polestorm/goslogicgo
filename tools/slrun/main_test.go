@@ -1361,3 +1361,51 @@ func TestTrace(t *testing.T) {
 		t.Error("the log shows in the window without Debug")
 	}
 }
+
+// TestNotes: notatka markdown i diagram mermaid w formularzu programu dochodzą do strony jako HTML i rysunek;
+// konwerter podłącza pakiet program (ADR 0001 pkt 174).
+//
+// REQ: RUN-040
+func TestNotes(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.CopyFS(dir, os.DirFS(filepath.Join("..", "..", "examples", "hello"))); err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(dir, "Hello.sform.xml")
+	form, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	notes := "<note format=\"markdown\">\n    Tekst **mocny**.\n\n    ```mermaid\n    flowchart LR\n      A --> B\n    ```\n  </note>\n" +
+		"  <note format=\"mermaid\">\n    flowchart LR\n      C --> D\n  </note>\n  <note format=\"mermaid\">to nie jest diagram</note>\n</form>"
+	if err := os.WriteFile(file, []byte(strings.Replace(string(form), "</form>", notes, 1)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	p := &program.Program{Dir: dir}
+	h, err := p.Build()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer p.Close()
+	path := "/"
+	var body string
+	for range 3 {
+		rec := httptest.NewRecorder()
+		r := httptest.NewRequest("GET", path, nil)
+		r.Host = "127.0.0.1:8770" // program bez logowania obsługuje tylko własną maszynę
+		h.ServeHTTP(rec, r)
+		if next := rec.Header().Get("Location"); next != "" {
+			path += next // adres względny wobec bieżącego katalogu
+			continue
+		}
+		body = rec.Body.String()
+		break
+	}
+	if !strings.Contains(body, "<strong>mocny</strong>") || strings.Count(body, `<figure class="slogic-diagram"><svg`) != 2 {
+		t.Errorf("the notes are not drawn:\n%s", body)
+	}
+	// diagram z błędem zostaje kodem z komunikatem i nie psuje strony
+	if strings.Count(body, `class="slogic-diagram-error"`) != 1 || !strings.Contains(body, "to nie jest diagram") {
+		t.Errorf("a wrong diagram is not shown as its source:\n%s", body)
+	}
+}
