@@ -79,25 +79,34 @@ func (in *Instance) remember() {
 // nie ma; gdy się różni, zatrzymuje zdarzenie komunikatem z nazwami zmienionych pól.
 func (x *exec) unchanged() bool {
 	in := x.in
-	now := x.byKeyLocked(in.table, x.key(), true)
+	return x.unchangedSince(in.table, x.key(),
+		func(name string) (any, bool) { return in.loaded[strings.ToLower(name)], true },
+		func(name string) string {
+			if ctl := in.field(name); ctl != nil && ctl.Set["caption"] != "" {
+				return ctl.Set["caption"]
+			}
+			return name
+		})
+}
+
+// unchangedSince czyta wiersz ponownie po kluczu, z blokadą, i porównuje z tym, co okno o nim wie: read daje
+// wartość kolumny i znak, czy okno ją zna, label nazwę kolumny dla użytkownika. Różnica zatrzymuje zdarzenie
+// konfliktem z nazwami kolumn; false znaczy, że wiersza już nie ma.
+func (x *exec) unchangedSince(t *schema.Table, key []any, read func(name string) (any, bool), label func(name string) string) bool {
+	now := x.byKeyLocked(t, key, true)
 	if now == nil {
 		return false
 	}
 	var changed []string
-	for _, c := range in.table.Columns {
-		name := strings.ToLower(c.Name.Text)
-		if same(in.loaded[name], now.vals[name]) {
-			continue
+	for _, c := range t.Columns {
+		old, known := read(c.Name.Text)
+		if b, _ := now.get(c.Name.Text); known && !same(old, b) {
+			changed = append(changed, label(c.Name.Text))
 		}
-		label := c.Name.Text
-		if ctl := in.field(c.Name.Text); ctl != nil && ctl.Set["caption"] != "" {
-			label = ctl.Set["caption"]
-		}
-		changed = append(changed, label)
 	}
 	if len(changed) > 0 {
 		panic(stopped{&UserError{Code: ErrConflict, Detail: changed,
-			Text: "someone else changed the record since it was opened: " + strings.Join(changed, ", ")}})
+			Text: "someone else changed the record since it was read: " + strings.Join(changed, ", ")}})
 	}
 	return true
 }
@@ -239,14 +248,9 @@ func (x *exec) action(name string) flow {
 				}
 				b.WriteString(m.quote(c.Name.Text) + " = " + m.hole(i+1))
 			}
-			b.WriteString(" WHERE ")
-			for i, c := range in.table.PrimaryKey {
-				if i > 0 {
-					b.WriteString(" AND ")
-				}
-				b.WriteString(m.quote(c.Name.Text) + " = " + m.hole(len(cols)+i+1))
-				args = append(args, m.toDB(in.rec.vals[strings.ToLower(c.Name.Text)]))
-			}
+			where, key := m.keyWhere(in.table, in.rec.key(in.table), len(cols))
+			b.WriteString(" WHERE " + where)
+			args = append(args, key...)
 		}
 		var id int64
 		if in.isNew {
@@ -276,17 +280,8 @@ func (x *exec) action(name string) flow {
 		}
 		// rekord, który ktoś już usunął, nie ma czego usuwać; zmieniony przez kogoś innego zatrzymuje
 		if !in.isNew && x.unchanged() {
-			var b strings.Builder
-			b.WriteString("DELETE FROM " + m.quote(in.table.Name.Text) + " WHERE ")
-			var args []any
-			for i, c := range in.table.PrimaryKey {
-				if i > 0 {
-					b.WriteString(" AND ")
-				}
-				b.WriteString(m.quote(c.Name.Text) + " = " + m.hole(i+1))
-				args = append(args, m.toDB(in.rec.vals[strings.ToLower(c.Name.Text)]))
-			}
-			if _, err := x.tx().Exec(b.String(), args); err != nil {
+			where, args := m.keyWhere(in.table, in.rec.key(in.table), 0)
+			if _, err := x.tx().Exec("DELETE FROM "+m.quote(in.table.Name.Text)+" WHERE "+where, args); err != nil {
 				x.fail(ErrDatabase, "%v", err)
 			}
 			in.wrote = true

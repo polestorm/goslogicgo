@@ -448,16 +448,7 @@ func (x *exec) pkWhere(t *schema.Table, r *row, from int) (string, []any) {
 	if len(t.PrimaryKey) == 0 {
 		x.fail(ErrNotSupported, "the table %s has no primary key, so its rows cannot be changed in a grid", t.Name.Text)
 	}
-	var b strings.Builder
-	var args []any
-	for i, c := range t.PrimaryKey {
-		if i > 0 {
-			b.WriteString(" AND ")
-		}
-		b.WriteString(m.quote(c.Name.Text) + " = " + m.hole(from+i+1))
-		args = append(args, m.toDB(r.vals[strings.ToLower(c.Name.Text)]))
-	}
-	return b.String(), args
+	return m.keyWhere(t, r.key(t), from)
 }
 
 // stale sprawdza przed zapisem wiersza, czy nikt go w międzyczasie nie zmienił ani nie usunął (pkt 142).
@@ -467,29 +458,9 @@ func (x *exec) stale(t *schema.Table, orig *row) {
 	}
 }
 
-// unchangedRow czyta wiersz ponownie po kluczu i porównuje z tym, co pokazano: różnica zatrzymuje zdarzenie
-// konfliktem z nazwami kolumn; false znaczy, że wiersza już nie ma.
+// unchangedRow: kontrola nadpisania dla wiersza siatki, względem tego, co siatka pokazała.
 func (x *exec) unchangedRow(t *schema.Table, orig *row) bool {
-	key := make([]any, len(t.PrimaryKey))
-	for i, c := range t.PrimaryKey {
-		key[i] = orig.vals[strings.ToLower(c.Name.Text)]
-	}
-	now := x.byKeyLocked(t, key, true)
-	if now == nil {
-		return false
-	}
-	var changed []string
-	for _, c := range t.Columns {
-		a, known := orig.get(c.Name.Text)
-		b, _ := now.get(c.Name.Text)
-		if known && !same(a, b) {
-			changed = append(changed, c.Name.Text)
-		}
-	}
-	if len(changed) > 0 {
-		panic(stopped{&UserError{Code: ErrConflict, Detail: changed, Text: "someone else has changed the record: " + strings.Join(changed, ", ")}})
-	}
-	return true
+	return x.unchangedSince(t, orig.key(t), orig.get, func(name string) string { return name })
 }
 
 // insertRow wstawia wiersz i oddaje go tak, jak zapisała go baza; link i parent nadają kolumnę powiązania.

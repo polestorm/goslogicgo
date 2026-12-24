@@ -511,6 +511,34 @@ func tableKinds(t *schema.Table) map[string]schema.Kind {
 }
 
 // byKey czyta jeden wiersz tabeli po kluczu głównym; nil, gdy go nie ma.
+// keyWhere pisze warunek „klucz główny równy key” i jego parametry; from to liczba parametrów, które
+// polecenie ma już przed nim.
+func (m *Machine) keyWhere(t *schema.Table, key []any, from int) (string, []any) {
+	var b strings.Builder
+	args := make([]any, 0, len(t.PrimaryKey))
+	for i, c := range t.PrimaryKey {
+		if i > 0 {
+			b.WriteString(" AND ")
+		}
+		b.WriteString(m.quote(c.Name.Text) + " = " + m.hole(from+i+1))
+		var v any
+		if i < len(key) {
+			v = key[i]
+		}
+		args = append(args, m.toDB(v))
+	}
+	return b.String(), args
+}
+
+// key: wartości klucza głównego tabeli t w tym wierszu.
+func (r *row) key(t *schema.Table) []any {
+	key := make([]any, len(t.PrimaryKey))
+	for i, c := range t.PrimaryKey {
+		key[i] = r.vals[strings.ToLower(c.Name.Text)]
+	}
+	return key
+}
+
 func (x *exec) byKey(t *schema.Table, key []any) *row { return x.byKeyLocked(t, key, false) }
 
 // byKeyLocked czyta wiersz po kluczu; z lock wiersz zostaje zablokowany do końca transakcji tam, gdzie silnik
@@ -520,20 +548,12 @@ func (x *exec) byKeyLocked(t *schema.Table, key []any, lock bool) *row {
 		x.fail(ErrInternal, "table %s has a key of %d columns, and %d values were given", t.Name.Text, len(t.PrimaryKey), len(key))
 	}
 	m := x.in.m
-	var b strings.Builder
-	b.WriteString("SELECT * FROM " + m.quote(t.Name.Text) + " WHERE ")
-	args := make([]any, len(key))
-	for i, col := range t.PrimaryKey {
-		if i > 0 {
-			b.WriteString(" AND ")
-		}
-		b.WriteString(m.quote(col.Name.Text) + " = " + m.hole(i+1))
-		args[i] = m.toDB(key[i])
-	}
+	where, args := m.keyWhere(t, key, 0)
+	query := "SELECT * FROM " + m.quote(t.Name.Text) + " WHERE " + where
 	if lock && m.dialect != sqltext.SQLite {
-		b.WriteString(" FOR UPDATE")
+		query += " FOR UPDATE"
 	}
-	rows := x.queryRows(b.String(), args, tableKinds(t))
+	rows := x.queryRows(query, args, tableKinds(t))
 	if len(rows) == 0 {
 		return nil
 	}
