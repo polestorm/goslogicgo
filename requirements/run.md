@@ -54,3 +54,4 @@ Status: przyjęte
 | RUN-045 | Liczba dziesiętna z ułamkiem trafia do MySQL i PostgreSQL dokładnie, także gdy ma więcej cyfr, niż mieści liczba zmiennoprzecinkowa, i w warunku zapytania porównuje się jak liczba (pkt 113, 175). |
 | RUN-046 | Zapytanie, które zwraca więcej niż 100 000 wierszy, zatrzymuje zdarzenie błędem `run.limit`; czytanie kończy się na limicie, a nie po wczytaniu całego wyniku (pkt 175). |
 | RUN-047 | Puste pole nowego rekordu zostawia kolumnę bazie (wartość domyślna, numer albo NULL), także pole tekstowe kolumny `not null` z wartością domyślną; bez wartości domyślnej taki tekst idzie jako `''`. Okno rekordu i siatka robią to samo (pkt 175). |
+| RUN-048 | Program uruchomiony przez `sformbind.App` ma wszystkie nazwane style sform (kolory i kroje pakietu `sform/styles`), nie tylko wygląd podstawowy (ADR 0066 sform). |

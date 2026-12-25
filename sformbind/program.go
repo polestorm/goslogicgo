@@ -11,6 +11,7 @@ import (
 	"sync"
 
 	"github.com/polestorm/gosformgo/sform"
+	"github.com/polestorm/gosformgo/sform/styles"
 	"github.com/polestorm/goslogicgo/check"
 	"github.com/polestorm/goslogicgo/run"
 	"github.com/polestorm/goslogicgo/schema"
@@ -522,6 +523,9 @@ func App(dir fs.FS, loaded *check.Loaded, m *run.Machine, lang string, debug ...
 	app := sform.NewApp(lang)
 	app.CSS = FiguresCSS + notesCSS
 	app.Markdown = Markdown
+	// Wszystkie nazwane style sform (kolory i kroje) są w każdym programie (ADR 0066 sform, decyzja Michała
+	// z 2026-12-25).
+	styles.Install(app)
 	// Nazwa i wersja na pasku aplikacji: z app.slogic (program "…" version "…";), a bez tego zapisu nazwą
 	// jest tytuł okna startowego.
 	app.Name, app.Version = loaded.Name, loaded.Version

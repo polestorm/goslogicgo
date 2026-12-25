@@ -114,3 +114,26 @@ func TestDebugValue(t *testing.T) {
 		t.Errorf("failed event: %+v", e)
 	}
 }
+
+// Program ma wszystkie nazwane style sform, nie tylko wygląd podstawowy (ADR 0066 sform).
+// REQ: RUN-048
+func TestNamedStyles(t *testing.T) {
+	dir := os.DirFS("../examples/calculator")
+	loaded, problems, err := check.Load(dir, check.Options{Forms: Read})
+	if err != nil || len(problems) != 0 {
+		t.Fatal(err, problems)
+	}
+	app, err := App(dir, loaded, run.New(loaded, run.Options{}), "pl")
+	if err != nil {
+		t.Fatal(err)
+	}
+	names := map[string]bool{}
+	for _, style := range app.Styles {
+		names[style.Name] = true
+	}
+	for _, name := range []string{"coffee", "storm", "red-tape", "smoke-and-mirrors"} {
+		if !names[name] {
+			t.Errorf("the program has no style %q: %v", name, names)
+		}
+	}
+}

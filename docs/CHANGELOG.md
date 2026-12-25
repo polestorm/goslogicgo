@@ -275,3 +275,5 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   `not null` column with a default: the window of a record used to store an empty text there (decision 175).
 - 2026-12-24: the module depends on `github.com/polestorm/gosqldiffgo v0.1.1` (signed tag). A quoted column name
   with a doubled quote (`"a""b"`) is no longer split into a name and a type when a script is imported.
+- 2026-12-25: a program run through `sformbind.App` has every named style of sform (`styles.Install`, ADR 0066 of
+  gosformgo): the styles and their fonts moved out of the core of sform into the package `sform/styles`.

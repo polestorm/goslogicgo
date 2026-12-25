@@ -26,6 +26,10 @@ numbers and dates in grids:
   SIL Open Font License, Version 1.1: sformbind/fonts/OFL.txt. Files and their sources:
   sformbind/fonts/SOURCES.tsv.
 
+It also links the named styles of the form library (github.com/polestorm/gosformgo/sform/styles), whose fonts are
+served to the browser by every program: fonts under the SIL Open Font License 1.1, listed with their copyright
+notices in the NOTICE file of gosformgo and in sform/styles/fonts/SOURCES.tsv there.
+
 The tests of the SQL reader (package sqlimport) read the schema scripts of two sample databases
 (sqlimport/testdata, each with its licence and a README giving the source, the commit and the checksums):
 
