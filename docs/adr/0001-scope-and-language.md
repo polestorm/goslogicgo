@@ -2378,13 +2378,24 @@ Wywołuje uruchamianie programów slogic jako pakiet i podaje mu biblioteki; wer
 Zwykły `slrun` to ten sam program z pustą listą. Aplikacja zależy tylko od podpisanych tagów, więc przed użyciem w QMS
 goslogicgo potrzebuje pierwszego wydania. Odrzucone: polecenie `slogic dist` z własnym plikiem listy (nowe narzędzie
 i format; można dodać później, bo pisałoby taki sam program) i jeden `slrun` ze wszystkimi bibliotekami (każdy
-program niesie kod, którego nie używa, a walidacja obejmuje więcej, niż trzeba). Nazwy pakietów: [P].
+program niesie kod, którego nie używa, a walidacja obejmuje więcej, niż trzeba). Nazwy pakietów: [P]. (Kto pisze ten program,
+zmienia następna decyzja: robi to narzędzie; ręczny zostaje możliwy.)
 
 **[U] Nieudana funkcja biblioteki sama zatrzymuje zdarzenie** (Michał, 2026-12-27: „A”). Biblioteka mówi, który to
 przypadek: złe dane, które użytkownik może poprawić, działają jak `fail` (komunikat w oknie), a awaria jak błąd programu
 (dziennik, stały kod, miejsce w skrypcie). W obu zmiany w bazie są cofnięte. Gdy skrypt ma zdecydować sam, biblioteka daje osobną
 funkcję sprawdzającą, np. `barcode.fits(…)`. Odrzucone: wynik razem z błędem (pominięte sprawdzenie oznacza pracę
 dalej bez podpisu albo kodu) i `try`/`catch` (wyjątki świadomie pominięte).
+
+**[U] Plik uruchamiający z bibliotekami kompiluje narzędzie, a Studio z niego korzysta** (Michał, 2026-12-27: „tak”).
+Zwykły `slrun` zostaje bez zmian i program bez `library` pakuje się jak dotąd, bez kompilatora Go. Dla programu
+z `library …;` narzędzie (wiersz poleceń albo Studio) samo tworzy krótki program w Go z listą bibliotek, uruchamia
+`go build` i daje jeden plik pod nazwą wybraną dla projektu, np. `qms.exe`. Studio pyta ten plik o biblioteki i funkcje
+(podpowiedzi, sprawdzanie) i przez niego uruchamia program, więc samo nie zawiera bibliotek żadnej aplikacji. Go
+potrzebuje programista, już przy pisaniu programu z bibliotekami, a nie użytkownik. Skrypty i formularze leżą dalej
+w katalogu obok pliku. Odrzucone: osobne Studio dla każdej aplikacji, biblioteka jako osobny program (wiele plików do
+rozdania), wtyczki Go (nie działają na Windows) i WebAssembly (duża zależność spoza rodziny). Jeszcze niezbudowane;
+skąd narzędzie bierze adres i wersję biblioteki, to następna decyzja.
 
 Zbudowane 2026-12-27 (pakiet `library`, przykład `examples/labels`). Przyjęte przy budowie:
 
