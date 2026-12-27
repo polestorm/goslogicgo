@@ -10,6 +10,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	"github.com/polestorm/goslogicgo/check"
@@ -134,6 +135,43 @@ func TestNamedStyles(t *testing.T) {
 	for _, name := range []string{"coffee", "storm", "red-tape", "smoke-and-mirrors"} {
 		if !names[name] {
 			t.Errorf("the program has no style %q: %v", name, names)
+		}
+	}
+}
+
+// TestFieldPlaces: wartość dziesiętna wpisana do pola ma od razu tyle miejsc, ile pole, więc skrypt i reguły liczą
+// dalej na tym, co widzi użytkownik (pkt 114).
+// REQ: RUN-050
+func TestFieldPlaces(t *testing.T) {
+	dir := fstest.MapFS{
+		"W.sform.xml": {Data: []byte(`<form name="W"><number name="A" decimals="2"/><number name="Same"/><number name="Rule" readonly="true"/><number name="Exact"/></form>`)},
+		"W.slogic": {Data: []byte(`form [W];
+rules { [Rule] = ([A] ?? 0) * 3; }
+on create { let $x = 10 / 3; [A] = $x; [Same] = [A]; [Exact] = $x; }
+`)},
+	}
+	loaded, problems, err := check.Load(dir, check.Options{Forms: Read})
+	if err != nil || len(problems) != 0 {
+		t.Fatal(err, problems)
+	}
+	app, err := App(dir, loaded, run.New(loaded, run.Options{}), "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(app.Handler())
+	defer srv.Close()
+	resp, err := http.Get(srv.URL + "/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(resp.Body)
+	page := string(body)
+	for name, want := range map[string]string{"A": "3.33", "Same": "3.33", "Rule": "9.99", "Exact": "3.3333333333"} {
+		_, tag, _ := strings.Cut(page, `name="`+name+`"`)
+		tag, _, _ = strings.Cut(tag, ">")
+		if !strings.Contains(tag, `value="`+want+`"`) {
+			t.Errorf("%s: want %s in %s", name, want, tag)
 		}
 	}
 }

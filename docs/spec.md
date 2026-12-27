@@ -118,7 +118,9 @@ Typy są ścisłe ([3](adr/0001-scope-and-language.md#3)): nie ma cichych zamian
 `decimal`; w drugą stronę trzeba napisać `round(…)` ([111](adr/0001-scope-and-language.md#111)). Wartość dziesiętna
 trafiająca do pola albo kolumny jest zaokrąglana do jego liczby miejsc, połówka od zera ([114](adr/0001-scope-and-language.md#114)):
 po `sql(insert into Prices (Price) values (10 / 3));` w kolumnie `decimal(12,2)` jest 3.33 na każdym silniku.
-Zmienna trzyma pełną dokładność. Typy pól i kolumn kompilator bierze z pliku formularza i ze schematu bazy ([5](adr/0001-scope-and-language.md#5)).
+Pole
+z dwoma miejscami po `[Kwota] = 10 / 3;` oddaje skryptowi i regułom 3.33, czyli to, co widzi użytkownik. Zmienna trzyma
+pełną dokładność, a pole bez liczby miejsc w pliku formularza wszystkie cyfry. Typy pól i kolumn kompilator bierze z pliku formularza i ze schematu bazy ([5](adr/0001-scope-and-language.md#5)).
 
 ### Pusta wartość
 

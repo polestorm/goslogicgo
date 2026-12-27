@@ -56,3 +56,4 @@ Status: przyjęte
 | RUN-047 | Puste pole nowego rekordu zostawia kolumnę bazie (wartość domyślna, numer albo NULL), także pole tekstowe kolumny `not null` z wartością domyślną; bez wartości domyślnej taki tekst idzie jako `''`. Okno rekordu i siatka robią to samo (pkt 175). |
 | RUN-048 | Program uruchomiony przez `sformbind.App` ma wszystkie nazwane style sform (kolory i kroje pakietu `sform/styles`), nie tylko wygląd podstawowy (ADR 0066 sform). |
 | RUN-049 | Liczba dziesiętna zapisana w kolumnie `decimal(p,s)` ma najwyżej `s` miejsc, połówka od zera, na każdym silniku i każdą drogą zapisu: `insert` i `update` w skrypcie (wartość i wyrażenie) oraz `save` (pkt 114). |
+| RUN-050 | Wartość dziesiętna przypisana polu ma od razu liczbę miejsc pola: następne instrukcje i reguły czytają wartość zaokrągloną; pole bez liczby miejsc zachowuje wszystkie cyfry (pkt 114). |

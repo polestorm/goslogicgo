@@ -1214,6 +1214,7 @@ potrzebny prawie wszędzie) i błąd w czasie działania (program wywraca się d
 
 Uzupełnienie z 2026-12-27: SQLite nie zaokrągla sam, więc do kolumny trafiały tam wszystkie cyfry. Teraz wartość
 skryptu zaokrągla maszyna, a wyrażenie w `insert` i `update` na SQLite dostaje `ROUND` (RUN-049).
+Pole sform zaokrągla w chwili przypisania (sform CTL-077), więc reguły liczą na wartości widocznej na ekranie (RUN-050).
 
 #### 115
 
@@ -2357,4 +2358,4 @@ musiał powstać przed rejestrem.
 - `run.Decimal` jest tym samym typem co `decimal.Decimal`. Reguły slogic zostają w `run`: 10 miejsc po dzieleniu
   i połówka od zera (pkt 113), najwyżej 200 cyfr, wyniki bez końcowych zer.
 - Powód poza DRY: slogic liczy do 200 cyfr, a pole sform mieściło 18–19, więc wynik `10000000000 / 7` zatrzymywał
-  zdarzenie zamiast trafić do pola. Znika to dopiero wtedy, gdy gosformgo przejdzie na ten sam typ.
+  zdarzenie zamiast trafić do pola. Zniknęło 2026-12-27, gdy gosformgo przeszło na ten sam typ.
