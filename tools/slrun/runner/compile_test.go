@@ -1,0 +1,155 @@
+package runner
+
+import (
+	"archive/zip"
+	"bytes"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/polestorm/goslogicgo/cmd/slogic/command"
+	"github.com/polestorm/goslogicgo/library"
+)
+
+const compiledLibrary = `package %NAME%
+
+import "github.com/polestorm/goslogicgo/library"
+
+var Library = library.Library{Name: "%NAME%", Version: "v1.0.0", Functions: []library.Function{
+	{Name: "twice", Params: []string{"text"}, Func: func(s string) string { return s + s }},
+}}
+`
+
+func write(t *testing.T, files map[string]string) {
+	t.Helper()
+	for name, text := range files {
+		if err := os.MkdirAll(filepath.Dir(name), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(name, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// slogic sam kompiluje plik z bibliotekami programu: jedną z katalogu, drugą z modułu w podanej wersji.
+//
+// REQ: LIB-013
+func TestCompile(t *testing.T) {
+	root := t.TempDir()
+	source, err := filepath.Abs(filepath.Join("..", "..", ".."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("SLOGIC_SOURCE", source)
+
+	// moduł example.test/remote podaje katalog udający serwer modułów; reszta pochodzi z pamięci podręcznej tej maszyny
+	out, err := exec.Command("go", "env", "GOMODCACHE").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	fileURL := func(dir string) string { return "file:///" + strings.TrimPrefix(filepath.ToSlash(dir), "/") }
+	proxy := filepath.Join(root, "proxy")
+	t.Setenv("GOPROXY", fileURL(proxy)+","+fileURL(filepath.Join(strings.TrimSpace(string(out)), "cache", "download")))
+	t.Setenv("GOMODCACHE", filepath.Join(root, "modcache"))
+	t.Setenv("GOPRIVATE", "")
+	t.Setenv("GONOPROXY", "none")
+	t.Setenv("GOSUMDB", "off")
+	t.Setenv("GOFLAGS", "-modcacherw")
+	publish := func(body string) {
+		mod := "module example.test/remote\n\ngo 1.26\n"
+		var z bytes.Buffer
+		w := zip.NewWriter(&z)
+		for name, text := range map[string]string{"go.mod": mod, "remote.go": body} {
+			f, _ := w.Create("example.test/remote@v1.0.0/" + name)
+			f.Write([]byte(text))
+		}
+		w.Close()
+		at := filepath.Join(proxy, "example.test", "remote", "@v")
+		write(t, map[string]string{filepath.Join(at, "list"): "v1.0.0\n", filepath.Join(at, "v1.0.0.info"): `{"Version":"v1.0.0"}`,
+			filepath.Join(at, "v1.0.0.mod"): mod, filepath.Join(at, "v1.0.0.zip"): z.String()})
+	}
+	remote := strings.ReplaceAll(compiledLibrary, "%NAME%", "remote")
+	publish(remote)
+
+	dir := filepath.Join(root, "my program", "demo")
+	app := "library remote from \"example.test/remote\" version \"v1.0.0\";\nlibrary near from \"../go/near\";\nbinary \"demo-app\";\n"
+	write(t, map[string]string{
+		filepath.Join(root, "my program", "go", "go.mod"):         "module example.test/near\n\ngo 1.26\n",
+		filepath.Join(root, "my program", "go", "near", "lib.go"): strings.ReplaceAll(compiledLibrary, "%NAME%", "near"),
+		filepath.Join(dir, "app.slogic"):                          app,
+		filepath.Join(dir, "W.sform.xml"):                         `<form name="W"><edit name="Text"/><button name="Go" caption="Go"/></form>`,
+		filepath.Join(dir, "W.slogic"):                            "form [W];\n\non click in [Go] {\n  [Text] = remote.twice(near.twice(\"a\"));\n}\n",
+	})
+	var stdout, stderr bytes.Buffer
+	call := func(f func() int) (int, string) {
+		stdout.Reset()
+		stderr.Reset()
+		code := f()
+		return code, stdout.String() + stderr.String()
+	}
+
+	file := filepath.Join(root, "own.exe")
+	if code, text := call(func() int { return command.Compile([]string{"-o", file, dir}, &stdout, &stderr) }); code != 0 {
+		t.Fatalf("compile: %d\n%s", code, text)
+	}
+	described, err := exec.Command(file, "describe").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	set, err := library.FromDescription(described)
+	if err != nil || set.Library("near") == nil || set.Library("remote").Function("twice") == nil {
+		t.Errorf("describe: %v\n%s", err, described)
+	}
+	// opis wystarcza do sprawdzenia programu bez kompilowania
+	if code, text := call(func() int { return command.Check([]string{dir}, nil, set, &stdout, &stderr) }); code != 0 {
+		t.Errorf("check with the description: %d\n%s", code, text)
+	}
+	sum, err := os.ReadFile(filepath.Join(dir, "go.sum"))
+	if err != nil || !strings.Contains(string(sum), "example.test/remote v1.0.0 h1:") || strings.Contains(string(sum), "modernc.org") {
+		t.Errorf("go.sum: %v\n%s", err, sum)
+	}
+
+	build := func(args ...string) (int, string) {
+		return call(func() int { return command.Build(append(args, dir), nil, &stdout, &stderr) })
+	}
+	if code, text := build("-os", "windows,linux"); code != 0 {
+		t.Fatalf("build: %d\n%s", code, text)
+	}
+	for _, name := range []string{"windows/demo-app.exe", "linux/demo-app", "linux/demo/libraries.txt", "linux/demo/app.slogic"} {
+		if _, err := os.Stat(filepath.Join(dir, "dist", filepath.FromSlash(name))); err != nil {
+			t.Error(err)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(dir, "dist", "linux", "demo", "go.sum")); err == nil {
+		t.Error("go.sum travels with the program")
+	}
+
+	write(t, map[string]string{filepath.Join(dir, "app.slogic"): strings.Replace(app, "demo-app", "Demo", 1)})
+	if code, text := build("-os", "linux"); code == 0 || !strings.Contains(text, "are both called") {
+		t.Errorf("the name of the directory: %d\n%s", code, text)
+	}
+	write(t, map[string]string{filepath.Join(dir, "app.slogic"): app + "library other;\n"})
+	if code, text := build(); code == 0 || !strings.Contains(text, "library other does not say from") {
+		t.Errorf("a line without from: %d\n%s", code, text)
+	}
+
+	// ta sama wersja z inną zawartością nie przechodzi
+	write(t, map[string]string{filepath.Join(dir, "app.slogic"): app})
+	publish(remote + "\n// changed\n")
+	t.Setenv("GOMODCACHE", filepath.Join(root, "modcache2"))
+	if code, text := build(); code == 0 || !strings.Contains(text, "checksum mismatch") {
+		t.Errorf("a changed module: %d\n%s", code, text)
+	}
+
+	t.Setenv("SLOGIC_SOURCE", "")
+	if code, text := build(); code == 0 || !strings.Contains(text, "SLOGIC_SOURCE") {
+		t.Errorf("without the source: %d\n%s", code, text)
+	}
+	t.Setenv("PATH", "")
+	if code, text := build(); code == 0 || !strings.Contains(text, "go.dev/dl") {
+		t.Errorf("without the compiler: %d\n%s", code, text)
+	}
+}

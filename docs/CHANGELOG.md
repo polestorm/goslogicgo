@@ -12,6 +12,10 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   as `label.draw(…)`, the new type `file`, package `library`, `check.Options.Libraries`, `check.Loaded.Libraries`,
   `deploy.Options.Libraries`, `deploy.CheckLibraries`, `run.UserError.Texts` and `program.Program.Libraries`. A package records the
   versions in `libraries.txt`. The program slrun is package `tools/slrun/runner` and has the commands `check` and `build`.
+- 2026-12-27: `slogic` compiles the libraries of a program in (decision 176). New in `app.slogic`:
+  `library x from "…" version "…";` and `binary "…";`. New command `slogic compile`; `slogic check` and `slogic build` do it by
+  themselves, and `-os` takes several systems. `slrun describe` writes the libraries as JSON; new `library.Set.Describe`,
+  `library.FromDescription`, `check.ReadBuild`, `check.Loaded.Binary` and package `cmd/slogic/compile`.
 - 2026-12-27: a decimal number written to a column is rounded to its places on SQLite too, by insert, update and save
   (decision 114). `sqltext.Param` has the new field `Column`.
 - 2026-12-27: a number field rounds an assigned value to its places at once (sform), so the script and the rules go on

@@ -23,7 +23,7 @@ Nawias `sql( … )` jest granicą między nimi widoczną na piśmie.
 
 | Plik | Zawartość |
 |---|---|
-| `app.slogic` | nazwa programu, jego baza i okno startowe: `program "Sklep" version "1.0";` ([145](adr/0001-scope-and-language.md#145)) `database "shop.sqlite.db" schema "schema.sql";` (program na serwerze: `database schema "schema.sql";`, [159](adr/0001-scope-and-language.md#159)) `start [MainWindow];` ([125](adr/0001-scope-and-language.md#125)) `runmode window;` ([147](adr/0001-scope-and-language.md#147)) `login [LoginWindow];` ([150](adr/0001-scope-and-language.md#150)) `library label;` ([176](adr/0001-scope-and-language.md#176)); potrzebny tylko wtedy, gdy ma co powiedzieć ([102](adr/0001-scope-and-language.md#102)) |
+| `app.slogic` | nazwa programu, jego baza i okno startowe: `program "Sklep" version "1.0";` ([145](adr/0001-scope-and-language.md#145)) `database "shop.sqlite.db" schema "schema.sql";` (program na serwerze: `database schema "schema.sql";`, [159](adr/0001-scope-and-language.md#159)) `start [MainWindow];` ([125](adr/0001-scope-and-language.md#125)) `runmode window;` ([147](adr/0001-scope-and-language.md#147)) `login [LoginWindow];` ([150](adr/0001-scope-and-language.md#150)) `library label;` albo `library label from "./label";` i `binary "etykiety";` ([176](adr/0001-scope-and-language.md#176)); potrzebny tylko wtedy, gdy ma co powiedzieć ([102](adr/0001-scope-and-language.md#102)) |
 | `Nazwa.sform.xml` | wygląd okna (format sform); logiki w nim nie ma |
 | `Nazwa.slogic` | logika okna `Nazwa`; zaczyna się instrukcją `form [Nazwa] …;` ([35](adr/0001-scope-and-language.md#35)) |
 | `Nazwa.slogic` bez okna | plik wspólny: same funkcje ([83](adr/0001-scope-and-language.md#83), [84](adr/0001-scope-and-language.md#84)) |
@@ -583,6 +583,10 @@ on click in [Draw] {                       // skrypt okna
 
 - Bibliotekę ma w sobie `slrun`, z którym zbudowano aplikację; `slrun` bez niej odmawia startu (`program.library`).
   Sposób budowania opisuje [libraries.md](libraries.md).
+- `library barcode from "example.com/go/barcode" version "v1.0.0";` mówi też, skąd wziąć pakiet Go: z modułu w podanej
+  wersji albo z katalogu (`from "../go/qms"`, bez wersji). Wtedy `slogic check`, `build` i `compile` same kompilują plik
+  z bibliotekami programu; potrzebny jest kompilator Go, ale tylko u autora programu.
+- `binary "qms";` nazywa plik, który uruchamia program w paczce (`qms.exe` na Windows). Bez tego wiersza to `slrun`.
 - Argumenty i wynik mają typy proste. Pusta wartość tam, gdzie funkcja jej nie przyjmuje, zatrzymuje zdarzenie
   z komunikatem dla użytkownika, więc regułę, która woła taką funkcję, pisze się z warunkiem na puste pole.
 - Nieudana funkcja zatrzymuje zdarzenie i cofa zmiany w bazie: przy danych, które użytkownik może poprawić, jak

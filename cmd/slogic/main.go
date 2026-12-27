@@ -3,6 +3,7 @@
 //	slogic check [-max-errors N] FILE|DIR...
 //	slogic run [-addr HOST:PORT] DIR
 //	slogic build [-os windows|macos|linux] [-connection FILE] [-o DIR] DIR
+//	slogic compile [-source DIR] [-o FILE] DIR
 //
 // A directory is checked as a whole program: names are compared with the schema file, windows with the form
 // files. It prints every problem as file:line:col: code: message and exits with 1 when any file has one.
@@ -12,8 +13,9 @@
 // program in DIR/dist and, with -os, the slrun of that system next to them. Both need a build with the form
 // library (-tags sform).
 //
-// slogic has no libraries written in Go: a program that names one in app.slogic is checked and built with the slrun
-// of its application (slrun check, slrun build).
+// slogic has no libraries written in Go. When app.slogic says from where to take them (library barcode from "…"
+// version "…";), check, build and compile put them into an slrun of the program; that needs the Go compiler and the
+// source of slogic (SLOGIC_SOURCE). Otherwise the slrun of the application checks and builds the program.
 package main
 
 import (
@@ -29,6 +31,9 @@ func main() {
 	}
 	if len(os.Args) >= 2 && os.Args[1] == "build" {
 		os.Exit(command.Build(os.Args[2:], nil, os.Stdout, os.Stderr))
+	}
+	if len(os.Args) >= 2 && os.Args[1] == "compile" {
+		os.Exit(command.Compile(os.Args[2:], os.Stdout, os.Stderr))
 	}
 	if len(os.Args) < 2 || os.Args[1] != "check" {
 		fmt.Fprintln(os.Stderr, "usage: slogic check [-max-errors N] FILE|DIR...")

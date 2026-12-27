@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/polestorm/goslogicgo/check"
@@ -18,7 +19,8 @@ import (
 )
 
 // Check runs "check [-max-errors N] FILE|DIR..." and returns the exit code. A nil reader leaves the contents of
-// form files unchecked; libraries are those the tool was built with, nil without any.
+// form files unchecked; libraries are those the tool was built with, nil without any. With nil, as in slogic, the command
+// compiles the libraries of a program that says from where to take them, and checks it with the result.
 func Check(args []string, forms form.Reader, libraries *library.Set, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("check", flag.ContinueOnError)
 	flags.SetOutput(stderr)
@@ -33,6 +35,22 @@ func Check(args []string, forms form.Reader, libraries *library.Set, stdout, std
 	failed := false
 	for _, name := range flags.Args() {
 		if info, err := os.Stat(name); err == nil && info.IsDir() {
+			if libraries == nil && forms != nil {
+				own, code := newOwnRunner(name, "", stdout, stderr)
+				if own != nil {
+					if host, err := own.host(); err != nil {
+						fmt.Fprintln(stderr, "slogic:", err)
+						code = 1
+					} else {
+						code = own.call(host, "check", "-max-errors", strconv.Itoa(*maxErrors), name)
+					}
+					own.close()
+				}
+				if own != nil || code != 0 {
+					failed = failed || code != 0
+					continue
+				}
+			}
 			problems, err := check.Program(os.DirFS(name), check.Options{MaxErrors: *maxErrors, Forms: forms, Libraries: libraries})
 			if err != nil {
 				fmt.Fprintln(stderr, err)

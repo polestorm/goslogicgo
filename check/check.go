@@ -36,6 +36,8 @@ const (
 	ErrLogout            = "type.logout"             // login or logout inside a function
 	ErrFill              = "type.fill"               // fill without a list of columns, with a column that has no field, or into one control
 	ErrFileName          = "program.file-name"       // form [Name] in a file with another name
+	ErrLibrarySource     = "program.library-source"  // from or version in a library line cannot be used
+	ErrBinary            = "program.binary"          // binary in app.slogic is not a file name, or stands twice
 	ErrFormFile          = "program.form-file"       // a form file that the form library does not accept
 	ErrUnknownTable      = "name.unknown-table"      // a table, or a table or alias of a query, that does not exist
 	ErrUnknownColumn     = "name.unknown-column"     // a column that the tables of the query do not have
@@ -132,6 +134,8 @@ type Loaded struct {
 	// Sessions says that the program signs people in (it has a login window or a login statement), so its host
 	// has to tell browsers apart.
 	Sessions bool
+	// Binary is the name of the file that runs the program (binary "…"; in app.slogic), without .exe, or empty.
+	Binary string
 	// Libraries are the libraries the program names in app.slogic, in the order of their names.
 	Libraries []*library.Entry
 	// Columns gives the columns of the result of every select of the program whose types the check worked
@@ -283,6 +287,8 @@ func Load(dir fs.FS, opts Options) (*Loaded, []Problem, error) {
 				loaded.Name, loaded.Version = literal(d.Name), literal(d.Version)
 			case *syntax.RunModeDecl:
 				loaded.RunMode = strings.ToLower(d.Mode.Text)
+			case *syntax.BinaryDecl:
+				loaded.Binary = literal(d.Name)
 			case *syntax.LoginDecl:
 				loaded.Login = strings.ToLower(d.Window.Text)
 			}
@@ -364,8 +370,10 @@ func (p *program) report(file string, pos syntax.Pos, code, format string, args 
 // readApp czyta app.slogic: bazę ze schematem i okno startowe, i pilnuje reguł z ADR 0001 pkt 102.
 func (p *program) readApp() {
 	app := p.files["app"]
-	hasStart, hasProgram, hasRunMode, hasLogin := false, false, false, false
+	hasStart, hasProgram, hasRunMode, hasLogin, hasBinary := false, false, false, false, false
 	if app != nil {
+		_, errs := readBuild(app.tree)
+		p.errs[app.name] = append(p.errs[app.name], errs...)
 		for _, d := range app.tree.Decls {
 			switch d := d.(type) {
 			case *syntax.StartDecl:
@@ -393,6 +401,11 @@ func (p *program) readApp() {
 				hasRunMode = true
 			case *syntax.LibraryDecl:
 				p.readLibrary(app.name, d)
+			case *syntax.BinaryDecl:
+				if hasBinary {
+					p.report(app.name, d.Pos, ErrBinary, "the program file names the binary once")
+				}
+				hasBinary = true
 			case *syntax.LoginDecl:
 				if hasLogin {
 					p.report(app.name, d.Pos, ErrLogin, "the program file names the login window once")
@@ -460,7 +473,7 @@ func (p *program) readLibrary(app string, d *syntax.LibraryDecl) {
 	}
 	lib := p.available.Library(key)
 	if lib == nil {
-		p.report(app, d.Name.Pos, ErrLibrary, "this tool was built without the library %s; use the slrun of the application, which has it", d.Name.Text)
+		p.report(app, d.Name.Pos, ErrLibrary, "this tool was built without the library %s; use the slrun of the application, which has it (slogic compile makes one when the line says from \"…\")", d.Name.Text)
 		return
 	}
 	p.spelling(app, d.Name, lib.Name, "")

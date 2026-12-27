@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/polestorm/goslogicgo/cmd/slogic/compile"
 	"github.com/polestorm/goslogicgo/connection"
 	"github.com/polestorm/goslogicgo/deploy"
 	"github.com/polestorm/goslogicgo/library"
@@ -19,19 +20,23 @@ import (
 
 // Build makes the package of a program for the person who will use it (ADR 0001, decision 169): the checked files of the program, without what belongs to the author's machine, and on request the file that
 // runs them on the system of that person. Package deploy says what goes in; this command copies the files.
+//
+// With nil libraries, as in slogic, a program that says from where to take its libraries is packed by a file compiled for
+// it, which has them; that needs the Go compiler (package compile).
 func Build(args []string, libraries *library.Set, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("build", flag.ContinueOnError)
 	flags.SetOutput(stderr)
-	target := flags.String("os", "", "add the file that runs the program on this system: windows, macos or linux")
+	target := flags.String("os", "", "add the file that runs the program on this system: windows, macos or linux, or several with commas")
 	arch := flags.String("arch", "", "the processor of that system: amd64 or arm64 (macos: arm64, the others: amd64)")
 	runner := flags.String("runner", "", "the file that runs programs on that system (otherwise from the directory runners next to slogic)")
+	source := flags.String("source", "", "the directory with the source of slogic, to compile the libraries of the program in (otherwise "+compile.SourceVariable+")")
 	conn := flags.String("connection", "", "a connection file to put in the package as connection.ini")
 	out := flags.String("o", "", "the directory of the package (otherwise dist, or dist/SYSTEM, in the directory of the program)")
 	if flags.Parse(args) != nil {
 		return 2
 	}
 	if flags.NArg() != 1 {
-		fmt.Fprintln(stderr, "usage: slogic build [-os windows|macos|linux] [-arch amd64|arm64] [-runner FILE] [-connection FILE] [-o DIR] DIR")
+		fmt.Fprintln(stderr, "usage: slogic build [-os windows|macos|linux] [-arch amd64|arm64] [-runner FILE] [-source DIR] [-connection FILE] [-o DIR] DIR")
 		return 2
 	}
 	fail := func(format string, a ...any) int {
@@ -41,11 +46,33 @@ func Build(args []string, libraries *library.Set, stdout, stderr io.Writer) int 
 	if *target == "" && *runner != "" {
 		return fail("-runner needs -os")
 	}
+	if systems := strings.Split(*target, ","); len(systems) > 1 {
+		if *arch != "" || *runner != "" || *out != "" {
+			return fail("-arch, -runner and -o go with one system")
+		}
+		for _, system := range systems {
+			one := []string{"-os", strings.TrimSpace(system), "-source", *source, "-connection", *conn, flags.Arg(0)}
+			if code := Build(one, libraries, stdout, stderr); code != 0 {
+				return code
+			}
+		}
+		return 0
+	}
 	src, err := filepath.Abs(flags.Arg(0))
 	if err != nil {
 		return fail("%v", err)
 	}
 	name := filepath.Base(src)
+	if *runner == "" && libraries == nil {
+		own, code := newOwnRunner(src, *source, stdout, stderr)
+		if own != nil {
+			defer own.close()
+			return own.build(args, *target, *arch)
+		}
+		if code != 0 {
+			return code
+		}
+	}
 	opts := deploy.Options{System: *target, Processor: *arch, Forms: sformbind.Read, Libraries: libraries}
 	if *conn != "" {
 		if opts.Connection, err = os.ReadFile(*conn); err != nil {
@@ -65,6 +92,11 @@ func Build(args []string, libraries *library.Set, stdout, stderr io.Writer) int 
 			return fail("%s: %v", *conn, err)
 		}
 		return fail("%v", err)
+	}
+
+	if strings.EqualFold(pkg.RunnerName, name) {
+		// na macOS i Linuksie plik i katalog programu miałyby w pakiecie tę samą nazwę
+		return fail("the binary and the directory of the program are both called %s; change the name in app.slogic (binary \"…\";)", name)
 	}
 
 	runnerFile := ""

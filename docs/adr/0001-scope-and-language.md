@@ -2394,8 +2394,22 @@ z `library …;` narzędzie (wiersz poleceń albo Studio) samo tworzy krótki pr
 (podpowiedzi, sprawdzanie) i przez niego uruchamia program, więc samo nie zawiera bibliotek żadnej aplikacji. Go
 potrzebuje programista, już przy pisaniu programu z bibliotekami, a nie użytkownik. Skrypty i formularze leżą dalej
 w katalogu obok pliku. Odrzucone: osobne Studio dla każdej aplikacji, biblioteka jako osobny program (wiele plików do
-rozdania), wtyczki Go (nie działają na Windows) i WebAssembly (duża zależność spoza rodziny). Jeszcze niezbudowane;
-skąd narzędzie bierze adres i wersję biblioteki, to następna decyzja.
+rozdania), wtyczki Go (nie działają na Windows) i WebAssembly (duża zależność spoza rodziny). Skąd
+narzędzie bierze adres i wersję biblioteki, mówi następna decyzja.
+
+**[U] Adres i wersja biblioteki stoją w wierszu `library` w `app.slogic`** (Michał, 2026-12-27: „tak idź w wersję B. Gdy będzie
+coś przeszkadzać, zmienimy składnię”): `library barcode from "example.com/go/barcode" version "v1.0.0";` albo katalog,
+`library qms from "../go/qms";`. Nazwę pliku daje `binary "qms";`. Zastępuje to decyzję, że wersji nie pisze się w skrypcie:
+powodem odrzucenia było ręczne pilnowanie jej obok `go.mod`, a teraz narzędzie buduje wprost z tego wiersza. Spis
+`libraries.txt` w paczce zostaje. Odrzucone: osobny `libraries.ini` (do jednego `app.slogic` pasuje zawsze jeden taki plik,
+a nazwy w dwóch plikach mogą się rozjechać) i ręczny `go.mod` z programem w Go. Przyjęte przy budowie (2026-12-27):
+
+- **[P]** Słowa `from`, `version` i `binary`; wiersz bez `from` zostaje dla `slrun` budowanego ręcznie, a program nie miesza obu.
+- **[P]** Pakiet Go eksportuje zmienną `Library`.
+- **[P]** Sumy modułów leżą w `go.sum` obok `app.slogic` i nie jadą w paczce.
+- **[P]** Kompiluje tylko `slogic` (`compile`, `check`, `build`); zwykły `slrun`, także u użytkownika, nie.
+- **[P]** Do pierwszego wydania goslogicgo i gosformgo narzędzie bierze źródła slogic z katalogu (`-source` albo
+  `SLOGIC_SOURCE`); potem weźmie je z tagu.
 
 Zbudowane 2026-12-27 (pakiet `library`, przykład `examples/labels`). Przyjęte przy budowie:
 

@@ -1,7 +1,8 @@
-// Program z biblioteką w Go. Funkcje label.… daje slrun zbudowany z tą biblioteką (tools/slrun/labels);
-// zwykły slrun odmówi startu i powie, której biblioteki nie ma.
+// Program z biblioteką w Go. Wiersz library mówi, gdzie leży jej pakiet, więc slogic sam kompiluje plik z tą
+// biblioteką (slogic compile, slogic build); wiersz binary nadaje mu nazwę. Zwykły slrun odmówi startu.
 
 program "Etykiety" version "0.1";
-library label;
+library label from "./label";
+binary "label-printer";
 
 start [LabelWindow];

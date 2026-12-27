@@ -486,7 +486,8 @@ func TestSQLComment(t *testing.T) {
 //
 // REQ: LIB-003
 func TestLibraryLine(t *testing.T) {
-	for _, src := range []string{"library barcode;\nlibrary sign;\nstart [W];", "library barcode;", "start [W];\nlibrary barcode;"} {
+	for _, src := range []string{"library barcode;\nlibrary sign;\nstart [W];", "library barcode;", "start [W];\nlibrary barcode;",
+		"library a from \"example.com/a\" version \"v1.0.0\";", "library a from \"./a\";\nbinary \"x\";", "binary \"x\";"} {
 		f, errs := Parse([]byte(src), Options{})
 		if len(errs) > 0 || f.Kind != AppFile {
 			t.Errorf("%q: %v, kind %v", src, errs, f.Kind)

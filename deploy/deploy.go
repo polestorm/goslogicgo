@@ -82,7 +82,7 @@ type Package struct {
 	// file: one has to be written where the program will run.
 	NeedsConnection bool
 	// RunnerSource is the name of the file to take the runner from, such as "slrun-windows-amd64.exe", and
-	// RunnerName its name in the package, such as "slrun.exe". Both are empty without Options.System.
+	// RunnerName its name in the package, such as "slrun.exe", or the name app.slogic gives (binary "qms";). Both are empty without Options.System.
 	RunnerSource, RunnerName string
 	// Dir is the directory of the package inside the directory "dist" of the program: the system, or empty.
 	Dir string
@@ -169,6 +169,9 @@ func Plan(dir fs.FS, opts Options) (*Package, []check.Problem, error) {
 		}
 	}
 	p.Name, p.Version, p.RunMode = loaded.Name, loaded.Version, loaded.RunMode
+	if p.RunnerName != "" && loaded.Binary != "" {
+		p.RunnerName = loaded.Binary + strings.TrimPrefix(p.RunnerName, Runner)
+	}
 	p.Libraries = libraries(loaded.Libraries)
 	if loaded.Schema != nil {
 		p.Engine = loaded.Schema.Dialect

@@ -157,34 +157,50 @@ var (
 // script could not write, a library or a function given twice, or a type slogic does not have.
 func NewSet(libraries ...Library) (*Set, error) {
 	s := &Set{}
-	reserved := map[string]bool{"user": true} // user.id czyta się jako osobę zalogowaną
-	for _, word := range syntax.Keywords() {
-		reserved[word] = true
-	}
 	for _, l := range libraries {
-		switch {
-		case !libraryName.MatchString(l.Name) || reserved[l.Name]:
-			return nil, fmt.Errorf("library %q: a name has lower-case letters and digits and is not a word of slogic", l.Name)
-		case s.Library(l.Name) != nil:
-			return nil, fmt.Errorf("library %s is given twice", l.Name)
-		case !versionText.MatchString(l.Version):
-			return nil, fmt.Errorf("library %s: a version is needed, without spaces, and this is %q", l.Name, l.Version)
+		e, err := s.add(l.Name, l.Version, l.Doc)
+		if err != nil {
+			return nil, err
 		}
-		e := &Entry{Name: l.Name, Version: l.Version, Doc: l.Doc}
 		for _, f := range l.Functions {
 			sig, err := signature(l.Name, f)
 			if err != nil {
 				return nil, fmt.Errorf("%s.%s: %w", l.Name, f.Name, err)
 			}
-			if e.Function(f.Name) != nil {
-				return nil, fmt.Errorf("%s.%s is given twice", l.Name, f.Name)
+			if err := e.add(sig); err != nil {
+				return nil, err
 			}
-			e.functions = append(e.functions, sig)
 		}
-		s.entries = append(s.entries, e)
 	}
-	sort.Slice(s.entries, func(i, j int) bool { return s.entries[i].Name < s.entries[j].Name })
+	s.sort()
 	return s, nil
+}
+
+// add dokłada pustą bibliotekę po sprawdzeniu nazwy i wersji.
+func (s *Set) add(name, version, doc string) (*Entry, error) {
+	switch {
+	case !libraryName.MatchString(name) || name == "user" || keyword(name): // user.id czyta się jako osobę zalogowaną
+		return nil, fmt.Errorf("library %q: a name has lower-case letters and digits and is not a word of slogic", name)
+	case s.Library(name) != nil:
+		return nil, fmt.Errorf("library %s is given twice", name)
+	case !versionText.MatchString(version):
+		return nil, fmt.Errorf("library %s: a version is needed, without spaces, and this is %q", name, version)
+	}
+	e := &Entry{Name: name, Version: version, Doc: doc}
+	s.entries = append(s.entries, e)
+	return e, nil
+}
+
+func (e *Entry) add(sig *Signature) error {
+	if e.Function(sig.Name) != nil {
+		return fmt.Errorf("%s.%s is given twice", e.Name, sig.Name)
+	}
+	e.functions = append(e.functions, sig)
+	return nil
+}
+
+func (s *Set) sort() {
+	sort.Slice(s.entries, func(i, j int) bool { return s.entries[i].Name < s.entries[j].Name })
 }
 
 // Libraries lists the libraries in the order of their names.
@@ -295,6 +311,9 @@ func (s *Signature) Call(args []any) (result any, err error) {
 	}()
 	if len(args) != len(s.Params) {
 		return nil, fmt.Errorf("called with %d values instead of %d", len(args), len(s.Params))
+	}
+	if !s.fn.IsValid() {
+		return nil, ErrNotLinked
 	}
 	in := make([]reflect.Value, len(args))
 	for i, a := range args {

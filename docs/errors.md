@@ -77,7 +77,9 @@ Reported by package `check` (`slogic check DIR`), together with the errors of ev
 | `program.runmode` | `runmode …;` names a mode other than `browser`, `window` and `server`, or the line stands twice. |
 | `program.name` | The name or the version in `program "…" version "…";` is empty or holds `{…}`, or the line stands twice. |
 | `program.login` | `login [Window];` stands twice in `app.slogic`, or names the start window. |
-| `program.library` | `library …;` names a library the tool was not built with, one library twice, or a library with the name of a `.slogic` file of the program. A program with libraries is checked by the `slrun` of its application. |
+| `program.library` | `library …;` names a library the tool was not built with, one library twice, or a library with the name of a `.slogic` file of the program. A program with libraries is checked by the `slrun` of its application, or by `slogic check` when the line says `from`. |
+| `program.library-source` | In `library x from "…" version "…";` the text after `from` is neither the path of a Go package nor a directory that starts with `./` or `../`, or the version is missing, wrong, or given for a directory. |
+| `program.binary` | `binary "…";` is not a name of a file (letters, digits, dots, hyphens and underscores, without `.exe`) or stands twice. |
 | `program.file-name` | `form [Name]` stands in a file with another name. |
 | `program.form-file` | A form file that the form library does not accept; the message gives its reason. |
 | `name.unknown-table` | A table the schema does not have, or a table or alias the query does not have. |

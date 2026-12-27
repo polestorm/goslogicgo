@@ -133,6 +133,17 @@ type DatabaseDecl struct {
 type LibraryDecl struct {
 	Pos  Pos
 	Name Name
+	// From says where the Go package of the library is: a path in a Go module, or a directory that starts with
+	// "./" or "../". Nil when the program that runs the scripts is built by hand.
+	From *StringLit
+	// Version is the version of the Go module; nil for a directory.
+	Version *StringLit
+}
+
+// BinaryDecl names the file that runs the program: binary "qms"; gives qms, and qms.exe on Windows.
+type BinaryDecl struct {
+	Pos  Pos
+	Name *StringLit
 }
 
 // StartDecl names the window a program starts with.
@@ -170,6 +181,7 @@ func (*HandlerDecl) declNode()  {}
 func (*DatabaseDecl) declNode() {}
 func (*StartDecl) declNode()    {}
 func (*LibraryDecl) declNode()  {}
+func (*BinaryDecl) declNode()   {}
 func (*LoginDecl) declNode()    {}
 func (*ProgramDecl) declNode()  {}
 func (*LetStmt) declNode()      {}

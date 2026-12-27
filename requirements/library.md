@@ -16,3 +16,6 @@ Status: przyjęte
 | LIB-008 | Paczka programu z bibliotekami ma plik `libraries.txt` z ich nazwami i wersjami; `slrun` z inną wersją albo bez biblioteki nie uruchamia paczki i wymienia różnice. Katalog bez tego pliku nie jest porównywany. |
 | LIB-009 | Aplikacja buduje własny `slrun` z listą bibliotek; ma on wszystkie polecenia zwykłego oraz `check` i `build`. |
 | LIB-010 | Skrypt czyta plik z pola `<file>` i wpisuje go do `<viewer>`; komunikat biblioteki dla użytkownika idzie w języku programu, gdy biblioteka ma jego tłumaczenie. |
+| LIB-011 | Wiersz `library` podaje w `from` ścieżkę pakietu Go z wersją modułu albo katalog od `./` lub `../` bez wersji, a `binary` nazwę pliku uruchamiającego bez `.exe`; coś innego jest błędem `program.library-source` albo `program.binary`. |
+| LIB-012 | Plik uruchamiający opisuje swoje biblioteki (`describe`), a z opisu powstaje zestaw do sprawdzania programów, którego funkcji nie da się wywołać. |
+| LIB-013 | `slogic compile`, `check` i `build` same kompilują plik z bibliotekami programu dla tej maszyny i dla wskazanych systemów. Sumy modułów zostają w `go.sum` programu, a moduł o tej samej wersji i innej zawartości jest odrzucany. Brak kompilatora Go i brak źródeł slogic mają własne komunikaty. |

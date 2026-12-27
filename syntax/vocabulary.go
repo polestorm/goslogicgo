@@ -198,7 +198,8 @@ var words = []Word{
 		Doc: "A document or a picture: a name and a content. It comes from a file field or a library and goes to a file field, a viewer or a library."},
 
 	// słowa znaczące w jednym miejscu
-	{Name: "from", Kind: WordClause, Files: inCode, Doc: "In fill: the row the values come from."},
+	{Name: "from", Kind: WordClause, Files: []string{InWindow, InShared, InProgram},
+		Doc: "In fill: the row the values come from. In a library line of app.slogic: where its Go package is, so that slogic can compile it in: library barcode from \"example.com/go/barcode\" version \"v1.0.0\"; or a directory: from \"../go/qms\"."},
 	{Name: "matching", Kind: WordClause, Files: inCode,
 		Doc: "In fill: copy only the names both sides have, without an error for the rest: fill matching [Address] from @Customers([CustomerId]);."},
 	{Name: "readonly", Kind: WordClause, Files: inWindow,
@@ -229,12 +230,14 @@ var words = []Word{
 	// app.slogic
 	{Name: "program", Kind: WordProgram, Files: inApp, Insert: "program \"|\" version \"1.0\";",
 		Doc: "The name of the program and, optionally, its version, shown in the bar of the application."},
-	{Name: "version", Kind: WordClause, Files: inApp, Doc: "In the program line: the version of the program."},
+	{Name: "version", Kind: WordClause, Files: inApp, Doc: "In the program line: the version of the program. In a library line: the version of its Go module."},
 	{Name: "database", Kind: WordProgram, Files: inApp, Insert: "database \"|\" schema \"schema.sql\";",
 		Doc: "The database of the program and the file with its schema. Required when a script uses @ or sql( … ). A program on a database server names no database here (database schema \"schema.sql\";): connection.ini does."},
 	{Name: "schema", Kind: WordClause, Files: inApp, Doc: "In the database line: the file with the schema."},
 	{Name: "library", Kind: WordProgram, Files: inApp, Insert: "library |;",
 		Doc: "A library of functions the program needs: library barcode; and then barcode.qr(…). The program that runs the scripts must have been built with it."},
+	{Name: "binary", Kind: WordProgram, Files: inApp, Insert: "binary \"|\";",
+		Doc: "The name of the file that runs the program in a package: binary \"qms\"; gives qms.exe on Windows. Without it the file is called slrun."},
 	{Name: "start", Kind: WordProgram, Files: inApp, Insert: "start [|];",
 		Doc: "The window the program opens first. Required when the program has more than one window."},
 	{Name: "runmode", Kind: WordProgram, Files: inApp, Insert: "runmode |;",
