@@ -2380,6 +2380,12 @@ goslogicgo potrzebuje pierwszego wydania. Odrzucone: polecenie `slogic dist` z w
 i format; można dodać później, bo pisałoby taki sam program) i jeden `slrun` ze wszystkimi bibliotekami (każdy
 program niesie kod, którego nie używa, a walidacja obejmuje więcej, niż trzeba). Nazwy pakietów: [P].
 
+**[U] Nieudana funkcja biblioteki sama zatrzymuje zdarzenie** (Michał, 2026-12-27: „A”). Biblioteka mówi, który to
+przypadek: złe dane, które użytkownik może poprawić, działają jak `fail` (komunikat w oknie), a awaria jak błąd programu
+(dziennik, stały kod, miejsce w skrypcie). W obu zmiany w bazie są cofnięte. Gdy skrypt ma zdecydować sam, biblioteka daje osobną
+funkcję sprawdzającą, np. `barcode.fits(…)`. Odrzucone: wynik razem z błędem (pominięte sprawdzenie oznacza pracę
+dalej bez podpisu albo kodu) i `try`/`catch` (wyjątki świadomie pominięte).
+
 **[U] Liczby dziesiętne liczy wspólny moduł `godecimalgo`** (Michał, 2026-12-27: „jeżeli to pomoże w spełnieniu DRY
 oraz zmniejszy podatność na błędy to tak, wprowadź”). Typ dziesiętny znajdzie się w sygnaturach bibliotek, więc
 musiał powstać przed rejestrem.
