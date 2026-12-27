@@ -1,2 +1,4 @@
+github.com/polestorm/godecimalgo v0.1.0 h1:3UH6LNxsCmoyvMOBNfyS7i6fzuP/MvkSvuhmQ2osjlY=
+github.com/polestorm/godecimalgo v0.1.0/go.mod h1:w9AHorPJeuuxQRf9dOUkKmrE1nPFhQprisqiNZ2duiY=
 github.com/polestorm/gosqldiffgo v0.1.1 h1:cyH4LU49vboEUcrlosJyZt3K0vZ2qIULnBQdbrbE8kw=
 github.com/polestorm/gosqldiffgo v0.1.1/go.mod h1:K5h8wd6bJQb+4PjQJdsk8ZGAmamvZsdDAcSjWmRkovI=
