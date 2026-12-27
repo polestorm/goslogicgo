@@ -106,6 +106,10 @@ func TestOwnRunner(t *testing.T) {
 	if out, err := exec.Command(built["labels"], "build", "-o", filepath.Join(bin, "pack"), src).CombinedOutput(); err != nil || !strings.Contains(string(out), deploy.LibrariesFile) {
 		t.Errorf("build: %v\n%s", err, out)
 	}
+	// edytor, który zniknął: wejście jest puste, więc program podaje adres i się kończy
+	if out, err := exec.Command(built["labels"], "embed", src).Output(); err != nil || !strings.HasPrefix(string(out), `{"type":"ready"`) {
+		t.Errorf("embed: %v\n%s", err, out)
+	}
 	if out, err := exec.Command(built["plain"], "check", src).CombinedOutput(); err == nil || !strings.Contains(string(out), "program.library") {
 		t.Errorf("check without the library: %v\n%s", err, out)
 	}

@@ -2410,6 +2410,8 @@ a nazwy w dwóch plikach mogą się rozjechać) i ręczny `go.mod` z programem w
 - **[P]** Kompiluje tylko `slogic` (`compile`, `check`, `build`); zwykły `slrun`, także u użytkownika, nie.
 - **[P]** Do pierwszego wydania goslogicgo i gosformgo narzędzie bierze źródła slogic z katalogu (`-source` albo
   `SLOGIC_SOURCE`); potem weźmie je z tagu.
+- **[P]** Studio uruchamia program poleceniem `embed` skompilowanego pliku: adres i dziennik debugowania idą standardowym
+  wyjściem jako JSON, a proces kończy się z końcem standardowego wejścia (działa też na Windows i po awarii Studio).
 
 Zbudowane 2026-12-27 (pakiet `library`, przykład `examples/labels`). Przyjęte przy budowie:
 

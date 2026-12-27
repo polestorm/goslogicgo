@@ -43,6 +43,12 @@ func Main(libs ...library.Library) {
 		os.Stdout.Write(libraries.Describe())
 		return
 	}
+	if len(os.Args) > 1 && os.Args[1] == "embed" {
+		// wyjście należy do edytora: biblioteka, która coś wypisze, nie może wejść między wiersze JSON
+		out := os.Stdout
+		os.Stdout = os.Stderr
+		os.Exit(embed(os.Args[2:], libraries, os.Stdin, out, os.Stderr))
+	}
 	addr := flag.String("addr", "127.0.0.1:8770", "address to listen on")
 	watch := flag.Bool("watch", false, "read the program again when its files change")
 	mode := flag.String("runmode", "", "how to show the program: browser, window or server; app.slogic says it otherwise")
@@ -89,7 +95,7 @@ func Main(libs ...library.Library) {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: slrun [-addr HOST:PORT] [-runmode browser|window|server] [-schema stop|ignore|apply] [-watch] [-debug] [DIR]\n       slrun migrate DIR\n       slrun check FILE|DIR...\n       slrun build [-os windows|macos|linux] [-connection FILE] [-o DIR] DIR\n       slrun describe")
+	fmt.Fprintln(os.Stderr, "usage: slrun [-addr HOST:PORT] [-runmode browser|window|server] [-schema stop|ignore|apply] [-watch] [-debug] [DIR]\n       slrun migrate DIR\n       slrun check FILE|DIR...\n       slrun build [-os windows|macos|linux] [-connection FILE] [-o DIR] DIR\n       slrun describe\n       slrun embed [-base /PATH/] [-debug] DIR")
 	os.Exit(2)
 }
 

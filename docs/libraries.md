@@ -93,6 +93,20 @@ slrun build -os windows -runner FILE DIR
 turns that into a set for `check.Options.Libraries`: an editor checks a program and completes calls without having the
 libraries. The functions of such a set cannot be called.
 
+`slrun embed [-base /PATH/] [-debug] DIR` runs the program under the editor, which passes the requests for `/PATH/` on to it:
+
+- It listens on a free port of `127.0.0.1` and opens nothing. The database works as in `slrun DIR`.
+- Standard output holds one JSON object on a line. The editor must keep reading it. The first line says how the start went:
+  `{"type":"ready","format":1,"url":"http://127.0.0.1:PORT/PATH/"}`, or
+  `{"type":"error","format":1,"error":"…","problems":["…"],"schema":{"database":"…","file":"…","steps":1}}` and the exit code 1.
+  `schema` is there when the database differs from the schema.
+- Later lines are `{"type":"log","text":"…"}` and, with `-debug`, `{"type":"trace",…}`: the fields of `sformbind.DebugEvent`
+  in lower case, with `error_file` and `error_line`, and the time with milliseconds.
+- What a library prints goes to standard error.
+- A changed file of the program is read within half a second, and at once when somebody opens `/PATH/`. A changed library needs
+  a new `slogic compile` and a new start.
+- The process ends when its standard input ends, so it does not outlive the editor.
+
 ## Versions in a package
 
 `build` writes `libraries.txt` into the package: the libraries of the program and their versions. An `slrun` with another
