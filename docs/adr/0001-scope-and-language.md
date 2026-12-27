@@ -2366,6 +2366,13 @@ wklejony w stronę. Odrzucone: osobne `binary` i `svg` (każdy rodzaj wyniku mó
 nie ma nazwy) i zawartość jako tekst (pomyłki nikt nie wykryje, a tekst SVG w stronie to droga do wstrzyknięcia
 skryptu). Zapis pliku w kolumnie bazy to osobna decyzja.
 
+**[U] Wersje bibliotek zapisuje `slogic build` w paczce, a nie autor w skrypcie** (Michał, 2026-12-27: „A”).
+W `app.slogic` zostaje samo `library barcode;`. Paczka zawiera spis dokładnych wersji, z którymi ją zbudowano,
+a `slrun` z inną wersją odmawia startu i podaje obie. Po wymianie biblioteki paczkę buduje się od nowa; w programie
+objętym walidacją i tak trzeba go wtedy sprawdzić ponownie. Program uruchamiany bez paczki (praca nad kodem, Studio)
+nie ma spisu, więc wersji się nie sprawdza. Odrzucone: najniższa wersja w skrypcie (pilnowana ręcznie, a nowsza może
+działać inaczej bez ostrzeżenia) i brak wersji.
+
 **[U] Liczby dziesiętne liczy wspólny moduł `godecimalgo`** (Michał, 2026-12-27: „jeżeli to pomoże w spełnieniu DRY
 oraz zmniejszy podatność na błędy to tak, wprowadź”). Typ dziesiętny znajdzie się w sygnaturach bibliotek, więc
 musiał powstać przed rejestrem.
