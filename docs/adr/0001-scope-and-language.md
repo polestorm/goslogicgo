@@ -2338,3 +2338,20 @@ z nich, które zmieniają zachowanie języka albo maszyny, a nie tylko usuwają 
   wartość domyślna tekstu nigdy tam nie działała; siatka zostawiała kolumnę bazie. Teraz jedno miejsce pisze
   wstawienie dla obu (`insertText`): pusta wartość zostawia kolumnę bazie, a pusty tekst w kolumnie `not null`
   bez wartości domyślnej idzie jako `''`. Zmiana istniejącego rekordu jest bez zmian.
+
+#### 176
+
+**[U] slogic zostaje językiem ogólnego przeznaczenia: biblioteki go*go dołącza się na poziomie Go, przy budowie
+`slrun`** (Michał, 2026-12-27: „Jestem za wariantem B: slogic jest językiem ogólnego przeznaczenia, a QMS jest
+jednym z zastosowań - nie rozbudowujmy języka o specyfiki”). Biblioteka zgłasza funkcje z typami slogic w rejestrze,
+a zastosowanie (np. QMS.Studio) buduje własny `slrun` z wybranym zestawem. Odrzucone: funkcje jednego zastosowania
+wbudowane w język; odłożone: osobny proces z własnym protokołem. Składnia, typy i zaczepy to następne decyzje.
+
+**[U] Liczby dziesiętne liczy wspólny moduł `godecimalgo`** (Michał, 2026-12-27: „jeżeli to pomoże w spełnieniu DRY
+oraz zmniejszy podatność na błędy to tak, wprowadź”). Typ dziesiętny znajdzie się w sygnaturach bibliotek, więc
+musiał powstać przed rejestrem.
+
+- `run.Decimal` jest tym samym typem co `decimal.Decimal`. Reguły slogic zostają w `run`: 10 miejsc po dzieleniu
+  i połówka od zera (pkt 113), najwyżej 200 cyfr, wyniki bez końcowych zer.
+- Powód poza DRY: slogic liczy do 200 cyfr, a pole sform mieściło 18–19, więc wynik `10000000000 / 7` zatrzymywał
+  zdarzenie zamiast trafić do pola. Znika to dopiero wtedy, gdy gosformgo przejdzie na ten sam typ.

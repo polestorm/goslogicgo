@@ -645,11 +645,11 @@ func (x *exec) binary(e *syntax.BinaryExpr) any {
 		return s + t
 	}
 	if e.Op == "/" {
-		p, q := decimal(a), decimal(b)
+		p, q := toDecimal(a), toDecimal(b)
 		if q.Sign() == 0 {
 			x.fail(ErrDivideByZero, "division by zero")
 		}
-		return x.sized(p.Quo(q))
+		return x.sized(divide(p, q))
 	}
 	m, mi := a.(int64)
 	n, ni := b.(int64)
@@ -674,7 +674,7 @@ func (x *exec) binary(e *syntax.BinaryExpr) any {
 		}
 		return r
 	}
-	p, q := decimal(a), decimal(b)
+	p, q := toDecimal(a), toDecimal(b)
 	switch e.Op {
 	case "+":
 		return x.sized(p.Add(q))
@@ -687,15 +687,16 @@ func (x *exec) binary(e *syntax.BinaryExpr) any {
 	return nil
 }
 
-// sized pilnuje limitu pamięci dla liczb.
+// sized usuwa końcowe zera wyniku i pilnuje limitu pamięci dla liczb.
 func (x *exec) sized(d Decimal) Decimal {
-	if d.digits() > maxDigits {
+	d = d.Normalize()
+	if d.Precision()+d.Scale() > maxDigits {
 		x.fail(ErrLimit, "a number longer than %d digits", maxDigits)
 	}
 	return d
 }
 
-func decimal(v any) Decimal {
+func toDecimal(v any) Decimal {
 	switch v := v.(type) {
 	case int64:
 		return NewDecimal(v, 0)
@@ -738,7 +739,7 @@ func compare(a, b any) (int, bool) {
 	case int64, Decimal:
 		switch b.(type) {
 		case int64, Decimal:
-			return decimal(p).Cmp(decimal(b)), true
+			return toDecimal(p).Cmp(toDecimal(b)), true
 		}
 	case string:
 		if q, ok := b.(string); ok {

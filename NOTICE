@@ -3,7 +3,8 @@ Copyright 2026 Michał Głębowski
 
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 
-The main module has no dependencies. The tool that runs programs, tools/slrun, is a module of its own and links a
+The main module depends on two modules of the same family and licence, github.com/polestorm/godecimalgo and
+github.com/polestorm/gosqldiffgo (Apache License 2.0). The tool that runs programs, tools/slrun, is a module of its own and links a
 SQLite driver, which is not part of this product:
 
   modernc.org/sqlite (BSD 3-Clause License), https://gitlab.com/cznic/sqlite

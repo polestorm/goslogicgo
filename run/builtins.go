@@ -140,9 +140,9 @@ func (x *exec) builtin(e *syntax.CallExpr, args []any) any {
 			if places < -maxDigits || places > maxDigits {
 				x.fail(ErrLimit, "round to %d places", places)
 			}
-			return decimal(arg(0)).Round(int(places))
+			return round(toDecimal(arg(0)), int(places))
 		}
-		n, ok := decimal(arg(0)).Round(0).Int64()
+		n, ok := round(toDecimal(arg(0)), 0).Int64()
 		if !ok {
 			x.fail(ErrOverflow, "the result of round does not fit a whole number")
 		}

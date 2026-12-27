@@ -79,11 +79,12 @@ func TestGoVersion(t *testing.T) {
 	}
 }
 
-// TestDependencies: moduł nie ma na razie żadnej zależności; docelowo wolno mu zależeć tylko od wydanego tagu
-// gosformgo (ADR 0002 pkt 2 i 3). Sterowniki baz nie są zależnością modułu.
+// TestDependencies: moduł zależy tylko od wydanych tagów wymienionych modułów rodziny (ADR 0002 pkt 2 i 3, ADR
+// 0001 pkt 163 i 176). Sterowniki baz nie są zależnością modułu.
 // REQ: SAFE-001
 func TestDependencies(t *testing.T) {
-	allowed := map[string]bool{"github.com/polestorm/gosformgo": true, "github.com/polestorm/gosqldiffgo": true}
+	allowed := map[string]bool{"github.com/polestorm/gosformgo": true, "github.com/polestorm/gosqldiffgo": true,
+		"github.com/polestorm/godecimalgo": true}
 	for _, line := range strings.Split(readFile(t, "go.mod"), "\n") {
 		f := strings.Fields(line)
 		if len(f) >= 2 && f[0] == "require" && f[1] != "(" {
@@ -144,6 +145,8 @@ func TestImports(t *testing.T) {
 			case strings.HasPrefix(path, "github.com/polestorm/gosqldiffgo/") &&
 				(strings.HasPrefix(p, "sqldb"+string(filepath.Separator)) || strings.HasPrefix(p, "sqlimport"+string(filepath.Separator))):
 				// schemat bazy czyta, porównuje i zapisuje gosqldiffgo (ADR 0001 pkt 163)
+			case path == "github.com/polestorm/godecimalgo/decimal" && strings.HasPrefix(p, "run"+string(filepath.Separator)):
+				// rachunek dziesiętny maszyny (ADR 0001 pkt 176)
 			case strings.HasSuffix(path, "/sformbind"):
 				t.Errorf("%s imports the binding %s; the kernel does not know the form library", p, path)
 			case strings.Contains(first, ".") && !strings.HasPrefix(path, "github.com/polestorm/goslogicgo/"):
