@@ -2351,6 +2351,14 @@ jednym z zastosowań - nie rozbudowujmy języka o specyfiki”). Biblioteka zgł
 a zastosowanie (np. QMS.Studio) buduje własny `slrun` z wybranym zestawem. Odrzucone: funkcje jednego zastosowania
 wbudowane w język; odłożone: osobny proces z własnym protokołem. Składnia, typy i zaczepy to następne decyzje.
 
+**[U] Program zapowiada bibliotekę w `app.slogic`, a woła ją jak plik wspólny** (Michał, 2026-12-27: „A”):
+`library barcode;`, potem `barcode.qr(…)`. Zapowiedź mówi, czego program wymaga; `slrun` bez takiej biblioteki
+odmawia startu. Biblioteka, której program nie zapowiedział, nie jest dla niego widoczna, więc dołożenie jej do
+`slrun` nie zmienia istniejących programów. Zapowiedziana biblioteka o nazwie pliku programu to błąd sprawdzania.
+To odstępstwo od zasady „dołącza się przez użycie nazwy”, bo biblioteki nie ma w katalogu programu. Odrzucone:
+samo użycie nazwy (literówka i brak biblioteki wyglądają tak samo, nowa biblioteka może przesłonić plik programu)
+i osobny znak `barcode::qr(…)` (nowy znak, a listę bibliotek trzeba zbierać z całego kodu).
+
 **[U] Liczby dziesiętne liczy wspólny moduł `godecimalgo`** (Michał, 2026-12-27: „jeżeli to pomoże w spełnieniu DRY
 oraz zmniejszy podatność na błędy to tak, wprowadź”). Typ dziesiętny znajdzie się w sygnaturach bibliotek, więc
 musiał powstać przed rejestrem.
