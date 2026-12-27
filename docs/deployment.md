@@ -20,6 +20,10 @@ no database client, no runtime, no editor. A program is a directory of text file
 is a new set of those files, and a new version of `slrun` is one file for all the programs. All the programs
 next to one `slrun` must work with that version.
 
+A program may need functions written in Go; its author then sends an `slrun` built with them. Another `slrun` refuses to
+start such a program and says which library, or which version of it, is missing
+([libraries.md](libraries.md)).
+
 `slrun` is a console program: started with a double click it opens a console next to the window of the
 program, and that console shows why a program did not start.
 

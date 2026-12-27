@@ -144,7 +144,7 @@ func sameState(a, b string) bool {
 // differs any more the file is removed; otherwise it is written again for the new state. The file as it ran
 // is kept in MigrationsDir.
 func (p *Program) Migrate() (made int, left *sqldb.Difference, err error) {
-	loaded, problems, err := check.Load(os.DirFS(p.Dir), check.Options{Forms: sformbind.Read})
+	loaded, problems, err := check.Load(os.DirFS(p.Dir), check.Options{Forms: sformbind.Read, Libraries: p.Libraries})
 	if err != nil {
 		return 0, nil, err
 	}

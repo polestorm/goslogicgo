@@ -9,6 +9,7 @@ import (
 
 	"github.com/polestorm/goslogicgo/check"
 	"github.com/polestorm/goslogicgo/form"
+	"github.com/polestorm/goslogicgo/library"
 	"github.com/polestorm/goslogicgo/syntax"
 )
 
@@ -538,6 +539,13 @@ func (x *exec) member(e *syntax.MemberExpr) any {
 			case *row:
 				v, _ := target.get(e.Name.Text)
 				return v
+			case library.File:
+				switch word {
+				case "name":
+					return target.Name
+				case "size":
+					return int64(len(target.Data))
+				}
 			case nil:
 				return nil // kolumna rekordu, którego nie ma, jest pusta
 			}
@@ -726,6 +734,10 @@ func same(a, b any) bool {
 	if c, ok := compare(a, b); ok {
 		return c == 0
 	}
+	if p, ok := a.(library.File); ok {
+		q, ok := b.(library.File)
+		return ok && p.Equal(q)
+	}
 	if p, ok := a.(control); ok {
 		q, ok := b.(control)
 		return ok && strings.EqualFold(p.name, q.name)
@@ -793,6 +805,11 @@ func (x *exec) call(e *syntax.CallExpr) any {
 	x.pos = e.Name.Pos
 	unit := x.unit
 	if e.File != nil {
+		for _, l := range x.in.m.prog.Libraries {
+			if strings.EqualFold(l.Name, e.File.Text) {
+				return x.library(e, l.Function(e.Name.Text), args)
+			}
+		}
 		unit = x.in.m.prog.Unit(e.File.Text)
 	}
 	if unit != nil {

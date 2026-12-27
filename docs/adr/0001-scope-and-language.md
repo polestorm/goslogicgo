@@ -2386,6 +2386,20 @@ przypadek: złe dane, które użytkownik może poprawić, działają jak `fail` 
 funkcję sprawdzającą, np. `barcode.fits(…)`. Odrzucone: wynik razem z błędem (pominięte sprawdzenie oznacza pracę
 dalej bez podpisu albo kodu) i `try`/`catch` (wyjątki świadomie pominięte).
 
+Zbudowane 2026-12-27 (pakiet `library`, przykład `examples/labels`). Przyjęte przy budowie:
+
+- **[P]** Funkcja biblioteki dostaje tylko swoje argumenty: nie widzi bazy, okna ani zalogowanej osoby.
+- **[P]** Argumenty i wynik mają typy proste i `file`; wiersze i listy dojdą z pierwszą biblioteką, która ich potrzebuje.
+- **[P]** Pusta wartość tam, gdzie funkcja jej nie przyjmuje, zatrzymuje zdarzenie z komunikatem, przy polu, gdy
+  wartość pochodzi wprost z pola.
+- **[P]** Typy slogic wynikają z sygnatury funkcji Go (wskaźnik to wartość, która może być pusta), więc opis nie może się
+  rozminąć z kodem.
+- **[P]** Zwykły `slogic` nie ma bibliotek, więc program z biblioteką sprawdza i pakuje `slrun` aplikacji: dostał
+  polecenia `check` i `build`.
+- **[P]** Spis wersji w paczce to `libraries.txt`. Wersję podaje biblioteka; `library.ModuleVersion` bierze ją z `go.mod`
+  zbudowanego programu.
+- **[P]** Zmienna z plikiem ma `.name` i `.size`; plik z biblioteki ma najwyżej 64 MiB; jedno wywołanie kosztuje 100 kroków.
+
 **[U] Liczby dziesiętne liczy wspólny moduł `godecimalgo`** (Michał, 2026-12-27: „jeżeli to pomoże w spełnieniu DRY
 oraz zmniejszy podatność na błędy to tak, wprowadź”). Typ dziesiętny znajdzie się w sygnaturach bibliotek, więc
 musiał powstać przed rejestrem.

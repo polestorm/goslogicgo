@@ -1,4 +1,4 @@
-package main
+package runner
 
 import (
 	"bytes"
@@ -22,7 +22,7 @@ import (
 // pliki od nowa: otwiera każde okno przykładu na świeżej bazie z seed.sql (okno rekordu na pierwszym wierszu
 // tabeli) i zapisuje to, co maszyna wpisała w kontrolki i co podaje siatkom.
 func TestExampleData(t *testing.T) {
-	forms, err := filepath.Glob(filepath.Join("..", "..", "examples", "*", "*.sform.xml"))
+	forms, err := filepath.Glob(filepath.Join("..", "..", "..", "examples", "*", "*.sform.xml"))
 	if err != nil || len(forms) == 0 {
 		t.Fatalf("no forms: %v", err)
 	}
@@ -76,7 +76,7 @@ func TestExampleData(t *testing.T) {
 
 // windowData otwiera okno i zbiera jego wartości jako dokument danych.
 func windowData(a *app, dir, name string) (*sform.Data, error) {
-	loaded, _, err := check.Load(os.DirFS(dir), check.Options{Forms: sformbind.Read})
+	loaded, _, err := check.Load(os.DirFS(dir), check.Options{Forms: sformbind.Read, Libraries: labels(a.t, "v1.0.0")})
 	if err != nil {
 		return nil, err
 	}

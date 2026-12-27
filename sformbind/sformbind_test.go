@@ -8,19 +8,25 @@ import (
 	"testing"
 
 	"github.com/polestorm/goslogicgo/check"
+	"github.com/polestorm/goslogicgo/examples/labels/label"
 	"github.com/polestorm/goslogicgo/form"
+	"github.com/polestorm/goslogicgo/library"
 )
 
 // TestExamples: przykłady przechodzą sprawdzenie z prawdziwymi plikami sform.
 func TestExamples(t *testing.T) {
 	dirs, _ := filepath.Glob("../examples/*")
+	libraries, err := library.NewSet(label.Library)
+	if err != nil {
+		t.Fatal(err)
+	}
 	n := 0
 	for _, dir := range dirs {
 		if info, err := os.Stat(dir); err != nil || !info.IsDir() {
 			continue
 		}
 		n++
-		problems, err := check.Program(os.DirFS(dir), check.Options{Forms: Read})
+		problems, err := check.Program(os.DirFS(dir), check.Options{Forms: Read, Libraries: libraries})
 		if err != nil {
 			t.Fatal(err)
 		}

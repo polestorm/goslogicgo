@@ -8,7 +8,7 @@ file, and `program.` and `name.` for the check of a whole program directory. The
 
 | Code | Meaning |
 |---|---|
-| `syntax.not-slogic` | The file does not start with `form`, `function`, `database` or `start`. It is the only error reported for such a file. |
+| `syntax.not-slogic` | The file does not start with `form`, `function`, `database` or `start`. Lines `library …;` may stand before `database` or `start`. It is the only error reported for such a file. |
 | `syntax.too-many-errors` | The error limit (20 unless changed) was reached; reading stopped. |
 | `syntax.bad-char` | A character that cannot start any token, a lone `$` or `@`, or bytes that are not UTF-8. |
 | `syntax.unterminated` | A text, a `/* … */` comment or an `sql( … )` without its end. |
@@ -77,6 +77,7 @@ Reported by package `check` (`slogic check DIR`), together with the errors of ev
 | `program.runmode` | `runmode …;` names a mode other than `browser`, `window` and `server`, or the line stands twice. |
 | `program.name` | The name or the version in `program "…" version "…";` is empty or holds `{…}`, or the line stands twice. |
 | `program.login` | `login [Window];` stands twice in `app.slogic`, or names the start window. |
+| `program.library` | `library …;` names a library the tool was not built with, one library twice, or a library with the name of a `.slogic` file of the program. A program with libraries is checked by the `slrun` of its application. |
 | `program.file-name` | `form [Name]` stands in a file with another name. |
 | `program.form-file` | A form file that the form library does not accept; the message gives its reason. |
 | `name.unknown-table` | A table the schema does not have, or a table or alias the query does not have. |
@@ -84,7 +85,7 @@ Reported by package `check` (`slogic check DIR`), together with the errors of ev
 | `name.ambiguous-column` | A column without its table that several tables of the query have. |
 | `name.autosave` | `autosave` after `form` in a window that shows no record of a table. |
 | `name.key-count` | `@Table(…)` or `open [Window](…)` with a number of values other than the columns of the primary key, on a table without a primary key, or on a window that shows no record. |
-| `name.unknown-function` | A function, or a file of shared functions, that does not exist. |
+| `name.unknown-function` | A function, a file of shared functions or a function of a library that does not exist, or a library that `app.slogic` does not name. |
 | `name.arg-count` | A function called with the wrong number of values. |
 | `name.unknown-control` | A control that the form of the window does not have, or a control named in a file that is not a window. |
 | `name.unknown-event` | An event that the control, or the form itself, does not raise; the message lists the ones it does. |
@@ -123,12 +124,14 @@ is a message for the user, shown as the script wrote it.
 
 | Code | When |
 |---|---|
-| `run.limit` | The event took more steps than allowed, functions called each other too deep, or a text or a number grew too long. The limit is counted, never timed, so the program stops at the same place on every machine. |
+| `run.limit` | The event took more steps than allowed, functions called each other too deep, or a text, a number or a file grew too long. The limit is counted, never timed, so the program stops at the same place on every machine. |
 | `run.divide-by-zero` | `/`, `div` or `mod` by zero. |
 | `run.overflow` | A whole number or a date that does not fit. |
 | `run.window` | The window refused to read or to set a property, or the machine was given no date for `today()`. |
 | `run.not-supported` | A part of the language the machine does not run yet: a grid filled from a variable, `detail … of [Grid]` (rows that belong to a row of another grid). Also `login`, `logout` and `user` in a host that does not know who is signed in. |
 | `run.login` | `login` with an empty key. |
+| `run.library` | A function of a library failed for a reason the user cannot correct; the message names the function and gives its error. A library reports data the user can correct with a code of its own, such as `label.text`. |
+| `run.no-value` | A function of a library needs a value and got an empty one. A message for the user, at the field when the value comes straight from one. |
 | `run.no-database` | The program asks the database, and the machine was given none. |
 | `run.database` | The database refused a query or a transaction; the event's changes are rolled back. |
 | `run.conflict` | Someone else changed the record since the window read it; `save` or `delete` wrote nothing. A message for the user, with the changed fields. |
@@ -166,5 +169,6 @@ Package `deploy`, which the command `slogic build` uses.
 | `deploy.processor` | The processor is not `amd64` or `arm64`, or it was given without a system. |
 | `deploy.program` | The program, read as the package will hold it, has errors; they are returned next to this one. |
 | `deploy.connection` | The connection file for the package cannot be read. |
+| `deploy.libraries` | The package was built with other versions of its libraries than this `slrun` has, or without one of them; the message lists the differences. |
 | `deploy.sealed` | The password of the connection file is sealed with the key of the author's machine, so no other machine can read it. |
 

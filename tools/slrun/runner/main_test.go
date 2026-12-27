@@ -1,4 +1,4 @@
-package main
+package runner
 
 import (
 	"database/sql"
@@ -155,13 +155,13 @@ func (a *app) open(name string, arg any) (*window, error) {
 
 func load(t *testing.T, example string) *app {
 	t.Helper()
-	return loadDir(t, "../../examples/"+example, example)
+	return loadDir(t, "../../../examples/"+example, example)
 }
 
 // loadDir czyta program z katalogu; example to nazwa bazy w pamięci.
 func loadDir(t *testing.T, dir, example string) *app {
 	t.Helper()
-	loaded, problems, err := check.Load(os.DirFS(dir), check.Options{Forms: sformbind.Read})
+	loaded, problems, err := check.Load(os.DirFS(dir), check.Options{Forms: sformbind.Read, Libraries: labels(t, "v1.0.0")})
 	if err != nil || len(problems) != 0 {
 		t.Fatal(err, problems)
 	}
@@ -1043,7 +1043,7 @@ func TestQueryLimit(t *testing.T) {
 // kolejne otwarcie zgłasza ten sam błąd, a po poprawce zakłada bazę z danymi.
 func TestOpenRemovesUnfinishedDatabase(t *testing.T) {
 	dir := t.TempDir()
-	if err := os.CopyFS(dir, os.DirFS(filepath.Join("..", "..", "examples", "contacts"))); err != nil {
+	if err := os.CopyFS(dir, os.DirFS(filepath.Join("..", "..", "..", "examples", "contacts"))); err != nil {
 		t.Fatal(err)
 	}
 	old, _ := filepath.Glob(filepath.Join(dir, "*.db*"))
@@ -1085,7 +1085,7 @@ func TestOpenRemovesUnfinishedDatabase(t *testing.T) {
 // ciasteczko i własne okna. Bez tego życzenia ciasteczka nie ma.
 func TestEveryBrowser(t *testing.T) {
 	dir := t.TempDir()
-	if err := os.CopyFS(dir, os.DirFS(filepath.Join("..", "..", "examples", "contacts"))); err != nil {
+	if err := os.CopyFS(dir, os.DirFS(filepath.Join("..", "..", "..", "examples", "contacts"))); err != nil {
 		t.Fatal(err)
 	}
 	for _, every := range []bool{false, true} {
@@ -1329,7 +1329,7 @@ func TestRanBlocks(t *testing.T) {
 func TestTrace(t *testing.T) {
 	var mu sync.Mutex
 	var got []sformbind.DebugEvent
-	p := &program.Program{Dir: "../../examples/hello", Trace: func(e sformbind.DebugEvent) {
+	p := &program.Program{Dir: "../../../examples/hello", Trace: func(e sformbind.DebugEvent) {
 		mu.Lock()
 		got = append(got, e)
 		mu.Unlock()
@@ -1368,7 +1368,7 @@ func TestTrace(t *testing.T) {
 // REQ: RUN-040
 func TestNotes(t *testing.T) {
 	dir := t.TempDir()
-	if err := os.CopyFS(dir, os.DirFS(filepath.Join("..", "..", "examples", "hello"))); err != nil {
+	if err := os.CopyFS(dir, os.DirFS(filepath.Join("..", "..", "..", "examples", "hello"))); err != nil {
 		t.Fatal(err)
 	}
 	file := filepath.Join(dir, "Hello.sform.xml")
@@ -1578,7 +1578,7 @@ func TestFilterTextIsLiteral(t *testing.T) {
 // REQ: RUN-044
 func TestSchemaChangesEngine(t *testing.T) {
 	dir := t.TempDir()
-	if err := os.CopyFS(dir, os.DirFS(filepath.Join("..", "..", "examples", "contacts"))); err != nil {
+	if err := os.CopyFS(dir, os.DirFS(filepath.Join("..", "..", "..", "examples", "contacts"))); err != nil {
 		t.Fatal(err)
 	}
 	p := &program.Program{Dir: dir}

@@ -15,6 +15,7 @@ import (
 
 	"github.com/polestorm/goslogicgo/connection"
 	"github.com/polestorm/goslogicgo/form"
+	"github.com/polestorm/goslogicgo/library"
 	"github.com/polestorm/goslogicgo/schema"
 	"github.com/polestorm/goslogicgo/syntax"
 )
@@ -29,6 +30,7 @@ const (
 	ErrDatabaseTwice     = "program.database"        // database …; stands twice in app.slogic
 	ErrRunMode           = "program.runmode"         // runmode in app.slogic names an unknown mode or stands twice
 	ErrProgramName       = "program.name"            // the name or version in app.slogic is empty, composed or repeated
+	ErrLibrary           = "program.library"         // library in app.slogic names a library this tool does not have, one named twice, or a file of the program
 	ErrLogin             = "program.login"           // login [Window] in app.slogic stands twice or names the start window
 	ErrNoLogin           = "type.no-login"           // user.id in a program where no login statement gives it a type
 	ErrLogout            = "type.logout"             // login or logout inside a function
@@ -88,6 +90,9 @@ type Options struct {
 	// Forms reads a form file. When it is nil the contents of form files are not checked: a window exists
 	// when its form file does.
 	Forms form.Reader
+	// Libraries holds the libraries the tool was built with; nil: none. A program that names another one in
+	// app.slogic has an error.
+	Libraries *library.Set
 }
 
 // Program checks the program in the given directory. The problems are ordered by file name and by place.
@@ -127,6 +132,8 @@ type Loaded struct {
 	// Sessions says that the program signs people in (it has a login window or a login statement), so its host
 	// has to tell browsers apart.
 	Sessions bool
+	// Libraries are the libraries the program names in app.slogic, in the order of their names.
+	Libraries []*library.Entry
 	// Columns gives the columns of the result of every select of the program whose types the check worked
 	// out, in the order of the query. A column without a name of its own, such as count(*), has an empty Name.
 	Columns map[*syntax.SelectQuery][]Column
@@ -173,7 +180,7 @@ func Load(dir fs.FS, opts Options) (*Loaded, []Problem, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	p := &program{dir: dir, max: max, windows: map[string]string{}, files: map[string]*sourceFile{}, errs: map[string][]*syntax.Error{}}
+	p := &program{dir: dir, max: max, available: opts.Libraries, windows: map[string]string{}, files: map[string]*sourceFile{}, errs: map[string][]*syntax.Error{}}
 	var names []string
 	for _, e := range entries {
 		name := e.Name()
@@ -250,7 +257,7 @@ func Load(dir fs.FS, opts Options) (*Loaded, []Problem, error) {
 		}
 		return out[i].Warning && out[i].Msg < out[j].Msg
 	})
-	loaded := &Loaded{Schema: p.schema, Connection: p.connection, Columns: p.columns, Rules: p.rules, RunMode: "browser"}
+	loaded := &Loaded{Libraries: p.libraries, Schema: p.schema, Connection: p.connection, Columns: p.columns, Rules: p.rules, RunMode: "browser"}
 	windows := 0
 	for _, f := range p.order {
 		u := &Unit{File: f.name, Name: strings.TrimSuffix(f.name, f.name[len(f.name)-len(".slogic"):]), Tree: f.tree, Funcs: f.funcs}
@@ -314,6 +321,9 @@ type program struct {
 	warns   map[string][]*syntax.Error // ostrzeżenia; nie liczą się do limitu błędów
 
 	forms       map[string]*form.Form // nazwa okna małymi literami; nil, gdy formularzy nie czytamy
+	available   *library.Set          // biblioteki, z którymi zbudowano narzędzie
+	libraries   []*library.Entry      // biblioteki z app.slogic, które narzędzie ma
+	declared    map[string]bool       // nazwy z wierszy library, małymi literami, także nieznane
 	schema      *schema.Schema
 	schemaBad   bool                             // plik schematu ma błędy: tabelom może brakować tego, co w nim zapisano
 	effectOf    map[*syntax.FuncDecl]effect      // skutki funkcji (pkt 133)
@@ -381,6 +391,8 @@ func (p *program) readApp() {
 					p.report(app.name, d.Pos, ErrRunMode, "the program file says runmode once")
 				}
 				hasRunMode = true
+			case *syntax.LibraryDecl:
+				p.readLibrary(app.name, d)
 			case *syntax.LoginDecl:
 				if hasLogin {
 					p.report(app.name, d.Pos, ErrLogin, "the program file names the login window once")
@@ -430,6 +442,51 @@ func (p *program) readApp() {
 		p.report(file, pos, ErrStartRequired,
 			"the program has %d windows; name the first one in app.slogic: start [Window];", len(p.windows))
 	}
+}
+
+// readLibrary dołącza do programu bibliotekę z wiersza library …; (ADR 0001 pkt 176).
+func (p *program) readLibrary(app string, d *syntax.LibraryDecl) {
+	key := strings.ToLower(d.Name.Text)
+	if p.declared[key] {
+		p.report(app, d.Name.Pos, ErrLibrary, "the program file names the library %s once", d.Name.Text)
+		return
+	}
+	if p.declared == nil {
+		p.declared = map[string]bool{}
+	}
+	p.declared[key] = true
+	if f := p.files[key]; f != nil {
+		p.report(app, d.Name.Pos, ErrLibrary, "the program has the file %s, so %s.… would mean both the file and the library; rename the file", f.name, d.Name.Text)
+	}
+	lib := p.available.Library(key)
+	if lib == nil {
+		p.report(app, d.Name.Pos, ErrLibrary, "this tool was built without the library %s; use the slrun of the application, which has it", d.Name.Text)
+		return
+	}
+	p.spelling(app, d.Name, lib.Name, "")
+	p.libraries = append(p.libraries, lib)
+	sort.Slice(p.libraries, func(i, j int) bool { return p.libraries[i].Name < p.libraries[j].Name })
+}
+
+// library oddaje bibliotekę, którą program nazwał w app.slogic, albo nil.
+func (p *program) library(name string) *library.Entry {
+	for _, l := range p.libraries {
+		if strings.EqualFold(l.Name, name) {
+			return l
+		}
+	}
+	return nil
+}
+
+// libraryFunction oddaje funkcję biblioteki, którą woła wyrażenie, albo nil.
+func (p *program) libraryFunction(x *syntax.CallExpr) *library.Signature {
+	if x.File == nil {
+		return nil
+	}
+	if l := p.library(x.File.Text); l != nil {
+		return l.Function(x.Name.Text)
+	}
+	return nil
 }
 
 // readConnection czyta plik połączenia i pilnuje, że to samo nie stoi w dwóch miejscach (ADR 0001 pkt 159):

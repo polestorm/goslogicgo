@@ -13,6 +13,7 @@ import (
 	"github.com/polestorm/gosformgo/sform"
 	"github.com/polestorm/gosformgo/sform/styles"
 	"github.com/polestorm/goslogicgo/check"
+	"github.com/polestorm/goslogicgo/library"
 	"github.com/polestorm/goslogicgo/run"
 	"github.com/polestorm/goslogicgo/schema"
 )
@@ -100,11 +101,13 @@ var Messages = map[string]map[string]string{
 	"pl": {
 		run.ErrConflict:   "Ten rekord zmienił w międzyczasie ktoś inny. Otwórz go ponownie, żeby zobaczyć aktualne dane. Zmienione pola:",
 		run.ErrRecordGone: "Tego rekordu już nie ma: ktoś go usunął.",
+		run.ErrNoValue:    "Brakuje wartości:",
 		run.ErrUnsaved:    "Okno ma niezapisane zmiany. Zapisz je albo anuluj, zanim przejdziesz do innego rekordu.",
 	},
 	"en": {
 		run.ErrConflict:   "Someone else has changed this record in the meantime. Open it again to see the current data. Changed fields:",
 		run.ErrRecordGone: "This record is no longer there: someone deleted it.",
+		run.ErrNoValue:    "A value is missing:",
 		run.ErrUnsaved:    "The window has changes that were not saved. Save or cancel them before you go to another record.",
 	},
 }
@@ -127,6 +130,9 @@ const notesCSS = `.slogic-diagram { margin: 0.75rem 0; }
 // message of the machine.
 func userText(user *run.UserError) string {
 	text, ok := Messages[Language][user.Code]
+	if own := user.Texts[Language]; own != "" {
+		return own // biblioteka przyniosła tłumaczenie swojego komunikatu
+	}
 	if !ok {
 		return user.Text
 	}
@@ -344,6 +350,11 @@ func fromSform(v any) any {
 		return d
 	case int:
 		return int64(v)
+	case sform.Attachment:
+		if f := (library.File{Name: v.Name, Data: v.Data}); !f.Empty() {
+			return f
+		}
+		return nil
 	case sform.Row:
 		return run.Lookup{Key: v.Key, Values: v.Values}
 	case *sform.Row:
@@ -414,6 +425,12 @@ func (a *window) Get(control, property string) (any, error) {
 	v, err := a.w.Get(control, property)
 	if err != nil {
 		return nil, err
+	}
+	if f, ok := v.(sform.Attachment); ok && f.Data == nil && f.Load != nil {
+		if f.Data, err = f.Load(); err != nil {
+			return nil, err
+		}
+		v = f
 	}
 	return fromSform(v), nil
 }
@@ -489,6 +506,9 @@ func toSform(value any) (any, error) {
 			return nil, fmt.Errorf("the number %s does not fit a field: %w", d, err)
 		}
 		return out, nil
+	}
+	if f, ok := value.(library.File); ok {
+		return sform.Attachment{Name: f.Name, Data: f.Data}, nil
 	}
 	return value, nil
 }

@@ -37,9 +37,9 @@ Testy `tools/slrun` biegną domyślnie na SQLite w pamięci. Te same testy na se
 ```
 cd tools/slrun
 SLOGIC_TEST_ENGINE=postgresql SLOGIC_TEST_POSTGRES=postgres://localhost/postgres \
-  GOWORK=$PWD/../../.work/go.work go test -count=1 -tags sform .
+  GOWORK=$PWD/../../.work/go.work go test -count=1 -tags sform ./runner
 SLOGIC_TEST_ENGINE=mysql SLOGIC_TEST_MYSQL='root@tcp(127.0.0.1:3306)/' \
-  GOWORK=$PWD/../../.work/go.work go test -count=1 -tags sform .
+  GOWORK=$PWD/../../.work/go.work go test -count=1 -tags sform ./runner
 ```
 
 Adres serwera podaje tylko zmienna środowiska; w repozytorium go nie ma. Każdy program testu dostaje własną
@@ -108,7 +108,7 @@ osobnym modułem `tools/slrun`. Lokalna przestrzeń robocza musi go obejmować: 
 
 ```
 cd tools/slrun
-GOWORK=$PWD/../../.work/go.work go test -tags sform .
+GOWORK=$PWD/../../.work/go.work go test -tags sform ./runner
 GOWORK=$PWD/../../.work/go.work go run -tags sform . ../../examples/issues
 ```
 

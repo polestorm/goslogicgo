@@ -11,18 +11,16 @@
 // (tools/slrun). build makes the package of a program for the person who will use it: the checked files of the
 // program in DIR/dist and, with -os, the slrun of that system next to them. Both need a build with the form
 // library (-tags sform).
+//
+// slogic has no libraries written in Go: a program that names one in app.slogic is checked and built with the slrun
+// of its application (slrun check, slrun build).
 package main
 
 import (
-	"flag"
 	"fmt"
 	"os"
-	"path/filepath"
-	"strings"
 
-	"github.com/polestorm/goslogicgo/check"
-	"github.com/polestorm/goslogicgo/schema"
-	"github.com/polestorm/goslogicgo/syntax"
+	"github.com/polestorm/goslogicgo/cmd/slogic/command"
 )
 
 func main() {
@@ -30,53 +28,11 @@ func main() {
 		os.Exit(runProgram(os.Args[2:]))
 	}
 	if len(os.Args) >= 2 && os.Args[1] == "build" {
-		os.Exit(buildProgram(os.Args[2:], os.Stdout, os.Stderr))
+		os.Exit(command.Build(os.Args[2:], nil, os.Stdout, os.Stderr))
 	}
 	if len(os.Args) < 2 || os.Args[1] != "check" {
 		fmt.Fprintln(os.Stderr, "usage: slogic check [-max-errors N] FILE|DIR...")
 		os.Exit(2)
 	}
-	flags := flag.NewFlagSet("check", flag.ExitOnError)
-	maxErrors := flags.Int("max-errors", syntax.DefaultMaxErrors, "errors reported for one file")
-	flags.Parse(os.Args[2:])
-	if flags.NArg() == 0 {
-		fmt.Fprintln(os.Stderr, "usage: slogic check [-max-errors N] FILE|DIR...")
-		os.Exit(2)
-	}
-	failed := false
-	for _, name := range flags.Args() {
-		if info, err := os.Stat(name); err == nil && info.IsDir() {
-			problems, err := check.Program(os.DirFS(name), check.Options{MaxErrors: *maxErrors, Forms: formReader})
-			if err != nil {
-				fmt.Fprintln(os.Stderr, err)
-				failed = true
-			}
-			for _, p := range problems {
-				fmt.Println(filepath.Join(name, p.File) + ":" + p.Error.Error())
-			}
-			for _, p := range problems {
-				failed = failed || !p.Warning // ostrzeżenie nie zmienia kodu wyjścia
-			}
-			continue
-		}
-		src, err := os.ReadFile(name)
-		if err != nil {
-			fmt.Fprintln(os.Stderr, err)
-			failed = true
-			continue
-		}
-		var errs []*syntax.Error
-		if strings.HasSuffix(strings.ToLower(name), ".sql") {
-			_, errs = schema.Parse(src, schema.Options{MaxErrors: *maxErrors})
-		} else {
-			_, errs = syntax.Parse(src, syntax.Options{MaxErrors: *maxErrors})
-		}
-		for _, e := range errs {
-			fmt.Printf("%s:%v\n", name, e)
-		}
-		failed = failed || len(errs) > 0
-	}
-	if failed {
-		os.Exit(1)
-	}
+	os.Exit(command.Check(os.Args[2:], formReader, nil, os.Stdout, os.Stderr))
 }

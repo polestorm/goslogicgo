@@ -25,15 +25,17 @@ func Parse(src []byte, opts Options) (*File, []*Error) {
 	// Plik, który nie zaczyna się jak slogic, dostaje jeden błąd i nie jest czytany dalej (ADR 0002 pkt 4).
 	first := toks[0]
 	file := &File{}
+	// Wiersze library na początku pliku programu nie rozstrzygają: tak samo zaczyna się biblioteka w Pascalu.
+	lead := toks
+	for len(lead) > 3 && lead[0].Kind == Ident && lead[0].Word == "library" && lead[1].Kind == Ident && lead[2].Kind == Semicolon {
+		lead = lead[3:]
+	}
 	switch {
 	case first.Kind == Keyword && first.Word == "form":
 		file.Kind = WindowFile
 	case first.Kind == Keyword && first.Word == "function":
 		file.Kind = SharedFile
-	case first.Kind == Ident && (first.Word == "database" || first.Word == "start" || first.Word == "runmode"),
-		first.Kind == Keyword && first.Word == "login" && len(toks) > 1 && toks[1].Kind == LBracket,
-		// "program P;" zaczyna też plik Pascala: nasz wiersz ma po słowie tekst w cudzysłowie
-		first.Kind == Ident && first.Word == "program" && len(toks) > 1 && toks[1].Kind == String:
+	case appStart(toks), len(lead) < len(toks) && (lead[0].Kind == EOF || appStart(lead)):
 		file.Kind = AppFile
 	default:
 		return file, []*Error{{
@@ -55,6 +57,19 @@ func Parse(src []byte, opts Options) (*File, []*Error) {
 		p.parseFile(file)
 	}()
 	return file, errs.finish()
+}
+
+// appStart: tokeny zaczynają się jak plik programu.
+func appStart(toks []Token) bool {
+	first := toks[0]
+	next := func(k Kind) bool { return len(toks) > 1 && toks[1].Kind == k }
+	switch {
+	case first.Kind == Ident && first.Word == "program":
+		return next(String) // "program P;" zaczyna też plik Pascala: nasz wiersz ma po słowie tekst w cudzysłowie
+	case first.Kind == Keyword && first.Word == "login":
+		return next(LBracket)
+	}
+	return first.Kind == Ident && (first.Word == "database" || first.Word == "start" || first.Word == "runmode")
 }
 
 // bailout przerywa czytanie bieżącej instrukcji albo deklaracji; stopParsing przerywa czytanie pliku.
@@ -229,16 +244,16 @@ func (p *parser) parseFile(file *File) {
 		_, isDatabase := decl.(*DatabaseDecl)
 		_, isStart := decl.(*StartDecl)
 		switch decl.(type) {
-		case *ProgramDecl, *RunModeDecl, *LoginDecl:
+		case *ProgramDecl, *RunModeDecl, *LoginDecl, *LibraryDecl:
 			isStart = true // ta sama reguła miejsca: tylko plik programu
 		}
 		switch {
 		case file.Kind == SharedFile && !isFunc:
 			p.report(pos, ErrMisplaced, "a file of shared functions holds functions only")
 		case file.Kind == AppFile && !isDatabase && !isStart:
-			p.report(pos, ErrMisplaced, "the program file holds only program, database, runmode, start and login")
+			p.report(pos, ErrMisplaced, "the program file holds only program, database, library, runmode, start and login")
 		case file.Kind == WindowFile && (isDatabase || isStart):
-			p.report(pos, ErrMisplaced, "program, database, runmode, start and login [Window] belong in the program file, not in a window file")
+			p.report(pos, ErrMisplaced, "program, database, library, runmode, start and login [Window] belong in the program file, not in a window file")
 		case isForm && hasForm:
 			p.report(pos, ErrMisplaced, "a window file has one form line, at its start")
 		}
@@ -292,6 +307,13 @@ func (p *parser) parseDecl() Decl {
 		p.advance()
 		mode := p.advance()
 		d := &RunModeDecl{Pos: t.Pos, Mode: Name{Pos: mode.Pos, Text: mode.Word}}
+		p.expect(Semicolon)
+		return d
+	}
+	if next := p.peekTok(1); t.Kind == Ident && t.Word == "library" && (next.Kind == Ident || next.Kind == Keyword) {
+		p.advance()
+		name := p.expect(Ident)
+		d := &LibraryDecl{Pos: t.Pos, Name: Name{Pos: name.Pos, Text: name.Text}}
 		p.expect(Semicolon)
 		return d
 	}

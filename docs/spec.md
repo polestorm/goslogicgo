@@ -23,14 +23,15 @@ Nawias `sql( … )` jest granicą między nimi widoczną na piśmie.
 
 | Plik | Zawartość |
 |---|---|
-| `app.slogic` | nazwa programu, jego baza i okno startowe: `program "Sklep" version "1.0";` ([145](adr/0001-scope-and-language.md#145)) `database "shop.sqlite.db" schema "schema.sql";` (program na serwerze: `database schema "schema.sql";`, [159](adr/0001-scope-and-language.md#159)) `start [MainWindow];` ([125](adr/0001-scope-and-language.md#125)) `runmode window;` ([147](adr/0001-scope-and-language.md#147)) `login [LoginWindow];` ([150](adr/0001-scope-and-language.md#150)); potrzebny tylko wtedy, gdy ma co powiedzieć ([102](adr/0001-scope-and-language.md#102)) |
+| `app.slogic` | nazwa programu, jego baza i okno startowe: `program "Sklep" version "1.0";` ([145](adr/0001-scope-and-language.md#145)) `database "shop.sqlite.db" schema "schema.sql";` (program na serwerze: `database schema "schema.sql";`, [159](adr/0001-scope-and-language.md#159)) `start [MainWindow];` ([125](adr/0001-scope-and-language.md#125)) `runmode window;` ([147](adr/0001-scope-and-language.md#147)) `login [LoginWindow];` ([150](adr/0001-scope-and-language.md#150)) `library label;` ([176](adr/0001-scope-and-language.md#176)); potrzebny tylko wtedy, gdy ma co powiedzieć ([102](adr/0001-scope-and-language.md#102)) |
 | `Nazwa.sform.xml` | wygląd okna (format sform); logiki w nim nie ma |
 | `Nazwa.slogic` | logika okna `Nazwa`; zaczyna się instrukcją `form [Nazwa] …;` ([35](adr/0001-scope-and-language.md#35)) |
 | `Nazwa.slogic` bez okna | plik wspólny: same funkcje ([83](adr/0001-scope-and-language.md#83), [84](adr/0001-scope-and-language.md#84)) |
 | `schema.sql` | schemat bazy w zapisie neutralnym (rozdział 13) |
 
-Okno i plik wspólny dołącza się przez samo użycie nazwy: `open [ProductForm];`, `Pricing.gross(…)`. Słów
-`uses`, `import`, `include` nie ma ([78](adr/0001-scope-and-language.md#78), [83](adr/0001-scope-and-language.md#83)). Plik odszukuje się bez względu na wielkość liter; dwa pliki
+Okno i plik wspólny dołącza się przez samo użycie nazwy: `open [ProductForm];`, `Pricing.gross(…)`.
+Wyjątkiem jest biblioteka w Go, którą nazywa `app.slogic` (rozdział 14).
+Słów `uses`, `import`, `include` nie ma ([78](adr/0001-scope-and-language.md#78), [83](adr/0001-scope-and-language.md#83)). Plik odszukuje się bez względu na wielkość liter; dwa pliki
 różniące się tylko nią to błąd ([67](adr/0001-scope-and-language.md#67)).
 
 Kiedy `app.slogic` jest potrzebny ([102](adr/0001-scope-and-language.md#102)):
@@ -109,7 +110,7 @@ słowo wygrywa, a kolumnę zapisuje się ze znakiem pochodzenia: `$row.@count` (
 
 ## 5. Typy i wartości
 
-Typy proste ([62](adr/0001-scope-and-language.md#62)): `text`, `int`, `decimal`, `bool`, `date`, `datetime`. Typu zmiennoprzecinkowego nie ma;
+Typy proste ([62](adr/0001-scope-and-language.md#62)): `text`, `int`, `decimal`, `bool`, `date`, `datetime`, `file` ([176](adr/0001-scope-and-language.md#176)). Typu zmiennoprzecinkowego nie ma;
 `decimal` jest dokładny. Do tego wiersz i lista wierszy ([7](adr/0001-scope-and-language.md#7)). Typ wiersza tabeli zapisuje się jej nazwą, `$c: @Customers`, i przyjmuje
 rekord okna, wiersz siatki związanej z tą tabelą oraz wiersz z bazy ([105](adr/0001-scope-and-language.md#105)); wiersz z `sql( … )` nazwy typu nie ma.
 Własnych typów autor nie deklaruje.
@@ -121,6 +122,11 @@ po `sql(insert into Prices (Price) values (10 / 3));` w kolumnie `decimal(12,2)`
 Pole
 z dwoma miejscami po `[Kwota] = 10 / 3;` oddaje skryptowi i regułom 3.33, czyli to, co widzi użytkownik. Zmienna trzyma
 pełną dokładność, a pole bez liczby miejsc w pliku formularza wszystkie cyfry. Typy pól i kolumn kompilator bierze z pliku formularza i ze schematu bazy ([5](adr/0001-scope-and-language.md#5)).
+
+**Plik** (`file`) to nazwa i zawartość: dokument albo obraz. Oddaje go pole `<file>` i funkcja biblioteki, a przyjmuje
+pole `<file>`, podgląd `<viewer>` i funkcja biblioteki. Zmienna z plikiem ma `$plik.name`, `$plik.size` (w bajtach),
+`.isSet` i `.isEmpty`; dwa pliki są równe, gdy mają tę samą nazwę i zawartość. Plik nie wchodzi do tekstu ani do
+zapytania. Po polu formularza `.name` znaczy nazwę kontrolki, więc plik trzeba najpierw wziąć do zmiennej.
 
 ### Pusta wartość
 
@@ -561,6 +567,27 @@ wywołuje się gołą nazwą, a z pliku wspólnego z nazwą pliku: `Pricing.gros
 
 Funkcja w pliku okna zna kontrolki tego okna po nazwie i może zmieniać ich właściwości jak blok zdarzenia;
 kontrolki nie da się przekazać jako argumentu ([106](adr/0001-scope-and-language.md#106)).
+
+### Z biblioteki w Go
+
+Program może korzystać z funkcji napisanych w Go ([176](adr/0001-scope-and-language.md#176)). Bibliotekę nazywa `app.slogic`, a funkcję woła się
+jak funkcję pliku wspólnego:
+
+```
+library label;                             // app.slogic
+
+on click in [Draw] {                       // skrypt okna
+  [Preview] = label.draw([Number]);
+}
+```
+
+- Bibliotekę ma w sobie `slrun`, z którym zbudowano aplikację; `slrun` bez niej odmawia startu (`program.library`).
+  Sposób budowania opisuje [libraries.md](libraries.md).
+- Argumenty i wynik mają typy proste. Pusta wartość tam, gdzie funkcja jej nie przyjmuje, zatrzymuje zdarzenie
+  z komunikatem dla użytkownika, więc regułę, która woła taką funkcję, pisze się z warunkiem na puste pole.
+- Nieudana funkcja zatrzymuje zdarzenie i cofa zmiany w bazie: przy danych, które użytkownik może poprawić, jak
+  `fail`, a przy każdej innej przyczynie jak błąd programu. Gdy skrypt ma zdecydować sam, biblioteka daje osobną
+  funkcję sprawdzającą, jak `label.fits`.
 
 ### Wbudowane
 

@@ -313,8 +313,28 @@ func (c *fileCheck) call(x *syntax.CallExpr) {
 	var fn *syntax.FuncDecl
 	switch {
 	case x.File != nil:
+		if lib := c.p.library(x.File.Text); lib != nil {
+			c.p.spelling(c.f.name, *x.File, lib.Name, "")
+			sig := lib.Function(x.Name.Text)
+			if sig == nil {
+				c.report(x.Name.Pos, ErrUnknownFunction, "the library %s has no function %s", lib.Name, x.Name.Text)
+				return
+			}
+			c.p.spelling(c.f.name, x.Name, sig.Name, "")
+			if n := len(x.Args); n != len(sig.Params) {
+				c.report(x.Name.Pos, ErrArgCount, "%s takes %d %s, found %d", x.Name.Text, len(sig.Params), plural(len(sig.Params), "value"), n)
+			}
+			return
+		}
 		file := c.p.files[strings.ToLower(x.File.Text)]
 		if file == nil || file.tree.Kind != syntax.SharedFile {
+			if c.p.declared[strings.ToLower(x.File.Text)] {
+				return // biblioteki nie ma w tym narzędziu: zgłoszone przy library …;
+			}
+			if lib := c.p.available.Library(x.File.Text); lib != nil && file == nil {
+				c.report(x.File.Pos, ErrUnknownFunction, "%s is a library the program does not name; write library %s; in app.slogic", x.File.Text, lib.Name)
+				return
+			}
 			c.report(x.File.Pos, ErrUnknownFunction, "there is no file of shared functions %s.slogic", x.File.Text)
 			return
 		}

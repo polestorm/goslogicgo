@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form name="LabelWindow" caption="Etykieta">
+  <group name="Inputs" caption="Treść">
+    <edit name="Number" caption="Numer próbki"/>
+    <button name="Draw" caption="Rysuj" var="enabled"/>
+  </group>
+  <viewer name="Preview" caption="Podgląd"/>
+  <file name="Upload" caption="Własny rysunek" accept="svg,png,jpg,pdf"/>
+  <edit name="About" caption="O pliku" readonly="true"/>
+</form>

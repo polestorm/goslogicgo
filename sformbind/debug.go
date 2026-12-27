@@ -161,6 +161,8 @@ func debugValue(v any) string {
 			return "null"
 		}
 		return "#" + v.Key
+	case sform.Attachment:
+		return fmt.Sprintf("%q (%d B)", v.Name, len(v.Data)) // treść pliku nie idzie do dziennika
 	case string:
 		return fmt.Sprintf("%q", v)
 	case time.Time:

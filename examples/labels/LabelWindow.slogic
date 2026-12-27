@@ -1,0 +1,23 @@
+// Funkcje biblioteki woła się jak funkcje pliku wspólnego: nazwa biblioteki, kropka, nazwa funkcji.
+
+form [LabelWindow];
+
+rules {
+  // fits przyjmuje także puste pole
+  [Draw].enabled = label.fits([Number]);
+}
+
+// Plik to wartość jak każda inna: ma nazwę i rozmiar, stoi w zmiennej i w podglądzie.
+on click in [Draw] {
+  let $label = label.draw([Number]);
+  show($label);
+}
+
+on change in [Upload] {
+  show([Upload]);
+}
+
+function show($file: file) {
+  [Preview] = $file;
+  [About] = if $file.isSet { "{$file.name}, {$file.size} B" } else { "" };
+}

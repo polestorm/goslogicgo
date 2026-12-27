@@ -481,3 +481,32 @@ func TestSQLComment(t *testing.T) {
 		t.Errorf("%d minus tokens (want 3), the comment is read: %v", minus, note)
 	}
 }
+
+// Wiersz library stoi w pliku programu, także pierwszy; biblioteka w Pascalu dalej nie jest plikiem slogic.
+//
+// REQ: LIB-003
+func TestLibraryLine(t *testing.T) {
+	for _, src := range []string{"library barcode;\nlibrary sign;\nstart [W];", "library barcode;", "start [W];\nlibrary barcode;"} {
+		f, errs := Parse([]byte(src), Options{})
+		if len(errs) > 0 || f.Kind != AppFile {
+			t.Errorf("%q: %v, kind %v", src, errs, f.Kind)
+		}
+	}
+	for src, code := range map[string]string{
+		"library Foo;\nuses SysUtils;\nbegin end.": ErrNotSlogic,
+		"start [W];\nlibrary barcode":              ErrUnexpected,
+		"start [W];\nlibrary open;":                ErrUnexpected,
+		"form [W];\nlibrary barcode;":              ErrMisplaced,
+	} {
+		if _, errs := Parse([]byte(src), Options{}); len(errs) != 1 || errs[0].Code != code {
+			t.Errorf("%q: %v, want %s", src, errs, code)
+		}
+	}
+	// słowo nie jest zastrzeżone, a file jest typem, na który cast nie zamienia
+	if _, errs := Parse([]byte("function library($f: file): text { return $f.name; }"), Options{}); len(errs) > 0 {
+		t.Error(errs)
+	}
+	if _, errs := Parse([]byte("function f() { let $x = sql(select cast(A as file) from T); }"), Options{}); len(errs) != 1 || errs[0].Code != ErrUnknownType {
+		t.Error(errs)
+	}
+}

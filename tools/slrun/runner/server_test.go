@@ -1,4 +1,4 @@
-package main
+package runner
 
 import (
 	"errors"
@@ -45,7 +45,7 @@ func TestServerProgram(t *testing.T) {
 	}
 
 	dir := t.TempDir()
-	files, _ := filepath.Glob("../../examples/cards/*")
+	files, _ := filepath.Glob("../../../examples/cards/*")
 	for _, f := range files {
 		src, err := os.ReadFile(f)
 		if err != nil {
@@ -198,7 +198,7 @@ func quoted(engine, name string) string {
 // REQ: SQLDB-005
 func TestSchemaDiffers(t *testing.T) {
 	dir := t.TempDir()
-	files, _ := filepath.Glob("../../examples/cards/*")
+	files, _ := filepath.Glob("../../../examples/cards/*")
 	for _, f := range files {
 		if strings.HasSuffix(f, ".db") || strings.HasSuffix(f, program.MigrationFile) {
 			continue

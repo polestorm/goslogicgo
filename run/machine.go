@@ -28,6 +28,8 @@ const (
 	ErrHost         = "run.window"         // the window refused to read or to set something
 	ErrNotSupported = "run.not-supported"  // a part of the language this machine does not run yet
 	ErrLogin        = "run.login"          // login with an empty key
+	ErrLibrary      = "run.library"        // a function of a library failed
+	ErrNoValue      = "run.no-value"       // an empty value where a function of a library needs one; the user sees it
 	ErrInternal     = "run.internal"       // a program the check should have rejected
 )
 
@@ -52,6 +54,9 @@ type UserError struct {
 	// the message is about: for ErrConflict the fields someone else changed.
 	Code   string
 	Detail []string
+	// Texts gives the message in other languages, by the code of the language, when a function of a library
+	// refused its data; Code is then the library's own.
+	Texts map[string]string
 	// File and Line name the fail statement that gave the message; a message of the machine has none.
 	File string
 	Line int
@@ -60,7 +65,7 @@ type UserError struct {
 func (e *UserError) Error() string { return e.Text }
 
 // Window is one open window of the form library, as the machine sees it. Values pass as nil (empty), string,
-// int64, Decimal, bool and time.Time.
+// int64, Decimal, bool, time.Time and library.File.
 type Window interface {
 	// Get reads a property of a control; the value of a field is the property "value".
 	Get(control, property string) (any, error)

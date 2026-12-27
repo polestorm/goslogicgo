@@ -1,6 +1,6 @@
 //go:build sform
 
-package main
+package command
 
 import (
 	"errors"
@@ -13,13 +13,13 @@ import (
 
 	"github.com/polestorm/goslogicgo/connection"
 	"github.com/polestorm/goslogicgo/deploy"
+	"github.com/polestorm/goslogicgo/library"
 	"github.com/polestorm/goslogicgo/sformbind"
 )
 
-// buildProgram makes the package of a program for the person who will use it (ADR 0001, decision 169): the
-// checked files of the program, without what belongs to the author's machine, and on request the file that
+// Build makes the package of a program for the person who will use it (ADR 0001, decision 169): the checked files of the program, without what belongs to the author's machine, and on request the file that
 // runs them on the system of that person. Package deploy says what goes in; this command copies the files.
-func buildProgram(args []string, stdout, stderr io.Writer) int {
+func Build(args []string, libraries *library.Set, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("build", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	target := flags.String("os", "", "add the file that runs the program on this system: windows, macos or linux")
@@ -46,7 +46,7 @@ func buildProgram(args []string, stdout, stderr io.Writer) int {
 		return fail("%v", err)
 	}
 	name := filepath.Base(src)
-	opts := deploy.Options{System: *target, Processor: *arch, Forms: sformbind.Read}
+	opts := deploy.Options{System: *target, Processor: *arch, Forms: sformbind.Read, Libraries: libraries}
 	if *conn != "" {
 		if opts.Connection, err = os.ReadFile(*conn); err != nil {
 			return fail("%v", err)
@@ -113,6 +113,18 @@ func buildProgram(args []string, stdout, stderr io.Writer) int {
 	fmt.Fprintf(stdout, "%s: %d files of the program\n", dest, len(pkg.Files))
 	if len(pkg.Left) > 0 {
 		fmt.Fprintf(stdout, "left out: %s\n", strings.Join(pkg.Left, ", "))
+	}
+	// spis bibliotek z poprzedniego budowania mówiłby o innych wersjach albo o bibliotece, której już nie ma
+	manifest := filepath.Join(dest, deploy.LibrariesFile)
+	if pkg.Libraries == nil {
+		if err := os.Remove(manifest); err != nil && !os.IsNotExist(err) {
+			return fail("%v", err)
+		}
+	} else {
+		if err := os.WriteFile(manifest, pkg.Libraries, 0o644); err != nil {
+			return fail("%v", err)
+		}
+		fmt.Fprintf(stdout, "%s: the versions of the libraries; only an slrun with the same ones runs the package\n", manifest)
 	}
 	if pkg.Connection == nil {
 		// plik połączenia z poprzedniego budowania woziłby dalej stare hasło

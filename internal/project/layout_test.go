@@ -145,8 +145,9 @@ func TestImports(t *testing.T) {
 			case strings.HasPrefix(path, "github.com/polestorm/gosqldiffgo/") &&
 				(strings.HasPrefix(p, "sqldb"+string(filepath.Separator)) || strings.HasPrefix(p, "sqlimport"+string(filepath.Separator))):
 				// schemat bazy czyta, porównuje i zapisuje gosqldiffgo (ADR 0001 pkt 163)
-			case path == "github.com/polestorm/godecimalgo/decimal" && strings.HasPrefix(p, "run"+string(filepath.Separator)):
-				// rachunek dziesiętny maszyny (ADR 0001 pkt 176)
+			case path == "github.com/polestorm/godecimalgo/decimal" &&
+				(strings.HasPrefix(p, "run"+string(filepath.Separator)) || strings.HasPrefix(p, "library"+string(filepath.Separator))):
+				// rachunek dziesiętny maszyny i liczby w bibliotekach (ADR 0001 pkt 176)
 			case strings.HasSuffix(path, "/sformbind"):
 				t.Errorf("%s imports the binding %s; the kernel does not know the form library", p, path)
 			case strings.Contains(first, ".") && !strings.HasPrefix(path, "github.com/polestorm/goslogicgo/"):
@@ -206,11 +207,11 @@ func TestSharedToolFiles(t *testing.T) {
 		return rest
 	}
 	for _, pair := range [][2]string{
-		{filepath.Join("cmd", "slogic", "show.go"), filepath.Join("tools", "slrun", "show.go")},
+		{filepath.Join("cmd", "slogic", "show.go"), filepath.Join("tools", "slrun", "runner", "show.go")},
 		{filepath.Join("cmd", "slogic", "session.go"), filepath.Join("tools", "slrun", "program", "session.go")},
 		{filepath.Join("cmd", "slogic", "markdown.go"), filepath.Join("tools", "slrun", "program", "markdown.go")},
-		{filepath.Join("cmd", "slogic", "restart_unix.go"), filepath.Join("tools", "slrun", "restart_unix.go")},
-		{filepath.Join("cmd", "slogic", "restart_windows.go"), filepath.Join("tools", "slrun", "restart_windows.go")},
+		{filepath.Join("cmd", "slogic", "restart_unix.go"), filepath.Join("tools", "slrun", "runner", "restart_unix.go")},
+		{filepath.Join("cmd", "slogic", "restart_windows.go"), filepath.Join("tools", "slrun", "runner", "restart_windows.go")},
 	} {
 		if body(pair[0]) != body(pair[1]) {
 			t.Errorf("%s and %s differ", pair[0], pair[1])

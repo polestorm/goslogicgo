@@ -10,6 +10,7 @@ syntax while the language is being designed, and later the material for learning
 | [`calculator/`](calculator/) | the smallest program: one window, no database, no `app.slogic`; rules that recalculate fields |
 | [`contacts/`](contacts/) | **runs with SQLite**: a list with search and a filter (`CustomersWindow`), a record window with defaults, checks before saving and deleting, buttons that go to the first, previous, next and last record (`CustomerForm`) |
 | [`server/`](server/) | **runs with PostgreSQL**: the program of `cards/` on a database server. `app.slogic` says `database schema "schema.sql";` and names no database; `connection.ini` on the machine does (copy `connection.example.ini`). The first start makes the tables in the database the file names |
+| [`labels/`](labels/) | **runs with its own slrun** (`go run -tags sform ./labels ../../examples/labels` in `tools/slrun`): a program that calls functions written in Go. `app.slogic` names the library (`library label;`), `label.draw(…)` gives a picture as a value of the type `file`, `<viewer>` shows it, and `<file>` gives the script a file of the user. The library is [`labels/label/label.go`](labels/label/label.go); how to write one is in [docs/libraries.md](../docs/libraries.md) |
 | [`cards/`](cards/) | **runs with SQLite**: one record window that walks the rows of its table with `first`, `prior`, `next` and `last` (`CardForm`); `autosave` saves a changed card on the way, a cell of the status bar says that the card was saved (`[Info].text = …`, a text that does not stop the work), `message` warns about a card without a year, and `before save` can stop the move |
 | [`holidays/`](holidays/) | **runs with SQLite**: Polish public holidays of a year computed in the script, with Easter by whole-number arithmetic (`Calendar`), inserts in a loop, a counter of working days between two dates |
 | [`issues/`](issues/) | **runs with SQLite**: a register of nonconformities, a first exercise for a quality system: numbers from a counter inside the save transaction (`Numbering`), states changed by buttons, rules for what is visible, a `log` line for the debugging log, a list that waits for the record window and then recounts, a Markdown note with a Mermaid diagram of the flow |
@@ -88,5 +89,5 @@ work on a copy of an example. How to build it is in its `docs/testing.md`.
 
 Every form has a `*.sdata.xml` file next to it: the values of its window, as a form data document of gosformgo.
 An editor shows a form with them without running the program; the running program does not read them. They are
-written from the example's own database: `SLOGIC_WRITE_SDATA=1 go test -tags sform -run TestExampleData .` in
+written from the example's own database: `SLOGIC_WRITE_SDATA=1 go test -tags sform -run TestExampleData ./runner` in
 `tools/slrun`, and the same test checks that every file fits its form.

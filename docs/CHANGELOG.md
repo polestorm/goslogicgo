@@ -8,6 +8,10 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 - 2026-12-27: the decimal arithmetic of the machine comes from github.com/polestorm/godecimalgo (decision 176);
   `run.Decimal` is an alias of `decimal.Decimal`. `Quo` and `Round` now take the number of places and the way of
   rounding. Nothing changes for programs.
+- 2026-12-27: libraries written in Go (decision 176, [libraries.md](libraries.md)). `library label;` in `app.slogic`, calls
+  as `label.draw(…)`, the new type `file`, package `library`, `check.Options.Libraries`, `check.Loaded.Libraries`,
+  `deploy.Options.Libraries`, `deploy.CheckLibraries`, `run.UserError.Texts` and `program.Program.Libraries`. A package records the
+  versions in `libraries.txt`. The program slrun is package `tools/slrun/runner` and has the commands `check` and `build`.
 - 2026-12-27: a decimal number written to a column is rounded to its places on SQLite too, by insert, update and save
   (decision 114). `sqltext.Param` has the new field `Column`.
 - 2026-12-27: a number field rounds an assigned value to its places at once (sform), so the script and the rules go on

@@ -1,4 +1,4 @@
-package main
+package runner
 
 import (
 	"database/sql"
@@ -13,7 +13,7 @@ import (
 
 // TestExampleSeeds: seed.sql każdego przykładu daje się wczytać do nowej bazy z jego schematu.
 func TestExampleSeeds(t *testing.T) {
-	seeds, err := filepath.Glob(filepath.Join("..", "..", "examples", "*", "seed.sql"))
+	seeds, err := filepath.Glob(filepath.Join("..", "..", "..", "examples", "*", "seed.sql"))
 	if err != nil || len(seeds) == 0 {
 		t.Fatalf("no seed files: %v", err)
 	}

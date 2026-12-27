@@ -21,6 +21,9 @@ wspólne z `~/.claude/CLAUDE.md` (nie powtarzamy ich tutaj).
   `cd ../gostudiogo && GOWORK=$PWD/.work/go.work GOPROXY=off go test -tags sform ./...`. Jego kodu nie zmieniamy:
   zgłaszamy sesji STUDIO.
 - Nowy kod błędu dopisujemy w `syntax/errors.go`, `schema/schema.go` albo `check/check.go` i w `docs/errors.md` (pilnuje tego test).
+- Biblioteki w Go (ADR 0001 pkt 176, `docs/libraries.md`): zestaw i sygnatury w `library`, program `slrun` to pakiet
+  `tools/slrun/runner`, własny `slrun` przykładu `labels` buduje `tools/slrun/labels`; `check` i `build` wspólne dla `slogic`
+  i `slrun` leżą w `cmd/slogic/command`.
 - Sesja: „SLOGIC” (wcześniej „XFORM”).
 - Przykłady gromadzimy w `examples/` (decyzja właściciela z 2026-12-18): posłużą do nauki języka. Każdy przykład
   to osobny katalog z wpisem w `examples/README.md`; nowy zapis składni pokazujemy na przykładzie.

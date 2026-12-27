@@ -1,6 +1,6 @@
 //go:build windows
 
-package main
+package runner
 
 // restartOnRebuild: w Windows działającego pliku programu nie da się nadpisać, więc nie ma czego pilnować.
 func restartOnRebuild() {}

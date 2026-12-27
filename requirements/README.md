@@ -17,6 +17,7 @@ Każde wymaganie ma identyfikator `PREFIKS-nnn`. Testy odwołują się do nich p
 | `IMP` | `sqlimport.md` | czytnik skryptów SQL: tabele ze skryptu SQLite, MySQL i PostgreSQL jako schemat slogic | narzędzia | przyjęte |
 | `CONN` | `connection.md` | plik połączenia z serwerem bazy: zapis, szyfrowanie hasła, uruchomienie programu na serwerze | narzędzia | przyjęte |
 | `DEP` | `deploy.md` | pakiet programu dla odbiorcy (`slogic build`) i uruchamianie u niego (`slrun`) | narzędzia | przyjęte |
+| `LIB` | `library.md` | biblioteki w Go: zestaw funkcji, `library …;`, typ `file`, wersje w paczce, własny `slrun` | narzędzia | przyjęte |
 | `SAFE` | `safety.md` | zależności, importy, wrogie wejście | 0–1 | przyjęte |
 | `DET` | `determinism.md` | powtarzalność wyniku | 1 | przyjęte |
 | `API` | `api.md` | repozytorium, kody błędów | 0–1 | przyjęte |

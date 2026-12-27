@@ -1,0 +1,7 @@
+// Program z biblioteką w Go. Funkcje label.… daje slrun zbudowany z tą biblioteką (tools/slrun/labels);
+// zwykły slrun odmówi startu i powie, której biblioteki nie ma.
+
+program "Etykiety" version "0.1";
+library label;
+
+start [LabelWindow];

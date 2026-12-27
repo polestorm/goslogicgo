@@ -1,4 +1,4 @@
-package main
+package runner
 
 import (
 	"fmt"
@@ -58,7 +58,7 @@ func isProgram(dir string) bool {
 }
 
 func title(dir string) string {
-	loaded, _, err := check.Load(os.DirFS(dir), check.Options{Forms: sformbind.Read})
+	loaded, _, err := check.Load(os.DirFS(dir), check.Options{Forms: sformbind.Read, Libraries: libraries})
 	if err != nil || loaded == nil || loaded.Name == "" {
 		return filepath.Base(dir)
 	}

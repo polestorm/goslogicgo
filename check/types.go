@@ -21,6 +21,7 @@ const (
 	kBool
 	kDate
 	kDateTime
+	kFile // dokument albo obraz: nazwa i zawartość (pkt 176)
 	kNull
 	kRow
 	kRows
@@ -31,7 +32,7 @@ const (
 
 var kindNames = map[kind]string{
 	kText: "text", kInt: "int", kDecimal: "decimal", kNumber: "number", kBool: "bool", kDate: "date",
-	kDateTime: "datetime", kNull: "null", kRow: "row", kRows: "rows", kControl: "control", kWindow: "window",
+	kDateTime: "datetime", kFile: "file", kNull: "null", kRow: "row", kRows: "rows", kControl: "control", kWindow: "window",
 	kNone: "nothing",
 }
 
@@ -75,7 +76,7 @@ func (t typ) numeric() bool { return t.k == kInt || t.k == kDecimal || t.k == kN
 func (t typ) loose() bool   { return t.k == kUnknown || t.k == kNull }
 func (t typ) scalar() bool {
 	switch t.k {
-	case kText, kInt, kDecimal, kNumber, kBool, kDate, kDateTime:
+	case kText, kInt, kDecimal, kNumber, kBool, kDate, kDateTime, kFile:
 		return true
 	}
 	return false
@@ -100,7 +101,7 @@ func schemaType(t schema.Type) typ {
 }
 
 var simpleTypes = map[string]kind{
-	"text": kText, "int": kInt, "decimal": kDecimal, "bool": kBool, "date": kDate, "datetime": kDateTime,
+	"text": kText, "int": kInt, "decimal": kDecimal, "bool": kBool, "date": kDate, "datetime": kDateTime, "file": kFile,
 }
 
 // elementType: typ wartości kontrolki, gdy nie ma dla niej kolumny w bazie.
@@ -114,6 +115,8 @@ func elementType(element string) typ {
 		return typ{k: kBool}
 	case "date":
 		return typ{k: kDate}
+	case "file", "viewer":
+		return typ{k: kFile}
 	}
 	return typ{}
 }
@@ -766,6 +769,9 @@ func (t *typeCheck) target(x syntax.Expr) (typ, string) {
 			t.report(x.Name.Pos, ErrTypeMismatch, "[%s] holds no value that could be set", x.Name.Text)
 			return typ{}, "[" + x.Name.Text + "]"
 		}
+		if v.ctl != nil && v.k == kFile && v.ctl.Set["from"] != "" {
+			t.report(x.Name.Pos, ErrNotVariable, "[%s] shows the file of [%s], so the script does not set it; set [%s]", x.Name.Text, v.ctl.Set["from"], v.ctl.Set["from"])
+		}
 		return v, "[" + x.Name.Text + "]"
 	case *syntax.MemberExpr:
 		return t.expr(x), describeTarget(x)
@@ -948,8 +954,8 @@ func (t *typeCheck) readonlyTarget(d *syntax.RulesDecl, r *syntax.AssignStmt) {
 		if ctl == nil {
 			return
 		}
-		if k, _ := t.c.form.Kind(ctl.Kind); !k.Value || k.Rows {
-			return
+		if k, _ := t.c.form.Kind(ctl.Kind); !k.Value || k.Rows || !form.Has(k.Attributes, "readonly") {
+			return // podgląd pliku nie ma readonly, bo użytkownik i tak go nie zmienia
 		}
 		for at, n := ctl, 0; at != nil && n < 1000; n++ {
 			if at.Set["readonly"] == "true" || at.Set["enabled"] == "false" {

@@ -20,7 +20,9 @@ func (t *typeCheck) expr(x syntax.Expr) typ {
 		}
 		for _, part := range x.Parts {
 			if part.Expr != nil {
-				t.value(part.Expr)
+				if v := t.value(part.Expr); v.k == kFile {
+					t.report(exprPos(part.Expr), ErrTypeMismatch, "a file cannot stand in a text; write its name: {$file.name}")
+				}
 			}
 		}
 		return typ{k: kText}
@@ -163,7 +165,7 @@ func (t *typeCheck) binary(x *syntax.BinaryExpr) typ {
 		}
 		return typ{k: kBool}
 	case "<", "<=", ">", ">=":
-		if !comparable(a, b) || a.k == kBool || b.k == kBool || a.k == kRow || b.k == kRow || a.k == kRows || b.k == kRows || a.k == kControl || b.k == kControl {
+		if !comparable(a, b) || a.k == kBool || b.k == kBool || a.k == kFile || b.k == kFile || a.k == kRow || b.k == kRow || a.k == kRows || b.k == kRows || a.k == kControl || b.k == kControl {
 			return mismatch(hint)
 		}
 		return typ{k: kBool}
@@ -268,6 +270,14 @@ func (t *typeCheck) member(m *syntax.MemberExpr) typ {
 		if plain && (word == "name" || word == "caption" || word == "kind") {
 			return typ{k: kText}
 		}
+	case kFile:
+		switch {
+		case plain && word == "name":
+			return typ{k: kText}
+		case plain && word == "size":
+			return typ{k: kInt}
+		}
+		t.report(m.Name.Pos, ErrTypeMismatch, "a file has no %s; it has name, size, isSet and isEmpty", m.Name.Text)
 	case kText, kInt, kDecimal, kNumber, kBool, kDate, kDateTime:
 		if x.ctl != nil {
 			return t.lookupColumn(x, m)
@@ -426,6 +436,20 @@ func (t *typeCheck) call(x *syntax.CallExpr) typ {
 	for _, a := range x.Args {
 		args = append(args, t.value(a))
 	}
+	if sig := t.c.p.libraryFunction(x); sig != nil {
+		for i, p := range sig.Params {
+			if i < len(args) {
+				t.assign(exprPos(x.Args[i]), typ{k: simpleTypes[p.Type]}, args[i], p.Name+" of "+sig.Library+"."+sig.Name)
+				if args[i].k == kNull && !p.Optional {
+					t.report(exprPos(x.Args[i]), ErrTypeMismatch, "%s of %s.%s needs a value", p.Name, sig.Library, sig.Name)
+				}
+			}
+		}
+		if sig.Result == "" {
+			return typ{k: kNone}
+		}
+		return typ{k: simpleTypes[sig.Result]}
+	}
 	file, fn := t.c.p.function(t.c.f, x)
 	if fn == nil {
 		if x.File == nil {
@@ -462,7 +486,9 @@ func (t *typeCheck) sqlValues(x *syntax.SQLExpr) {
 		return
 	}
 	for _, v := range sqlValues(x.Query) {
-		t.value(v)
+		if t.value(v).k == kFile {
+			t.report(exprPos(v), ErrTypeMismatch, "a file cannot go into a query")
+		}
 	}
 	t.writtenValues(x.Query)
 	t.sqlRules(x.Query)

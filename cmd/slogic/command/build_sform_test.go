@@ -1,6 +1,6 @@
 //go:build sform
 
-package main
+package command
 
 import (
 	"bytes"
@@ -14,7 +14,7 @@ import (
 func program(t *testing.T, example string) string {
 	t.Helper()
 	dir := filepath.Join(t.TempDir(), example)
-	if err := os.CopyFS(dir, os.DirFS(filepath.Join("..", "..", "examples", example))); err != nil {
+	if err := os.CopyFS(dir, os.DirFS(filepath.Join("..", "..", "..", "examples", example))); err != nil {
 		t.Fatal(err)
 	}
 	for name, text := range map[string]string{
@@ -34,7 +34,7 @@ func program(t *testing.T, example string) string {
 
 func build(args ...string) (code int, out, errs string) {
 	var o, e bytes.Buffer
-	code = buildProgram(args, &o, &e)
+	code = Build(args, nil, &o, &e)
 	return code, o.String(), e.String()
 }
 

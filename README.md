@@ -40,6 +40,8 @@ Early: the language is designed, a program is checked as a whole, and the smalle
   program and, on request, `slrun`, the one file that runs them on Windows, macOS or Linux
   ([examples/README.md](examples/README.md)). How to install a program, run it as a server and keep copies of
   its database is in [docs/deployment.md](docs/deployment.md).
+- A program can call functions written in Go that its application adds to its own `slrun`
+  ([docs/libraries.md](docs/libraries.md), example `labels`).
 - A database script written for SQLite, MySQL or PostgreSQL becomes a slogic schema (package `sqlimport`); what
   the schema cannot hold is skipped and reported in notes.
 - Not there yet: rows that belong to a row of another grid.
@@ -51,6 +53,7 @@ Early: the language is designed, a program is checked as a whole, and the smalle
 - [examples/](examples/): small programs, the largest is `invoices/`.
 - `syntax.Vocab()`: the words, built-in functions, window events and properties of the language with
   descriptions, for editors that complete and explain code.
+- [docs/libraries.md](docs/libraries.md): giving functions written in Go to scripts.
 - [docs/errors.md](docs/errors.md): error codes. [docs/testing.md](docs/testing.md): what the tests check
   (in Polish).
 

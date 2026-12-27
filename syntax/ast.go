@@ -128,6 +128,13 @@ type DatabaseDecl struct {
 	Schema *StringLit
 }
 
+// LibraryDecl names a library the program needs: library barcode; in app.slogic. The program that runs the
+// scripts brings its functions (package library).
+type LibraryDecl struct {
+	Pos  Pos
+	Name Name
+}
+
 // StartDecl names the window a program starts with.
 type StartDecl struct {
 	Pos    Pos
@@ -162,6 +169,7 @@ func (*RulesDecl) declNode()    {}
 func (*HandlerDecl) declNode()  {}
 func (*DatabaseDecl) declNode() {}
 func (*StartDecl) declNode()    {}
+func (*LibraryDecl) declNode()  {}
 func (*LoginDecl) declNode()    {}
 func (*ProgramDecl) declNode()  {}
 func (*LetStmt) declNode()      {}

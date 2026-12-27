@@ -7,8 +7,20 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"github.com/polestorm/goslogicgo/examples/labels/label"
+	"github.com/polestorm/goslogicgo/library"
 	"github.com/polestorm/goslogicgo/syntax"
 )
+
+// labels to zestaw bibliotek przykładów.
+func labels(t *testing.T) *library.Set {
+	t.Helper()
+	set, err := library.NewSet(label.Library)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return set
+}
 
 // TestExamples: każdy program z examples/ przechodzi sprawdzenie bez uwag.
 // REQ: NAME-001
@@ -20,7 +32,7 @@ func TestExamples(t *testing.T) {
 			continue
 		}
 		n++
-		problems, err := Program(os.DirFS(d), Options{})
+		problems, err := Program(os.DirFS(d), Options{Libraries: labels(t)})
 		if err != nil {
 			t.Fatal(err)
 		}

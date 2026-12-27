@@ -194,6 +194,8 @@ var words = []Word{
 	{Name: "bool", Kind: WordType, Files: inCode, Doc: "True or false."},
 	{Name: "date", Kind: WordType, Files: inCode, Doc: "A calendar day."},
 	{Name: "datetime", Kind: WordType, Files: inCode, Doc: "A day with the time of day."},
+	{Name: "file", Kind: WordType, Files: inCode,
+		Doc: "A document or a picture: a name and a content. It comes from a file field or a library and goes to a file field, a viewer or a library."},
 
 	// słowa znaczące w jednym miejscu
 	{Name: "from", Kind: WordClause, Files: inCode, Doc: "In fill: the row the values come from."},
@@ -231,6 +233,8 @@ var words = []Word{
 	{Name: "database", Kind: WordProgram, Files: inApp, Insert: "database \"|\" schema \"schema.sql\";",
 		Doc: "The database of the program and the file with its schema. Required when a script uses @ or sql( … ). A program on a database server names no database here (database schema \"schema.sql\";): connection.ini does."},
 	{Name: "schema", Kind: WordClause, Files: inApp, Doc: "In the database line: the file with the schema."},
+	{Name: "library", Kind: WordProgram, Files: inApp, Insert: "library |;",
+		Doc: "A library of functions the program needs: library barcode; and then barcode.qr(…). The program that runs the scripts must have been built with it."},
 	{Name: "start", Kind: WordProgram, Files: inApp, Insert: "start [|];",
 		Doc: "The window the program opens first. Required when the program has more than one window."},
 	{Name: "runmode", Kind: WordProgram, Files: inApp, Insert: "runmode |;",
@@ -371,6 +375,10 @@ var properties = []Property{
 		Doc: "The caption of the control."},
 	{Name: "kind", Owner: "a control caught by an event or a loop", Result: "text",
 		Doc: "The kind of the control: the name of its element in the form file, such as button."},
+	{Name: "name", Owner: "a variable that holds a file", Result: "text",
+		Doc: "The name of the file, with its extension."},
+	{Name: "size", Owner: "a variable that holds a file", Result: "int",
+		Doc: "The length of the content of the file in bytes."},
 	{Name: "id", Owner: "user", Result: "int or text, as given to login",
 		Doc: "The key of the person who is signed in; null when nobody is."},
 	{Name: "name", Owner: "user", Result: "text",

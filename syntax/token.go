@@ -97,7 +97,10 @@ func Keywords() []string {
 var Actions = []string{"save", "delete", "new", "cancel", "first", "prior", "next", "last"}
 
 // Types lists the type names of the language.
-var Types = []string{"text", "int", "decimal", "bool", "date", "datetime"}
+var Types = []string{"text", "int", "decimal", "bool", "date", "datetime", "file"}
+
+// castTypes to typy, na które cast zamienia wartość w zapytaniu: pliku baza nie zna.
+var castTypes = Types[:len(Types)-1]
 
 func isAction(word string) bool {
 	for _, a := range Actions {
@@ -108,14 +111,7 @@ func isAction(word string) bool {
 	return false
 }
 
-func isType(word string) bool {
-	for _, t := range Types {
-		if t == word {
-			return true
-		}
-	}
-	return false
-}
+func isType(word string) bool { return slices.Contains(Types, word) }
 
 // describe zwraca opis tokenu do komunikatu.
 func (t Token) describe() string {

@@ -12,6 +12,7 @@ import (
 	"github.com/polestorm/goslogicgo/check"
 	"github.com/polestorm/goslogicgo/connection"
 	"github.com/polestorm/goslogicgo/form"
+	"github.com/polestorm/goslogicgo/library"
 )
 
 // Runner is the name of the file that runs programs where they are used (the module tools/slrun).
@@ -23,6 +24,7 @@ const (
 	CodeProcessor  = "deploy.processor"  // the processor is not amd64 or arm64, or is given without a system
 	CodeProgram    = "deploy.program"    // the program has errors
 	CodeConnection = "deploy.connection" // the connection file cannot be read
+	CodeLibraries  = "deploy.libraries"  // the libraries of the package are not those of the tool that runs it
 	CodeSealed     = "deploy.sealed"     // the password of the connection file is sealed with the key of this machine
 )
 
@@ -56,6 +58,8 @@ type Options struct {
 	Connection []byte
 	// Forms reads form files, as in check.Options; without it the forms are not checked.
 	Forms form.Reader
+	// Libraries holds the libraries the tool was built with, as in check.Options.
+	Libraries *library.Set
 }
 
 // Package is the result of Plan: what to copy and what to tell the author.
@@ -72,6 +76,8 @@ type Package struct {
 	Left []string
 	// Connection is the text for connection.ini in the package, or nil.
 	Connection []byte
+	// Libraries is the text of LibrariesFile in the package, or nil for a program that uses no libraries.
+	Libraries []byte
 	// NeedsConnection says that the program works on a database server and the package has no connection
 	// file: one has to be written where the program will run.
 	NeedsConnection bool
@@ -153,7 +159,7 @@ func Plan(dir fs.FS, opts Options) (*Package, []check.Problem, error) {
 	}
 	sort.Strings(p.Files)
 	sort.Strings(p.Left)
-	loaded, problems, err := check.Load(view, check.Options{Forms: opts.Forms})
+	loaded, problems, err := check.Load(view, check.Options{Forms: opts.Forms, Libraries: opts.Libraries})
 	if err != nil {
 		return nil, problems, err
 	}
@@ -163,6 +169,7 @@ func Plan(dir fs.FS, opts Options) (*Package, []check.Problem, error) {
 		}
 	}
 	p.Name, p.Version, p.RunMode = loaded.Name, loaded.Version, loaded.RunMode
+	p.Libraries = libraries(loaded.Libraries)
 	if loaded.Schema != nil {
 		p.Engine = loaded.Schema.Dialect
 		p.NeedsConnection = p.Engine != "sqlite" && opts.Connection == nil

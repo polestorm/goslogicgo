@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/polestorm/goslogicgo/library"
 	"github.com/polestorm/goslogicgo/schema"
 	"github.com/polestorm/goslogicgo/sqltext"
 	"github.com/polestorm/goslogicgo/syntax"
@@ -112,6 +113,9 @@ func (m *Machine) toDB(v any) any {
 		}
 	case control:
 		return v.name
+	case library.File:
+		// sprawdzanie tego nie przepuszcza; tu trafia tylko wartość o typie nieznanym przed uruchomieniem
+		panic(stopped{&Error{Code: ErrNotSupported, Msg: "a file cannot go into a query"}})
 	}
 	return v
 }

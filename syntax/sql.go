@@ -1,6 +1,7 @@
 package syntax
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -885,8 +886,8 @@ func (p *parser) parseSQLCast() SQLNode {
 	c.X = p.parseSQLExpr()
 	p.expectW("as")
 	t := p.tok()
-	if t.Kind != Ident || !isType(t.Word) {
-		p.fail(t.Pos, ErrUnknownType, "cast needs one of the types %s", strings.Join(Types, ", "))
+	if t.Kind != Ident || !slices.Contains(castTypes, t.Word) {
+		p.fail(t.Pos, ErrUnknownType, "cast needs one of the types %s", strings.Join(castTypes, ", "))
 	}
 	p.advance()
 	c.Type = Name{Text: t.Word, Pos: t.Pos}

@@ -17,6 +17,8 @@ import (
 
 	"github.com/polestorm/gosformgo/sform"
 	"github.com/polestorm/goslogicgo/check"
+	"github.com/polestorm/goslogicgo/deploy"
+	"github.com/polestorm/goslogicgo/library"
 	"github.com/polestorm/goslogicgo/run"
 	"github.com/polestorm/goslogicgo/sformbind"
 	"github.com/polestorm/goslogicgo/sqldb"
@@ -98,6 +100,10 @@ type Program struct {
 	// otherwise it is the directory slogic in the configuration directory of the user.
 	Servers bool
 	KeyDir  string
+	// Libraries holds the libraries written in Go that programs may name in app.slogic; nil: none. A package
+	// that was built with other versions of them does not start.
+	Libraries *library.Set
+
 	db      *sql.DB
 	dbName  string // nazwa bazy do komunikatów
 	dbKind  string // silnik otwartej bazy: schemat, który zmienił silnik, otwiera bazę od nowa
@@ -107,7 +113,7 @@ type Program struct {
 // Build checks the program and returns its application. A program with errors gives an error and no handler.
 func (p *Program) Build() (http.Handler, error) {
 	fsys := os.DirFS(p.Dir)
-	loaded, problems, err := check.Load(fsys, check.Options{Forms: sformbind.Read})
+	loaded, problems, err := check.Load(fsys, check.Options{Forms: sformbind.Read, Libraries: p.Libraries})
 	if err != nil {
 		return nil, err
 	}
@@ -120,6 +126,9 @@ func (p *Program) Build() (http.Handler, error) {
 	}
 	if failed {
 		return nil, fmt.Errorf("the program in %s has errors", p.Dir)
+	}
+	if err := deploy.CheckLibraries(fsys, loaded.Libraries); err != nil {
+		return nil, err
 	}
 	if p.RunMode == "" {
 		p.RunMode = loaded.RunMode

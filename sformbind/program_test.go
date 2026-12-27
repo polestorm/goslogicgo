@@ -4,16 +4,21 @@ package sformbind
 
 import (
 	"github.com/polestorm/gosformgo/sform"
+	"html"
 	"io"
 	"net/http"
+	"net/http/cookiejar"
 	"net/http/httptest"
 	"os"
+	"regexp"
 	"strings"
 	"testing"
 	"testing/fstest"
 	"time"
 
 	"github.com/polestorm/goslogicgo/check"
+	"github.com/polestorm/goslogicgo/examples/labels/label"
+	"github.com/polestorm/goslogicgo/library"
 	"github.com/polestorm/goslogicgo/run"
 	"github.com/polestorm/goslogicgo/syntax"
 )
@@ -173,5 +178,81 @@ on create { let $x = 10 / 3; [A] = $x; [Same] = [A]; [Exact] = $x; }
 		if !strings.Contains(tag, `value="`+want+`"`) {
 			t.Errorf("%s: want %s in %s", name, want, tag)
 		}
+	}
+}
+
+// Skrypt wpisuje plik do podglądu, a strona pokazuje go jako obraz z osobnego adresu; komunikat biblioteki idzie
+// w języku programu, gdy biblioteka ma jego tłumaczenie.
+// REQ: LIB-010
+func TestFileInTheWindow(t *testing.T) {
+	libraries, err := library.NewSet(label.Library)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := fstest.MapFS{
+		"app.slogic":  {Data: []byte("library label;\nstart [W];")},
+		"W.sform.xml": {Data: []byte(`<form name="W"><file name="Up" caption="Up"/><viewer name="View" caption="View"/><viewer name="None" caption="None"/><edit name="Info"/></form>`)},
+		"W.slogic": {Data: []byte(`form [W];
+on create {
+  [Up] = label.draw("<b>");
+  let $up = [Up];
+  [View] = $up;
+  [None] = null;
+  let $view = [View];
+  [Info] = "{$up.name} {$up == $view} {[None].isEmpty}";
+}
+`)},
+	}
+	loaded, problems, err := check.Load(dir, check.Options{Forms: Read, Libraries: libraries})
+	if err != nil || len(problems) != 0 {
+		t.Fatal(err, problems)
+	}
+	app, err := App(dir, loaded, run.New(loaded, run.Options{}), "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(app.Handler())
+	defer srv.Close()
+	jar, _ := cookiejar.New(nil)
+	client := &http.Client{Jar: jar}
+	get := func(url string) (string, *http.Response) {
+		t.Helper()
+		resp, err := client.Get(url)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		body, _ := io.ReadAll(resp.Body)
+		return string(body), resp
+	}
+	page, resp := get(srv.URL + "/")
+	if !strings.Contains(page, `value="label.svg true true"`) {
+		t.Errorf("the file in the script:\n%s", page)
+	}
+	m := regexp.MustCompile(`<img[^>]*src="([^"]+)"`).FindStringSubmatch(page)
+	if m == nil {
+		t.Fatalf("no picture:\n%s", page)
+	}
+	at, err := resp.Request.URL.Parse(html.UnescapeString(m[1]))
+	if err != nil {
+		t.Fatal(err)
+	}
+	picture, resp := get(at.String())
+	header := resp.Header
+	if header.Get("Content-Type") != "image/svg+xml" || !strings.Contains(picture, "&lt;b&gt;</text>") {
+		t.Errorf("%s: %s", header.Get("Content-Type"), picture)
+	}
+
+	old := Language
+	defer func() { Language = old }()
+	refused := &run.UserError{Code: "label.text", Text: "Too long.", Texts: map[string]string{"pl": "Za długie."}}
+	missing := &run.UserError{Code: run.ErrNoValue, Text: "A value is missing."}
+	Language = "pl"
+	if got := userText(refused) + " " + userText(missing); got != "Za długie. Brakuje wartości." {
+		t.Error(got)
+	}
+	Language = "en"
+	if got := userText(refused); got != "Too long." {
+		t.Error(got)
 	}
 }
