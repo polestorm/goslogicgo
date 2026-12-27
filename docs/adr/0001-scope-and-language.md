@@ -2373,6 +2373,13 @@ objętym walidacją i tak trzeba go wtedy sprawdzić ponownie. Program uruchamia
 nie ma spisu, więc wersji się nie sprawdza. Odrzucone: najniższa wersja w skrypcie (pilnowana ręcznie, a nowsza może
 działać inaczej bez ostrzeżenia) i brak wersji.
 
+**[U] Własny `slrun` to krótki program w Go w repozytorium aplikacji, z listą bibliotek** (Michał, 2026-12-27: „A”).
+Wywołuje uruchamianie programów slogic jako pakiet i podaje mu biblioteki; wersje przypina `go.mod` aplikacji.
+Zwykły `slrun` to ten sam program z pustą listą. Aplikacja zależy tylko od podpisanych tagów, więc przed użyciem w QMS
+goslogicgo potrzebuje pierwszego wydania. Odrzucone: polecenie `slogic dist` z własnym plikiem listy (nowe narzędzie
+i format; można dodać później, bo pisałoby taki sam program) i jeden `slrun` ze wszystkimi bibliotekami (każdy
+program niesie kod, którego nie używa, a walidacja obejmuje więcej, niż trzeba). Nazwy pakietów: [P].
+
 **[U] Liczby dziesiętne liczy wspólny moduł `godecimalgo`** (Michał, 2026-12-27: „jeżeli to pomoże w spełnieniu DRY
 oraz zmniejszy podatność na błędy to tak, wprowadź”). Typ dziesiętny znajdzie się w sygnaturach bibliotek, więc
 musiał powstać przed rejestrem.
