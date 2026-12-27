@@ -256,6 +256,9 @@ func (x *exec) params(text sqltext.Text) (args []any, decimal []bool) {
 			case v == nil && !p.Stored:
 				v = x.emptyField(p.Expr)
 			}
+			if p.Column != nil {
+				v = toColumn(v, p.Column)
+			}
 			if _, ok := v.(Decimal); ok {
 				decimal[i] = true
 			}

@@ -86,6 +86,12 @@ w całości (`docs/syntax.md`); poniżej zostały pytania o działanie i o proje
      SQLite, (b) trzymać kwoty w SQLite jako liczby całkowite w najmniejszej jednostce i przeliczać w `sqltext`,
      (c) rejestrować w połączeniu własne funkcje dziesiętne (wymaga sterownika, który na to pozwala).
      Dotyczy też pkt 113 (10 miejsc po przecinku) i 114.
+     Od 2026-12-27 zapis wyrażenia do kolumny też zaokrągla SQLite, więc wpisane w zapytaniu `1.005` daje 1,00,
+     a ta sama liczba ze zmiennej skryptu 1,01.
+10g. **Kolejność w `update` na MySQL** (2026-12-27, z testu `TestColumnPlaces`): `update T set A = 1, B = A` daje
+     w MySQL `B` równe nowemu `A`, a w SQLite i PostgreSQL staremu, jak w standardzie SQL. Możliwości: (a) opisać
+     różnicę, (b) zgłaszać przy sprawdzaniu programu dla MySQL kolumnę użytą po jej zmianie w tym samym `update`.
+     Propozycja: (b).
 20c. **Braki języka, które wyszły przy działających przykładach** (2026-12-20, do decyzji Michała):
      (1) nie ma funkcji, która składa datę z roku, miesiąca i dnia, ani dnia tygodnia; przykład `holidays`
      obchodzi to funkcjami `Calendar.day` i `Calendar.weekday`; (2) pusty tekst w zapytaniu jest `NULL`, więc

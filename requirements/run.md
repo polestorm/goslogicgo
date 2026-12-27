@@ -55,3 +55,4 @@ Status: przyjęte
 | RUN-046 | Zapytanie, które zwraca więcej niż 100 000 wierszy, zatrzymuje zdarzenie błędem `run.limit`; czytanie kończy się na limicie, a nie po wczytaniu całego wyniku (pkt 175). |
 | RUN-047 | Puste pole nowego rekordu zostawia kolumnę bazie (wartość domyślna, numer albo NULL), także pole tekstowe kolumny `not null` z wartością domyślną; bez wartości domyślnej taki tekst idzie jako `''`. Okno rekordu i siatka robią to samo (pkt 175). |
 | RUN-048 | Program uruchomiony przez `sformbind.App` ma wszystkie nazwane style sform (kolory i kroje pakietu `sform/styles`), nie tylko wygląd podstawowy (ADR 0066 sform). |
+| RUN-049 | Liczba dziesiętna zapisana w kolumnie `decimal(p,s)` ma najwyżej `s` miejsc, połówka od zera, na każdym silniku i każdą drogą zapisu: `insert` i `update` w skrypcie (wartość i wyrażenie) oraz `save` (pkt 114). |

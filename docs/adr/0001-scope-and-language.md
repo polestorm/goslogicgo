@@ -1212,6 +1212,9 @@ zmieniałby się typ, tutaj typ zostaje, a pole ma swoją dokładność zapisu. 
 wynik może mieć więcej miejsc niż cel (parametr `decimal` nie niesie liczby miejsc, więc `round` byłby
 potrzebny prawie wszędzie) i błąd w czasie działania (program wywraca się dopiero na danych użytkownika).
 
+Uzupełnienie z 2026-12-27: SQLite nie zaokrągla sam, więc do kolumny trafiały tam wszystkie cyfry. Teraz wartość
+skryptu zaokrągla maszyna, a wyrażenie w `insert` i `update` na SQLite dostaje `ROUND` (RUN-049).
+
 #### 115
 
 **[U] Pusta wartość logiczna użyta jako warunek liczy się jak fałsz** (Michał, 2026-12-20). Dotyczy pola

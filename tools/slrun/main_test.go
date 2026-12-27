@@ -1816,3 +1816,42 @@ func TestNewRecordDefaults(t *testing.T) {
 		t.Errorf("a new record left empty is stored as %q, want new||3|null", got)
 	}
 }
+
+// TestColumnPlaces: liczba dziesiętna ma w kolumnie najwyżej tyle miejsc, ile kolumna, na każdym silniku i każdą
+// drogą zapisu: wartość skryptu i wyrażenie w insert i update, save nowego i zmienionego rekordu, także w kolumnie
+// bez pola w oknie.
+//
+// REQ: RUN-049
+func TestColumnPlaces(t *testing.T) {
+	a := small(t, "columnplaces", map[string]string{
+		"app.slogic":  "database \"d.db\" schema \"schema.sql\";\nstart [W];\n",
+		"schema.sql":  "schema for sqlite;\ncreate table Prices (Id int primary key auto, A decimal(12,2), B decimal(12,2));\n",
+		"W.sform.xml": `<form name="W"><number name="A"/><button name="Go" caption="go"/><button name="Save" caption="save"/></form>`,
+		"W.slogic": `form [W] for @Prices as $rec;
+on click in [Go] {
+  let $x = 10 / 3;
+  sql(insert into Prices (A, B) values ($x, $x * 2 + 0.001));
+  sql(insert into Prices (A, B) values (-1.006, null));
+  sql(update Prices set A = $x * 2, B = $x * 1.111 where Id = 1);
+}
+on click in [Save] { [A] = 20 / 3; $rec.B = 0.125; save; }
+`,
+	})
+	w, err := a.open("W", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.must("Go", "click", nil)
+	if got := a.text(`select "A", "B" from "Prices" where "Id" = 1`); got != "6.67|3.7" {
+		t.Errorf("update: %s, want 6.67|3.7", got)
+	}
+	if got := a.text(`select "A", "B" from "Prices" where "Id" = 2`); got != "-1.01|null" {
+		t.Errorf("insert of a literal: %s, want -1.01|null", got)
+	}
+	for range 2 { // nowy rekord, potem ten sam zmieniony
+		w.must("Save", "click", nil)
+		if got := a.text(`select "A", "B" from "Prices" where "Id" = 3`); got != "6.67|0.13" {
+			t.Errorf("save: %s, want 6.67|0.13", got)
+		}
+	}
+}

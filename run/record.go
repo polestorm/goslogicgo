@@ -178,8 +178,11 @@ func (x *exec) recordSet(name string, v any) {
 }
 
 // toColumn dopasowuje wartość z pola do typu kolumny: pole liczbowe oddaje liczbę dziesiętną także dla
-// kolumny całkowitej.
+// kolumny całkowitej, a kolumna dziesiętna dostaje najwyżej tyle miejsc, ile ma (pkt 114).
 func toColumn(v any, c *schema.Column) any {
+	if d, ok := v.(Decimal); ok && c.Type.Kind == schema.Decimal && d.Scale() > c.Type.Scale {
+		return round(d, c.Type.Scale)
+	}
 	if d, ok := v.(Decimal); ok && c.Type.Kind == schema.Int {
 		if n, whole := d.Int64(); whole {
 			return n
@@ -232,7 +235,7 @@ func (x *exec) action(name string) flow {
 				if v == nil && c.NotNull && c.Type.Kind == schema.Text {
 					v = "" // pusty tekst w kolumnie not null idzie do bazy jako '' (spec, rozdz. 12)
 				}
-				args = append(args, m.toDB(v))
+				args = append(args, m.toDB(toColumn(v, c)))
 				sets = append(sets, m.quote(c.Name.Text)+" = "+m.hole(len(args)))
 			}
 			where, key := m.keyWhere(in.table, in.rec.key(in.table), len(args))

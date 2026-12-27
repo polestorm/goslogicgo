@@ -67,6 +67,9 @@ type Param struct {
 	// EmptyText is set for a stored value whose column is a text that cannot be null: an empty value is
 	// written there as '' and not as null, the same way save writes a record.
 	EmptyText bool
+	// Column is the column a stored value goes to, when the schema knows it: a decimal number is rounded to
+	// its places (ADR 0001, decision 114).
+	Column *schema.Column
 }
 
 // Text is a query ready for database/sql.
@@ -159,17 +162,25 @@ func RenderExact(query syntax.Query, d Dialect, s *schema.Schema, exact []int) (
 }
 
 // stored pisze wartość, którą insert albo update zapisuje w kolumnie: sama wartość skryptu zostaje pusta,
-// gdy jest pusta; w wyrażeniu obowiązuje już reguła z pkt 135.
+// gdy jest pusta; w wyrażeniu obowiązuje już reguła z pkt 135. Liczba dziesiętna ma w kolumnie najwyżej tyle
+// miejsc, ile kolumna (pkt 114): wartość skryptu zaokrągla maszyna, a wyrażenie baza; SQLite nie robi tego sam,
+// bo decimal(12,2) jest dla niego tylko nazwą.
 func (r *renderer) stored(n syntax.SQLNode, t *schema.Table, column string) {
 	_, r.storing = n.(*syntax.SQLValue)
-	r.emptyText = false
+	r.emptyText, r.into = false, nil
 	if t != nil {
 		if c := t.Column(column); c != nil {
-			r.emptyText = c.NotNull && c.Type.Kind == schema.Text
+			r.emptyText, r.into = c.NotNull && c.Type.Kind == schema.Text, c
 		}
 	}
-	r.node(n)
-	r.storing, r.emptyText = false, false
+	if !r.storing && r.d == SQLite && r.into != nil && r.into.Type.Kind == schema.Decimal {
+		r.w("ROUND(")
+		r.node(n)
+		r.w(", ", strconv.Itoa(r.into.Type.Scale), ")")
+	} else {
+		r.node(n)
+	}
+	r.storing, r.emptyText, r.into = false, false, nil
 }
 
 // source to tabela widoczna w zapytaniu pod nazwą albo aliasem.
@@ -179,8 +190,9 @@ type source struct {
 }
 
 type renderer struct {
-	storing   bool // pisana jest wartość zapisywana wprost w kolumnie
-	emptyText bool // jej kolumna to tekst not null
+	storing   bool           // pisana jest wartość zapisywana wprost w kolumnie
+	emptyText bool           // jej kolumna to tekst not null
+	into      *schema.Column // kolumna, do której trafia zapisywana wartość
 	d         Dialect
 	schema    *schema.Schema
 	b         strings.Builder
@@ -448,7 +460,11 @@ func (r *renderer) node(n syntax.SQLNode) {
 		r.w(r.ident(name))
 	case *syntax.SQLValue:
 		r.plainText = r.asText[n]
-		r.param(Param{Kind: ParamExpr, Expr: n.Expr, Stored: r.storing, EmptyText: r.storing && r.emptyText})
+		p := Param{Kind: ParamExpr, Expr: n.Expr, Stored: r.storing, EmptyText: r.storing && r.emptyText}
+		if r.storing {
+			p.Column = r.into
+		}
+		r.param(p)
 		r.plainText = false
 	case *syntax.SQLLiteral:
 		r.literal(n)
