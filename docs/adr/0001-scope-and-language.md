@@ -2359,6 +2359,13 @@ To odstępstwo od zasady „dołącza się przez użycie nazwy”, bo biblioteki
 samo użycie nazwy (literówka i brak biblioteki wyglądają tak samo, nowa biblioteka może przesłonić plik programu)
 i osobny znak `barcode::qr(…)` (nowy znak, a listę bibliotek trzeba zbierać z całego kodu).
 
+**[U] Pliki i rysunki niesie jeden nowy typ `file`: nazwa i zawartość** (Michał, 2026-12-27: „A”). Obejmuje PDF, ZIP,
+SVG i pliki od użytkownika, a odpowiada mu `Attachment` w sform (`<viewer>`, `<file>`, `<files>`). Typ jest ogólny
+i przyda się też programom bez bibliotek. Rysunek pokazuje się jako obraz z osobnego adresu, nie jako kod
+wklejony w stronę. Odrzucone: osobne `binary` i `svg` (każdy rodzaj wyniku mógłby żądać następnego typu, a `binary`
+nie ma nazwy) i zawartość jako tekst (pomyłki nikt nie wykryje, a tekst SVG w stronie to droga do wstrzyknięcia
+skryptu). Zapis pliku w kolumnie bazy to osobna decyzja.
+
 **[U] Liczby dziesiętne liczy wspólny moduł `godecimalgo`** (Michał, 2026-12-27: „jeżeli to pomoże w spełnieniu DRY
 oraz zmniejszy podatność na błędy to tak, wprowadź”). Typ dziesiętny znajdzie się w sygnaturach bibliotek, więc
 musiał powstać przed rejestrem.
