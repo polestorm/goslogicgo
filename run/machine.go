@@ -760,9 +760,11 @@ func (x *exec) rules() {
 			continue
 		}
 		in.note("rules", r.decl.Pos)
+		x.pos = r.stmt.Pos
 		v := x.eval(r.stmt.Value)
 		changed := !r.counted || !same(r.last, v)
 		r.last, r.counted = v, true
+		x.pos = r.stmt.Pos
 		x.assign(r.stmt.Target, v)
 		if !changed && !touched && r.target != "" {
 			delete(in.dirty, r.target) // wartość ta sama: reguły dalej nie mają czego liczyć

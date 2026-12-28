@@ -122,6 +122,9 @@ func (t *typeCheck) expr(x syntax.Expr) typ {
 			v.k, v.ctl = kRow, nil
 			return v
 		}
+		if !v.loose() {
+			t.report(exprPos(x.X), ErrTypeMismatch, "[…] after a value takes a row by its number, and this is %s", v)
+		}
 		return typ{}
 	case *syntax.ParenExpr:
 		return t.expr(x.X) // nawias nie zmienia tego, czym jest wyrażenie: zapytanie w nawiasie to dalej wiersze
