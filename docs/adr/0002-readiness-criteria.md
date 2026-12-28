@@ -68,6 +68,9 @@ i porównaniu wyników z bazami uruchamianymi jako czarne skrzynki.
    fuzzing (K6), bezpieczeństwo (K7), powtarzalność (K9) i działające CI na trzech systemach. Pozostałe kryteria obowiązują dalej,
    ale jako warunek wdrożenia QMS.Studio u klienta, a nie pierwszego tagu; README wydania mówi, czego brakuje. Powód: QMS potrzebuje
    dokładnych wersji już przy budowie, a zapewne wymusi zmiany języka, więc spis reguł i pakiet dowodów trzeba by robić dwa razy.
+   **CI** jest wyłączone (ustawienie na GitHubie), dopóki repozytoria są prywatne; włączamy je przy upublicznieniu, a tag
+   powstaje po jego przejściu. Upubliczniamy sform i slogic po uzupełnieniu README (bez porównań: to biblioteki
+   specjalistyczne), sprawdzeniu licencji Apache 2.0 i po fuzzingu (Michał, 2026-12-28).
    Odrzucone: komplet kryteriów przed pierwszym wydaniem. K10 (przykład na wydanym `gosformgo`) wymaga jego tagu, który
    i tak powstaje wcześniej.
 

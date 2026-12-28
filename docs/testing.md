@@ -23,6 +23,8 @@ kody; PDF417 nie czyta żaden z nich.
 | kontrolki | `check`: `TestControls` | nazwy kontrolek, zdarzenia, rodzaje, właściwości i `var` na formularzu zbudowanym w teście, bez biblioteki formularzy |
 | typy | `check`: `TestTypesAccepted`, `TestTypes` | poprawne programy bez uwag; pomyłki w typach, zmiennych, kolumnach po kropce, funkcjach, oknach i regułach z kodami |
 | atrybuty formularza i ostrzeżenia | `check`: `TestFormAttributes`, `TestControls` | siatka edytowalna nad zapytaniem, lista pola wyboru, reguła na polu do odczytu, typ pola liczbowego; ostrzeżenia o przycisku bez obsługi i o pisowni nazw |
+| fuzzery | `FuzzParse` (`syntax`, `schema`, `connection`), `FuzzSQL` (`sqltext`), `FuzzCompile` (`check`), `FuzzRun` (`run`), `FuzzConvert` (`sqlimport`) | brak paniki, limity, powtarzalność; tyle miejsc na wartości, ile parametrów; program przyjęty przez sprawdzenie nigdy nie daje `run.internal`; schemat z importu czyta się bez błędu |
+| powtarzalność | `run`: `TestDeterministic` | dziesięć przebiegów na przykładach, także z błędami: te same problemy, zdarzenia i teksty zapytań |
 | maszyna | `run`: `TestDecimal`, `TestExpressions`, `TestStatements`, `TestRules`, `TestErrors`, `TestLimits` | wykonanie na atrapie okna: rachunek, polecenia, reguły, kody błędów, limity liczone |
 | program sform | `sformbind`: `TestCalculatorOpens` (znacznik `sform`) | przykład `calculator` jako program sform, strona z wartościami reguł |
 | tekst zapytań | `sqltext`: `TestGolden`, `TestNoSplicedValues` | stały tekst dla trzech silników, wartości i teksty jako parametry |

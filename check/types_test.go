@@ -49,24 +49,27 @@ func typeCodes(t *testing.T, fsys fstest.MapFS) string {
 	return strings.Join(out, " ")
 }
 
+// acceptedBodies: poprawne treści okna W z typesProgram; są też ziarnami FuzzCompile.
+var acceptedBodies = map[string]string{
+	"numbers":    `on click in [Save] { let $n = 1; $n = $n + 2; let $d: decimal = $n; $d = $d / 3; let $t = "a {$n}"; let $b = $n > 1 and not [Name].isEmpty; if $b { } let $x: int = null; let $i = round($d) + div(7, 2) + mod($n, 2); let $w = -$d * 2; }`,
+	"record":     `on click in [Save] { let $a = $rec.Total + 1; let $c = [CustomerId].City; let $q = [CustomerId]."Count"; [Name] = $c ?? "x"; let $r = @Customers($rec.CustomerId).Name; $rec.Day = today(); let $p = $rec.Paid or $rec.Day.isEmpty; }`,
+	"loops":      `on click in [Save] { for $l in [Lines] { let $p = $l.Price * $l.Qty; $l.A = 1; } for $r in sql(select Id, Name from Customers) { [Name] = $r.Name; } let $cnt = sql(select count(*) from Customers); $cnt = $cnt + 1; for $e in [Box].edit { $e.value = null; } for $c in [Box].* { let $n = $c.caption; } let $k = 0; while $k < 3 { $k = $k + 1; } }`,
+	"messages":   `on click in [Save] { save; message "Saved {$rec.Total}"; message warning "Low" title "Stock" ok "Got it" skip; } before save { let $a = ask error "Go on?" title "T" answers yesnocancel; if $a.isEmpty { fail "no"; } if ask info "x" yes "A" no "B" cancel "C" skip { } }`,
+	"window":     `on click in [Save] { let $id = new [F]; if $id.isSet { [CustomerId] = $id; } new [F] as $w { $w.Name = "x"; $w.City = [Name]; } open [F](1) as $w { $w.Name = "y"; } }`,
+	"functions":  `function f($a: int, $c: @Customers): decimal { if $a > 0 { return $a; } else { return $c.Id / 2; } } function g() { fail "x"; } on click in [Save] { let $v = f(1, @Customers(1)) + Lib.twice(2); g(); Lib.note("a"); }`,
+	"rules":      `rules { [Net] = 1; [Name].visible = [Net] > 0; } rules in [Lines] as $row { $row.A = $row.Price * $row.Qty; }`,
+	"order":      `on click in [Save] { let $id = new [F]; let $p = Lib.pick(); open [F]; sql(delete from Free where Id = 1); save; }`,
+	"senders":    `on change in [Lines] as $row { $row.A = $row.Qty; } on change in [Name] as $s { let $v = $s.value; } on click in [Box].* as $b { if $b == [Save] { let $n = $b.caption; } } before delete in [Lines] as $row { if $row.Qty > 0 { fail [Name], "no {$row.Qty}"; } }`,
+	"dates":      `on click in [Save] { let $d = addDays($rec.Day, 3); let $n = daysBetween($d, today()) + year($d); let $c = if $n > 0 { 1 } else { 2.5 }; let $late = $d < today(); }`,
+	"writes":     `on click in [Save] { let $n = 2; sql(insert into Orders (CustomerId, Total, Paid, Day, Qty) values ([CustomerId], $n, true, '2026-01-31', $n * 2)); sql(update Orders set Total = Total + 1, Qty = Qty * 2, Day = null, Paid = Qty > 1 where Id = $rec.Id); sql(update Lines set Price = round(Price * 1.1, 2) where OrderId = $rec.Id); }`,
+	"fill":       `on click in [Save] { fill [Box] from sql(select Name from Customers where Id = 1); fill [W] from sql(select Id as CustomerId, Name from Customers where Id = 1); fill matching [Box] from @Customers(1); fill matching [W] from sql(select * from Customers where Id = 1); } on change in [Lines] as $row { fill $row from sql(select Price, Qty from Lines where Id = 1); fill matching $row from @Orders(1); }`,
+	"window var": `let $total: decimal = 0; rules { [Net] = $total; } on click in [Save] { $total = $total + 1; }`,
+}
+
 // TestTypesAccepted: poprawne programy nie dają żadnej uwagi; sprawdzanie zgłasza tylko to, czego jest pewne.
 // REQ: TYPE-001
 func TestTypesAccepted(t *testing.T) {
-	for name, body := range map[string]string{
-		"numbers":    `on click in [Save] { let $n = 1; $n = $n + 2; let $d: decimal = $n; $d = $d / 3; let $t = "a {$n}"; let $b = $n > 1 and not [Name].isEmpty; if $b { } let $x: int = null; let $i = round($d) + div(7, 2) + mod($n, 2); let $w = -$d * 2; }`,
-		"record":     `on click in [Save] { let $a = $rec.Total + 1; let $c = [CustomerId].City; let $q = [CustomerId]."Count"; [Name] = $c ?? "x"; let $r = @Customers($rec.CustomerId).Name; $rec.Day = today(); let $p = $rec.Paid or $rec.Day.isEmpty; }`,
-		"loops":      `on click in [Save] { for $l in [Lines] { let $p = $l.Price * $l.Qty; $l.A = 1; } for $r in sql(select Id, Name from Customers) { [Name] = $r.Name; } let $cnt = sql(select count(*) from Customers); $cnt = $cnt + 1; for $e in [Box].edit { $e.value = null; } for $c in [Box].* { let $n = $c.caption; } let $k = 0; while $k < 3 { $k = $k + 1; } }`,
-		"messages":   `on click in [Save] { save; message "Saved {$rec.Total}"; message warning "Low" title "Stock" ok "Got it" skip; } before save { let $a = ask error "Go on?" title "T" answers yesnocancel; if $a.isEmpty { fail "no"; } if ask info "x" yes "A" no "B" cancel "C" skip { } }`,
-		"window":     `on click in [Save] { let $id = new [F]; if $id.isSet { [CustomerId] = $id; } new [F] as $w { $w.Name = "x"; $w.City = [Name]; } open [F](1) as $w { $w.Name = "y"; } }`,
-		"functions":  `function f($a: int, $c: @Customers): decimal { if $a > 0 { return $a; } else { return $c.Id / 2; } } function g() { fail "x"; } on click in [Save] { let $v = f(1, @Customers(1)) + Lib.twice(2); g(); Lib.note("a"); }`,
-		"rules":      `rules { [Net] = 1; [Name].visible = [Net] > 0; } rules in [Lines] as $row { $row.A = $row.Price * $row.Qty; }`,
-		"order":      `on click in [Save] { let $id = new [F]; let $p = Lib.pick(); open [F]; sql(delete from Free where Id = 1); save; }`,
-		"senders":    `on change in [Lines] as $row { $row.A = $row.Qty; } on change in [Name] as $s { let $v = $s.value; } on click in [Box].* as $b { if $b == [Save] { let $n = $b.caption; } } before delete in [Lines] as $row { if $row.Qty > 0 { fail [Name], "no {$row.Qty}"; } }`,
-		"dates":      `on click in [Save] { let $d = addDays($rec.Day, 3); let $n = daysBetween($d, today()) + year($d); let $c = if $n > 0 { 1 } else { 2.5 }; let $late = $d < today(); }`,
-		"writes":     `on click in [Save] { let $n = 2; sql(insert into Orders (CustomerId, Total, Paid, Day, Qty) values ([CustomerId], $n, true, '2026-01-31', $n * 2)); sql(update Orders set Total = Total + 1, Qty = Qty * 2, Day = null, Paid = Qty > 1 where Id = $rec.Id); sql(update Lines set Price = round(Price * 1.1, 2) where OrderId = $rec.Id); }`,
-		"fill":       `on click in [Save] { fill [Box] from sql(select Name from Customers where Id = 1); fill [W] from sql(select Id as CustomerId, Name from Customers where Id = 1); fill matching [Box] from @Customers(1); fill matching [W] from sql(select * from Customers where Id = 1); } on change in [Lines] as $row { fill $row from sql(select Price, Qty from Lines where Id = 1); fill matching $row from @Orders(1); }`,
-		"window var": `let $total: decimal = 0; rules { [Net] = $total; } on click in [Save] { $total = $total + 1; }`,
-	} {
+	for name, body := range acceptedBodies {
 		if got := typeCodes(t, typesProgram("", body)); got != "" {
 			t.Errorf("%s: %q", name, got)
 		}
@@ -84,6 +87,12 @@ func TestTypesAccepted(t *testing.T) {
 // TestTypes: pomyłki w typach, zmiennych, funkcjach, oknach i regułach dają błąd ze stałym kodem.
 // REQ: TYPE-002, TYPE-003, TYPE-004, TYPE-005, TYPE-006, TYPE-007, TYPE-011, TYPE-012, TYPE-021
 func TestTypes(t *testing.T) {
+	// REQ: NAME-015
+	for body, want := range map[string]string{"save;": "name.no-record", "first;": "name.no-record", "cancel;": ""} {
+		if got := typeCodes(t, typesProgram("form [W];\n", "on click in [Save] { "+body+" }")); got != want {
+			t.Errorf("%s in a window without a record: %q", body, got)
+		}
+	}
 	block := func(s string) string { return "on click in [Save] { " + s + " }" }
 	cases := []struct{ name, body, want string }{
 		{"decimal into int", block(`let $n = 0; $n = $n + 1.5;`), "type.narrowing"},
@@ -115,6 +124,7 @@ func TestTypes(t *testing.T) {
 		{"function named log", "function log() { }", "syntax.unexpected"},
 		{"number as a condition", block(`if $rec.Qty { }`), "type.condition"},
 		{"text as a while condition", block(`while [Name] { }`), "type.condition"},
+		{"table without a key", block(`let $r = @Customers;`), "name.key-count"},
 		{"empty variable", block(`let $x = null;`), "type.null-needs-type"},
 		{"unknown variable", block(`$zzz = 1;`), "name.unknown-variable"},
 		{"unknown variable in a query", block(`let $n = sql(select count(*) from Free where A = $zzz);`), "name.unknown-variable"},

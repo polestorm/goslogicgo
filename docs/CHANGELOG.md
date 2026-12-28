@@ -17,6 +17,9 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   themselves, and `-os` takes several systems. `slrun describe` writes the libraries as JSON and `slrun embed`
   runs a program under an editor; new `library.Set.Describe`,
   `library.FromDescription`, `check.ReadBuild`, `check.Loaded.Binary` and package `cmd/slogic/compile`.
+- 2026-12-28: the check rejects two mistakes that stopped a running program with `run.internal`: `save`, `delete`, `new` or
+  a move in a window without a record (`name.no-record`), and `@Table` without a key (`name.key-count`). `sqlimport.Convert`
+  writes a readable schema also from a script that is not valid UTF-8. Found by the new fuzzers.
 - 2026-12-28: libraries that come with slogic (decision 176): `library barcode;` needs no `from`. Their layers are the new
   module `github.com/polestorm/goslogicgo/libraries` ([its README](../libraries/README.md)); the first one is `barcode`, over
   gobarcodego. New `check.IncludedLibraries` and `check.LibrarySource.Included`.

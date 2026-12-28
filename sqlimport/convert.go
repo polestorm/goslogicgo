@@ -1,6 +1,7 @@
 package sqlimport
 
 import (
+	"bytes"
 	"fmt"
 	"sort"
 	"strconv"
@@ -13,6 +14,8 @@ import (
 // Convert reads a script. The dialect is one of Dialects or "" to detect it. The script is read by gosqldiffgo
 // (package sqlread); this package turns what it read into slogic terms and says in Notes what it left out.
 func Convert(src []byte, dialect string) *Result {
+	// plik w innym kodowaniu: znak, którego nie da się odczytać, staje się znakiem zastępczym, a nie błędem schematu
+	src = bytes.ToValidUTF8(src, []byte("\uFFFD"))
 	dialect = strings.ToLower(dialect)
 	if dialect == "" {
 		dialect = Detect(src)

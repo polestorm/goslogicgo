@@ -43,6 +43,7 @@ const (
 	ErrUnknownColumn     = "name.unknown-column"     // a column that the tables of the query do not have
 	ErrAmbiguousColumn   = "name.ambiguous-column"   // a column that several tables of the query have
 	ErrAutosave          = "name.autosave"           // autosave in a window that shows no record of a table
+	ErrNoRecord          = "name.no-record"          // save, delete, new or a move in a window that shows no record of a table
 	ErrKeyCount          = "name.key-count"          // the wrong number of key values in @Table(…) or open [Window](…)
 	ErrUnknownFunction   = "name.unknown-function"   // a function, or a file of shared functions, that does not exist
 	ErrArgCount          = "name.arg-count"          // a function called with the wrong number of values

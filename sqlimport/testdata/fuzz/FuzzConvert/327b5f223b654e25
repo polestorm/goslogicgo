@@ -1,0 +1,3 @@
+go test fuzz v1
+string("create table A (Id,inte\x87er primary key autoincrement, N varchncreme not null default '\x94', D numeric(10,2) chetock (D > 0));\ncreate index I on A (N);\ncreateB (A int referenceb A (Id) on delete cascade, primary:key (A));")
+string("sqlite")

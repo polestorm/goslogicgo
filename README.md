@@ -3,7 +3,57 @@
 slogic is a small, statically typed scripting language for the logic of
 [sform](https://github.com/polestorm/gosformgo) forms: event procedures, values the form asks the program for,
 and reading and writing a database. Its types come from the form file and from the database schema, so a
-misspelt control name or an unhandled empty field is a compile error. Pure Go, no cgo.
+misspelt control name or an unhandled empty field is an error before the program runs. Written from scratch in pure Go,
+without cgo.
+
+```
+form [Contact] for @Contacts as $contact;
+
+rules {
+  [Phone].visible = [Kind] == "person";
+}
+
+before save {
+  if [Name].isEmpty { fail [Name], "Enter the name"; }
+}
+```
+
+## Why goslogicgo
+
+A program with windows and a database usually needs a general language, a form library, a database layer and code that
+joins them. slogic does the joining: a program is a directory with form files, a schema and scripts, and one file, `slrun`,
+runs it in a browser on Windows, macOS or Linux.
+
+- **Checked as a whole.** Names of controls, tables and columns, types, empty values and rules are compared with the forms and
+  the schema. Every problem has a stable code and a place in the file.
+- **One query, three engines.** `sql( … )` is part of the language. It is written for SQLite, MySQL and PostgreSQL, always with
+  values as parameters.
+- **Rules instead of event chains.** A rule says what a property equals; the machine counts it again when something it reads
+  changes.
+- **Repeatable.** The machine counts its steps and never looks at a clock, so a runaway script stops at the same place on every
+  computer.
+- **Closed by default.** A script reaches the form and its database only. Anything else comes from a library written in Go that
+  the program names.
+
+Where it is weaker, by design or for now:
+
+- it is made for sform windows and databases, and is no general scripting language: no files, no network, no threads;
+- a query keeps to what the three engines share;
+- libraries written in Go are compiled in, so their author needs the Go compiler (the user of the program does not);
+- rows that belong to a row of another grid are not supported;
+- the language may still change in 0.x, and its specification is in Polish.
+
+## Contents
+
+- `syntax`, `schema`, `check`: reading scripts and schema files and checking a program; `form` is the model of a form;
+- `run`, `sqltext`, `sqldb`: the machine, the text of queries for each engine, and the link to `database/sql`;
+- `sformbind`: the link to gosformgo;
+- `library` and [`libraries/`](libraries/README.md): functions written in Go for scripts, and the ones that come with slogic
+  (barcodes);
+- `sqlimport`: a schema made from a database script of SQLite, MySQL or PostgreSQL;
+- `connection`, `deploy`: the file that names a database server, and the package of a program for its user;
+- `cmd/slogic`: the command for authors; `tools/slrun`: the program that runs slogic programs, a separate module because it
+  holds the database drivers.
 
 ## Usage
 
@@ -15,50 +65,45 @@ go run ./cmd/slogic check examples/invoices
 checked as a whole program; a single `.slogic` or `.sql` file is checked for its syntax only. In Go these are
 `check.Program`, `syntax.Parse` and `schema.Parse`.
 
-Control names are compared with the form files when the command is built with the tag `sform`, which needs
-[gosformgo](https://github.com/polestorm/gosformgo) next to this repository until it has a release
-([docs/testing.md](docs/testing.md)).
+Until gosformgo has a release, names of controls are compared with the form files only when the command is built with the tag
+`sform` and [gosformgo](https://github.com/polestorm/gosformgo) next to this repository; how to do that, and how to run the
+examples, is in [docs/testing.md](docs/testing.md) and [examples/README.md](examples/README.md).
+
+`slogic build` makes the package of a program for the person who will use it: the checked files and, on request, the one file
+that runs them on Windows, macOS or Linux. Installing a program, running it as a server and keeping copies of its database are
+described in [docs/deployment.md](docs/deployment.md).
 
 ## Status
 
-Early: the language is designed, a program is checked as a whole, and the smallest example runs.
+No release yet. The language is designed and all examples run in a browser. The first release, v0.1.0, waits for the fuzzing
+campaigns and for tests on three systems in CI. Not done yet from the [readiness criteria](docs/adr/0002-readiness-criteria.md): a
+list of every rule of the language with its test, a systematic comparison of results between the engines, a snapshot of the public API
+and measured speed.
 
-- Package `syntax` reads `.slogic` files, including the contents of `sql( … )`; package `schema` reads the schema
-  file; package `check` compares a whole program directory with its schema: tables, columns, keys, windows and
-  functions, and with the form files: controls, events and properties. It checks types, variables, rules and
-  the results of functions and windows. Errors have stable codes ([docs/errors.md](docs/errors.md)). All
-  programs under `examples/` pass.
-- Programs run in a browser on SQLite: lists with search, record windows with save and delete, lookup fields, windows that
-  open other windows and wait for their result, queries inside one transaction for an event. The examples
-  `hello`, `calculator`, `contacts`, `holidays`, `issues`, `products` and `login` work ([examples/README.md](examples/README.md)). The
-  machine counts its steps, so a program stops at the same place on every machine.
-- Queries are written for SQLite, MySQL and PostgreSQL with every value as a parameter (package `sqltext`);
-  the examples pass their tests on SQLite, on MySQL 9.6 and on PostgreSQL 19 ([docs/testing.md](docs/testing.md)).
-  `tools/slrun` runs a program on a MySQL or PostgreSQL server named by its `connection.ini`; the password in
-  that file is encrypted with a key of the machine on the first start (package `connection`).
-- `slogic build` makes the package of a program for the person who will use it: the checked files of the
-  program and, on request, `slrun`, the one file that runs them on Windows, macOS or Linux
-  ([examples/README.md](examples/README.md)). How to install a program, run it as a server and keep copies of
-  its database is in [docs/deployment.md](docs/deployment.md).
-- A program can call functions written in Go that its application adds to its own `slrun`
-  ([docs/libraries.md](docs/libraries.md), example `labels`).
-- A database script written for SQLite, MySQL or PostgreSQL becomes a slogic schema (package `sqlimport`); what
-  the schema cannot hold is skipped and reported in notes.
-- Not there yet: rows that belong to a row of another grid.
-- No release and no fuzzing campaign yet; see [docs/test-log.md](docs/test-log.md).
+The examples pass their tests on SQLite, MySQL 9.6 and PostgreSQL 19. Fuzzing campaigns are listed in
+[docs/test-log.md](docs/test-log.md).
+
+## The test corpus
+
+Everything the tests read is in the repository: the programs in [examples/](examples/README.md), the schema scripts of two sample
+databases in `sqlimport/testdata`, and the inputs fuzzers have found in `testdata/fuzz`. Requirements are in
+[requirements/](requirements/README.md); a test checks that every accepted one is named by a test.
+
+## How the comparison was measured
+
+Nothing is compared: there is no similar language to measure against (ADR 0002).
 
 ## Documentation
 
-- [docs/spec.md](docs/spec.md): the language (in Polish), with links to the decisions in `docs/adr/`.
-- [examples/](examples/): small programs, the largest is `invoices/`.
-- `syntax.Vocab()`: the words, built-in functions, window events and properties of the language with
-  descriptions, for editors that complete and explain code.
-- [docs/libraries.md](docs/libraries.md): giving functions written in Go to scripts.
-- [docs/errors.md](docs/errors.md): error codes. [docs/testing.md](docs/testing.md): what the tests check
-  (in Polish).
-
-slogic has no comparable projects to measure against, so there is no comparison table (ADR 0002).
+- [docs/spec.md](docs/spec.md): the language (in Polish), with links to the decisions in `docs/adr/`;
+- [examples/](examples/README.md): programs from `hello` to `invoices`;
+- [docs/libraries.md](docs/libraries.md): libraries written in Go; [libraries/README.md](libraries/README.md): those of slogic;
+- [docs/deployment.md](docs/deployment.md): giving a program to its users;
+- [docs/errors.md](docs/errors.md): error codes; [docs/CHANGELOG.md](docs/CHANGELOG.md): changes;
+- [docs/testing.md](docs/testing.md): what the tests check (in Polish); [docs/provenance.md](docs/provenance.md): what the code is
+  written from;
+- `syntax.Vocab()`: the words, functions, events and properties of the language with descriptions, for editors.
 
 ## License
 
-Apache License 2.0, see `LICENSE` and `NOTICE`.
+Apache License 2.0, see [LICENSE](LICENSE) and [NOTICE](NOTICE).

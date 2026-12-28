@@ -189,6 +189,10 @@ func (c *fileCheck) stmt(s syntax.Stmt) {
 	case *syntax.LoginStmt:
 		c.expr(s.Key)
 		c.expr(s.Name)
+	case *syntax.ActionStmt:
+		if d := c.f.form(); s.Action != "cancel" && d != nil && (d.Source == nil || d.Source.Table == nil) {
+			c.report(s.Pos, ErrNoRecord, "%s needs a window of one record: form [%s] for @Table;", s.Action, d.Name.Text)
+		}
 	case *syntax.FillStmt:
 		c.expr(s.Target)
 		c.expr(s.Source)
@@ -214,7 +218,7 @@ func (c *fileCheck) expr(x syntax.Expr) {
 		}
 	case *syntax.TableRef:
 		c.exprs(x.Key)
-		if t := c.table(x.Name); t != nil && x.Key != nil {
+		if t := c.table(x.Name); t != nil {
 			c.keyCount(x.Name.Pos, "@"+t.Name.Text, t, len(x.Key))
 		}
 	case *syntax.CallExpr:

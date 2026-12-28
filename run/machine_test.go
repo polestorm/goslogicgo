@@ -412,7 +412,6 @@ func TestErrors(t *testing.T) {
 		`[Day] = addYears(today(), 9000);`:            ErrOverflow,
 		`[Day] = date(2026, 2, 30);`:                  ErrOverflow,
 		`[Day] = date(2026, 13, 1);`:                  ErrOverflow,
-		`first;`:                                      ErrInternal,
 	} {
 		_, err := click(t, body)
 		var e *Error
