@@ -2422,6 +2422,8 @@ z 2026-12-27; `slogic-barcode` przeniesiono tutaj. Odrzucone: repozytorium na ka
 `slogic-libraries` (to samo, tylko poza slogic), warstwa w repozytorium go*go (zmiana w slogic to tag w każdym z nich), zależności
 w głównym module slogic i wbudowanie wszystkich bibliotek w `slrun` (każdy program niesie to, czego nie używa). Przyjęte przy budowie:
 
+- **[U]** Adresy bibliotek własnych i obcych zostają w `app.slogic`, także w paczce dla klienta (Michał, 2026-12-28: „A”): zwykle to krótka
+  ścieżka do katalogu. Odrzucone: usuwanie `from` z kopii w paczce (można dodać później bez zmiany języka) i osobny `libraries.ini`.
 - **[P]** Biblioteka slogic nie ma w `app.slogic` wersji: jest ta, która należy do użytego slogic. Dokładną zapisuje paczka w `libraries.txt`.
 - **[P]** Wszystkie warstwy mają wspólny numer wersji modułu `libraries`, z własnymi tagami (`libraries/v0.1.0`).
 - **[P]** `from` przy nazwie biblioteki slogic wskazuje inną bibliotekę o tej nazwie.
