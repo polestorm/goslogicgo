@@ -237,6 +237,9 @@ func closes(toks []token) bool {
 // defaultValue zapisuje wartość domyślną tak, jak przyjmuje ją plik schematu slogic; inne pomija z uwagą
 func (r *reader) defaultValue(t *Table, c *Column, d *ds.Default) {
 	switch {
+	case d.Kind == ds.DefaultText && strings.Contains(d.Text, "\n"):
+		// tekst w pliku schematu mieści się w jednym wierszu
+		r.note(0, t.Source, c.Source, "the default value %q is skipped: a text in the schema file cannot hold a line break", d.Text)
 	case d.Kind == ds.DefaultNumber && c.Type == "bool":
 		zero := strings.Trim(d.Text, "0.+-") == ""
 		c.Default = map[bool]string{true: "false", false: "true"}[zero]

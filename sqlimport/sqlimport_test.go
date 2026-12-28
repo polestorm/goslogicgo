@@ -331,3 +331,19 @@ func TestDoubledQuoteInColumnName(t *testing.T) {
 		t.Errorf("the column with a doubled quote has the type %v:\n%s", kind, text)
 	}
 }
+
+// TestDefaultLineBreak: wartość domyślna z końcem wiersza nie mieści się w tekście schematu, więc import pomija ją z uwagą.
+// REQ: IMP-001
+func TestDefaultLineBreak(t *testing.T) {
+	res := Convert([]byte("create table A (Id integer primary key, N text default 'a\nb', M text default 'c');"), "sqlite")
+	text := res.Schema("sqlite", "a test")
+	if strings.Contains(text, "'a") || !strings.Contains(text, "default 'c'") {
+		t.Error(text)
+	}
+	for _, n := range res.Notes {
+		if n.Column == "N" && strings.Contains(n.Text, `"a\nb" is skipped`) {
+			return
+		}
+	}
+	t.Errorf("no note: %+v", res.Notes)
+}

@@ -5,6 +5,8 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 
 ## Unreleased
 
+- 2026-12-28: `sqlimport` skips, with a note, a default value that holds a line break; the schema it wrote could not be read.
+  Found by fuzzing.
 - 2026-12-28: `program.Program.Lang` and `slrun embed -lang` choose the language of the form library and of the messages of the
   machine; empty is Polish, as before. A program built in English after a Polish one in the same process no longer keeps
   the Polish messages. `LICENSES.txt` finds the licence of a module in a subdirectory of any repository on the disk, not only of slogic.
