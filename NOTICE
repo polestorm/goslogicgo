@@ -4,20 +4,23 @@ Copyright 2026 Michał Głębowski
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 
 The main module depends on two modules of the same family and licence, github.com/polestorm/godecimalgo and
-github.com/polestorm/gosqldiffgo (Apache License 2.0). The tool that runs programs, tools/slrun, is a module of its own and links a
-SQLite driver, which is not part of this product:
+github.com/polestorm/gosqldiffgo (Apache License 2.0). The libraries that come with slogic (module
+libraries) also use github.com/polestorm/gobarcodego (Apache License 2.0).
 
-  modernc.org/sqlite (BSD 3-Clause License), https://gitlab.com/cznic/sqlite
+The tool that runs programs, tools/slrun, is a module of its own. The file built from it contains database drivers and the
+modules they need, which are not part of this product; whoever gives that file to others passes their licences on:
 
-It also links two modules of the same family and licence, which turn the Markdown notes and the Mermaid diagrams
+  BSD 3-Clause License: modernc.org/sqlite, modernc.org/libc, modernc.org/mathutil, modernc.org/memory,
+    filippo.io/edwards25519, github.com/google/uuid, github.com/remyoudompheng/bigfft, golang.org/x/sync,
+    golang.org/x/sys, golang.org/x/text
+  Mozilla Public License 2.0: github.com/go-sql-driver/mysql
+  MIT License: github.com/jackc/pgx/v5, github.com/jackc/pgpassfile, github.com/jackc/pgservicefile,
+    github.com/jackc/puddle/v2, github.com/dustin/go-humanize, github.com/mattn/go-isatty, github.com/ncruces/go-strftime
+
+It also contains two modules of the same family and licence, which turn the Markdown notes and the Mermaid diagrams
 of forms into HTML:
 
   github.com/polestorm/gomdgo, github.com/polestorm/gomermaidgo (Apache License 2.0)
-
-Its tests also link two drivers, to run the examples on live servers:
-
-  github.com/go-sql-driver/mysql (Mozilla Public License 2.0), https://github.com/go-sql-driver/mysql
-  github.com/jackc/pgx/v5 (MIT License), https://github.com/jackc/pgx
 
 The binding with the form library (package sformbind) carries two font files, served to the browser for the
 numbers and dates in grids:
