@@ -20,6 +20,9 @@ no database client, no runtime, no editor. A program is a directory of text file
 is a new set of those files, and a new version of `slrun` is one file for all the programs. All the programs
 next to one `slrun` must work with that version.
 
+`LICENSES.txt` next to `slrun` holds the licences of the software inside it (Go, the database drivers, the fonts). Keep the two
+together when you pass them on.
+
 A program may give this file a name of its own (`binary "qms";` in `app.slogic` makes it `qms` or `qms.exe`).
 
 A program may need functions written in Go; its author then sends an `slrun` built with them. Another `slrun` refuses to

@@ -119,7 +119,7 @@ func TestCompile(t *testing.T) {
 	if code, text := build("-os", "windows,linux"); code != 0 {
 		t.Fatalf("build: %d\n%s", code, text)
 	}
-	for _, name := range []string{"windows/demo-app.exe", "linux/demo-app", "linux/demo/libraries.txt", "linux/demo/app.slogic"} {
+	for _, name := range []string{"windows/demo-app.exe", "linux/demo-app", "linux/demo/libraries.txt", "windows/LICENSES.txt", "linux/demo/app.slogic"} {
 		if _, err := os.Stat(filepath.Join(dir, "dist", filepath.FromSlash(name))); err != nil {
 			t.Error(err)
 		}

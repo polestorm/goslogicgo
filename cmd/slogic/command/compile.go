@@ -100,6 +100,10 @@ func (o *ownRunner) build(args []string, system, processor string) int {
 		}
 		target := filepath.Join(o.temp, "target")
 		if err = o.compiler.Build(target, compile.Target{System: system, Processor: processor}); err == nil {
+			var licenses []byte
+			if licenses, err = o.compiler.Licenses(); err == nil {
+				err = os.WriteFile(filepath.Join(o.temp, deploy.LicensesFile), licenses, 0o644)
+			}
 			args = append([]string{"-runner", target}, args...)
 		}
 	}

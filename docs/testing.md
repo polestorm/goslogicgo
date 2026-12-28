@@ -129,7 +129,7 @@ GOWORK=$PWD/../../.work/go.work go run ./release -o RUNNERS
 GOWORK=$PWD/../../.work/go.work go run ./release -o RUNNERS linux-arm64 macos-amd64
 ```
 
-Bez nazw powstają `windows-amd64`, `macos-arm64` i `linux-amd64`; w katalogu dochodzi `SHA256SUMS`. Polecenie
+Bez nazw powstają `windows-amd64`, `macos-arm64` i `linux-amd64`; w katalogu dochodzi `SHA256SUMS` i `LICENSES.txt` (licencje modułów z tych plików). Polecenie
 woła `go build -tags sform -trimpath -ldflags="-s -w"` z `CGO_ENABLED=0` dla każdego celu.
 
 Rozmiar 2026-12-23 na `fac9c1d` z gosformgo `a7da0f9`: 23,4 MB (Windows), 22,0 MB (macOS), 22,8 MB (Linux).

@@ -181,6 +181,19 @@ func Build(args []string, libraries *library.Set, stdout, stderr io.Writer) int 
 			return fail("%v", err)
 		}
 		fmt.Fprintf(stdout, "%s: runs the program on %s\n", filepath.Join(dist, pkg.RunnerName), *target)
+		// licencje modułów z tego pliku leżą obok niego i jadą razem z nim (pkt 177)
+		licenses := filepath.Join(dist, deploy.LicensesFile)
+		switch err := copyFile(filepath.Join(filepath.Dir(runnerFile), deploy.LicensesFile), licenses, 0o644); {
+		case err == nil:
+			fmt.Fprintf(stdout, "%s: the licences of the software inside it\n", licenses)
+		case !os.IsNotExist(err):
+			return fail("%v", err)
+		default:
+			if err := os.Remove(licenses); err != nil && !os.IsNotExist(err) {
+				return fail("%v", err)
+			}
+			fmt.Fprintf(stdout, "note: there is no %s next to %s; the licences of the software inside it have to travel with the package\n", deploy.LicensesFile, runnerFile)
+		}
 	} else {
 		fmt.Fprintf(stdout, "note: the package has no %s; put the directory %s next to one (build with -os to add it)\n", deploy.Runner, name)
 	}

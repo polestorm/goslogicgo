@@ -2454,3 +2454,13 @@ musiał powstać przed rejestrem.
   i połówka od zera (pkt 113), najwyżej 200 cyfr, wyniki bez końcowych zer.
 - Powód poza DRY: slogic liczy do 200 cyfr, a pole sform mieściło 18–19, więc wynik `10000000000 / 7` zatrzymywał
   zdarzenie zamiast trafić do pola. Zniknęło 2026-12-27, gdy gosformgo przeszło na ten sam typ.
+
+#### 177
+
+**[U] Paczka z plikiem uruchamiającym ma `LICENSES.txt`** (Michał, 2026-12-28: „A”). W `slrun` są cudze moduły (sterowniki baz, Go,
+czcionki), a ich licencje wymagają przekazania tekstu razem z programem. Plik leży obok `slrun`, a autor programu nie musi
+o nim pamiętać. Odrzucone: teksty w samym `slrun` (odbiorca musi wiedzieć, jak je wywołać) i nic (każdy autor zbiera je sam).
+
+- **[P]** Teksty zbiera kompilator w chwili budowania, z tych samych modułów, z których powstaje plik; listy pisanej ręcznie nie ma.
+  Jeden plik obejmuje moduły dla wszystkich trzech systemów. `slogic build` kopiuje go z katalogu gotowego pliku; gdy go tam nie ma,
+  mówi o tym i buduje dalej.

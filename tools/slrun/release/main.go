@@ -5,8 +5,8 @@
 //
 // Without names it builds windows-amd64, macos-arm64 and linux-amd64; macos-amd64, linux-arm64 and
 // windows-arm64 can be named. The files are called slrun-SYSTEM-PROCESSOR (with .exe for Windows), as slogic
-// build looks for them, and SHA256SUMS in the same directory lists their checksums. The build uses no C
-// compiler, so one machine builds them all.
+// build looks for them, SHA256SUMS in the same directory lists their checksums, and LICENSES.txt holds the licences
+// of the software inside them. The build uses no C compiler, so one machine builds them all.
 package main
 
 import (
@@ -19,6 +19,9 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"github.com/polestorm/goslogicgo/cmd/slogic/compile"
+	"github.com/polestorm/goslogicgo/deploy"
 )
 
 // goos tłumaczy nazwę systemu z plików slrun na nazwę Go.
@@ -67,6 +70,13 @@ func build(out string, targets []string) error {
 		if err := cmd.Run(); err != nil {
 			return fmt.Errorf("%s: %w", t, err)
 		}
+	}
+	licenses, err := compile.Licenses(".", nil)
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(out, deploy.LicensesFile), licenses, 0o644); err != nil {
+		return err
 	}
 	return writeSums(out)
 }

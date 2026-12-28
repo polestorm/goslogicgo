@@ -17,6 +17,8 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   themselves, and `-os` takes several systems. `slrun describe` writes the libraries as JSON and `slrun embed`
   runs a program under an editor; new `library.Set.Describe`,
   `library.FromDescription`, `check.ReadBuild`, `check.Loaded.Binary` and package `cmd/slogic/compile`.
+- 2026-12-28: a package with a runner has `LICENSES.txt`, the licences of the software inside it (decision 177). `release` and
+  `slogic build` write it; new `compile.Licenses`, `Compiler.Licenses` and `deploy.LicensesFile`.
 - 2026-12-28: the check rejects two mistakes that stopped a running program with `run.internal`: `save`, `delete`, `new` or
   a move in a window without a record (`name.no-record`), and `@Table` without a key (`name.key-count`). `sqlimport.Convert`
   writes a readable schema also from a script that is not valid UTF-8. Found by the new fuzzers.

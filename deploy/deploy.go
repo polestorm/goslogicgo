@@ -18,6 +18,10 @@ import (
 // Runner is the name of the file that runs programs where they are used (the module tools/slrun).
 const Runner = "slrun"
 
+// LicensesFile holds the licences of the software inside a runner. It stands next to the file it speaks of, both in the
+// directory runners and in a package.
+const LicensesFile = "LICENSES.txt"
+
 // Error codes of the package. The texts may change; the codes do not.
 const (
 	CodeSystem     = "deploy.system"     // the target system is not windows, macos or linux
