@@ -64,6 +64,13 @@ i porównaniu wyników z bazami uruchamianymi jako czarne skrzynki.
    Próg 50 ms to granica, poniżej której reakcję odbiera się jako natychmiastową; liczby bez pomiaru
    (wcześniejsze 1 ms i 100 ms) usunięte.
 
+8. **[U] Wczesne v0.1.0, a pełne K1–K11 przed wdrożeniem QMS u klienta** (Michał, 2026-12-28: „A”). Do v0.1.0 potrzebne są:
+   fuzzing (K6), bezpieczeństwo (K7), powtarzalność (K9) i działające CI na trzech systemach. Pozostałe kryteria obowiązują dalej,
+   ale jako warunek wdrożenia QMS.Studio u klienta, a nie pierwszego tagu; README wydania mówi, czego brakuje. Powód: QMS potrzebuje
+   dokładnych wersji już przy budowie, a zapewne wymusi zmiany języka, więc spis reguł i pakiet dowodów trzeba by robić dwa razy.
+   Odrzucone: komplet kryteriów przed pierwszym wydaniem. K10 (przykład na wydanym `gosformgo`) wymaga jego tagu, który
+   i tak powstaje wcześniej.
+
 ## Konsekwencje
 
 - K4 wymaga działających baz MariaDB i PostgreSQL w CI (usługi kontenerowe) i lokalnie; SQLite wystarcza do
