@@ -138,12 +138,7 @@ func Licenses(dir string, env []string, flags ...string) ([]byte, error) {
 		if err != nil {
 			return nil, err
 		}
-		if n == 0 && strings.HasPrefix(m, mainModule+"/") {
-			// moduł w katalogu repozytorium slogic: licencja stoi w katalogu głównym
-			root := roots[m]
-			for range strings.Count(strings.TrimPrefix(strings.Fields(m)[0], mainModule), "/") {
-				root = filepath.Dir(root)
-			}
+		if root := parentModule(strings.Fields(m)[0], roots[m]); n == 0 && root != "" {
 			if n, err = collect(m, root, []string{root}); err != nil {
 				return nil, err
 			}
@@ -169,6 +164,19 @@ func Licenses(dir string, env []string, flags ...string) ([]byte, error) {
 		b.WriteString("(" + e.name + ")\n" + strings.Repeat("-", 80) + "\n\n" + e.text + "\n")
 	}
 	return []byte(b.String()), nil
+}
+
+// parentModule zwraca katalog modułu głównego repozytorium, w którym leży moduł module z katalogu dir, albo "".
+// Moduł pobrany z sieci ma licencję repozytorium u siebie (dokłada ją Go), a moduł z dysku tylko katalog wyżej.
+func parentModule(module, dir string) string {
+	for strings.Count(module, "/") > 2 { // gospodarz/właściciel/repozytorium
+		module, dir = path.Dir(module), filepath.Dir(dir)
+		src, err := os.ReadFile(filepath.Join(dir, "go.mod"))
+		if err == nil && slices.Contains(strings.Fields(string(src)), module) && strings.HasPrefix(strings.TrimSpace(string(src)), "module") {
+			return dir
+		}
+	}
+	return ""
 }
 
 // Licenses is the function Licenses for the program being compiled, with its libraries.

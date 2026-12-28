@@ -123,11 +123,12 @@ func embed(args []string, set *library.Set, in io.Reader, out, stderr io.Writer)
 	flags.SetOutput(stderr)
 	base := flags.String("base", "/", "the path under which the editor shows the program; it starts and ends with a slash")
 	debug := flags.Bool("debug", false, "write the debugging log")
+	lang := flags.String("lang", "", "language of the texts of the form library and the machine, such as en; empty: pl")
 	if flags.Parse(args) != nil {
 		return 2
 	}
 	if flags.NArg() != 1 || !strings.HasPrefix(*base, "/") || !strings.HasSuffix(*base, "/") {
-		io.WriteString(stderr, "usage: slrun embed [-base /PATH/] [-debug] DIR\n")
+		io.WriteString(stderr, "usage: slrun embed [-base /PATH/] [-debug] [-lang en] DIR\n")
 		return 2
 	}
 	dir := flags.Arg(0)
@@ -144,7 +145,7 @@ func embed(args []string, set *library.Set, in io.Reader, out, stderr io.Writer)
 
 	store := program.NewSessions(*base) // ciasteczko tylko dla programu, nie dla edytora
 	store.For(programKey(dir))
-	p := &program.Program{Dir: dir, Debug: *debug, Log: l.log, Servers: true, Libraries: set, Owner: store.Owner, Sessions: store.Use}
+	p := &program.Program{Dir: dir, Lang: *lang, Debug: *debug, Log: l.log, Servers: true, Libraries: set, Owner: store.Owner, Sessions: store.Use}
 	if *debug {
 		p.Trace = l.trace
 	}

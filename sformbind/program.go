@@ -537,9 +537,7 @@ func App(dir fs.FS, loaded *check.Loaded, m *run.Machine, lang string, debug ...
 			forms = append(forms, f)
 		}
 	}
-	if _, known := Messages[lang]; known {
-		Language = lang
-	}
+	Language = lang // język bez tekstów w Messages, także "en", zostawia angielskie teksty maszyny
 	app := sform.NewApp(lang)
 	app.CSS = FiguresCSS + notesCSS
 	app.Markdown = Markdown

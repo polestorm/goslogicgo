@@ -62,7 +62,10 @@ func textOf(v driver.Value) any {
 // Program is a slogic program in a directory, ready to be built into a web application as often as its files
 // change. The database is opened by the first build that needs it and stays open until Close.
 type Program struct {
-	Dir   string
+	Dir string
+	// Lang is the language of the texts that come from the form library and from the machine, such as "en";
+	// empty: "pl". It is one for all programs of the process: the last build decides about the messages of the machine.
+	Lang  string
 	Debug bool // show the debugging log in forms with a <debug> element
 	// Trace, when set, receives every entry of the debugging log as data, of every window and with or
 	// without Debug; several requests may call it at the same time.
@@ -177,7 +180,11 @@ func (p *Program) Build() (http.Handler, error) {
 	if p.Debug || p.Trace != nil {
 		trace = &sformbind.Debug{Now: time.Now, Dir: p.Dir, Sink: p.Trace, Quiet: !p.Debug}
 	}
-	app, err := sformbind.App(fsys, loaded, run.New(loaded, opts), "pl", trace)
+	lang := p.Lang
+	if lang == "" {
+		lang = "pl"
+	}
+	app, err := sformbind.App(fsys, loaded, run.New(loaded, opts), lang, trace)
 	if err != nil {
 		return nil, err
 	}

@@ -1362,6 +1362,32 @@ func TestTrace(t *testing.T) {
 	}
 }
 
+// TestLang: Program.Lang wybiera język biblioteki formularzy i komunikatów maszyny; pusty to polski, a angielski
+// działa także po polskim w tym samym procesie.
+func TestLang(t *testing.T) {
+	old := sformbind.Language
+	defer func() { sformbind.Language = old }()
+	for _, c := range []struct{ lang, want string }{{"", "pl"}, {"en", "en"}, {"pl", "pl"}} {
+		p := &program.Program{Dir: "../../../examples/hello", Lang: c.lang}
+		app, err := p.Build()
+		if err != nil {
+			t.Fatal(err)
+		}
+		server := httptest.NewServer(app)
+		res, err := http.Get(server.URL + "/")
+		if err != nil {
+			t.Fatal(err)
+		}
+		body, _ := io.ReadAll(res.Body)
+		res.Body.Close()
+		server.Close()
+		p.Close()
+		if !strings.Contains(string(body), `lang="`+c.want+`"`) || sformbind.Language != c.want {
+			t.Errorf("Lang %q: the messages are in %q, the page: %.300s", c.lang, sformbind.Language, body)
+		}
+	}
+}
+
 // TestNotes: notatka markdown i diagram mermaid w formularzu programu dochodzą do strony jako HTML i rysunek;
 // konwerter podłącza pakiet program (ADR 0001 pkt 174).
 //
