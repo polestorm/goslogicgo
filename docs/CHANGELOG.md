@@ -23,7 +23,9 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   a move in a window without a record (`name.no-record`), and `@Table` without a key (`name.key-count`). `sqlimport.Convert`
   writes a readable schema also from a script that is not valid UTF-8. The limit of problems for one file also holds when the
   parser reaches it before the other checks. Setting a whole row (`[Lines][0] = …`) and `[…]` after a value that has no rows are
-  `type.mismatch`, and an error in a rule names its place. Found by the new fuzzers.
+  `type.mismatch`, so is a column of a field that points to no record (`[Name].[City]`), and an error in a rule or in the first
+  value of a window variable names its place. `[CustomerId]."Name"` and `[CustomerId].[Name]` read the column when the program
+  runs, as the specification says, and the check knows the columns of a lookup whose table comes from `source`. Found by the new fuzzers.
 - 2026-12-28: libraries that come with slogic (decision 176): `library barcode;` needs no `from`. Their layers are the new
   module `github.com/polestorm/goslogicgo/libraries` ([its README](../libraries/README.md)); the first one is `barcode`, over
   gobarcodego. New `check.IncludedLibraries` and `check.LibrarySource.Included`.

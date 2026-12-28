@@ -543,6 +543,7 @@ func (x *exec) event(element, event string, args map[string]any) flow {
 	if window && event == "create" {
 		for _, d := range in.unit.Tree.Decls {
 			if let, ok := d.(*syntax.LetStmt); ok {
+				x.pos = let.Pos
 				v := x.eval(let.Value)
 				in.vars[strings.ToLower(let.Name.Text)] = &variable{x.typed(v, let.Type)}
 			}

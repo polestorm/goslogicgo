@@ -282,24 +282,29 @@ func (t *typeCheck) member(m *syntax.MemberExpr) typ {
 		}
 		t.report(m.Name.Pos, ErrTypeMismatch, "a file has no %s; it has name, size, isSet and isEmpty", m.Name.Text)
 	case kText, kInt, kDecimal, kNumber, kBool, kDate, kDateTime:
-		if x.ctl != nil {
-			return t.lookupColumn(x, m)
+		if x.ctl != nil && t.c.form != nil {
+			if k, known := t.c.form.Kind(x.ctl.Kind); !known || k.Rows && k.Value {
+				return t.lookupColumn(x, m) // kolumny ma tylko rekord wskazany przez pole wyboru
+			}
 		}
 		t.report(m.Name.Pos, ErrTypeMismatch, "%s has no %s", x, m.Name.Text)
 	}
 	return typ{}
 }
 
-// lookupColumn: kolumna rekordu, na który wskazuje pole wyboru; tabelę daje klucz obcy (pkt 117).
+// lookupColumn: kolumna rekordu, na który wskazuje pole wyboru; tabelę daje klucz obcy (pkt 117),
+// a bez niego atrybut source.
 func (t *typeCheck) lookupColumn(x typ, m *syntax.MemberExpr) typ {
-	if t.table == nil || t.c.p.schema == nil {
+	if t.c.p.schema == nil {
 		return typ{}
 	}
-	col := t.table.Column(x.ctl.Name)
-	if col == nil || col.References == nil {
-		return typ{}
+	name := x.ctl.Set["source"]
+	if t.table != nil {
+		if col := t.table.Column(x.ctl.Name); col != nil && col.References != nil {
+			name = col.References.Table.Text
+		}
 	}
-	target := t.c.p.schema.Table(col.References.Table.Text)
+	target := t.c.p.schema.Table(name)
 	if target == nil {
 		return typ{}
 	}

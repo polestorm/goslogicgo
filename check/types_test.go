@@ -126,6 +126,7 @@ func TestTypes(t *testing.T) {
 		{"text as a while condition", block(`while [Name] { }`), "type.condition"},
 		{"value into a row", block(`[Lines][0] = null;`), "type.mismatch"},
 		{"row of a field", block(`let $v = [Name][0];`), "type.mismatch"},
+		{"column of a field", block(`let $v = [Name].[Name];`), "type.mismatch"},
 		{"value into a row of a field", block(`[Name][0] = "x";`), "type.mismatch"},
 		{"table without a key", block(`let $r = @Customers;`), "name.key-count"},
 		{"empty variable", block(`let $x = null;`), "type.null-needs-type"},

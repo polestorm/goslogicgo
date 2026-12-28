@@ -552,7 +552,12 @@ func (x *exec) member(e *syntax.MemberExpr) any {
 			x.fail(ErrNotSupported, "this machine cannot read .%s of this value yet", e.Name.Text)
 		}
 	}
-	if c, ok := x.ref(e.X); ok && !e.Name.Quoted && e.Origin == "" {
+	if c, ok := x.ref(e.X); ok {
+		// nazwa w cudzysłowie albo ze znakiem źródła to zawsze kolumna, nigdy słowo języka (pkt 131)
+		plain := !e.Name.Quoted && e.Origin == ""
+		if !plain {
+			word = ""
+		}
 		switch word {
 		case "value":
 			return x.get(c, "value")
@@ -570,7 +575,7 @@ func (x *exec) member(e *syntax.MemberExpr) any {
 		case "old", "changed":
 			x.fail(ErrNotSupported, "this machine does not give .%s yet", e.Name.Text)
 		}
-		if ctl := x.in.unit.Form.Control(c.name); ctl != nil {
+		if ctl := x.in.unit.Form.Control(c.name); ctl != nil && plain {
 			if k, _ := x.in.unit.Form.Kind(ctl.Kind); form.Has(k.Attributes, word) {
 				return x.get(c, word)
 			}

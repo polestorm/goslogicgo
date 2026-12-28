@@ -29,6 +29,8 @@ create table Orders (Id int primary key auto, CustomerId int not null references
 func fuzzReader(name string, src []byte) (*form.Form, error) {
 	f, err := testReader(name, src)
 	f.Kinds["grid"] = form.Kind{Rows: true, Events: []string{"change", "open"}, Attributes: []string{"name", "editable"}}
+	f.Kinds["lookup"] = form.Kind{Value: true, Rows: true, Events: []string{"change"}, Attributes: []string{"name", "visible"}}
+	f.Controls = append(f.Controls, form.Control{Name: "Customer", Kind: "lookup", Set: map[string]string{"source": "Customers"}})
 	f.Controls = append(f.Controls, form.Control{Name: "List", Kind: "grid", Columns: []form.Control{{Name: "Name", Kind: "edit"}, {Name: "Qty", Kind: "number"}}})
 	return f, err
 }
@@ -53,6 +55,7 @@ func FuzzRun(f *testing.F) {
 		`on change in [A] as $s { let $v = $s.value; [B] = $v; } on click in [Go] { if [A].isSet and not [Name].isEmpty or false { [A] = null; } log "x {[A]}"; }`,
 		`on click in [Go] { let $n = 9223372036854775807; [A] = $n + 1; }`,
 		`on click in [Go] { [A] = 1 / 0; }`,
+		`let $c = [Customer].City; on click in [Go] { [Customer] = 7; [Name] = [Customer]."Name"; [Out] = [Customer].[City]; }`,
 	} {
 		f.Add(body)
 	}

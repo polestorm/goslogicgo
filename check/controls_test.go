@@ -62,7 +62,7 @@ func TestControls(t *testing.T) {
 		{"spelling of a control", `on click in [save] { [NAME] = "x"; }`, "warn.spelling warn.spelling"},
 		{"the window as a container", `on click in [W].button { } on change in [Box].* { } on click in [Save] { for $e in [W].edit { } for $c in [Box].* { } }`, ""},
 		{"grid declarations", `grid [Lines] for sql(select 1); rules in [Lines] as $row { $row.A = 1; } before delete in [Lines] as $row { } on open in [Lines] as $row { }`, "program.no-database"},
-		{"quoted name and lookup column", `on click in [Save] { let $a = [Net]."Colour"; let $b = [CustomerId].City; }`, ""},
+		{"quoted name and lookup column", `on click in [Save] { let $a = [CustomerId]."Colour"; let $b = [CustomerId].City; }`, ""},
 		{"unknown control", `on click in [Save] { [Nam] = "x"; }`, "name.unknown-control"},
 		{"unknown control in on", `on click in [Sav] { }`, "name.unknown-control"},
 		{"unknown container in a loop", `on click in [Save] { for $e in [Bx].edit { } }`, "name.unknown-control"},
