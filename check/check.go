@@ -10,6 +10,7 @@ package check
 import (
 	"fmt"
 	"io/fs"
+	"slices"
 	"sort"
 	"strings"
 
@@ -233,8 +234,10 @@ func Load(dir fs.FS, opts Options) (*Loaded, []Problem, error) {
 	for _, name := range fileNames {
 		errs := p.errs[name]
 		sort.SliceStable(errs, func(i, j int) bool { return errs[i].Pos.Offset < errs[j].Pos.Offset })
-		limited := len(errs) > 0 && errs[len(errs)-1].Code == syntax.ErrTooManyErrors
-		if len(errs) > max && !limited {
+		// parser mógł dojść do limitu sam; jego uwagę o tym zastępuje wspólna, po błędach ze wszystkich przejść
+		found := len(errs)
+		errs = slices.DeleteFunc(errs, func(e *syntax.Error) bool { return e.Code == syntax.ErrTooManyErrors })
+		if len(errs) >= max && (len(errs) > max || len(errs) < found) {
 			errs = append(errs[:max:max], &syntax.Error{
 				Code: syntax.ErrTooManyErrors,
 				Msg:  fmt.Sprintf("too many errors; the first %d are shown", max),
