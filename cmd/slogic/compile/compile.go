@@ -13,6 +13,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -30,6 +31,7 @@ const (
 	mainModule   = "github.com/polestorm/goslogicgo"
 	runnerModule = mainModule + "/tools/slrun"
 	formModule   = "github.com/polestorm/gosformgo"
+	libsModule   = mainModule + "/libraries" // biblioteki, które należą do slogic
 )
 
 // ErrNoCompiler says that the Go compiler is not on this machine.
@@ -39,20 +41,20 @@ var ErrNoCompiler = errors.New("the program uses libraries written in Go, and co
 // The zero Target is this machine.
 type Target struct{ System, Processor string }
 
-// Needed reports whether the libraries can be compiled in: every library line says from. A program without libraries,
-// or with library lines without from only, uses an slrun made by hand. A mixture is an error.
+// Needed reports whether the libraries can be compiled in: every library line says from or names a library of slogic. A
+// program without libraries, or with other library lines only, uses an slrun made by hand. A mixture is an error.
 func Needed(b check.Build) (bool, error) {
 	with := 0
 	missing := ""
 	for _, l := range b.Libraries {
-		if l.From != "" {
+		if l.From != "" || l.Included() {
 			with++
 		} else {
 			missing = l.Name
 		}
 	}
 	if with > 0 && missing != "" {
-		return false, fmt.Errorf("the line of library %s does not say from \"…\", and the others do; without it the library cannot be compiled in", missing)
+		return false, fmt.Errorf("the line of library %s does not say from \"…\", and it is not a library of slogic (%s), so it cannot be compiled in with the others", missing, strings.Join(check.IncludedLibraries, ", "))
 	}
 	return with > 0, nil
 }
@@ -92,6 +94,10 @@ func New(dir string, b check.Build, source string, log io.Writer) (*Compiler, er
 		formModule:   filepath.Join(filepath.Dir(source), "gosformgo"),
 	}
 	order := []string{mainModule, runnerModule, formModule}
+	if slices.ContainsFunc(b.Libraries, check.LibrarySource.Included) {
+		replaced[libsModule] = filepath.Join(source, "libraries")
+		order = append(order, libsModule)
+	}
 	for _, m := range order {
 		if name, err := moduleName(replaced[m]); err != nil {
 			return nil, fmt.Errorf("the source of slogic: %w", err)
@@ -100,8 +106,8 @@ func New(dir string, b check.Build, source string, log io.Writer) (*Compiler, er
 		}
 	}
 	var sums [][]byte
-	for _, d := range []string{replaced[mainModule], replaced[runnerModule], replaced[formModule]} {
-		sums = append(sums, readSum(d))
+	for _, m := range order {
+		sums = append(sums, readSum(replaced[m]))
 	}
 	c.base = bytes.Join(sums, nil)
 
@@ -109,7 +115,9 @@ func New(dir string, b check.Build, source string, log io.Writer) (*Compiler, er
 	var get []string
 	for i, l := range b.Libraries {
 		from := l.From
-		if l.Local() {
+		if l.Included() {
+			from = path.Join(libsModule, strings.ToLower(l.Name))
+		} else if l.Local() {
 			lib, err := real(filepath.Join(dir, filepath.FromSlash(l.From)))
 			if err != nil {
 				return nil, fmt.Errorf("library %s: %w", l.Name, err)

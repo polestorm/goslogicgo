@@ -583,8 +583,9 @@ on click in [Draw] {                       // skrypt okna
 
 - Bibliotekę ma w sobie `slrun`, z którym zbudowano aplikację; `slrun` bez niej odmawia startu (`program.library`).
   Sposób budowania opisuje [libraries.md](libraries.md).
-- `library barcode from "example.com/go/barcode" version "v1.0.0";` mówi też, skąd wziąć pakiet Go: z modułu w podanej
-  wersji albo z katalogu (`from "../go/qms"`, bez wersji). Wtedy `slogic check`, `build` i `compile` same kompilują plik
+- `library barcode;` to biblioteka należąca do slogic ([lista](../libraries/README.md)); nie podaje się, skąd ją wziąć.
+- `library scale from "example.com/go/scale" version "v1.0.0";` mówi, skąd wziąć pakiet Go innej biblioteki: z modułu w podanej
+  wersji albo z katalogu (`from "../go/qms"`, bez wersji). W obu wypadkach `slogic check`, `build` i `compile` same kompilują plik
   z bibliotekami programu; potrzebny jest kompilator Go, ale tylko u autora programu.
 - `binary "qms";` nazywa plik, który uruchamia program w paczce (`qms.exe` na Windows). Bez tego wiersza to `slrun`.
 - Argumenty i wynik mają typy proste. Pusta wartość tam, gdzie funkcja jej nie przyjmuje, zatrzymuje zdarzenie

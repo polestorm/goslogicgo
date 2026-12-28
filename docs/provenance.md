@@ -11,6 +11,9 @@
   and PostgreSQL;
 - `gosformgo` through its public API and its command-line tool (`sform check`, `sform vocabulary`).
 
+- `gobarcodego` through its public API, for the library `barcode`. Its tests run zbarimg (ZBar) and dmtxread (libdmtx) as
+  black boxes.
+
 ## What we do not read
 
 Source code of other scripting-language implementations, SQL parsers and query builders. They may be run as black

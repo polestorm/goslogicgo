@@ -3,6 +3,7 @@ package check
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -32,6 +33,9 @@ func TestExamples(t *testing.T) {
 			continue
 		}
 		n++
+		if b, _, _ := ReadBuild(os.DirFS(d)); slices.ContainsFunc(b.Libraries, LibrarySource.Included) {
+			continue // te biblioteki są w osobnym module; program sprawdza tools/slrun (TestIncludedLibrary)
+		}
 		problems, err := Program(os.DirFS(d), Options{Libraries: labels(t)})
 		if err != nil {
 			t.Fatal(err)

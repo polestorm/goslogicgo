@@ -1,0 +1,11 @@
+form [BarcodeWindow];
+
+on create {
+  [Kind] = "qr";
+}
+
+// Tekst, którego kod nie przyjmuje, daje komunikat biblioteki, a okno zostaje bez zmian.
+on click in [Draw] {
+  [Preview] = barcode.svg([Kind], [Text], 0.6);
+  [Under] = barcode.caption([Kind], [Text]);
+}

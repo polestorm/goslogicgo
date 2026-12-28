@@ -1,8 +1,12 @@
 # Libraries written in Go
 
-A slogic program can call functions written in Go. The language stays general: what one application needs (a barcode, a
-signature, an archive) comes with that application's own `slrun`. The working example is
-[examples/labels](../examples/labels) with [tools/slrun/labels](../tools/slrun/labels/main.go).
+A slogic program can call functions written in Go. The language stays general: a program gets only the
+libraries its `app.slogic` names, and they are compiled into the file that runs it.
+
+- **Libraries of slogic** join modules of the go*go family: `library barcode;` is enough. They are listed in
+  [libraries/README.md](../libraries/README.md); the example is [examples/barcodes](../examples/barcodes).
+- **Libraries of your own** are Go packages in a directory or a module, named with `from`. The example is
+  [examples/labels](../examples/labels).
 
 ## A library
 
@@ -27,19 +31,23 @@ func draw(text string) (library.File, error) { … }
 - `Version` must change whenever a function may give another result. A library that wraps a Go module can take the version
   of that module: `library.ModuleVersion("github.com/polestorm/gobarcodego")`.
 
-The code that joins a Go module with slogic belongs to the application or to a small module of its own, not to the wrapped
-module, which knows nothing about slogic.
+The code that joins a general Go module with slogic does not belong to that module, which knows nothing about slogic. For the
+go*go family it is a directory in `libraries/`; otherwise it belongs to the application. A package written for slogic only
+needs no layer: it exports `Library` itself.
 
 ## Compiling a library into a program
 
-A line in `app.slogic` says where the Go package of the library is, and `slogic` does the rest:
+A line in `app.slogic` names a library of slogic or says where the Go package of another one is, and `slogic` does the rest:
 
 ```
-library barcode from "example.com/go/barcode" version "v1.0.0";
+library barcode;
+library scale from "example.com/go/scale" version "v1.0.0";
 library qms from "../go/qms";
 binary "qms";
 ```
 
+- A library of slogic has no `from` and no version: it comes in the version that belongs to this slogic. With `from` the same
+  name means another library.
 - `from` holds the path of a Go package with the version of its module, or a directory that starts with `./` or `../`,
   seen from the directory of the program and without a version. The directory belongs to a Go module (a `go.mod` in it or
   above it). The package exports `var Library library.Library`, whose `Name` is the name in the line.
@@ -53,8 +61,8 @@ slogic build -os windows,linux DIR      makes the packages, each with a file com
 ```
 
 The author needs the Go compiler and the source of slogic, whose directory is named by `-source` or the variable
-`SLOGIC_SOURCE` (with `gosformgo` next to it). The person who uses the program needs neither. A program whose lines have no
-`from` works as before, without a compiler.
+`SLOGIC_SOURCE` (with `gosformgo` next to it). The person who uses the program needs neither. A program without libraries
+needs no compiler.
 
 When a library comes from a module, the checksums of the modules stay in `go.sum` next to `app.slogic`. Keep this file with the
 program: the same version with another content is then refused. It does not travel in the package.
@@ -63,7 +71,7 @@ Compiling a library runs none of its code, but the compiled program does run it:
 
 ## An slrun made by hand
 
-The lines may leave `from` out (`library label;`). The application then has a Go program of its own:
+The line of a library of your own may leave `from` out (`library label;`). The application then has a Go program of its own:
 
 ```go
 package main

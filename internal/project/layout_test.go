@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/polestorm/goslogicgo/check"
 )
 
 // TestRootFiles: w katalogu głównym leżą najwyżej LICENSE, NOTICE, README.md i go.mod (go.sum tylko przy
@@ -103,7 +105,7 @@ func TestDependencies(t *testing.T) {
 }
 
 // TestImports: pakiety biblioteki (pliki bez _test.go, poza internal/project, cmd/ i tools/) importują tylko
-// bibliotekę standardową i własny moduł (wiązanie sformbind także gosformgo, a jądro nie importuje wiązania);
+// bibliotekę standardową i własny moduł (wiązanie sformbind także gosformgo, a jądro nie importuje wiązania; moduł libraries także rodzinę go*go);
 // nie importują cgo, sieci, procesów, unsafe ani os. Skrypt nie ma więc
 // jak sięgnąć do plików ani sieci inaczej niż przez wiązania (ADR 0002 pkt 6).
 // REQ: SAFE-002
@@ -142,6 +144,8 @@ func TestImports(t *testing.T) {
 				t.Errorf("%s imports %s", p, path)
 			case strings.HasPrefix(path, "github.com/polestorm/gosformgo/") && strings.HasPrefix(p, "sformbind"+string(filepath.Separator)):
 				// wiązanie z sform to jedyny pakiet, który zna bibliotekę formularzy (ADR 0001 pkt 11)
+			case strings.HasPrefix(p, "libraries"+string(filepath.Separator)) && strings.HasPrefix(path, "github.com/polestorm/"):
+				// warstwy między bibliotekami go*go a slogic: osobny moduł (ADR 0001 pkt 176)
 			case strings.HasPrefix(path, "github.com/polestorm/gosqldiffgo/") &&
 				(strings.HasPrefix(p, "sqldb"+string(filepath.Separator)) || strings.HasPrefix(p, "sqlimport"+string(filepath.Separator))):
 				// schemat bazy czyta, porównuje i zapisuje gosqldiffgo (ADR 0001 pkt 163)
@@ -187,6 +191,54 @@ func TestErrorCodesDocumented(t *testing.T) {
 		if !inCode[c] {
 			t.Errorf("docs/errors.md describes %s, which the code does not have", c)
 		}
+	}
+}
+
+// TestIncludedLibraries: lista bibliotek należących do slogic zgadza się z katalogami modułu libraries, każda jest
+// opisana w libraries/README.md, a kody jej błędów w docs/errors.md. Moduł zależy tylko od wydanych tagów rodziny.
+// REQ: LIB-015
+func TestIncludedLibraries(t *testing.T) {
+	entries, err := os.ReadDir("libraries")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var dirs []string
+	for _, e := range entries {
+		if e.IsDir() {
+			dirs = append(dirs, e.Name())
+		}
+	}
+	if !slices.Equal(dirs, check.IncludedLibraries) {
+		t.Errorf("libraries/ has %v, check.IncludedLibraries %v", dirs, check.IncludedLibraries)
+	}
+	readme, codes := readFile(t, "libraries/README.md"), readFile(t, "docs/errors.md")
+	for _, name := range dirs {
+		if !strings.Contains(readme, "\n## "+name+"\n") {
+			t.Errorf("libraries/README.md has no section %s", name)
+		}
+		files, _ := filepath.Glob("libraries/" + name + "/*.go")
+		for _, f := range files {
+			if strings.HasSuffix(f, "_test.go") {
+				continue
+			}
+			for _, m := range regexp.MustCompile(`"(`+name+`\.[a-z-]+)[:"]`).FindAllStringSubmatch(readFile(t, f), -1) {
+				if !strings.Contains(codes, "`"+m[1]+"`") {
+					t.Errorf("%s is not described in docs/errors.md", m[1])
+				}
+			}
+		}
+	}
+	mod := readFile(t, "libraries/go.mod")
+	released := regexp.MustCompile(`^github\.com/polestorm/\S+ v\d+\.\d+\.\d+$`)
+	_, rest, _ := strings.Cut(mod, "require (")
+	rest, _, _ = strings.Cut(rest, ")")
+	for _, line := range strings.Split(strings.TrimSpace(rest), "\n") {
+		if !released.MatchString(strings.TrimSpace(line)) {
+			t.Errorf("libraries/go.mod: %q is not a released module of the family", line)
+		}
+	}
+	if strings.Contains(mod, "replace") {
+		t.Error("libraries/go.mod has a replace line")
 	}
 }
 

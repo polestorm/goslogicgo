@@ -17,6 +17,9 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   themselves, and `-os` takes several systems. `slrun describe` writes the libraries as JSON and `slrun embed`
   runs a program under an editor; new `library.Set.Describe`,
   `library.FromDescription`, `check.ReadBuild`, `check.Loaded.Binary` and package `cmd/slogic/compile`.
+- 2026-12-28: libraries that come with slogic (decision 176): `library barcode;` needs no `from`. Their layers are the new
+  module `github.com/polestorm/goslogicgo/libraries` ([its README](../libraries/README.md)); the first one is `barcode`, over
+  gobarcodego. New `check.IncludedLibraries` and `check.LibrarySource.Included`.
 - 2026-12-27: a decimal number written to a column is rounded to its places on SQLite too, by insert, update and save
   (decision 114). `sqltext.Param` has the new field `Column`.
 - 2026-12-27: a number field rounds an assigned value to its places at once (sform), so the script and the rules go on

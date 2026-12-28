@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<data xmlns="urn:polestorm:sform:data" form="BarcodeWindow" at="2026-12-28">
+  <value name="Kind">ean13</value>
+  <value name="Text">590123412345</value>
+  <value name="Under">5901234123457</value>
+</data>

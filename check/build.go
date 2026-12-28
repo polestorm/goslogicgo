@@ -3,6 +3,7 @@ package check
 import (
 	"io/fs"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/polestorm/goslogicgo/syntax"
@@ -16,6 +17,10 @@ type Build struct {
 	Libraries []LibrarySource
 }
 
+// IncludedLibraries are the libraries that come with slogic, in lower case: library barcode; needs no from. Their
+// packages are in the module github.com/polestorm/goslogicgo/libraries, each in the directory of its name.
+var IncludedLibraries = []string{"barcode"}
+
 // LibrarySource says where the Go package of a library is.
 type LibrarySource struct {
 	Name string // as the program writes it
@@ -27,6 +32,11 @@ type LibrarySource struct {
 
 // Local reports whether the library comes from a directory next to the program.
 func (s LibrarySource) Local() bool { return strings.HasPrefix(s.From, ".") }
+
+// Included reports whether the library comes with slogic: the line has no from and names one of IncludedLibraries.
+func (s LibrarySource) Included() bool {
+	return s.From == "" && slices.Contains(IncludedLibraries, strings.ToLower(s.Name))
+}
 
 // ReadBuild reads app.slogic only: a tool needs it before it has the libraries that Load asks for. A program
 // without app.slogic gives an empty Build. With a problem among the results the Build is not complete.

@@ -473,7 +473,7 @@ func (p *program) readLibrary(app string, d *syntax.LibraryDecl) {
 	}
 	lib := p.available.Library(key)
 	if lib == nil {
-		p.report(app, d.Name.Pos, ErrLibrary, "this tool was built without the library %s; use the slrun of the application, which has it (slogic compile makes one when the line says from \"…\")", d.Name.Text)
+		p.report(app, d.Name.Pos, ErrLibrary, "this tool was built without the library %s; use the slrun of the application, which has it (slogic compile makes one when the line says from \"…\" or names a library of slogic: %s)", d.Name.Text, strings.Join(IncludedLibraries, ", "))
 		return
 	}
 	p.spelling(app, d.Name, lib.Name, "")

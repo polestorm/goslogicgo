@@ -4,6 +4,10 @@ Każda własność, którą obiecujemy, ma test uruchamialny z czystego klonu.
 
 ## Warstwy
 
+Moduł `libraries/` ma własny `go.mod`, więc `./...` z katalogu głównego go nie obejmuje: `cd libraries && GOWORK=$PWD/../.work/go.work
+GOPROXY=off go test ./...`. `TestReadBack` korzysta z `zbarimg` i `dmtxread` (`brew install zbar dmtx-utils`), a bez nich pomija swoje
+kody; PDF417 nie czyta żaden z nich.
+
 | Warstwa | Gdzie | Co sprawdza |
 |---|---|---|
 | wymagania | `requirements/*.md`, `TestRequirementsCovered` | każde przyjęte wymaganie ma test; każde `REQ:` wskazuje istniejące wymaganie |

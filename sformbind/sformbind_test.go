@@ -5,6 +5,7 @@ package sformbind
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/polestorm/goslogicgo/check"
@@ -26,6 +27,9 @@ func TestExamples(t *testing.T) {
 			continue
 		}
 		n++
+		if b, _, _ := check.ReadBuild(os.DirFS(dir)); slices.ContainsFunc(b.Libraries, check.LibrarySource.Included) {
+			continue // te biblioteki są w osobnym module; program sprawdza tools/slrun (TestIncludedLibrary)
+		}
 		problems, err := check.Program(os.DirFS(dir), check.Options{Forms: Read, Libraries: libraries})
 		if err != nil {
 			t.Fatal(err)

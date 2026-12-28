@@ -2413,6 +2413,23 @@ a nazwy w dwóch plikach mogą się rozjechać) i ręczny `go.mod` z programem w
 - **[P]** Studio uruchamia program poleceniem `embed` skompilowanego pliku: adres i dziennik debugowania idą standardowym
   wyjściem jako JSON, a proces kończy się z końcem standardowego wejścia (działa też na Windows i po awarii Studio).
 
+**[U] Cienkie warstwy nad bibliotekami go*go leżą w repozytorium slogic, jako osobny moduł `libraries/`** (Michał, 2026-12-28: „tak”).
+Moduł go*go zostaje niezależny i nic nie wie o slogic; warstwa (dla kodów kreskowych ok. 200 wierszy) mówi, jakie funkcje widzi
+program, z jakimi typami i komunikatami. Główny moduł slogic od warstw nie zależy, a do programu trafiają tylko te, które wymienia
+`app.slogic`. Wystarcza `library barcode;`, bez adresu: `from` zostaje dla bibliotek własnych i obcych, np.
+`library qms from "../go/qms";`. Pakiet pisany tylko dla slogic nie potrzebuje warstwy. Zastępuje to osobne repozytoria `slogic-*`
+z 2026-12-27; `slogic-barcode` przeniesiono tutaj. Odrzucone: repozytorium na każdą bibliotekę (ta sama obudowa kilkanaście razy), jedno wspólne
+`slogic-libraries` (to samo, tylko poza slogic), warstwa w repozytorium go*go (zmiana w slogic to tag w każdym z nich), zależności
+w głównym module slogic i wbudowanie wszystkich bibliotek w `slrun` (każdy program niesie to, czego nie używa). Przyjęte przy budowie:
+
+- **[P]** Biblioteka slogic nie ma w `app.slogic` wersji: jest ta, która należy do użytego slogic. Dokładną zapisuje paczka w `libraries.txt`.
+- **[P]** Wszystkie warstwy mają wspólny numer wersji modułu `libraries`, z własnymi tagami (`libraries/v0.1.0`).
+- **[P]** `from` przy nazwie biblioteki slogic wskazuje inną bibliotekę o tej nazwie.
+- **[P]** Ustalenia przeniesione ze `slogic-barcode`: funkcja o nazwie rodzaju daje SVG ze zwykłym rozmiarem, a `svg` i `png` przyjmują
+  rodzaj i rozmiar; zły tekst to komunikat dla użytkownika, a zły rodzaj albo rozmiar błąd programu; SVG ma białe tło, bo czarny kod
+  na ciemnym oknie byłby nieczytelny; w wersji biblioteki jest też wersja gobarcodego. Kolory, poziom korekcji i podpis na rysunku
+  dojdą z pierwszym programem, który ich potrzebuje.
+
 Zbudowane 2026-12-27 (pakiet `library`, przykład `examples/labels`). Przyjęte przy budowie:
 
 - **[P]** Funkcja biblioteki dostaje tylko swoje argumenty: nie widzi bazy, okna ani zalogowanej osoby.

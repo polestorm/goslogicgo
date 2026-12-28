@@ -24,7 +24,9 @@ wspólne z `~/.claude/CLAUDE.md` (nie powtarzamy ich tutaj).
 - Biblioteki w Go (ADR 0001 pkt 176, `docs/libraries.md`): zestaw i sygnatury w `library`, program `slrun` to pakiet
   `tools/slrun/runner`, własny `slrun` przykładu `labels` buduje `tools/slrun/labels`; `check` i `build` wspólne dla `slogic`
   i `slrun` leżą w `cmd/slogic/command`, a kompilowanie bibliotek z wierszy `library … from` w `cmd/slogic/compile` (do pierwszego
-  wydania ze źródeł wskazanych przez `SLOGIC_SOURCE`).
+  wydania ze źródeł wskazanych przez `SLOGIC_SOURCE`). Cienkie warstwy nad modułami go*go leżą w `libraries/<nazwa>` (osobny moduł;
+  testy: `cd libraries && GOWORK=$PWD/../.work/go.work go test ./...`); nowa dostaje wpis w `check.IncludedLibraries`, rozdział w
+  `libraries/README.md`, wymagania i kody w `docs/errors.md`. Moduły go*go nic o slogic nie wiedzą.
 - Sesja: „SLOGIC” (wcześniej „XFORM”).
 - Przykłady gromadzimy w `examples/` (decyzja właściciela z 2026-12-18): posłużą do nauki języka. Każdy przykład
   to osobny katalog z wpisem w `examples/README.md`; nowy zapis składni pokazujemy na przykładzie.

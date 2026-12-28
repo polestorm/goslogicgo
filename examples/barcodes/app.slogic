@@ -1,0 +1,8 @@
+// Kod kreskowy z wpisanego tekstu. Biblioteka barcode należy do slogic, więc wiersz library nie podaje, skąd ją wziąć;
+// slogic compile robi plik, który uruchamia ten program razem z nią.
+
+program "Kody kreskowe" version "0.1";
+library barcode;
+binary "barcode-maker";
+
+start [BarcodeWindow];

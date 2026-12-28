@@ -11,6 +11,7 @@ import (
 
 	"github.com/polestorm/goslogicgo/cmd/slogic/command"
 	"github.com/polestorm/goslogicgo/library"
+	"github.com/polestorm/goslogicgo/sformbind"
 )
 
 const compiledLibrary = `package %NAME%
@@ -151,5 +152,48 @@ func TestCompile(t *testing.T) {
 	t.Setenv("PATH", "")
 	if code, text := build(); code == 0 || !strings.Contains(text, "go.dev/dl") {
 		t.Errorf("without the compiler: %d\n%s", code, text)
+	}
+}
+
+// Biblioteka należąca do slogic nie potrzebuje from ani go.sum przy programie; zwykły slrun mówi, jak ją dołączyć.
+//
+// REQ: LIB-015
+func TestIncludedLibrary(t *testing.T) {
+	source, err := filepath.Abs(filepath.Join("..", "..", ".."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("SLOGIC_SOURCE", source)
+	dir := filepath.Join(t.TempDir(), "barcodes")
+	if err := os.CopyFS(dir, os.DirFS(filepath.Join(source, "examples", "barcodes"))); err != nil {
+		t.Fatal(err)
+	}
+	os.RemoveAll(filepath.Join(dir, "dist"))
+	var stdout, stderr bytes.Buffer
+	if code := command.Check([]string{dir}, sformbind.Read, nil, &stdout, &stderr); code != 0 || stdout.Len() != 0 {
+		t.Fatalf("check: %d\n%s%s", code, &stdout, &stderr)
+	}
+	if code := command.Compile([]string{dir}, &stdout, &stderr); code != 0 {
+		t.Fatalf("compile: %d\n%s%s", code, &stdout, &stderr)
+	}
+	described, err := exec.Command(strings.TrimSpace(stdout.String()), "describe").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	set, err := library.FromDescription(described)
+	if err != nil || set.Library("barcode").Function("ean13") == nil {
+		t.Errorf("describe: %v\n%s", err, described)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "go.sum")); err == nil {
+		t.Error("a library of slogic leaves go.sum in the program")
+	}
+	empty, err := library.NewSet()
+	if err != nil {
+		t.Fatal(err)
+	}
+	stdout.Reset()
+	stderr.Reset()
+	if code := command.Check([]string{dir}, sformbind.Read, empty, &stdout, &stderr); code == 0 || !strings.Contains(stdout.String()+stderr.String(), "names a library of slogic: barcode") {
+		t.Errorf("an slrun without the library: %d\n%s%s", code, &stdout, &stderr)
 	}
 }

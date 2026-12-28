@@ -77,7 +77,7 @@ Reported by package `check` (`slogic check DIR`), together with the errors of ev
 | `program.runmode` | `runmode …;` names a mode other than `browser`, `window` and `server`, or the line stands twice. |
 | `program.name` | The name or the version in `program "…" version "…";` is empty or holds `{…}`, or the line stands twice. |
 | `program.login` | `login [Window];` stands twice in `app.slogic`, or names the start window. |
-| `program.library` | `library …;` names a library the tool was not built with, one library twice, or a library with the name of a `.slogic` file of the program. A program with libraries is checked by the `slrun` of its application, or by `slogic check` when the line says `from`. |
+| `program.library` | `library …;` names a library the tool was not built with, one library twice, or a library with the name of a `.slogic` file of the program. A program with libraries is checked by the `slrun` of its application, or by `slogic check` when the line says `from` or names a library of slogic. |
 | `program.library-source` | In `library x from "…" version "…";` the text after `from` is neither the path of a Go package nor a directory that starts with `./` or `../`, or the version is missing, wrong, or given for a directory. |
 | `program.binary` | `binary "…";` is not a name of a file (letters, digits, dots, hyphens and underscores, without `.exe`) or stands twice. |
 | `program.file-name` | `form [Name]` stands in a file with another name. |
@@ -174,3 +174,14 @@ Package `deploy`, which the command `slogic build` uses.
 | `deploy.libraries` | The package was built with other versions of its libraries than this `slrun` has, or without one of them; the message lists the differences. |
 | `deploy.sealed` | The password of the connection file is sealed with the key of the author's machine, so no other machine can read it. |
 
+
+## Errors of the libraries of slogic
+
+| Code | Who sees it | Meaning |
+|---|---|---|
+| `barcode.text` | the user, in English or Polish | the barcode does not take this text; the message says what it takes |
+| `barcode.too-long` | the user, in English or Polish | the text does not fit in the barcode |
+| `barcode.kind` | the log | the program names a kind of barcode that does not exist |
+| `barcode.size` | the log | the program asks for a module outside 0.1–10 mm or 1–40 pixels |
+
+The codes for the log stand at the start of the message of a `run.library` error.

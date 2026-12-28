@@ -129,7 +129,7 @@ func Compile(args []string, stdout, stderr io.Writer) int {
 	own, code := newOwnRunner(dir, *source, stdout, stderr)
 	if own == nil {
 		if code == 0 {
-			fmt.Fprintf(stderr, "slogic compile: %s has no library line with from \"…\"; the plain slrun runs it\n", filepath.Join(dir, "app.slogic"))
+			fmt.Fprintf(stderr, "slogic compile: %s has no library line with from \"…\" and names no library of slogic; the plain slrun runs it\n", filepath.Join(dir, "app.slogic"))
 			code = 1
 		}
 		return code

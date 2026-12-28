@@ -51,6 +51,11 @@ func TestReadBuild(t *testing.T) {
 	if len(problems) != 0 || loaded.Binary != "a" {
 		t.Errorf("%v", problems)
 	}
+	// biblioteka należąca do slogic nie potrzebuje from, a from wskazuje inną o tej samej nazwie
+	b, _ = read("library Barcode;\nlibrary other;\nlibrary barcode from \"./b\";")
+	if !b.Libraries[0].Included() || b.Libraries[1].Included() || b.Libraries[2].Included() {
+		t.Errorf("%+v", b.Libraries)
+	}
 	if b, problems, err := ReadBuild(fstest.MapFS{}); err != nil || problems != nil || b.Binary != "" || b.Libraries != nil {
 		t.Error("a program without app.slogic")
 	}

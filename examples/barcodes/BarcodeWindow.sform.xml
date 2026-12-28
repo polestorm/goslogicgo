@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form name="BarcodeWindow" caption="Kody kreskowe">
+  <group name="Inputs" caption="Treść">
+    <choice name="Kind" caption="Rodzaj">
+      <item value="qr" caption="QR Code"/>
+      <item value="dataMatrix" caption="Data Matrix"/>
+      <item value="pdf417" caption="PDF417"/>
+      <item value="code128" caption="Code 128"/>
+      <item value="ean13" caption="EAN-13"/>
+      <item value="gs1DataMatrix" caption="GS1 DataMatrix"/>
+    </choice>
+    <edit name="Text" caption="Tekst"/>
+    <button name="Draw" caption="Rysuj"/>
+  </group>
+  <viewer name="Preview" caption="Kod"/>
+  <edit name="Under" caption="Podpis pod kodem" readonly="true"/>
+</form>
