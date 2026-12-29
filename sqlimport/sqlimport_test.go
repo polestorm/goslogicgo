@@ -408,3 +408,34 @@ func TestDefaultNumbers(t *testing.T) {
 		}
 	}
 }
+
+// TestCaseVariants: nazwy różne tylko wielkością liter spoza ASCII są dla czytnika skryptu różne; klucze, powiązania
+// i indeksy trafiają do właściwej z nich.
+// REQ: IMP-001, IMP-002
+func TestCaseVariants(t *testing.T) {
+	res := Convert([]byte(`create table "ż" ("ł" int primary key, "Ł" int not null);
+create table "Ż" ("ł" int, "Ł" int primary key, b int references "Ż" ("Ł"), c int references "ż" ("ł"));
+create index i on "Ż" ("ł");`), "postgresql")
+	text := res.Schema("sqlite", "a test */ x")
+	parsed, problems := schema.Parse([]byte(text), schema.Options{})
+	if len(problems) > 0 || len(parsed.Tables) != 2 {
+		t.Fatalf("%v\n%s", problems, text)
+	}
+	first, second := parsed.Tables[0], parsed.Tables[1]
+	if len(first.PrimaryKey) != 1 || first.PrimaryKey[0] != first.Columns[0] || len(second.PrimaryKey) != 1 || second.PrimaryKey[0] != second.Columns[1] {
+		t.Errorf("wrong keys:\n%s", text)
+	}
+	for i, want := range map[int]string{2: second.Name.Text, 3: first.Name.Text} {
+		if ref := second.Columns[i].References; ref == nil || ref.Table.Text != want {
+			t.Errorf("column %d does not point to %s:\n%s", i, want, text)
+		}
+	}
+	if !strings.Contains(text, "on "+second.Name.Text+" ("+second.Columns[0].Name.Text+");") {
+		t.Errorf("wrong index:\n%s", text)
+	}
+	res.Only([]string{second.Name.Text})
+	text = res.Schema("sqlite", "a test")
+	if _, problems := schema.Parse([]byte(text), schema.Options{}); len(problems) > 0 || len(res.Tables) != 1 || len(res.Indexes) != 1 {
+		t.Errorf("Only: %v\n%s", problems, text)
+	}
+}

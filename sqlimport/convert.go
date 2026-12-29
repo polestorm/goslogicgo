@@ -21,7 +21,7 @@ func Convert(src []byte, dialect string) *Result {
 		dialect = Detect(src)
 	}
 	res := &Result{Dialect: dialect}
-	r := &reader{res: res, byName: map[string]*Table{}}
+	r := &reader{res: res}
 	engine, _ := ds.ParseEngine(dialect)
 	read, err := sqlread.Read(src, sqlread.Options{Engine: engine})
 	if err != nil {
@@ -136,7 +136,6 @@ func neutral(t ds.Type) string {
 func (r *reader) table(st *ds.Table, dialect string) {
 	t := &Table{Source: st.Name}
 	r.res.Tables = append(r.res.Tables, t)
-	r.byName[strings.ToLower(st.Name)] = t
 	for _, sc := range st.Columns {
 		c := &Column{Source: sc.Name, NotNull: sc.NotNull, serial: sc.Auto}
 		native := sc.Type.Native

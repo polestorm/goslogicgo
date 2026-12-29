@@ -14,6 +14,7 @@ import (
 	"strings"
 	"unicode"
 
+	ds "github.com/polestorm/gosqldiffgo/schema"
 	"github.com/polestorm/gosqldiffgo/sqlread"
 )
 
@@ -250,19 +251,29 @@ var dollarRe = regexp.MustCompile(`^\$[A-Za-z_]*\$`)
 func dollarTag(s string) string { return dollarRe.FindString(s) }
 
 type reader struct {
-	res    *Result
-	byName map[string]*Table // klucz: nazwa ze skryptu małymi literami
+	res *Result
 }
 
 func (r *reader) note(line int, table, column, format string, args ...any) {
 	r.res.Notes = append(r.res.Notes, Note{line, table, column, fmt.Sprintf(format, args...)})
 }
 
-// name czyta nazwę, także z przedrostkiem schematu albo bazy (public.album); zwraca ostatni człon.
+// column szuka kolumny po nazwie ze skryptu. Nazwy porównuje ta sama reguła co w czytniku skryptu (wielkość liter
+// nie liczy się tylko w ASCII), więc dwie kolumny, które czytnik uznał za różne, nie mylą się ze sobą.
 func (t *Table) column(source string) *Column {
 	for _, c := range t.Columns {
-		if strings.EqualFold(c.Source, source) {
+		if ds.SameName(c.Source, source) {
 			return c
+		}
+	}
+	return nil
+}
+
+// find szuka tabeli po nazwie ze skryptu, tak samo jak column
+func find(tables []*Table, source string) *Table {
+	for _, t := range tables {
+		if ds.SameName(t.Source, source) {
+			return t
 		}
 	}
 	return nil

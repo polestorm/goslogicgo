@@ -8,7 +8,8 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 - 2026-12-29: `sqlimport` turns a precision, a scale or a length that the schema file does not take (`numeric(0,0)`,
   `numeric(2,4)`, `numeric(5,-2)`, `varchar(10485760)`) into a type that it takes, with a note; the schema it wrote could not be
   read. A default number written as `0.` or `.5` becomes `0` or `0.5`, and one with an exponent is skipped with a note.
-  Found by fuzzing.
+  Tables and columns whose names differ only in the case of letters outside ASCII (`"ł"` and `"Ł"`) keep their own keys, foreign
+  keys and indexes. Found by fuzzing.
 - 2026-12-29: the check rejects a number the machine cannot hold (`type.number`, new `check.MaxNumberDigits`); before, the event
   that reached it stopped. The variables of a window whose `create` failed are empty; before, the next event stopped with
   `run.internal`. Found by fuzzing.

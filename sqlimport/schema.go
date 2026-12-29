@@ -16,7 +16,6 @@ func (r *reader) finish() {
 	for _, t := range res.Tables {
 		if len(t.Columns) == 0 {
 			r.note(t.line, t.Source, "", "the table has no columns of its own (a partition or an inherited table); it is skipped")
-			delete(r.byName, strings.ToLower(t.Source))
 			continue
 		}
 		kept = append(kept, t)
@@ -54,7 +53,7 @@ func (r *reader) finish() {
 			r.note(t.line, t.Source, "", "the table has no primary key; the editor cannot make a record window for it")
 		}
 		for _, c := range t.Columns {
-			single := len(t.Key) == 1 && strings.EqualFold(t.Key[0], c.Source)
+			single := len(t.Key) == 1 && t.column(t.Key[0]) == c
 			// klucz INTEGER w SQLite jest numerem wiersza, który nadaje baza
 			if single && c.Type == "int" && (c.serial || res.Dialect == "sqlite" && c.integer) {
 				c.Auto = true
@@ -89,8 +88,8 @@ func (r *reader) finish() {
 	// indeksy: tabela i kolumny muszą być w schemacie; indeks na samym kluczu głównym niczego nie dodaje
 	kept2 := res.Indexes[:0]
 	for _, ix := range res.Indexes {
-		t := r.byName[strings.ToLower(ix.Table)]
-		ok := t != nil
+		t := find(res.Tables, ix.Table)
+		ok := t != nil && len(ix.Columns) > 0
 		for _, name := range ix.Columns {
 			ok = ok && t.column(name) != nil
 		}
@@ -110,12 +109,12 @@ func (r *reader) finish() {
 			if c.RefTable == "" {
 				continue
 			}
-			target := r.byName[strings.ToLower(c.RefTable)]
+			target := find(res.Tables, c.RefTable)
 			switch {
 			case target == nil:
 				r.note(c.line, t.Source, c.Source, "the foreign key points to the table %s, which the script does not create; it is skipped", c.RefTable)
 				c.RefTable = ""
-			case len(target.Key) != 1 || c.RefCol != "" && !strings.EqualFold(target.Key[0], c.RefCol):
+			case len(target.Key) != 1 || c.RefCol != "" && target.column(target.Key[0]) != target.column(c.RefCol):
 				r.note(c.line, t.Source, c.Source, "the foreign key does not point to the single-column primary key of %s; it is skipped", c.RefTable)
 				c.RefTable = ""
 			case c.OnDelete == "set null" && c.NotNull:
@@ -197,16 +196,12 @@ func quoted(name string) string {
 // Schema writes the tables as a slogic schema file for the given engine (one of the engines of slogic).
 func (res *Result) Schema(engine, origin string) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "/* The database of the program. Imported from %s", origin)
+	fmt.Fprintf(&b, "/* The database of the program. Imported from %s", strings.ReplaceAll(origin, "*/", "* /"))
 	if res.Dialect != "" {
 		fmt.Fprintf(&b, " (%s)", res.Dialect)
 	}
 	b.WriteString("; change it freely. */\n\n")
 	fmt.Fprintf(&b, "schema for %s;\n", engine)
-	byName := map[string]*Table{}
-	for _, t := range res.Tables {
-		byName[strings.ToLower(t.Source)] = t
-	}
 	for _, t := range res.Tables {
 		if len(t.Columns) == 0 {
 			continue
@@ -219,7 +214,7 @@ func (res *Result) Schema(engine, origin string) string {
 		var lines []string
 		for _, c := range t.Columns {
 			line := fmt.Sprintf("    %-*s %s", width, quoted(c.Name), c.Type)
-			single := len(t.Key) == 1 && strings.EqualFold(t.Key[0], c.Source)
+			single := len(t.Key) == 1 && t.column(t.Key[0]) == c
 			switch {
 			case single && c.Auto:
 				line += " primary key auto"
@@ -235,7 +230,7 @@ func (res *Result) Schema(engine, origin string) string {
 				line += " default " + c.Default
 			}
 			if c.RefTable != "" {
-				target := byName[strings.ToLower(c.RefTable)]
+				target := find(res.Tables, c.RefTable)
 				line += " references " + quoted(target.Name)
 				if c.OnDelete != "" {
 					line += " on delete " + c.OnDelete
@@ -269,7 +264,7 @@ func (res *Result) Schema(engine, origin string) string {
 		b.WriteString("\n")
 	}
 	for _, ix := range res.Indexes {
-		t := byName[strings.ToLower(ix.Table)]
+		t := find(res.Tables, ix.Table)
 		var cols []string
 		for _, name := range ix.Columns {
 			cols = append(cols, quoted(t.column(name).Name))
@@ -328,14 +323,10 @@ type Relation struct {
 
 // Relations lists the foreign keys that point to another table, in the order of the script.
 func (res *Result) Relations() []Relation {
-	bySource := map[string]*Table{}
-	for _, t := range res.Tables {
-		bySource[strings.ToLower(t.Source)] = t
-	}
 	var out []Relation
 	for _, t := range res.Tables {
 		for _, c := range t.Columns {
-			if target := bySource[strings.ToLower(c.RefTable)]; c.RefTable != "" && target != nil && target != t {
+			if target := find(res.Tables, c.RefTable); c.RefTable != "" && target != nil && target != t {
 				out = append(out, Relation{Child: t.Name, Column: c.Name, Parent: target.Name})
 			}
 		}
@@ -350,19 +341,20 @@ func (res *Result) Only(names []string) {
 	for _, n := range names {
 		keep[n] = true
 	}
-	gone := map[string]bool{}
+	all := res.Tables
+	gone := map[*Table]bool{}
 	kept := res.Tables[:0:0]
 	for _, t := range res.Tables {
 		if keep[t.Name] {
 			kept = append(kept, t)
 		} else {
-			gone[strings.ToLower(t.Source)] = true
+			gone[t] = true
 		}
 	}
 	res.Tables = kept
 	for _, t := range res.Tables {
 		for _, c := range t.Columns {
-			if c.RefTable != "" && gone[strings.ToLower(c.RefTable)] {
+			if c.RefTable != "" && gone[find(all, c.RefTable)] {
 				res.Notes = append(res.Notes, Note{Line: c.line, Table: t.Source, Column: c.Source,
 					Text: fmt.Sprintf("the foreign key points to the table %s, which is not imported; it becomes an ordinary column", c.RefTable)})
 				c.RefTable, c.RefCol, c.OnDelete = "", "", ""
@@ -371,7 +363,7 @@ func (res *Result) Only(names []string) {
 	}
 	indexes := res.Indexes[:0:0]
 	for _, ix := range res.Indexes {
-		if !gone[strings.ToLower(ix.Table)] {
+		if !gone[find(all, ix.Table)] {
 			indexes = append(indexes, ix)
 		}
 	}
@@ -379,7 +371,7 @@ func (res *Result) Only(names []string) {
 	// uwagi o tabelach, których nie ma, tylko by myliły
 	notes := res.Notes[:0:0]
 	for _, n := range res.Notes {
-		if n.Table == "" || !gone[strings.ToLower(n.Table)] {
+		if n.Table == "" || !gone[find(all, n.Table)] {
 			notes = append(notes, n)
 		}
 	}
