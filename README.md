@@ -75,13 +75,14 @@ described in [docs/deployment.md](docs/deployment.md).
 
 ## Status
 
-No release yet. The language is designed and all examples run in a browser. The first release, v0.1.0, waits for the fuzzing
-campaigns and for tests on three systems in CI. Not done yet from the [readiness criteria](docs/adr/0002-readiness-criteria.md): a
+No release yet. The language is designed and all examples run in a browser. The first release, v0.1.0, waits for the
+first release of gosformgo and for tests on three systems in CI. Not done yet from the [readiness criteria](docs/adr/0002-readiness-criteria.md): a
 list of every rule of the language with its test, a systematic comparison of results between the engines, a snapshot of the public API
 and measured speed.
 
-The examples pass their tests on SQLite, MySQL 9.6 and PostgreSQL 19. Fuzzing campaigns are listed in
-[docs/test-log.md](docs/test-log.md).
+The examples pass their tests on SQLite, MySQL 9.6 and PostgreSQL 19. Each of the seven fuzzers has run
+for at least 24 core hours without a finding, 385 core hours in all, the longest run 8 hours by the clock; the eight mistakes found
+on the way are fixed. Commits, stations and findings are in [docs/test-log.md](docs/test-log.md).
 
 ## The test corpus
 
