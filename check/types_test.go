@@ -63,6 +63,7 @@ var acceptedBodies = map[string]string{
 	"dates":      `on click in [Save] { let $d = addDays($rec.Day, 3); let $n = daysBetween($d, today()) + year($d); let $c = if $n > 0 { 1 } else { 2.5 }; let $late = $d < today(); }`,
 	"writes":     `on click in [Save] { let $n = 2; sql(insert into Orders (CustomerId, Total, Paid, Day, Qty) values ([CustomerId], $n, true, '2026-01-31', $n * 2)); sql(update Orders set Total = Total + 1, Qty = Qty * 2, Day = null, Paid = Qty > 1 where Id = $rec.Id); sql(update Lines set Price = round(Price * 1.1, 2) where OrderId = $rec.Id); }`,
 	"fill":       `on click in [Save] { fill [Box] from sql(select Name from Customers where Id = 1); fill [W] from sql(select Id as CustomerId, Name from Customers where Id = 1); fill matching [Box] from @Customers(1); fill matching [W] from sql(select * from Customers where Id = 1); } on change in [Lines] as $row { fill $row from sql(select Price, Qty from Lines where Id = 1); fill matching $row from @Orders(1); }`,
+	"earlier":    `rules { [Name].visible = [CustomerId].changed; } on change in [CustomerId] as $s { if $s.changed and ($rec.Total).old > 5 { [CustomerId] = [CustomerId].old; } let $d = $rec.Day.old; if $d.isSet or $rec.Paid.old { $rec.Total = $rec.Total.old * 1.1; } for $l in ([Lines]) { } }`,
 	"window var": `let $total: decimal = 0; rules { [Net] = $total; } on click in [Save] { $total = $total + 1; }`,
 }
 
@@ -85,7 +86,7 @@ func TestTypesAccepted(t *testing.T) {
 }
 
 // TestTypes: pomyłki w typach, zmiennych, funkcjach, oknach i regułach dają błąd ze stałym kodem.
-// REQ: TYPE-002, TYPE-003, TYPE-004, TYPE-005, TYPE-006, TYPE-007, TYPE-011, TYPE-012, TYPE-021, TYPE-023, TYPE-024
+// REQ: TYPE-002, TYPE-003, TYPE-004, TYPE-005, TYPE-006, TYPE-007, TYPE-011, TYPE-012, TYPE-021, TYPE-023, TYPE-024, TYPE-025, TYPE-026
 func TestTypes(t *testing.T) {
 	// REQ: NAME-015
 	for body, want := range map[string]string{"save;": "name.no-record", "first;": "name.no-record", "cancel;": ""} {
@@ -129,6 +130,21 @@ func TestTypes(t *testing.T) {
 		{"column of a row by its number", block(`let $v = [Lines][0].Qty;`), "type.row-number"},
 		{"value into a column of a row by its number", block(`[Lines][0].Qty = 1;`), "type.row-number"},
 		{"row of a query by its number", block(`let $v = sql(select Id from Customers)[0];`), "type.row-number"},
+		{"value into a row that is not kept", block(`@Customers(1).Name = "x";`), "type.mismatch"},
+		{"value into the record a field points to", block(`[CustomerId].City = "x";`), "type.mismatch"},
+		{"another record of the window", block(`$rec = @Orders(1);`), "type.mismatch"},
+		{"rows kept in a variable", block(`let $x = [Lines]; for $r in $x { }`), "type.mismatch"},
+		{"controls of a group kept in a variable", block(`let $x = [Box]; for $e in $x.edit { }`), "type.mismatch"},
+		{"loop over a query that gives no rows", block(`for $r in sql(delete from Free where Id = 1) { }`), "type.mismatch"},
+		{"count of a text", block(`let $n = $rec.CustomerId.count;`), "name.unknown-property"},
+		{"value of a value", block(`let $n = $rec.CustomerId.value;`), "name.unknown-property"},
+		{"earlier value of a field without a column", block(`let $n = [Name].old;`), "name.unknown-property"},
+		{"change of a field without a column", block(`if [Name].changed { }`), "name.unknown-property"},
+		{"earlier value in a row of a grid", block(`for $l in [Lines] { if $l.Price.changed { } }`), "name.unknown-property"},
+		{"earlier value of a variable", block(`let $a = [CustomerId]; if $a.changed { }`), "name.unknown-property"},
+		{"earlier value in a copy of the record", block(`let $a = $rec; if $a.Total.changed { }`), "name.unknown-property"},
+		{"earlier value set", block(`[CustomerId].old = 1;`), "type.mismatch"},
+		{"type of the earlier value", block(`let $t: text = $rec.Total.old;`), "type.mismatch"},
 		{"row of a field", block(`let $v = [Name][0];`), "type.mismatch"},
 		{"column of a field", block(`let $v = [Name].[Name];`), "type.mismatch"},
 		{"whole number too large", block(`let $n = 9223372036854775808;`), "type.number"},
@@ -198,6 +214,10 @@ func TestTypes(t *testing.T) {
 		"form [W] for @Orders;\ngrid [Lines] for @Free;\n":        "",
 		"form [W] for @Customers;\ndetail [Lines] for @Orders;\n": "",
 		// what the machine does not run is stopped here, not in front of the user (point 180)
+		"form [W] for sql(select Id from Orders);\n":                         "name.no-record",
+		"form [W] for $v;\nlet $v = 1;\n":                                    "name.no-record",
+		"form [W];\non click in [Save] { let $n = [Lines].count; }\n":        "name.not-a-grid",
+		"form [W];\non click in [Save] { for $l in [Lines] { } }\n":          "name.not-a-grid",
 		"form [W] for @Orders;\ngrid [Lines] for $v;\nlet $v = 1;\n":         "grid.not-supported",
 		"form [W] for @Orders;\ndetail [Lines] for @Two by O1 of [Lines];\n": "grid.not-supported",
 	} {

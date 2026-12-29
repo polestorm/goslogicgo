@@ -87,15 +87,15 @@ Reported by package `check` (`slogic check DIR`), together with the errors of ev
 | `name.unknown-column` | A column that no table of the query has, a column of `insert` or `update` that its table does not have, or a number of values that does not match the columns of `insert`. |
 | `name.ambiguous-column` | A column without its table that several tables of the query have. |
 | `name.autosave` | `autosave` after `form` in a window that shows no record of a table. |
-| `name.no-record` | `save`, `delete`, `new`, `first`, `prior`, `next` or `last` in a window that shows no record of a table (`form [W] for @Table;`). |
+| `name.no-record` | `save`, `delete`, `new`, `first`, `prior`, `next` or `last` in a window that shows no record of a table (`form [W] for @Table;`), or a window over a query or a variable: it holds one record of a table. |
 | `name.key-count` | `@Table(…)` or `open [Window](…)` with a number of values other than the columns of the primary key, on a table without a primary key, or on a window that shows no record. |
 | `name.unknown-function` | A function, a file of shared functions or a function of a library that does not exist, or a library that `app.slogic` does not name. |
 | `name.arg-count` | A function called with the wrong number of values. |
 | `name.unknown-control` | A control that the form of the window does not have, or a control named in a file that is not a window. |
 | `name.unknown-event` | An event that the control, or the form itself, does not raise; the message lists the ones it does. |
 | `name.unknown-kind` | A kind of control in `[Box].kind` that the form library does not have. |
-| `name.not-a-grid` | `grid`, `detail`, `rules in` or `before`/`after … in` naming a control that has no rows. |
-| `name.unknown-property` | A word after a control that is neither a word of the language nor an attribute of that kind of control. |
+| `name.not-a-grid` | `grid`, `detail`, `rules in` or `before`/`after … in` naming a control that has no rows, or the rows of a grid used in the script that never says where they come from. |
+| `name.unknown-property` | A word after a control that is neither a word of the language nor an attribute of that kind of control. Also `.old` and `.changed` anywhere but on a field or a column of the record of the window, and `.count` or `.value` of a plain value. |
 | `name.not-variable` | A property set by the script that the form file does not name in `var`. |
 | `name.unknown-variable` | A variable that is not declared where it is used; a variable lives to the end of its block. |
 | `name.duplicate-variable` | A variable declared twice in one block; the case of letters does not tell names apart. |

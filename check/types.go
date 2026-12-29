@@ -49,6 +49,7 @@ type typ struct {
 	ctl   *form.Control // pole albo kontrolka, z której wartość pochodzi
 	win   string        // kWindow: nazwa okna małymi literami
 	name  string        // zmienna: pisownia z deklaracji
+	saved bool          // the record of the window, one of its columns or a field of such a column: has .old and .changed
 }
 
 func (t typ) String() string {
@@ -294,7 +295,7 @@ func (t *typeCheck) run() {
 		if d.Source != nil {
 			t.table = t.tableOf(d.Source.Table)
 			rows := t.sourceRows(d.Source)
-			t.record = typ{k: kRow, table: rows.table, cols: rows.cols, open: rows.open}
+			t.record = typ{k: kRow, table: rows.table, cols: rows.cols, open: rows.open, saved: t.table != nil}
 		}
 		if d.Record != nil {
 			t.declare(*d.Record, t.record)
@@ -418,7 +419,7 @@ func (t *typeCheck) field(ctl *form.Control) typ {
 	if t.table != nil {
 		if col := t.table.Column(ctl.Name); col != nil {
 			v := schemaType(col.Type)
-			v.ctl = ctl
+			v.ctl, v.saved = ctl, true
 			return v
 		}
 	}
@@ -539,7 +540,7 @@ func (t *typeCheck) let(s *syntax.LetStmt) {
 		t.report(exprPos(s.Value), ErrTypeMismatch, "the function gives no value")
 		v = typ{}
 	}
-	v.ctl = nil
+	v.ctl, v.saved = nil, false
 	t.declare(s.Name, v)
 }
 
@@ -747,6 +748,25 @@ func (t *typeCheck) loopItem(in syntax.Expr) typ {
 		}
 	}
 	v := t.expr(in)
+	switch x := unparen(in).(type) {
+	case *syntax.FormRef:
+		t.bound(x)
+	case *syntax.SQLExpr:
+		if x.Verb != "" && x.Verb != "select" {
+			t.report(exprPos(in), ErrTypeMismatch, "for goes over the rows of a select, and %s gives none", x.Verb)
+			return typ{}
+		}
+	default:
+		member, isMember := x.(*syntax.MemberExpr)
+		direct := false
+		if isMember {
+			_, direct = member.X.(*syntax.FormRef) // a wrong kind of controls is reported with the names
+		}
+		if (v.k == kRows || v.k == kControl || v.k == kUnknown) && !direct {
+			t.report(exprPos(in), ErrTypeMismatch, "for needs the rows or the controls named in place: [Grid], [Group].kind or sql(select …)")
+			return typ{}
+		}
+	}
 	switch v.k {
 	case kRows:
 		v.k, v.ctl = kRow, nil
@@ -762,7 +782,12 @@ func (t *typeCheck) loopItem(in syntax.Expr) typ {
 func (t *typeCheck) target(x syntax.Expr) (typ, string) {
 	switch x := x.(type) {
 	case *syntax.VarRef:
-		return t.lookup(x.Name), "$" + x.Name.Text
+		v := t.lookup(x.Name)
+		if v.k == kRow && v.saved {
+			t.report(x.Name.Pos, ErrTypeMismatch, "$%s is the record of the window and cannot be replaced; set its columns: $%s.Name = …", x.Name.Text, x.Name.Text)
+			return typ{}, "$" + x.Name.Text
+		}
+		return v, "$" + x.Name.Text
 	case *syntax.FormRef:
 		v := t.expr(x)
 		if v.k == kControl || v.k == kRows {
@@ -774,11 +799,58 @@ func (t *typeCheck) target(x syntax.Expr) (typ, string) {
 		}
 		return v, "[" + x.Name.Text + "]"
 	case *syntax.MemberExpr:
-		return t.expr(x), describeTarget(x)
+		if word := strings.ToLower(x.Name.Text); languageWords[word] && word != "value" && !x.Name.Quoted && x.Origin == "" {
+			t.expr(x.X)
+			t.report(x.Name.Pos, ErrTypeMismatch, ".%s is only read; it cannot be set", x.Name.Text)
+			return typ{}, describeTarget(x)
+		}
+		v := t.expr(x)
+		if !t.settable(x) {
+			return typ{}, describeTarget(x)
+		}
+		return v, describeTarget(x)
 	case *syntax.IndexExpr:
 		return t.expr(x), "a row"
 	}
 	return t.expr(x), "the target"
+}
+
+// settable reports a name after a dot that cannot be given a value: only the columns of a row or record held in a
+// variable, the fields of a window named by as, and the attributes of a control can (ADR 0001 point 181).
+func (t *typeCheck) settable(m *syntax.MemberExpr) bool {
+	word := strings.ToLower(m.Name.Text)
+	plain := !m.Name.Quoted && m.Origin == ""
+	var base typ
+	quiet := t.quiet
+	t.quiet = true // t.expr has already said what is wrong with it
+	switch x := unparen(m.X).(type) {
+	case *syntax.VarRef:
+		base = t.lookup(x.Name)
+	case *syntax.FormRef:
+		base = t.expr(x)
+		if base.ctl == nil {
+			base.ctl = t.formControl(x.Name.Text)
+		}
+	case *syntax.IndexExpr:
+		t.quiet = quiet
+		return false // the number of a row is already a mistake
+	default:
+		t.quiet = quiet
+		t.report(m.Name.Pos, ErrTypeMismatch, "a value cannot be put here; keep the row in a variable, or write it with sql(update …)")
+		return false
+	}
+	t.quiet = quiet
+	switch {
+	case base.k == kFile && base.ctl == nil:
+		t.report(m.Name.Pos, ErrTypeMismatch, "the %s of a file is only read", m.Name.Text)
+		return false
+	case base.ctl != nil && t.c.form != nil && word != "value":
+		if k, known := t.c.form.Kind(base.ctl.Kind); known && (!plain || k.Rows && k.Value && !form.Has(k.Attributes, word)) {
+			t.report(m.Name.Pos, ErrTypeMismatch, "a column of the record that a field points to is only read; write it with sql(update …)")
+			return false
+		}
+	}
+	return true
 }
 
 func describeTarget(m *syntax.MemberExpr) string {

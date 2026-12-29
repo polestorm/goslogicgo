@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/polestorm/goslogicgo/form"
 	"github.com/polestorm/goslogicgo/schema"
 	"github.com/polestorm/goslogicgo/syntax"
 )
@@ -225,17 +226,50 @@ func (t *typeCheck) member(m *syntax.MemberExpr) typ {
 				t.report(m.Name.Pos, ErrUnknownProperty, "a row has no %s", word)
 			}
 			return typ{}
-		case word == "isset" || word == "isempty" || word == "changed":
+		case word == "isset" || word == "isempty":
 			return typ{k: kBool}
-		case word == "count":
+		}
+		// the other words work on a field, or on a variable that stands for one, not on any value
+		ref, named := false, true
+		switch base := unparen(m.X).(type) {
+		case *syntax.FormRef:
+			ref, named = true, t.formControl(base.Name.Text) != nil
+		case *syntax.VarRef:
+			ref = true
+		case *syntax.MemberExpr:
+		default:
+			x.saved = false
+		}
+		switch word {
+		case "old", "changed":
+			// a missing control, table or schema is reported on its own
+			d := t.c.f.form()
+			missing := !named || t.table == nil && d != nil && d.Source != nil && d.Source.Table != nil
+			if !x.saved && !missing {
+				t.report(m.Name.Pos, ErrUnknownProperty, ".%s works on a field of the record of the window and on its columns ($record.Name), not here", m.Name.Text)
+			}
+			if word == "changed" {
+				return typ{k: kBool}
+			}
+			if !x.saved {
+				return typ{}
+			}
+			return typ{k: x.k}
+		case "count":
+			if x.k != kRows && named && !(ref && x.ctl != nil && !t.hasRows(x.ctl)) {
+				t.report(m.Name.Pos, ErrUnknownProperty, ".count is the number of rows of a grid, and this is %s", x)
+			}
+			t.bound(m.X)
 			return typ{k: kInt}
-		case word == "old":
-			x.ctl = nil
-			return x
+		}
+		if named && t.c.form != nil && (!ref || x.ctl == nil && x.k != kControl) {
+			t.report(m.Name.Pos, ErrUnknownProperty, ".value works on a control; this is already a value")
+			return typ{}
 		}
 		if x.k == kControl || x.k == kRows {
 			return typ{}
 		}
+		x.ctl, x.saved = nil, false
 		return x // value
 	}
 	if plain && x.ctl != nil && t.c.form != nil {
@@ -264,7 +298,7 @@ func (t *typeCheck) member(m *syntax.MemberExpr) typ {
 			if !t.quiet && !t.silent {
 				t.c.p.spelling(t.c.f.name, m.Name, v.name, ".")
 			}
-			v.name = ""
+			v.name, v.saved = "", x.saved
 			return v
 		}
 		if !x.open {
@@ -297,6 +331,31 @@ func (t *typeCheck) member(m *syntax.MemberExpr) typ {
 		t.report(m.Name.Pos, ErrTypeMismatch, "%s has no %s", x, m.Name.Text)
 	}
 	return typ{}
+}
+
+// bound reports a grid whose rows the script asks for although it never says where they come from.
+func (t *typeCheck) bound(x syntax.Expr) {
+	ref, ok := unparen(x).(*syntax.FormRef)
+	if !ok {
+		return
+	}
+	ctl := t.formControl(ref.Name.Text)
+	if ctl == nil {
+		return
+	}
+	k, known := t.c.form.Kind(ctl.Kind)
+	if _, has := t.grids[strings.ToLower(ctl.Name)]; known && k.Rows && !k.Value && !has {
+		t.report(ref.Name.Pos, ErrNotAGrid, "the script does not say where the rows of [%s] come from: grid [%s] for @Table;", ctl.Name, ctl.Name)
+	}
+}
+
+// hasRows: the control shows rows of its own.
+func (t *typeCheck) hasRows(ctl *form.Control) bool {
+	if t.c.form == nil {
+		return true
+	}
+	k, known := t.c.form.Kind(ctl.Kind)
+	return !known || k.Rows
 }
 
 // lookupColumn: kolumna rekordu, na który wskazuje pole wyboru; tabelę daje klucz obcy (pkt 117),

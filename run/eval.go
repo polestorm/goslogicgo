@@ -10,6 +10,7 @@ import (
 	"github.com/polestorm/goslogicgo/check"
 	"github.com/polestorm/goslogicgo/form"
 	"github.com/polestorm/goslogicgo/library"
+	"github.com/polestorm/goslogicgo/schema"
 	"github.com/polestorm/goslogicgo/syntax"
 )
 
@@ -279,6 +280,7 @@ func (x *exec) ref(e syntax.Expr) (control, bool) {
 
 // items: elementy pętli for. Na razie pętla idzie po kontrolkach pojemnika.
 func (x *exec) items(in syntax.Expr) []any {
+	in = bare(in)
 	if m, ok := in.(*syntax.MemberExpr); ok && m.Origin == "" && !m.Name.Quoted {
 		if box, isForm := m.X.(*syntax.FormRef); isForm {
 			kind := m.Name.Text
@@ -391,7 +393,7 @@ func (x *exec) assign(target syntax.Expr, v any) {
 		x.set(c, "value", v)
 		return
 	case *syntax.MemberExpr:
-		if base, isVar := t.X.(*syntax.VarRef); isVar {
+		if base, isVar := bare(t.X).(*syntax.VarRef); isVar {
 			switch target := x.lookup(base.Name.Text).v.(type) {
 			case record:
 				x.recordSet(t.Name.Text, v)
@@ -515,9 +517,78 @@ func (x *exec) eval(e syntax.Expr) any {
 	return nil
 }
 
+// bare removes the parentheses around an expression; they never change what it is.
+func bare(e syntax.Expr) syntax.Expr {
+	for {
+		p, ok := e.(*syntax.ParenExpr)
+		if !ok {
+			return e
+		}
+		e = p.X
+	}
+}
+
+// savedColumn gives the column of the record behind a field, or behind a column of the record variable.
+func (x *exec) savedColumn(e syntax.Expr) *schema.Column {
+	in := x.in
+	name := ""
+	if m, ok := e.(*syntax.MemberExpr); ok {
+		if base, isVar := bare(m.X).(*syntax.VarRef); isVar {
+			if _, ok := x.lookup(base.Name.Text).v.(record); ok {
+				name = m.Name.Text
+			}
+		}
+	} else if c, ok := x.ref(e); ok {
+		name = c.name
+	}
+	if in.table == nil || in.table.Column(name) == nil {
+		x.fail(ErrInternal, "this value has no column in the record of the window, so it has no earlier value")
+	}
+	return in.table.Column(name)
+}
+
+// before gives the value a field, or a column of the record, had when it was last read from the database or saved
+// there; in a new record it is empty (ADR 0001 point 57).
+func (x *exec) before(e syntax.Expr) any {
+	in := x.in
+	c := x.savedColumn(e)
+	if in.isNew {
+		return nil
+	}
+	old := in.loaded[strings.ToLower(c.Name.Text)]
+	if in.field(c.Name.Text) != nil && empty(old) {
+		return nil // an empty text comes back from a field as an empty value
+	}
+	return old
+}
+
+// untouched says whether a value is the one the record had. A field cannot show every difference: an empty text comes
+// back from it as no value, and a check box shows no value as false.
+func (in *Instance) untouched(c *schema.Column, old, now any) bool {
+	if empty(old) && empty(now) {
+		return true
+	}
+	if c.Type.Kind == schema.Bool && in.field(c.Name.Text) != nil {
+		return truth(old) == truth(now)
+	}
+	return same(old, now)
+}
+
 func (x *exec) member(e *syntax.MemberExpr) any {
+	if p, ok := e.X.(*syntax.ParenExpr); ok {
+		m := *e
+		m.X = bare(p)
+		return x.member(&m)
+	}
 	x.pos = e.Name.Pos
 	word := strings.ToLower(e.Name.Text)
+	if !e.Name.Quoted && e.Origin == "" && (word == "old" || word == "changed") {
+		old := x.before(e.X)
+		if word == "old" {
+			return old
+		}
+		return !x.in.untouched(x.savedColumn(e.X), old, x.eval(e.X))
+	}
 	if base, isVar := e.X.(*syntax.VarRef); isVar {
 		switch target := x.lookup(base.Name.Text).v.(type) {
 		case record:
@@ -571,8 +642,6 @@ func (x *exec) member(e *syntax.MemberExpr) any {
 			if rows, bound := x.gridRows(c.name); bound {
 				return int64(len(rows))
 			}
-			x.fail(ErrNotSupported, "this machine does not give .%s yet", e.Name.Text)
-		case "old", "changed":
 			x.fail(ErrNotSupported, "this machine does not give .%s yet", e.Name.Text)
 		}
 		if ctl := x.in.unit.Form.Control(c.name); ctl != nil && plain {

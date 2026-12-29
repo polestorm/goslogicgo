@@ -2494,3 +2494,21 @@ counting from 0 or 1, a missing row and sorting, and no example uses it) and lea
 point 179: the machine runs neither, and the user met it first. The code is `grid.not-supported` ([P]). The way of writing both stays
 in the language. This replaces the sentence of point 157 that the machine answers `run.not-supported` to `detail … of [Grid]`; the
 second level of details is still put off.
+
+#### 181
+
+**[U] `.old` and `.changed` work in v0.1.0 for the fields of the window and the columns of its record; in rows of a grid the check
+rejects them for now** (Michał, 2026-12-29: „A”). Point 57 decided both words, but the machine did not have them, and the example
+`invoices` could not delete an invoice because of it. The value comes from the record as it was read or last saved, which the machine
+already keeps to notice changes by others (point 142). Rejected: taking the words out of v0.1.0, and rows of grids at once (they are
+saved in several ways, and can be added without breaking programs).
+
+- **[P]** An empty text and no value are the same for `.changed`, because a field gives an empty text back as no value. A field without
+  a column in the table of the window has no earlier value: `name.unknown-property`.
+- **[P]** The rules are counted again after a record is read or saved, because `.old` changes then and no field says so.
+- **[P]** The check also rejects the rest of what stopped only in a running program: a window over a query or a variable
+  (`name.no-record`), rows of a grid without a source (`name.not-a-grid`), a loop over rows or controls kept in a variable, a value put
+  into `@Table(key).Name` or `[Lookup].Name`, another record put in place of the record of the window (`type.mismatch`), and `.count` or
+  `.value` of a plain value (`name.unknown-property`).
+- **[P]** For a check box no value and false are the same in `.changed`, because the box shows them alike. A save writes back what the
+  database had in every untouched column, as point 56 says; before, `NULL` became false and an empty text became `NULL`.

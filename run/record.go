@@ -67,6 +67,7 @@ func (x *exec) load(key []any) flow {
 
 // remember zapamiętuje rekord taki, jaki przyszedł z bazy, do porównania przy zapisie (pkt 142).
 func (in *Instance) remember() {
+	in.allDirty = true // a rule may read .old or .changed, and no field says that they are different now
 	in.loaded = make(map[string]any, len(in.rec.vals))
 	for name, v := range in.rec.vals {
 		in.loaded[name] = v
@@ -134,7 +135,7 @@ func (x *exec) blank() flow {
 	x.show()
 	f := x.handlers("after", "new", "", nil)
 	// stan po „after new” to punkt odniesienia dla pytania, czy okno ma niezapisane zmiany
-	in.loaded = map[string]any{}
+	in.loaded, in.allDirty = map[string]any{}, true
 	for _, c := range in.table.Columns {
 		in.loaded[strings.ToLower(c.Name.Text)] = x.recordGet(c.Name.Text)
 	}
@@ -232,6 +233,9 @@ func (x *exec) action(name string) flow {
 			var args []any
 			for _, c := range in.table.Columns {
 				v := x.recordGet(c.Name.Text)
+				if old := in.loaded[strings.ToLower(c.Name.Text)]; in.untouched(c, old, v) {
+					v = old // an untouched field leaves NULL, '' and false in the database as they were (point 56)
+				}
 				if v == nil && c.NotNull && c.Type.Kind == schema.Text {
 					v = "" // pusty tekst w kolumnie not null idzie do bazy jako '' (spec, rozdz. 12)
 				}
@@ -371,11 +375,7 @@ func (x *exec) move(name string) flow {
 func (x *exec) changed() bool {
 	in := x.in
 	for _, c := range in.table.Columns {
-		v := x.recordGet(c.Name.Text)
-		if v == nil && c.NotNull && c.Type.Kind == schema.Text && in.loaded[strings.ToLower(c.Name.Text)] == "" && !in.isNew {
-			continue // pusty tekst z kolumny not null wraca z pola jako wartość pusta
-		}
-		if !same(in.loaded[strings.ToLower(c.Name.Text)], v) {
+		if !in.untouched(c, in.loaded[strings.ToLower(c.Name.Text)], x.recordGet(c.Name.Text)) {
 			return true
 		}
 	}

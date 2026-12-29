@@ -57,3 +57,5 @@ Status: przyjęte
 | RUN-048 | Program uruchomiony przez `sformbind.App` ma wszystkie nazwane style sform (kolory i kroje pakietu `sform/styles`), nie tylko wygląd podstawowy (ADR 0066 sform). |
 | RUN-049 | Liczba dziesiętna zapisana w kolumnie `decimal(p,s)` ma najwyżej `s` miejsc, połówka od zera, na każdym silniku i każdą drogą zapisu: `insert` i `update` w skrypcie (wartość i wyrażenie) oraz `save` (pkt 114). |
 | RUN-050 | Wartość dziesiętna przypisana polu ma od razu liczbę miejsc pola: następne instrukcje i reguły czytają wartość zaokrągloną; pole bez liczby miejsc zachowuje wszystkie cyfry (pkt 114). |
+| RUN-051 | `.old` gives the value a field of the record, or a column of it (`$record.Name`), had when it was last read or saved, empty in a new record; `.changed` says whether the value differs from it, and an empty text and no value are the same; a rule that reads them is counted again after a save (points 57, 181). |
+| RUN-052 | A field the user has not touched leaves the value in the database as it was, also where the field cannot show it: `NULL` in a check box and an empty text in a column that may be `NULL` (points 56, 181). |

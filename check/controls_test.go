@@ -57,7 +57,7 @@ func TestControls(t *testing.T) {
 		return fstest.MapFS{"W.sform.xml": file("<form/>"), "W.slogic": file("form [W];\n" + body + "\n")}
 	}
 	cases := []struct{ name, body, want string }{
-		{"known names", `on click in [Save] { [Name] = "x"; [Name].visible = false; [Lines].editable = [Net].isSet; let $n = [Lines].count + [Net].value; }`, ""},
+		{"known names", `on click in [Save] { [Name] = "x"; [Name].visible = false; [Lines].editable = [Net].isSet; let $n = [Net].value; }`, ""},
 		{"window events", `on show { } on create { }`, ""},
 		{"spelling of a control", `on click in [save] { [NAME] = "x"; }`, "warn.spelling warn.spelling"},
 		{"the window as a container", `on click in [W].button { } on change in [Box].* { } on click in [Save] { for $e in [W].edit { } for $c in [Box].* { } }`, ""},

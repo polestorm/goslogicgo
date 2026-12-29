@@ -3,6 +3,7 @@ package run
 import (
 	"errors"
 	"fmt"
+	"strings"
 	"testing"
 	"testing/fstest"
 	"time"
@@ -59,11 +60,20 @@ func FuzzRun(f *testing.F) {
 	} {
 		f.Add(body)
 	}
+	for _, body := range []string{
+		`form [W] for @Customers as $rec; rules { [Out] = "{[Name].changed} {$rec.City.old}"; } on click in [Go] { if [Name].old.isEmpty { [Name] = "x"; } $rec.City = [Name].old; save; } on change in [A] { [Name] = ($rec).Name.old; }`,
+		`form [W] for @Customers as $rec; grid [List] for @Customers; on click in [Go] { for $r in ([List]) { $r.Name = "y"; } let $n = [List].count; [A] = $n; } on change in [A] { delete; }`,
+	} {
+		f.Add(body)
+	}
 	f.Fuzz(func(t *testing.T, body string) {
+		if !strings.HasPrefix(body, "form") {
+			body = "form [W];\n" + body
+		}
 		file := func(s string) *fstest.MapFile { return &fstest.MapFile{Data: []byte(s)} }
 		loaded, problems, err := check.Load(fstest.MapFS{
 			"app.slogic": file("database \"x\" schema \"schema.sql\";\nstart [W];\n"), "schema.sql": file(fuzzSchema),
-			"W.sform.xml": file("<form/>"), "W.slogic": file("form [W];\n" + body + "\n"),
+			"W.sform.xml": file("<form/>"), "W.slogic": file(body + "\n"),
 		}, check.Options{Forms: fuzzReader})
 		if err != nil {
 			t.Fatal(err)
@@ -93,6 +103,9 @@ func FuzzRun(f *testing.F) {
 					t.Fatalf("%s: an error without a code: %v", e, err)
 				case fault.Code == ErrInternal || fault.Code == "" || fault.File == "" || fault.Pos.Line < 1:
 					t.Fatalf("%s: %v", e, err)
+				case fault.Code == ErrNotSupported && !strings.Contains(fault.Msg, "signed in"):
+					// what the machine does not run is a mistake of the check, not of a running program (point 181)
+					t.Fatalf("%s: the check let it through: %v", e, err)
 				}
 				out += fmt.Sprintf("%v; ", err)
 			}

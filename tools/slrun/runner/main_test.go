@@ -873,6 +873,37 @@ func TestInvoices(t *testing.T) {
 	}
 }
 
+// TestInvoiceDelete: before delete asks for .old, the date in the database, and not for what the user has just typed.
+// REQ: RUN-051
+func TestInvoiceDelete(t *testing.T) {
+	a := load(t, "invoices")
+	del := map[string]any{"action": "delete"}
+	paid := a.text(`select min("Id") from "Invoices" where "PaidDate" is not null`)
+	unpaid := a.text(`select min("Id") from "Invoices" where "PaidDate" is null`)
+	for _, c := range []struct {
+		id      string
+		typed   any
+		refused bool
+	}{{paid, nil, true}, {unpaid, time.Date(2026, 12, 28, 0, 0, 0, 0, time.UTC), false}} {
+		id, err := strconv.ParseInt(c.id, 10, 64)
+		if err != nil {
+			t.Fatal(err)
+		}
+		w, err := a.open("InvoiceForm", []any{id})
+		if err != nil {
+			t.Fatal(err)
+		}
+		w.props["paiddate.value"] = c.typed
+		err = w.in.Handle("Delete", "action", del)
+		if refused := errors.As(err, new(*run.UserError)); refused != c.refused || !refused && err != nil {
+			t.Errorf("deleting invoice %s: %v", c.id, err)
+		}
+		if left := a.text(`select count(*) from "Invoices" where "Id" = ` + c.id); (left == "1") != c.refused {
+			t.Errorf("invoice %s: %s left", c.id, left)
+		}
+	}
+}
+
 // TestShopCategories: siatka związana wprost z tabelą zapisuje wiersz od razu: nowy dostaje klucz z bazy,
 // zmiana idzie jako update, a before delete może odmówić.
 // REQ: RUN-027
