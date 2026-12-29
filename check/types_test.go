@@ -85,7 +85,7 @@ func TestTypesAccepted(t *testing.T) {
 }
 
 // TestTypes: pomyłki w typach, zmiennych, funkcjach, oknach i regułach dają błąd ze stałym kodem.
-// REQ: TYPE-002, TYPE-003, TYPE-004, TYPE-005, TYPE-006, TYPE-007, TYPE-011, TYPE-012, TYPE-021
+// REQ: TYPE-002, TYPE-003, TYPE-004, TYPE-005, TYPE-006, TYPE-007, TYPE-011, TYPE-012, TYPE-021, TYPE-023
 func TestTypes(t *testing.T) {
 	// REQ: NAME-015
 	for body, want := range map[string]string{"save;": "name.no-record", "first;": "name.no-record", "cancel;": ""} {
@@ -124,7 +124,11 @@ func TestTypes(t *testing.T) {
 		{"function named log", "function log() { }", "syntax.unexpected"},
 		{"number as a condition", block(`if $rec.Qty { }`), "type.condition"},
 		{"text as a while condition", block(`while [Name] { }`), "type.condition"},
-		{"value into a row", block(`[Lines][0] = null;`), "type.mismatch"},
+		{"value into a row", block(`[Lines][0] = null;`), "type.row-number"},
+		{"row by its number", block(`let $first = [Lines][0];`), "type.row-number"},
+		{"column of a row by its number", block(`let $v = [Lines][0].Qty;`), "type.row-number"},
+		{"value into a column of a row by its number", block(`[Lines][0].Qty = 1;`), "type.row-number"},
+		{"row of a query by its number", block(`let $v = sql(select Id from Customers)[0];`), "type.row-number"},
 		{"row of a field", block(`let $v = [Name][0];`), "type.mismatch"},
 		{"column of a field", block(`let $v = [Name].[Name];`), "type.mismatch"},
 		{"whole number too large", block(`let $n = 9223372036854775808;`), "type.number"},

@@ -776,10 +776,7 @@ func (t *typeCheck) target(x syntax.Expr) (typ, string) {
 	case *syntax.MemberExpr:
 		return t.expr(x), describeTarget(x)
 	case *syntax.IndexExpr:
-		t.expr(x.X)
-		t.value(x.Index)
-		t.report(exprPos(x), ErrTypeMismatch, "a row cannot be set as a whole; set its column: ….Name = …")
-		return typ{}, "a row"
+		return t.expr(x), "a row"
 	}
 	return t.expr(x), "the target"
 }

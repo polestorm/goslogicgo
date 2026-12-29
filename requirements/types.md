@@ -22,3 +22,4 @@ Status: przyjęte
 | TYPE-020 | `login klucz as nazwa;` przyjmuje klucz `int` albo `text` i nazwę `text`; wszystkie `login` programu dają klucz tego samego typu i ten typ ma `user.id`; `user.name` to `text`, `user.isEmpty` i `user.isSet` to `bool`; `user.id` w programie bez `login` to `type.no-login`, a `login` albo `logout` w funkcji to `type.logout`. |
 | TYPE-021 | `fill` przyjmuje jako cel wiersz, grupę albo panel, albo okno, a jako źródło wiersz. Bez `matching` źródłem jest `sql(select …)` z listą kolumn (bez `*`), każda kolumna ma nazwę i pole w celu o zgodnym typie; inaczej `type.fill` albo `type.mismatch` (pkt 71). |
 | TYPE-022 | `div` i `mod` przyjmują tylko liczby całkowite: argument dziesiętny jest błędem typu w kodzie i w `sql( … )` (pkt 175). |
+| TYPE-023 | A row cannot be taken by its number: `[Lines][0]`, read or set, also on the result of a query, is `type.row-number`, so the check stops it and not the running program (point 179). |

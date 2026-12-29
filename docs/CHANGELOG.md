@@ -5,6 +5,8 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 
 ## Unreleased
 
+- 2026-12-29: the check rejects a row taken by its number (`[Lines][0]`) with the new code `type.row-number` (decision 179);
+  before, the program stopped there with `run.not-supported`.
 - 2026-12-29: `language en|pl;` in `app.slogic` chooses the language of the texts the program does not write itself and of
   numbers and dates (decision 178); `check.Loaded.Language` and `check.Languages` carry it, new code `program.language`.
   **A program without the line is now in English; before, it was in Polish**: add `language pl;` to a Polish program. `-lang` of `slogic run` and

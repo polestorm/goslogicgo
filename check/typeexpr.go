@@ -126,11 +126,10 @@ func (t *typeCheck) expr(x syntax.Expr) typ {
 	case *syntax.IndexExpr:
 		v := t.expr(x.X)
 		t.value(x.Index)
-		if v.k == kRows {
-			v.k, v.ctl = kRow, nil
-			return v
-		}
-		if !v.loose() {
+		if v.k == kRows || v.loose() {
+			// the machine takes no row by its number (ADR 0001 point 179), so nothing here may pass in silence
+			t.report(exprPos(x.X), ErrRowNumber, "a row cannot be taken by its number; walk the rows with for $row in … { … }")
+		} else {
 			t.report(exprPos(x.X), ErrTypeMismatch, "[…] after a value takes a row by its number, and this is %s", v)
 		}
 		return typ{}

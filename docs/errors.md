@@ -102,6 +102,7 @@ Reported by package `check` (`slogic check DIR`), together with the errors of ev
 | `name.no-link` | `detail` rows of a table that has no foreign key to the table of the window, or has several and names none with `by`. |
 | `type.mismatch` | A value of one type where another is needed: in an assignment, an operation, a call, a loop or `fail`. |
 | `type.number` | A number in the script that does not fit: a whole number above 9223372036854775807, or a decimal longer than 200 digits. |
+| `type.row-number` | A row taken by its number: `[Lines][0]`. Walk the rows with `for $row in [Lines] { … }`, or take the row the event gives. |
 | `type.narrowing` | A decimal where an int is needed; the message suggests `round(…)` or `div(…, …)`. |
 | `type.condition` | A condition of `if` or `while` that is not true or false. |
 | `type.null-needs-type` | `let $x = null;` without a type. |
@@ -133,7 +134,7 @@ is a message for the user, shown as the script wrote it.
 | `run.divide-by-zero` | `/`, `div` or `mod` by zero. |
 | `run.overflow` | A whole number or a date that does not fit. |
 | `run.window` | The window refused to read or to set a property, or the machine was given no date for `today()`. |
-| `run.not-supported` | A part of the language the machine does not run yet: a grid filled from a variable, `detail … of [Grid]` (rows that belong to a row of another grid), one row by its number (`[Lines][0]`). Also `login`, `logout` and `user` in a host that does not know who is signed in. |
+| `run.not-supported` | A part of the language the machine does not run yet: a grid filled from a variable, `detail … of [Grid]` (rows that belong to a row of another grid). Also `login`, `logout` and `user` in a host that does not know who is signed in. |
 | `run.login` | `login` with an empty key. |
 | `run.library` | A function of a library failed for a reason the user cannot correct; the message names the function and gives its error. A library reports data the user can correct with a code of its own, such as `label.text`. |
 | `run.no-value` | A function of a library needs a value and got an empty one. A message for the user, at the field when the value comes straight from one. |

@@ -61,6 +61,7 @@ const (
 	ErrTypeMismatch      = "type.mismatch"           // a value of one type where another is needed
 	ErrNarrowing         = "type.narrowing"          // a decimal where an int is needed
 	ErrNumber            = "type.number"             // a number in the script that the machine cannot hold
+	ErrRowNumber         = "type.row-number"         // a row taken by its number: [Lines][0]
 	ErrCondition         = "type.condition"          // a condition that is not true or false
 	ErrNullNeedsType     = "type.null-needs-type"    // let $x = null; without a type
 	ErrReturn            = "type.return"             // return that does not fit the function, or a function that may end without one

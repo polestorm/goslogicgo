@@ -2479,3 +2479,11 @@ zepsułaby cudze programy. Odrzucone: polski jak dotąd (autor spoza Polski zoba
 - **[P]** Słowo bez cudzysłowu, bo pochodzi z zamkniętej listy, jak przy `runmode`. Lista to `en` i `pl`: języki, w których są teksty
   maszyny i biblioteki formularzy; inne słowo to błąd sprawdzenia `program.language`.
 - **[P]** Flaga `-lang` (`slogic run`, `slrun embed`) i `Program.Lang` mają pierwszeństwo przed plikiem, jak `-runmode`.
+
+#### 179
+
+**[U] A row by its number is rejected by the check** (Michał, 2026-12-29: „ok” to variant A). Point 16 gives `[Lines][3]` as the way to
+write an index, the check let it through, and the machine had no such reading, so the program stopped with `run.not-supported` only
+when a user reached that line. In v0.1.0 the check answers `type.row-number` and points to `for $row in [Lines] { … }`. The way of
+writing it stays reserved, so it can be added later without breaking programs. Rejected: building it now (it needs decisions on
+counting from 0 or 1, a missing row and sorting, and no example uses it) and leaving it (the user meets the mistake, not the author).

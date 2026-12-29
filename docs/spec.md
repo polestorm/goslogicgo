@@ -109,7 +109,9 @@ Po kropce nazwę pisze się bez znaku: `$row.Price`, `[Lines].count`. Gdy kolumn
 słowo wygrywa, a kolumnę zapisuje się ze znakiem pochodzenia: `$row.@count` (baza), `$row.[count]`
 (formularz) ([65](adr/0001-scope-and-language.md#65)).
 
-`[` w miejscu wartości zaczyna nazwę z formularza; `[` po wartości to indeks (`[Lines][3]`) ([16](adr/0001-scope-and-language.md#16)).
+`[` w miejscu wartości zaczyna nazwę z formularza; `[` po wartości to indeks ([16](adr/0001-scope-and-language.md#16)).
+Wiersza siatki nie bierze się po numerze: `[Lines][3]` to błąd sprawdzenia `type.row-number`, a wiersze daje pętla
+`for $row in [Lines] { … }` albo zdarzenie ([179](adr/0001-scope-and-language.md#179)).
 
 ## 5. Typy i wartości
 
