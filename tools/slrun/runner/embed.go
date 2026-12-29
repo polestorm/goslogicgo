@@ -123,7 +123,7 @@ func embed(args []string, set *library.Set, in io.Reader, out, stderr io.Writer)
 	flags.SetOutput(stderr)
 	base := flags.String("base", "/", "the path under which the editor shows the program; it starts and ends with a slash")
 	debug := flags.Bool("debug", false, "write the debugging log")
-	lang := flags.String("lang", "", "language of the texts of the form library and the machine, such as en; empty: pl")
+	lang := flags.String("lang", "", "language of the texts of the form library and the machine, such as en; app.slogic says it otherwise")
 	if flags.Parse(args) != nil {
 		return 2
 	}

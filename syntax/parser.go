@@ -96,7 +96,8 @@ func appStart(toks []Token) bool {
 	case first.Kind == Keyword && first.Word == "login":
 		return next(LBracket)
 	}
-	return first.Kind == Ident && (first.Word == "database" || first.Word == "start" || first.Word == "runmode")
+	return first.Kind == Ident && (first.Word == "database" || first.Word == "start" || first.Word == "runmode") ||
+		first.Kind == Ident && first.Word == "language" && (next(Ident) || next(Keyword))
 }
 
 // bailout przerywa czytanie bieżącej instrukcji albo deklaracji; stopParsing przerywa czytanie pliku.
@@ -271,16 +272,16 @@ func (p *parser) parseFile(file *File) {
 		_, isDatabase := decl.(*DatabaseDecl)
 		_, isStart := decl.(*StartDecl)
 		switch decl.(type) {
-		case *ProgramDecl, *RunModeDecl, *LoginDecl, *LibraryDecl, *BinaryDecl:
+		case *ProgramDecl, *RunModeDecl, *LanguageDecl, *LoginDecl, *LibraryDecl, *BinaryDecl:
 			isStart = true // ta sama reguła miejsca: tylko plik programu
 		}
 		switch {
 		case file.Kind == SharedFile && !isFunc:
 			p.report(pos, ErrMisplaced, "a file of shared functions holds functions only")
 		case file.Kind == AppFile && !isDatabase && !isStart:
-			p.report(pos, ErrMisplaced, "the program file holds only program, database, library, binary, runmode, start and login")
+			p.report(pos, ErrMisplaced, "the program file holds only program, language, database, library, binary, runmode, start and login")
 		case file.Kind == WindowFile && (isDatabase || isStart):
-			p.report(pos, ErrMisplaced, "program, database, library, binary, runmode, start and login [Window] belong in the program file, not in a window file")
+			p.report(pos, ErrMisplaced, "program, language, database, library, binary, runmode, start and login [Window] belong in the program file, not in a window file")
 		case isForm && hasForm:
 			p.report(pos, ErrMisplaced, "a window file has one form line, at its start")
 		}
@@ -334,6 +335,13 @@ func (p *parser) parseDecl() Decl {
 		p.advance()
 		mode := p.advance()
 		d := &RunModeDecl{Pos: t.Pos, Mode: Name{Pos: mode.Pos, Text: mode.Word}}
+		p.expect(Semicolon)
+		return d
+	}
+	if next := p.peekTok(1); t.Kind == Ident && t.Word == "language" && (next.Kind == Ident || next.Kind == Keyword) {
+		p.advance()
+		lang := p.advance()
+		d := &LanguageDecl{Pos: t.Pos, Lang: Name{Pos: lang.Pos, Text: lang.Word}}
 		p.expect(Semicolon)
 		return d
 	}

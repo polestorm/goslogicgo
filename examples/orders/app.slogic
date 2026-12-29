@@ -1,6 +1,7 @@
 // Program „Zamówienia”: lista zamówień i okno zamówienia z pozycjami.
 
 program "Zamówienia" version "0.1";
+language pl;
 database "orders.sqlite.db" schema "schema.sql";
 
 start [OrdersWindow];

@@ -2,6 +2,7 @@
 // slogic compile robi plik, który uruchamia ten program razem z nią.
 
 program "Kody kreskowe" version "0.1";
+language pl;
 library barcode;
 binary "barcode-maker";
 

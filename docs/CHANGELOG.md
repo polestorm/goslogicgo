@@ -5,6 +5,10 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 
 ## Unreleased
 
+- 2026-12-29: `language en|pl;` in `app.slogic` chooses the language of the texts the program does not write itself and of
+  numbers and dates (decision 178); `check.Loaded.Language` and `check.Languages` carry it, new code `program.language`.
+  **A program without the line is now in English; before, it was in Polish**: add `language pl;` to a Polish program. `-lang` of `slogic run` and
+  `slrun embed`, `program.Program.Lang` and the `lang` argument of `sformbind.App` replace the file; empty, the file decides.
 - 2026-12-29: godecimalgo v0.1.1, in the main module and in `libraries`. Nothing changes for programs.
 - 2026-12-29: `sqlimport` turns a precision, a scale or a length that the schema file does not take (`numeric(0,0)`,
   `numeric(2,4)`, `numeric(5,-2)`, `varchar(10485760)`) into a type that it takes, with a note; the schema it wrote could not be

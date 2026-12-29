@@ -2,6 +2,7 @@
 // biblioteką (slogic compile, slogic build); wiersz binary nadaje mu nazwę. Zwykły slrun odmówi startu.
 
 program "Etykiety" version "0.1";
+language pl;
 library label from "./label";
 binary "label-printer";
 

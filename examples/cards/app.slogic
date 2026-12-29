@@ -1,6 +1,7 @@
 // Program „Kartoteka”: jedno okno, w którym przegląda się i poprawia książki bez wracania do listy.
 
 program "Kartoteka" version "0.1";
+language pl;
 database "cards.db" schema "schema.sql";
 
 start [CardForm];

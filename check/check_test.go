@@ -186,6 +186,12 @@ func TestProgramRules(t *testing.T) {
 		{"runmode unknown", fstest.MapFS{
 			"A.sform.xml": file("<form/>"), "app.slogic": file("runmode desktop;\n"),
 		}, "app.slogic program.runmode"},
+		{"language unknown", fstest.MapFS{
+			"A.sform.xml": file("<form/>"), "app.slogic": file("language de;\n"),
+		}, "app.slogic program.language"},
+		{"language twice", fstest.MapFS{
+			"A.sform.xml": file("<form/>"), "app.slogic": file("language pl;\nlanguage en;\n"),
+		}, "app.slogic program.language"},
 		{"runmode twice", fstest.MapFS{
 			"A.sform.xml": file("<form/>"), "app.slogic": file("runmode window;\nrunmode server;\n"),
 		}, "app.slogic program.runmode"},
@@ -296,6 +302,13 @@ func TestProgramName(t *testing.T) {
 	}
 	if loaded.RunMode != "browser" {
 		t.Errorf("runmode of a program that does not say: %q", loaded.RunMode)
+	}
+	if loaded.Language != "en" {
+		t.Errorf("language of a program that does not say: %q", loaded.Language)
+	}
+	dir["app.slogic"] = file("language PL;\nprogram \"Faktury\";\n")
+	if loaded, errs, _ = Load(dir, Options{}); len(errs) > 0 || loaded.Language != "pl" {
+		t.Errorf("language pl: %q %v", loaded.Language, errs)
 	}
 	dir["app.slogic"] = file("program \"Faktury\";\nrunmode Window;\n")
 	if loaded, errs, _ = Load(dir, Options{}); len(errs) > 0 || loaded.RunMode != "window" {

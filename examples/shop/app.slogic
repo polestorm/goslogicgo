@@ -2,6 +2,7 @@
 // Dla SQLite wystarcza ścieżka; adres i hasło bazy na serwerze daje konfiguracja programu, nie skrypt.
 
 program "Sklep" version "0.1";
+language pl;
 database "shop.sqlite.db" schema "schema.sql";
 
 start [ProductsWindow];

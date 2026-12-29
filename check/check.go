@@ -30,6 +30,7 @@ const (
 	ErrConnection        = "program.connection"      // connection.ini is wrong, or disagrees with app.slogic or the schema
 	ErrDatabaseTwice     = "program.database"        // database …; stands twice in app.slogic
 	ErrRunMode           = "program.runmode"         // runmode in app.slogic names an unknown mode or stands twice
+	ErrLanguage          = "program.language"        // language in app.slogic names an unknown language or stands twice
 	ErrProgramName       = "program.name"            // the name or version in app.slogic is empty, composed or repeated
 	ErrLibrary           = "program.library"         // library in app.slogic names a library this tool does not have, one named twice, or a file of the program
 	ErrLogin             = "program.login"           // login [Window] in app.slogic stands twice or names the start window
@@ -134,6 +135,9 @@ type Loaded struct {
 	// "server". A program that does not say is shown in the browser. The tool that starts the program acts on
 	// it; the machine does not.
 	RunMode string
+	// Language is the language of the texts that come from the form library and from the machine (language …; in
+	// app.slogic), one of Languages. A program that does not say is in English.
+	Language string
 	// Login is the name of the window where a person signs in (login [Window]; in app.slogic), in lower case,
 	// or empty: then the program shows its windows to everybody.
 	Login string
@@ -269,7 +273,7 @@ func Load(dir fs.FS, opts Options) (*Loaded, []Problem, error) {
 		}
 		return out[i].Warning && out[i].Msg < out[j].Msg
 	})
-	loaded := &Loaded{Libraries: p.libraries, Schema: p.schema, Connection: p.connection, Columns: p.columns, Rules: p.rules, RunMode: "browser"}
+	loaded := &Loaded{Libraries: p.libraries, Schema: p.schema, Connection: p.connection, Columns: p.columns, Rules: p.rules, RunMode: "browser", Language: Languages[0]}
 	windows := 0
 	for _, f := range p.order {
 		u := &Unit{File: f.name, Name: strings.TrimSuffix(f.name, f.name[len(f.name)-len(".slogic"):]), Tree: f.tree, Funcs: f.funcs}
@@ -295,6 +299,8 @@ func Load(dir fs.FS, opts Options) (*Loaded, []Problem, error) {
 				loaded.Name, loaded.Version = literal(d.Name), literal(d.Version)
 			case *syntax.RunModeDecl:
 				loaded.RunMode = strings.ToLower(d.Mode.Text)
+			case *syntax.LanguageDecl:
+				loaded.Language = strings.ToLower(d.Lang.Text)
 			case *syntax.BinaryDecl:
 				loaded.Binary = literal(d.Name)
 			case *syntax.LoginDecl:
@@ -375,10 +381,13 @@ func (p *program) report(file string, pos syntax.Pos, code, format string, args 
 	p.errs[file] = append(p.errs[file], &syntax.Error{Code: code, Msg: fmt.Sprintf(format, args...), Pos: pos})
 }
 
+// Languages are the languages a program can name in app.slogic; the first one is that of a program that names none.
+var Languages = []string{"en", "pl"}
+
 // readApp czyta app.slogic: bazę ze schematem i okno startowe, i pilnuje reguł z ADR 0001 pkt 102.
 func (p *program) readApp() {
 	app := p.files["app"]
-	hasStart, hasProgram, hasRunMode, hasLogin, hasBinary := false, false, false, false, false
+	hasStart, hasProgram, hasRunMode, hasLanguage, hasLogin, hasBinary := false, false, false, false, false, false
 	if app != nil {
 		_, errs := readBuild(app.tree)
 		p.errs[app.name] = append(p.errs[app.name], errs...)
@@ -407,6 +416,14 @@ func (p *program) readApp() {
 					p.report(app.name, d.Pos, ErrRunMode, "the program file says runmode once")
 				}
 				hasRunMode = true
+			case *syntax.LanguageDecl:
+				if !slices.Contains(Languages, strings.ToLower(d.Lang.Text)) {
+					p.report(app.name, d.Lang.Pos, ErrLanguage, "language is %s, found %q", strings.Join(Languages, " or "), d.Lang.Text)
+				}
+				if hasLanguage {
+					p.report(app.name, d.Pos, ErrLanguage, "the program file says language once")
+				}
+				hasLanguage = true
 			case *syntax.LibraryDecl:
 				p.readLibrary(app.name, d)
 			case *syntax.BinaryDecl:

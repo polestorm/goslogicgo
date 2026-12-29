@@ -172,6 +172,13 @@ type RunModeDecl struct {
 	Mode Name // browser, window or server; the check reports another word
 }
 
+// LanguageDecl says in which language the texts are that the program does not write itself: language pl;
+type LanguageDecl struct {
+	Pos  Pos
+	Lang Name // en or pl; the check reports another word
+}
+
+func (*LanguageDecl) declNode() {}
 func (*RunModeDecl) declNode()  {}
 func (*FormDecl) declNode()     {}
 func (*BindDecl) declNode()     {}

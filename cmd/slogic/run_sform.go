@@ -20,7 +20,7 @@ import (
 func runProgram(args []string) int {
 	flags := flag.NewFlagSet("run", flag.ExitOnError)
 	addr := flags.String("addr", "127.0.0.1:8770", "address to listen on")
-	lang := flags.String("lang", "pl", "language of the texts of the form library")
+	lang := flags.String("lang", "", "language of the texts of the form library and the machine, such as en; app.slogic says it otherwise")
 	watch := flags.Bool("watch", false, "read the program again when its files change")
 	modeFlag := flags.String("runmode", "", "how to show the program: browser, window or server; app.slogic says it otherwise")
 	debugFlag := flags.Bool("debug", false, "show the debugging log in forms with a <debug> element")

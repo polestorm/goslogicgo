@@ -2,6 +2,7 @@
 // dostępna tylko dla zalogowanych.
 
 program "Logowanie" version "0.1";
+language pl;
 database "login.db" schema "schema.sql";
 
 start [HomeWindow];

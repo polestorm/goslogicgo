@@ -101,7 +101,7 @@ slrun build -os windows -runner FILE DIR
 turns that into a set for `check.Options.Libraries`: an editor checks a program and completes calls without having the
 libraries. The functions of such a set cannot be called.
 
-`slrun embed [-base /PATH/] [-debug] [-lang en] DIR` runs the program under the editor, which passes the requests for `/PATH/` on to it:
+`slrun embed [-base /PATH/] [-debug] [-lang en] DIR` (`-lang` replaces what `app.slogic` says) runs the program under the editor, which passes the requests for `/PATH/` on to it:
 
 - It listens on a free port of `127.0.0.1` and opens nothing. The database works as in `slrun DIR`.
 - Standard output holds one JSON object on a line. The editor must keep reading it. The first line says how the start went:

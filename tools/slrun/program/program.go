@@ -64,7 +64,7 @@ func textOf(v driver.Value) any {
 type Program struct {
 	Dir string
 	// Lang is the language of the texts that come from the form library and from the machine, such as "en";
-	// empty: "pl". It is one for all programs of the process: the last build decides about the messages of the machine.
+	// empty: the one that app.slogic names. It is one for all programs of the process: the last build decides about the messages of the machine.
 	Lang  string
 	Debug bool // show the debugging log in forms with a <debug> element
 	// Trace, when set, receives every entry of the debugging log as data, of every window and with or
@@ -180,11 +180,7 @@ func (p *Program) Build() (http.Handler, error) {
 	if p.Debug || p.Trace != nil {
 		trace = &sformbind.Debug{Now: time.Now, Dir: p.Dir, Sink: p.Trace, Quiet: !p.Debug}
 	}
-	lang := p.Lang
-	if lang == "" {
-		lang = "pl"
-	}
-	app, err := sformbind.App(fsys, loaded, run.New(loaded, opts), lang, trace)
+	app, err := sformbind.App(fsys, loaded, run.New(loaded, opts), p.Lang, trace)
 	if err != nil {
 		return nil, err
 	}

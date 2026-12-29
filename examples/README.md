@@ -6,8 +6,8 @@ syntax while the language is being designed, and later the material for learning
 
 | Example | Shows |
 |---|---|
-| [`hello/`](hello/) | the hello-world program: one window and one rule, nothing else |
-| [`calculator/`](calculator/) | the smallest program: one window, no database, no `app.slogic`; rules that recalculate fields |
+| [`hello/`](hello/) | the hello-world program: one window, one rule and an `app.slogic` that only names the language (`language pl;`) |
+| [`calculator/`](calculator/) | a small program: one window, no database; rules that recalculate fields |
 | [`contacts/`](contacts/) | **runs with SQLite**: a list with search and a filter (`CustomersWindow`), a record window with defaults, checks before saving and deleting, buttons that go to the first, previous, next and last record (`CustomerForm`) |
 | [`server/`](server/) | **runs with PostgreSQL**: the program of `cards/` on a database server. `app.slogic` says `database schema "schema.sql";` and names no database; `connection.ini` on the machine does (copy `connection.example.ini`). The first start makes the tables in the database the file names |
 | [`barcodes/`](barcodes/) | **runs with a file `slogic compile` makes** (it needs the Go compiler): a barcode for a typed text, with a library that comes with slogic (`library barcode;`). A text the barcode does not take gives a message to the user. The functions are listed in [libraries/README.md](../libraries/README.md) |

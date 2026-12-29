@@ -2464,3 +2464,18 @@ o nim pamiętać. Odrzucone: teksty w samym `slrun` (odbiorca musi wiedzieć, ja
 - **[P]** Teksty zbiera kompilator w chwili budowania, z tych samych modułów, z których powstaje plik; listy pisanej ręcznie nie ma.
   Jeden plik obejmuje moduły dla wszystkich trzech systemów. `slogic build` kopiuje go z katalogu gotowego pliku; gdy go tam nie ma,
   mówi o tym i buduje dalej.
+
+#### 178
+
+**[U] Język programu zapisuje `app.slogic`: `language en;`** (Michał, 2026-12-29: „A”). Chodzi o teksty, których program sam nie pisze
+(przyciski pytań, komunikaty biblioteki formularzy i maszyny), oraz o zapis liczb i dat. Język należy do programu, więc idzie razem
+z nim do edytora, na próbę i do klienta. Odrzucone: opcja przy budowaniu paczki (trzeba o niej pamiętać za każdym razem, a edytor
+musi trzymać własne ustawienie) i pozostawienie wyboru tylko przy uruchamianiu (program u klienta był zawsze po polsku).
+
+**[U] Program bez tego wiersza jest po angielsku** (Michał, 2026-12-29: „B”). Zmiana zapadła przed pierwszym wydaniem, bo później
+zepsułaby cudze programy. Odrzucone: polski jak dotąd (autor spoza Polski zobaczyłby polskie teksty) i wiersz obowiązkowy
+(najmniejszy program potrzebowałby `app.slogic`).
+
+- **[P]** Słowo bez cudzysłowu, bo pochodzi z zamkniętej listy, jak przy `runmode`. Lista to `en` i `pl`: języki, w których są teksty
+  maszyny i biblioteki formularzy; inne słowo to błąd sprawdzenia `program.language`.
+- **[P]** Flaga `-lang` (`slogic run`, `slrun embed`) i `Program.Lang` mają pierwszeństwo przed plikiem, jak `-runmode`.

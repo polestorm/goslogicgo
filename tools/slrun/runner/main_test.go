@@ -1362,13 +1362,29 @@ func TestTrace(t *testing.T) {
 	}
 }
 
-// TestLang: Program.Lang wybiera język biblioteki formularzy i komunikatów maszyny; pusty to polski, a angielski
-// działa także po polskim w tym samym procesie.
+// TestLang: język biblioteki formularzy i komunikatów maszyny podaje app.slogic, bez wiersza language jest angielski,
+// a Program.Lang ma pierwszeństwo; angielski działa także po polskim w tym samym procesie.
+//
+// REQ: NAME-006
 func TestLang(t *testing.T) {
 	old := sformbind.Language
 	defer func() { sformbind.Language = old }()
-	for _, c := range []struct{ lang, want string }{{"", "pl"}, {"en", "en"}, {"pl", "pl"}} {
-		p := &program.Program{Dir: "../../../examples/hello", Lang: c.lang}
+	for _, c := range []struct{ file, lang, want string }{
+		{"", "", "en"}, {"language pl;", "", "pl"}, {"language en;", "", "en"}, {"language pl;", "en", "en"}, {"", "pl", "pl"},
+	} {
+		dir := t.TempDir()
+		if err := os.CopyFS(dir, os.DirFS("../../../examples/hello")); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Remove(filepath.Join(dir, "app.slogic")); err != nil {
+			t.Fatal(err)
+		}
+		if c.file != "" {
+			if err := os.WriteFile(filepath.Join(dir, "app.slogic"), []byte(c.file+"\n"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		p := &program.Program{Dir: dir, Lang: c.lang}
 		app, err := p.Build()
 		if err != nil {
 			t.Fatal(err)
@@ -1383,7 +1399,7 @@ func TestLang(t *testing.T) {
 		server.Close()
 		p.Close()
 		if !strings.Contains(string(body), `lang="`+c.want+`"`) || sformbind.Language != c.want {
-			t.Errorf("Lang %q: the messages are in %q, the page: %.300s", c.lang, sformbind.Language, body)
+			t.Errorf("%q, Lang %q: the messages are in %q, the page: %.300s", c.file, c.lang, sformbind.Language, body)
 		}
 	}
 }

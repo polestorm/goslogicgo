@@ -75,6 +75,7 @@ Reported by package `check` (`slogic check DIR`), together with the errors of ev
 | `program.connection` | `connection.ini` has a mistake (the message names the line), or the database is named twice: a program with `connection.ini` writes `database schema "…";` without a file name, a program on SQLite names its file and has no `connection.ini`. Also: `engine` in the file differs from the schema. |
 | `program.database` | `database …;` stands twice in `app.slogic`; a program has one database. |
 | `program.runmode` | `runmode …;` names a mode other than `browser`, `window` and `server`, or the line stands twice. |
+| `program.language` | `language …;` names a language other than `en` and `pl`, or the line stands twice. |
 | `program.name` | The name or the version in `program "…" version "…";` is empty or holds `{…}`, or the line stands twice. |
 | `program.login` | `login [Window];` stands twice in `app.slogic`, or names the start window. |
 | `program.library` | `library …;` names a library the tool was not built with, one library twice, or a library with the name of a `.slogic` file of the program. A program with libraries is checked by the `slrun` of its application, or by `slogic check` when the line says `from` or names a library of slogic. |

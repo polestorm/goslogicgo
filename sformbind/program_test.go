@@ -256,3 +256,17 @@ on create {
 		t.Error(got)
 	}
 }
+
+// TestLanguages: każdy język, który wolno wpisać w app.slogic, ma teksty maszyny, i odwrotnie.
+//
+// REQ: NAME-006
+func TestLanguages(t *testing.T) {
+	for _, lang := range check.Languages {
+		if len(Messages[lang]) != len(Messages["en"]) {
+			t.Errorf("%s has %d messages of %d", lang, len(Messages[lang]), len(Messages["en"]))
+		}
+	}
+	if len(Messages) != len(check.Languages) {
+		t.Errorf("%d languages have messages, app.slogic takes %v", len(Messages), check.Languages)
+	}
+}

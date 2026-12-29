@@ -515,7 +515,8 @@ func toSform(value any) (any, error) {
 
 // App builds the sform application of a loaded program: every window file with its form, all handled by the
 // machine. The start window is added first, so "/" opens it. With debug the application shows its debugging
-// log: one line for every event, in the windows whose forms have a <debug> element.
+// log: one line for every event, in the windows whose forms have a <debug> element. An empty lang is the language
+// that app.slogic names; another one replaces it.
 func App(dir fs.FS, loaded *check.Loaded, m *run.Machine, lang string, debug ...*Debug) (*sform.App, error) {
 	var forms []*sform.Form
 	for _, u := range loaded.Units {
@@ -536,6 +537,9 @@ func App(dir fs.FS, loaded *check.Loaded, m *run.Machine, lang string, debug ...
 		} else {
 			forms = append(forms, f)
 		}
+	}
+	if lang == "" {
+		lang = loaded.Language
 	}
 	Language = lang // język bez tekstów w Messages, także "en", zostawia angielskie teksty maszyny
 	app := sform.NewApp(lang)

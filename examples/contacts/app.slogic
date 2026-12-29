@@ -1,6 +1,7 @@
 // Program „Kontrahenci”: lista z wyszukiwaniem i okno jednego kontrahenta. Baza SQLite.
 
 program "Kontrahenci" version "0.1";
+language pl;
 database "contacts.db" schema "schema.sql";
 
 start [CustomersWindow];

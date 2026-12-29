@@ -3,6 +3,7 @@
 // z programem. Wzór pliku: connection.example.ini.
 
 program "Kartoteka na serwerze" version "0.1";
+language pl;
 database schema "schema.sql";
 
 start [CardForm];

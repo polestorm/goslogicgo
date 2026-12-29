@@ -34,6 +34,7 @@ program, and that console shows why a program did not start.
 
 ## The three ways to run a program
 
+Its language is its own choice too (`language pl;` in `app.slogic`; without the line it is English).
 How a program is shown is its own choice (`runmode` in `app.slogic`); `-runmode` on the command line overrides
 it.
 
