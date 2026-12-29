@@ -12,7 +12,8 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
   `examples/invoices` stopped because of it. In rows of a grid they are a mistake of the check for now.
 - 2026-12-29: the check rejects more of what the machine cannot run (decision 181): a window over a query or a variable, rows of a
   grid without a source, a loop over rows or controls kept in a variable, a value put into `@Table(key).Name` or `[Lookup].Name`,
-  another record put in place of the record of the window, `.count` and `.value` of a plain value. Parentheses around a grid,
+  another record put in place of the record of the window, `.count` and `.value` of a plain value, a column of a property
+  (`[Name].visible.A`). Parentheses around a grid,
   a query or a record no longer stop the program.
 - 2026-12-29: the check rejects a grid filled from a variable and `detail … of [Grid]` with the new code `grid.not-supported`
   (decision 180); before, the program stopped there with `run.not-supported`.

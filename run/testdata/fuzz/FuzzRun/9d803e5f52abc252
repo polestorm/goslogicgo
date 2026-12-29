@@ -1,0 +1,2 @@
+go test fuzz v1
+string("form[W]for@Customers As$reC;rules{[Out]=\"00000000\";}on CliCk in[Go]{if[NAme].isEmptY{[NAme]=\"\";}$reC.CitY=[NAme].NAme.A;}")

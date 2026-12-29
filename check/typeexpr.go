@@ -267,10 +267,14 @@ func (t *typeCheck) member(m *syntax.MemberExpr) typ {
 			return typ{}
 		}
 		if x.k == kControl || x.k == kRows {
-			return typ{}
+			return typ{plain: true}
 		}
-		x.ctl, x.saved = nil, false
+		x.ctl, x.saved, x.plain = nil, false, true
 		return x // value
+	}
+	if x.plain && x.k == kUnknown {
+		t.report(m.Name.Pos, ErrTypeMismatch, "a property of a control has no %s", m.Name.Text)
+		return typ{}
 	}
 	if plain && x.ctl != nil && t.c.form != nil {
 		if k, ok := t.c.form.Kind(x.ctl.Kind); ok {
@@ -279,7 +283,7 @@ func (t *typeCheck) member(m *syntax.MemberExpr) typ {
 			}
 			for _, a := range k.Attributes {
 				if strings.EqualFold(a, word) {
-					return typ{}
+					return typ{plain: true}
 				}
 			}
 			if k.Rows && k.Value {
@@ -314,6 +318,7 @@ func (t *typeCheck) member(m *syntax.MemberExpr) typ {
 		if plain && (word == "name" || word == "caption" || word == "kind") {
 			return typ{k: kText}
 		}
+		return typ{plain: true}
 	case kFile:
 		switch {
 		case plain && word == "name":

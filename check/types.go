@@ -49,6 +49,7 @@ type typ struct {
 	ctl   *form.Control // pole albo kontrolka, z której wartość pochodzi
 	win   string        // kWindow: nazwa okna małymi literami
 	name  string        // zmienna: pisownia z deklaracji
+	plain bool          // a property of a control: its type may be unknown, but it is one value and has no columns
 	saved bool          // the record of the window, one of its columns or a field of such a column: has .old and .changed
 }
 
