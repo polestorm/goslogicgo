@@ -234,17 +234,44 @@ func closes(toks []token) bool {
 	return false
 }
 
+// plainNumber zapisuje liczbę SQL tak, jak czyta ją plik schematu: „0.” daje „0”, „.5” daje „0.5”, „+1” daje „1”.
+// Liczby zapisanej inaczej (1e3, 0x1F) nie przyjmuje.
+func plainNumber(text string) (string, bool) {
+	sign := ""
+	if rest, ok := strings.CutPrefix(text, "-"); ok {
+		sign, text = "-", rest
+	} else {
+		text = strings.TrimPrefix(text, "+")
+	}
+	whole, places, _ := strings.Cut(text, ".")
+	if whole+places == "" || strings.Trim(whole+places, "0123456789") != "" {
+		return "", false
+	}
+	if whole == "" {
+		whole = "0"
+	}
+	if places != "" {
+		places = "." + places
+	}
+	return sign + whole + places, true
+}
+
 // defaultValue zapisuje wartość domyślną tak, jak przyjmuje ją plik schematu slogic; inne pomija z uwagą
 func (r *reader) defaultValue(t *Table, c *Column, d *ds.Default) {
+	// czytnik oddaje „.5” jako wyrażenie, więc o liczbie decyduje jej zapis
+	number, plain := plainNumber(d.Text)
+	numeric := plain && d.Kind != ds.DefaultText
 	switch {
+	case d.Kind == ds.DefaultNumber && !plain:
+		r.note(0, t.Source, c.Source, "the default value %s is skipped: the schema file takes only plain numbers, as 12 or -0.5", d.Text)
 	case d.Kind == ds.DefaultText && strings.Contains(d.Text, "\n"):
 		// tekst w pliku schematu mieści się w jednym wierszu
 		r.note(0, t.Source, c.Source, "the default value %q is skipped: a text in the schema file cannot hold a line break", d.Text)
-	case d.Kind == ds.DefaultNumber && c.Type == "bool":
-		zero := strings.Trim(d.Text, "0.+-") == ""
+	case numeric && c.Type == "bool":
+		zero := strings.Trim(number, "0.-") == ""
 		c.Default = map[bool]string{true: "false", false: "true"}[zero]
-	case d.Kind == ds.DefaultNumber:
-		c.Default = strings.TrimPrefix(d.Text, "+")
+	case numeric:
+		c.Default = number
 	case d.Kind == ds.DefaultText && c.Type == "bool":
 		switch strings.ToLower(d.Text) {
 		case "1", "t", "true", "y", "yes":

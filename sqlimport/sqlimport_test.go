@@ -380,3 +380,31 @@ func TestSizes(t *testing.T) {
 		}
 	}
 }
+
+// TestDefaultNumbers: liczba domyślna w każdym zapisie SQL daje schemat, który się czyta; zapis spoza pliku schematu znika z uwagą.
+// REQ: IMP-001, IMP-002, IMP-004
+func TestDefaultNumbers(t *testing.T) {
+	for _, c := range []struct{ typ, sql, want string }{
+		{"numeric(9,2)", "12", "12"},
+		{"numeric(9,2)", "-0.50", "-0.50"},
+		{"numeric(9,2)", "+1.5", "1.5"},
+		{"numeric(9,2)", "0.", "0"},
+		{"numeric(9,2)", ".5", "0.5"},
+		{"numeric(9,2)", "-.5", "-0.5"},
+		{"numeric(9,2)", "1e3", ""},
+		{"boolean", "0.", "false"},
+		{"boolean", "1", "true"},
+	} {
+		res := Convert([]byte("create table T (Id integer primary key, A "+c.typ+" default "+c.sql+");"), "sqlite")
+		text := res.Schema("sqlite", "a test")
+		if _, problems := schema.Parse([]byte(text), schema.Options{}); len(problems) > 0 {
+			t.Errorf("%s: %v\n%s", c.sql, problems[0], text)
+		}
+		if got := res.Tables[0].Columns[1].Default; got != c.want {
+			t.Errorf("%s: %q, want %q", c.sql, got, c.want)
+		}
+		if (c.want == "") != (len(res.Notes) > 0) {
+			t.Errorf("%s: notes %+v", c.sql, res.Notes)
+		}
+	}
+}

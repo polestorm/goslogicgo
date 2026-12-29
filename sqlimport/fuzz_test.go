@@ -19,6 +19,7 @@ func FuzzConvert(f *testing.F) {
 	}
 	f.Add("create table A (Id integer primary key autoincrement, N varchar(20) not null default 'x', D numeric(10,2) check (D > 0));\ncreate index I on A (N);\ncreate table B (A int references A (Id) on delete cascade, primary key (A));", "sqlite")
 	f.Add("create table `order` (`a b` int unsigned auto_increment, k enum('x','y'), primary key (`a b`), key q (k)) engine=InnoDB;", "mysql")
+	f.Add("create table A (Id integer primary key, B numeric(2,4) default .5, C numeric(5,-2) default 1e3, D text default 'it''s', E boolean default 0., F varchar(2000000), G date default current_date);", "postgresql")
 	f.Fuzz(func(t *testing.T, src, dialect string) {
 		known := dialect == ""
 		for _, d := range Dialects {
