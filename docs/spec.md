@@ -228,6 +228,8 @@ form   [Calculator];                         // okno bez związku z bazą (79)
 ```
 
 - Pole formularza łączy się z kolumną tylko wtedy, gdy nazywa się tak samo; inną nazwę daje `as` w zapytaniu ([73](adr/0001-scope-and-language.md#73)).
+- Siatka ze zmiennej (`grid [X] for $rows;`) i `detail … of [Siatka]` jeszcze nie działają; sprawdzenie odrzuca je kodem
+  `grid.not-supported` ([180](adr/0001-scope-and-language.md#180)).
 - Powiązanie `detail` z rekordem okna kompilator bierze z klucza obcego w schemacie ([48](adr/0001-scope-and-language.md#48)).
 - Listę pola wyboru (`<lookup>`) daje klucz obcy ze schematu. Pole bez klucza obcego podaje tabelę w pliku
   formularza: `source="Warehouses"`; sprzeczność między jednym a drugim to błąd ([117](adr/0001-scope-and-language.md#117)).

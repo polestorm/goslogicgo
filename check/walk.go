@@ -48,8 +48,13 @@ func (c *fileCheck) run() {
 			}
 		case *syntax.BindDecl:
 			c.grid(d.Name)
+			// The language knows both, the machine runs neither yet (ADR 0001 point 180).
 			if d.Of != nil {
 				c.grid(*d.Of)
+				c.report(d.Of.Pos, ErrGridNotSupported, "rows that belong to a row of another grid do not run yet; show them in a window opened from the row of [%s]", d.Of.Text)
+			}
+			if d.Source.Var != nil {
+				c.report(d.Source.Var.Pos, ErrGridNotSupported, "a grid filled from a variable does not run yet; give it a table or a query: @Table or sql( … )")
 			}
 			c.source(d.Source)
 		case *syntax.LetStmt:

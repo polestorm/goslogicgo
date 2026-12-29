@@ -2487,3 +2487,10 @@ write an index, the check let it through, and the machine had no such reading, s
 when a user reached that line. In v0.1.0 the check answers `type.row-number` and points to `for $row in [Lines] { … }`. The way of
 writing it stays reserved, so it can be added later without breaking programs. Rejected: building it now (it needs decisions on
 counting from 0 or 1, a missing row and sorting, and no example uses it) and leaving it (the user meets the mistake, not the author).
+
+#### 180
+
+**[U] The check also rejects a grid filled from a variable and `detail … of [Grid]`** (Michał, 2026-12-29: „ok”), for the reason of
+point 179: the machine runs neither, and the user met it first. The code is `grid.not-supported` ([P]). The way of writing both stays
+in the language. This replaces the sentence of point 157 that the machine answers `run.not-supported` to `detail … of [Grid]`; the
+second level of details is still put off.

@@ -5,6 +5,8 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 
 ## Unreleased
 
+- 2026-12-29: the check rejects a grid filled from a variable and `detail … of [Grid]` with the new code `grid.not-supported`
+  (decision 180); before, the program stopped there with `run.not-supported`.
 - 2026-12-29: the check rejects a row taken by its number (`[Lines][0]`) with the new code `type.row-number` (decision 179);
   before, the program stopped there with `run.not-supported`.
 - 2026-12-29: `language en|pl;` in `app.slogic` chooses the language of the texts the program does not write itself and of

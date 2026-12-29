@@ -117,6 +117,7 @@ Reported by package `check` (`slogic check DIR`), together with the errors of ev
 | `rule.query` | A rule that changes the database, opens a window or asks the user, or calls a function that does. A rule may read the database. |
 | `run.write-before-window` | A block that has changed data and then waits for the result of a window or for the answer to `ask`. |
 | `grid.read-only` | The form lets the user change the rows of a grid, and its query joins tables or does not give the primary key. |
+| `grid.not-supported` | A grid the machine does not run yet: filled from a variable (`grid [Lines] for $rows;`), or `detail … of [Grid]`, rows that belong to a row of another grid. |
 | `rule.not-readonly` | A rule for the value of a field or column the user can change; the form file needs `readonly="true"`. |
 | `name.source-mismatch` | `source` of a lookup names another table than the foreign key of its column. |
 | `name.no-list` | A lookup on a column that has no foreign key, in a form that gives no `source`. |
@@ -134,7 +135,7 @@ is a message for the user, shown as the script wrote it.
 | `run.divide-by-zero` | `/`, `div` or `mod` by zero. |
 | `run.overflow` | A whole number or a date that does not fit. |
 | `run.window` | The window refused to read or to set a property, or the machine was given no date for `today()`. |
-| `run.not-supported` | A part of the language the machine does not run yet: a grid filled from a variable, `detail … of [Grid]` (rows that belong to a row of another grid). Also `login`, `logout` and `user` in a host that does not know who is signed in. |
+| `run.not-supported` | A part of the language the machine does not run yet and the check did not stop. Also `login`, `logout` and `user` in a host that does not know who is signed in. |
 | `run.login` | `login` with an empty key. |
 | `run.library` | A function of a library failed for a reason the user cannot correct; the message names the function and gives its error. A library reports data the user can correct with a code of its own, such as `label.text`. |
 | `run.no-value` | A function of a library needs a value and got an empty one. A message for the user, at the field when the value comes straight from one. |

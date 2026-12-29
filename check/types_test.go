@@ -85,7 +85,7 @@ func TestTypesAccepted(t *testing.T) {
 }
 
 // TestTypes: pomyłki w typach, zmiennych, funkcjach, oknach i regułach dają błąd ze stałym kodem.
-// REQ: TYPE-002, TYPE-003, TYPE-004, TYPE-005, TYPE-006, TYPE-007, TYPE-011, TYPE-012, TYPE-021, TYPE-023
+// REQ: TYPE-002, TYPE-003, TYPE-004, TYPE-005, TYPE-006, TYPE-007, TYPE-011, TYPE-012, TYPE-021, TYPE-023, TYPE-024
 func TestTypes(t *testing.T) {
 	// REQ: NAME-015
 	for body, want := range map[string]string{"save;": "name.no-record", "first;": "name.no-record", "cancel;": ""} {
@@ -197,6 +197,9 @@ func TestTypes(t *testing.T) {
 		"form [W] for @Orders;\ndetail [Lines] for @Two by O1;\n": "",
 		"form [W] for @Orders;\ngrid [Lines] for @Free;\n":        "",
 		"form [W] for @Customers;\ndetail [Lines] for @Orders;\n": "",
+		// what the machine does not run is stopped here, not in front of the user (point 180)
+		"form [W] for @Orders;\ngrid [Lines] for $v;\nlet $v = 1;\n":         "grid.not-supported",
+		"form [W] for @Orders;\ndetail [Lines] for @Two by O1 of [Lines];\n": "grid.not-supported",
 	} {
 		if got := typeCodes(t, typesProgram(header, "")); got != want {
 			t.Errorf("%q:\n  got  %q\n  want %q", header, got, want)
