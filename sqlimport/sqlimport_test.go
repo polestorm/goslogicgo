@@ -347,3 +347,36 @@ func TestDefaultLineBreak(t *testing.T) {
 	}
 	t.Errorf("no note: %+v", res.Notes)
 }
+
+// TestSizes: precyzja, skala i długość, których plik schematu nie przyjmuje, stają się typem, który mieści wartości, z uwagą.
+// REQ: IMP-002, IMP-004
+func TestSizes(t *testing.T) {
+	for _, c := range []struct{ native, want string }{
+		{"numeric(12,2)", "decimal(12,2)"},
+		{"numeric(12)", "decimal(12,0)"},
+		{"numeric(0,0)", "decimal(18,4)"},
+		{"numeric(0)", "decimal(18,4)"},
+		{"numeric(2,4)", "decimal(4,4)"},
+		{"numeric(5,-2)", "decimal(7,0)"},
+		{"numeric(2000000,2)", "decimal(18,4)"},
+		{"varchar(1000000)", "varchar(1000000)"},
+		{"varchar(10485760)", "text"},
+	} {
+		r := &reader{res: &Result{}}
+		col := &Column{Source: "A"}
+		typ, size := typeWords(c.native)
+		r.mapType(&Table{Source: "T"}, col, typ, size)
+		if col.Type != c.want {
+			t.Errorf("%s: %s, want %s", c.native, col.Type, c.want)
+		}
+		same := strings.TrimPrefix(c.native, "numeric") == strings.TrimPrefix(c.want, "decimal") || c.native == c.want || c.native == "numeric(12)"
+		if same != (len(r.res.Notes) == 0) {
+			t.Errorf("%s: notes %+v", c.native, r.res.Notes)
+		}
+		script := "create table T (Id integer primary key, A " + c.native + ");"
+		text := Convert([]byte(script), "postgresql").Schema("sqlite", "a test")
+		if _, problems := schema.Parse([]byte(text), schema.Options{}); len(problems) > 0 {
+			t.Errorf("%s: %v\n%s", c.native, problems[0], text)
+		}
+	}
+}

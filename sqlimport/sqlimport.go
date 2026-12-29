@@ -268,6 +268,25 @@ func (t *Table) column(source string) *Column {
 	return nil
 }
 
+// maxSize to największa liczba w nawiasie typu, jaką czyta plik schematu
+const maxSize = 1000000
+
+// decimalType oddaje typ schematu, który mieści liczby kolumny o tej precyzji i skali. Bazy pozwalają na skalę
+// ujemną (numeric(5,-2)) i większą od precyzji (numeric(2,4)), plik schematu nie.
+func decimalType(precision, scale int) string {
+	if precision < 1 || precision > maxSize || scale > maxSize || scale < -maxSize {
+		return "decimal(18,4)"
+	}
+	if scale < 0 {
+		precision, scale = precision-scale, 0
+	}
+	precision = max(precision, scale)
+	if precision > maxSize {
+		return "decimal(18,4)"
+	}
+	return fmt.Sprintf("decimal(%d,%d)", precision, scale)
+}
+
 // typeWords: słowa, z których może składać się nazwa typu po pierwszym.
 // mapType ustawia typ slogic; false znaczy, że kolumny nie da się przenieść.
 func (r *reader) mapType(t *Table, c *Column, typ string, size []int) bool {
@@ -294,14 +313,18 @@ func (r *reader) mapType(t *Table, c *Column, typ string, size []int) bool {
 			note("bit(%d) becomes int", size[0])
 		}
 	case "decimal", "numeric", "dec", "number":
-		switch {
-		case len(size) == 2:
-			c.Type = fmt.Sprintf("decimal(%d,%d)", size[0], size[1])
-		case len(size) == 1:
-			c.Type = fmt.Sprintf("decimal(%d,0)", size[0])
-		default:
+		if len(size) == 0 || len(size) > 2 {
 			c.Type = "decimal(18,4)"
 			note("%s without a precision becomes decimal(18,4)", base)
+			break
+		}
+		precision, scale := size[0], 0
+		if len(size) == 2 {
+			scale = size[1]
+		}
+		c.Type = decimalType(precision, scale)
+		if c.Type != fmt.Sprintf("decimal(%d,%d)", precision, scale) {
+			note("%s(%d,%d) becomes %s", base, precision, scale, c.Type)
 		}
 	case "money", "smallmoney":
 		c.Type = "decimal(19,4)"
@@ -311,7 +334,9 @@ func (r *reader) mapType(t *Table, c *Column, typ string, size []int) bool {
 	case "char", "character", "nchar", "varchar", "nvarchar", "character varying", "varchar2", "nvarchar2", "bpchar",
 		"national character", "national character varying", "national char", "national varchar":
 		c.Type = "text"
-		if len(size) == 1 && size[0] > 0 {
+		if len(size) == 1 && size[0] > maxSize {
+			note("%s(%d) becomes text", base, size[0])
+		} else if len(size) == 1 && size[0] > 0 {
 			c.Type = fmt.Sprintf("varchar(%d)", size[0])
 		}
 	case "text", "tinytext", "mediumtext", "longtext", "clob", "ntext", "citext", "string", "":
