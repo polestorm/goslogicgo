@@ -1,6 +1,8 @@
 package check
 
 import (
+	"math"
+	"strconv"
 	"strings"
 
 	"github.com/polestorm/goslogicgo/schema"
@@ -11,7 +13,13 @@ func (t *typeCheck) expr(x syntax.Expr) typ {
 	switch x := x.(type) {
 	case *syntax.NumberLit:
 		if x.Decimal {
+			if len(x.Text)-1 > MaxNumberDigits {
+				t.report(x.Pos, ErrNumber, "the number is longer than %d digits", MaxNumberDigits)
+			}
 			return typ{k: kDecimal}
+		}
+		if _, err := strconv.ParseInt(x.Text, 10, 64); err != nil {
+			t.report(x.Pos, ErrNumber, "a whole number goes up to %d; a larger one is a decimal, written with .0", int64(math.MaxInt64))
 		}
 		return typ{k: kInt}
 	case *syntax.StringLit:

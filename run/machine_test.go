@@ -428,6 +428,24 @@ func TestErrors(t *testing.T) {
 	}
 }
 
+// TestFailedCreate: gdy pierwsza wartość zmiennej okna się nie policzy, zmienne są puste, a następne zdarzenie działa.
+// REQ: SAFE-004
+func TestFailedCreate(t *testing.T) {
+	in, w, _ := start(t, `let $a = 1 / 0;
+let $b = 2;
+on click in [Go] { [A] = $a; [B] = $b; [Name] = "ran"; }`, Options{})
+	var e *Error
+	if err := in.Handle("W", "create", nil); !errors.As(err, &e) || e.Code != ErrDivideByZero || e.Pos.Line != 2 {
+		t.Fatalf("create: %v", err)
+	}
+	if err := in.Handle("Go", "click", nil); err != nil {
+		t.Fatal(err)
+	}
+	if w.props["name.value"] != "ran" || w.props["a.value"] != nil || w.props["b.value"] != nil {
+		t.Errorf("%v", w.props)
+	}
+}
+
 // TestLimits: pętla bez końca, rekurencja bez końca i rosnące wartości zatrzymują się na liczonym limicie,
 // zawsze w tym samym miejscu (ADR 0002 K7).
 // REQ: RUN-007

@@ -100,6 +100,7 @@ Reported by package `check` (`slogic check DIR`), together with the errors of ev
 | `name.duplicate-variable` | A variable declared twice in one block; the case of letters does not tell names apart. |
 | `name.no-link` | `detail` rows of a table that has no foreign key to the table of the window, or has several and names none with `by`. |
 | `type.mismatch` | A value of one type where another is needed: in an assignment, an operation, a call, a loop or `fail`. |
+| `type.number` | A number in the script that does not fit: a whole number above 9223372036854775807, or a decimal longer than 200 digits. |
 | `type.narrowing` | A decimal where an int is needed; the message suggests `round(…)` or `div(…, …)`. |
 | `type.condition` | A condition of `if` or `while` that is not true or false. |
 | `type.null-needs-type` | `let $x = null;` without a type. |

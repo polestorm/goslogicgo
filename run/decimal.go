@@ -4,13 +4,14 @@ import (
 	"strings"
 
 	"github.com/polestorm/godecimalgo/decimal"
+	"github.com/polestorm/goslogicgo/check"
 )
 
 // DivisionDecimals is the number of decimal places a division keeps (decision 113).
 const DivisionDecimals = 10
 
 // maxDigits ogranicza długość liczby: wynik dłuższy zatrzymuje uruchomienie błędem run.limit.
-const maxDigits = 200
+const maxDigits = check.MaxNumberDigits
 
 // Decimal is an exact decimal number. The machine keeps its numbers without trailing zeros after the point, so
 // that a number put into a text looks the same however it was computed.

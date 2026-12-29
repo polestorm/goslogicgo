@@ -541,6 +541,13 @@ func (x *exec) event(element, event string, args map[string]any) flow {
 	in := x.in
 	window := strings.EqualFold(element, in.unit.Form.Name)
 	if window && event == "create" {
+		// zmienne istnieją, zanim policzy się pierwszą wartość: okno, którego create się nie udało, może dostać
+		// następne zdarzenie, a funkcja wołana w wartości może czytać zmienną zadeklarowaną niżej
+		for _, d := range in.unit.Tree.Decls {
+			if let, ok := d.(*syntax.LetStmt); ok {
+				in.vars[strings.ToLower(let.Name.Text)] = &variable{}
+			}
+		}
 		for _, d := range in.unit.Tree.Decls {
 			if let, ok := d.(*syntax.LetStmt); ok {
 				x.pos = let.Pos

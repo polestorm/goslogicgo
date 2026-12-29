@@ -59,6 +59,7 @@ const (
 	ErrNoLink            = "name.no-link"            // detail rows of a table with no single foreign key to the window's table
 	ErrTypeMismatch      = "type.mismatch"           // a value of one type where another is needed
 	ErrNarrowing         = "type.narrowing"          // a decimal where an int is needed
+	ErrNumber            = "type.number"             // a number in the script that the machine cannot hold
 	ErrCondition         = "type.condition"          // a condition that is not true or false
 	ErrNullNeedsType     = "type.null-needs-type"    // let $x = null; without a type
 	ErrReturn            = "type.return"             // return that does not fit the function, or a function that may end without one
@@ -86,6 +87,9 @@ type Problem struct {
 
 // String returns "file:line:col: code: message".
 func (p Problem) String() string { return p.File + ":" + p.Error.Error() }
+
+// MaxNumberDigits is the longest number, in digits, that a program may write or compute.
+const MaxNumberDigits = 200
 
 // Options changes how a program is checked.
 type Options struct {
