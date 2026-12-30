@@ -23,6 +23,9 @@ func TestVocabulary(t *testing.T) {
 		if w.Insert != "" && strings.Count(w.Insert, Cursor) != 1 {
 			t.Errorf("word %s: the pattern %q must mark the caret once", w.Name, w.Insert)
 		}
+		if !placesInOrder(w.Insert) {
+			t.Errorf("word %s: the pattern %q has a further place before the caret or an empty one without a mark", w.Name, w.Insert)
+		}
 		if w.Reserved != keywords[w.Name] {
 			t.Errorf("word %s: Reserved does not follow the keyword list", w.Name)
 		}
@@ -80,6 +83,9 @@ func TestVocabulary(t *testing.T) {
 		if e.Doc == "" || len(e.Files) == 0 || strings.Count(e.Insert, Cursor) != 1 || !strings.HasPrefix(e.Insert, e.Name) {
 			t.Errorf("event %q lacks a description, its files or a pattern that starts with its name", e.Name)
 		}
+		if !placesInOrder(e.Insert) {
+			t.Errorf("event %q: the pattern %q has a further place before the caret or an empty one without a mark", e.Name, e.Insert)
+		}
 		when, action, _ := strings.Cut(e.Name, " ")
 		if when != "on" && !isAction(action) {
 			t.Errorf("event %q names no action", e.Name)
@@ -105,4 +111,17 @@ func TestVocabulary(t *testing.T) {
 	if again := Vocab(); again.Words[0].Files[0] == "x" || again.Functions[0].Name == "x" {
 		t.Error("Vocab does not return a copy")
 	}
+}
+
+// placesInOrder reports whether every Next stands after Cursor and no place to fill in is left without a mark.
+func placesInOrder(pattern string) bool {
+	if next := strings.Index(pattern, Next); next >= 0 && next < strings.Index(pattern, Cursor) {
+		return false
+	}
+	for _, empty := range []string{" ;", "$;", "@;", "[]", "()", "  \n"} {
+		if strings.Contains(pattern, empty) {
+			return false
+		}
+	}
+	return true
 }

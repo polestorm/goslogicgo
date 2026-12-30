@@ -64,10 +64,10 @@ func TestModel(t *testing.T) {
 	for _, e := range f.Events() {
 		events[e.Name] = e
 	}
-	if e := events["click"]; len(e.Controls) == 0 || e.Rows || e.Insert != "on click in [|] {\n  \n}" {
+	if e := events["click"]; len(e.Controls) == 0 || e.Rows || e.Insert != "on click in [|] {\n  ‸\n}" {
 		t.Errorf("click: %+v", e)
 	}
-	if e := events["open"]; !form.Has(e.Controls, "Lines") || !form.Has(e.Kinds, "grid") || !e.Rows || e.Insert != "on open in [|] as $row {\n  \n}" {
+	if e := events["open"]; !form.Has(e.Controls, "Lines") || !form.Has(e.Kinds, "grid") || !e.Rows || e.Insert != "on open in [|] as $row {\n  ‸\n}" {
 		t.Errorf("open: %+v", e)
 	}
 	if _, window := events["create"]; window {

@@ -6,6 +6,8 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 
 ## Unreleased
 
+- 2026-12-30: the `Insert` patterns of `syntax.Vocab()` and `form.Form.Events()` mark every place to fill in: `syntax.Cursor` the first
+  one, the new `syntax.Next` (`‸`) the following ones. A tool that inserts a pattern has to remove the new mark or stop at it.
 - 2026-12-30: arrays (decisions 186 to 191): the types `text[]`, `int[]`, `decimal[]` and so on, `let $names: text[];`, `list(…)`,
   `repeated(value, count)`, `$names[1]`, `add … to $names;`, `.count`, `for $name in $names`; `split` and `join`. New codes
   `type.index` and `run.index`.

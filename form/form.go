@@ -76,7 +76,8 @@ type Event struct {
 	Controls []string // the named controls of these kinds, in the order of the file
 	// Rows is set when every one of these controls shows rows, so the block is written with "as $row".
 	Rows bool
-	// Insert is what an editor inserts, with "|" (syntax.Cursor) where the name of the control goes.
+	// Insert is what an editor inserts, with "|" (syntax.Cursor) where the name of the control goes
+	// and "‸" (syntax.Next) in the body.
 	Insert string
 }
 
@@ -110,9 +111,9 @@ func (f *Form) Events() []Event {
 	for i := range out {
 		e := &out[i]
 		e.Rows = rows[strings.ToLower(e.Name)]
-		e.Insert = "on " + e.Name + " in [|] {\n  \n}"
+		e.Insert = "on " + e.Name + " in [|] {\n  ‸\n}"
 		if e.Rows {
-			e.Insert = "on " + e.Name + " in [|] as $row {\n  \n}"
+			e.Insert = "on " + e.Name + " in [|] as $row {\n  ‸\n}"
 		}
 	}
 	return out

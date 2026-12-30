@@ -3,6 +3,10 @@ package syntax
 // Cursor marks, in a Word's Insert pattern, the place where an editor puts the caret after inserting it.
 const Cursor = "|"
 
+// Next marks, in an Insert pattern, a further place to fill in, after Cursor and in the order of the text. An editor
+// goes from one to the next, or removes the marks. The sign does not occur in the language.
+const Next = "‸"
+
 // The kinds of a Word.
 const (
 	WordStatement   = "statement"   // a command inside a block or a function
@@ -29,7 +33,7 @@ type Word struct {
 	Kind     string   // one of the Word… constants
 	Reserved bool     // a keyword: it cannot name a function; other words mean something in one place only
 	Files    []string // where the word may stand: InWindow, InShared, InProgram
-	Insert   string   // what an editor inserts for the construct the word starts, with Cursor; empty: the word itself
+	Insert   string   // what an editor inserts for the construct the word starts, with Cursor and Next; empty: the word itself
 	Doc      string   // one or two sentences
 }
 
@@ -103,13 +107,13 @@ var (
 
 var words = []Word{
 	// statements
-	{Name: "let", Kind: WordStatement, Files: inCode, Insert: "let $| = ;",
+	{Name: "let", Kind: WordStatement, Files: inCode, Insert: "let $| = ‸;",
 		Doc: "Declares a variable. At the top of a window file, outside blocks, it is a variable of the window."},
-	{Name: "if", Kind: WordStatement, Files: inCode, Insert: "if | {\n  \n}",
+	{Name: "if", Kind: WordStatement, Files: inCode, Insert: "if | {\n  ‸\n}",
 		Doc: "Runs the block when the condition is true; else gives the other branch. As an expression it gives a value: if $a { $x } else { $y }."},
 	{Name: "else", Kind: WordClause, Files: inCode, Insert: "else {\n  |\n}",
 		Doc: "The branch of if that runs when the condition is false; else if continues the chain."},
-	{Name: "for", Kind: WordStatement, Files: inCode, Insert: "for $row in | {\n  \n}",
+	{Name: "for", Kind: WordStatement, Files: inCode, Insert: "for $row in | {\n  ‸\n}",
 		Doc: "Repeats the block for every row of a grid or a query, for every control of a container or for every element of an array; for $i = 1 to 10 { … } counts. In form, detail and grid lines it joins the thing on the screen with its data."},
 	{Name: "to", Kind: WordClause, Files: inCode,
 		Doc: "In a counting loop, the last number: for $i = 1 to 10 { … }. In add, the array: add $name to $names;."},
@@ -117,11 +121,11 @@ var words = []Word{
 		Doc: "In a counting loop, how far each turn moves: for $i = 10 to 1 step -1 { … }. Without it, by 1."},
 	{Name: "break", Kind: WordStatement, Files: inCode, Insert: "break;|", Doc: "Leaves the nearest loop."},
 	{Name: "continue", Kind: WordStatement, Files: inCode, Insert: "continue;|", Doc: "Goes to the next turn of the nearest loop."},
-	{Name: "add", Kind: WordStatement, Files: inCode, Insert: "add | to $;",
+	{Name: "add", Kind: WordStatement, Files: inCode, Insert: "add | to $‸;",
 		Doc: "Adds an element at the end of an array: add $row.Name to $names;."},
 	{Name: "in", Kind: WordClause, Files: inCode,
 		Doc: "Names what a loop goes through (for $row in [Lines]) or the control an event belongs to (on click in [Save])."},
-	{Name: "while", Kind: WordStatement, Files: inCode, Insert: "while | {\n  \n}",
+	{Name: "while", Kind: WordStatement, Files: inCode, Insert: "while | {\n  ‸\n}",
 		Doc: "Repeats the block as long as the condition is true."},
 	{Name: "return", Kind: WordStatement, Files: inCode, Insert: "return |;",
 		Doc: "Ends the function and gives its result; in a block it ends the block."},
@@ -133,7 +137,7 @@ var words = []Word{
 		Doc: "Opens a window; the key of the record goes in parentheses: open [ProductForm]($row.Id). As an expression it waits until the window closes and gives its result."},
 	{Name: "close", Kind: WordStatement, Files: inWindow, Insert: "close;|",
 		Doc: "Closes the window. A value after the word is the result the opening window receives: close $row.Id;."},
-	{Name: "fill", Kind: WordStatement, Files: inCode, Insert: "fill | from ;",
+	{Name: "fill", Kind: WordStatement, Files: inCode, Insert: "fill | from ‸;",
 		Doc: "Copies values by name from a row into a row, a group, a panel or the window: fill $row from sql(select Price, Unit …);."},
 	{Name: "ask", Kind: WordValue, Files: inWindow, Insert: "ask \"|\"",
 		Doc: "Asks the user a question in a modal window and gives true or false: if ask \"Delete?\" { … }. A kind may stand before the text (info, warning, error, question); title, answers, yes, no, cancel and skip change the window. With three answers the value is empty when the user cancels."},
@@ -141,27 +145,27 @@ var words = []Word{
 		Doc: "Tells the user something in a modal window with one button: message \"Saved {$n} lines\";. A kind may stand before the text (info, warning, error, question); title, ok and skip change the window. The window shows when the event has finished and its data is saved; after fail it does not show."},
 	{Name: "sql", Kind: WordValue, Files: inCode, Insert: "sql(|)",
 		Doc: "A query in plain SQL, checked against the schema. A select gives rows, one row or one value; insert, update and delete stand as a statement of their own."},
-	{Name: "login", Kind: WordStatement, Files: inAny, Insert: "login | as ;",
+	{Name: "login", Kind: WordStatement, Files: inAny, Insert: "login | as ‸;",
 		Doc: "Records who is signed in: login $u.Id as $u.Name;. In app.slogic, login [LoginWindow]; names the window that asks for it."},
 	{Name: "logout", Kind: WordStatement, Files: inWindow, Insert: "logout;|",
 		Doc: "Signs the user out; after it user.isEmpty is true."},
 
 	// blocks and declarations
-	{Name: "function", Kind: WordBlock, Files: inCode, Insert: "function |(): {\n  \n}",
+	{Name: "function", Kind: WordBlock, Files: inCode, Insert: "function |(‸): ‸ {\n  ‸\n}",
 		Doc: "Declares a function: function gross($net: decimal, $rate: decimal): decimal { … }. A function without a result has no type after the parentheses."},
 	{Name: "rules", Kind: WordBlock, Files: inWindow, Insert: "rules {\n  |\n}",
 		Doc: "Assignments that hold all the time, counted again after every event: [Rate].visible = [Currency] != \"PLN\";. For the rows of a grid: rules in [Lines] as $row { … }."},
-	{Name: "on", Kind: WordBlock, Files: inWindow, Insert: "on | in [] {\n  \n}",
+	{Name: "on", Kind: WordBlock, Files: inWindow, Insert: "on | in [‸] {\n  ‸\n}",
 		Doc: "Handles an event of a control (on click in [Save] { … }) or, without in, of the window (on show { … })."},
-	{Name: "before", Kind: WordBlock, Files: inWindow, Insert: "before | {\n  \n}",
+	{Name: "before", Kind: WordBlock, Files: inWindow, Insert: "before | {\n  ‸\n}",
 		Doc: "Runs before a data action; fail inside it stops the action."},
-	{Name: "after", Kind: WordBlock, Files: inWindow, Insert: "after | {\n  \n}",
+	{Name: "after", Kind: WordBlock, Files: inWindow, Insert: "after | {\n  ‸\n}",
 		Doc: "Runs after a data action that succeeded."},
-	{Name: "form", Kind: WordDeclaration, Files: inWindow, Insert: "form [|] for @ as $record;",
+	{Name: "form", Kind: WordDeclaration, Files: inWindow, Insert: "form [|] for @‸ as $record;",
 		Doc: "The first line of a window file: names the window and, with for, the table whose record it shows. A window without data is form [Name];."},
-	{Name: "detail", Kind: WordDeclaration, Files: inWindow, Insert: "detail [|] for @;",
+	{Name: "detail", Kind: WordDeclaration, Files: inWindow, Insert: "detail [|] for @‸;",
 		Doc: "Binds a grid to the rows of a table that belong to the record of the window; the foreign key of the schema joins them. The rows are saved with the record."},
-	{Name: "grid", Kind: WordDeclaration, Files: inWindow, Insert: "grid [|] for ;",
+	{Name: "grid", Kind: WordDeclaration, Files: inWindow, Insert: "grid [|] for ‸;",
 		Doc: "Binds a grid to a whole table (for @Products) or to a query (for sql(select …))."},
 	{Name: "as", Kind: WordClause, Files: inCode,
 		Doc: "Gives a name: to the record of the window (form … as $record), to the row or control of an event (as $row), to the window being opened (open … as $w { … })."},
