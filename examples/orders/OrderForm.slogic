@@ -1,28 +1,28 @@
-// Master-detail: zamówienie (okno) i jego pozycje (tabela w oknie).
+// Master-detail: an order (the window) and its lines (the table in the window).
 
-// Okno pokazuje jedno zamówienie; tabela [Lines] jego pozycje.
-// Powiązanie (OrderLines.OrderId = Orders.Id) kompilator bierze z klucza obcego w schemacie.
-// To samo jawnie, z nazwanym rekordem okna:
+// The window shows one order; the table [Lines] shows its lines.
+// The compiler takes the relation (OrderLines.OrderId = Orders.Id) from the foreign key in the schema.
+// The same explicitly, with a named record of the window:
 //     form   [OrderForm] for @Orders as $order;
 //     detail [Lines]     for sql(select * from OrderLines where OrderId = $order.Id);
 form   [OrderForm] for @Orders;
 detail [Lines]     for @OrderLines;
 
-// Listy pól „Klient” i „Towar” dają klucze obce ze schematu (CustomerId, ProductId).
+// The foreign keys of the schema (CustomerId, ProductId) give the lists of the fields „Klient” (customer) and „Towar” (product).
 
-// Kolumna „Wartość” nie istnieje w bazie. To reguła dla każdego wiersza siatki: obowiązuje zawsze,
-// a program przelicza ją sam. Reguła może też czytać pola okna, np. przełącznik:
+// The column „Wartość” (value) does not exist in the database. This is a rule for every row of the grid: it always holds,
+// and the program computes it again by itself. A rule can also read fields of the window, e.g. a switch:
 //     $row."Value" = if [PricesGross] { $row.Quantity * $row.Price * 1.23 } else { $row.Quantity * $row.Price };
 rules in [Lines] as $row {
   $row."Value" = $row.Quantity * $row.Price;
 }
 
-// Nowe zamówienie dostaje dzisiejszą datę.
+// A new order gets today's date.
 after new {
   [OrderDate] = today();
 }
 
-// Zapis zamówienia zapisuje też pozycje, w jednej transakcji: najpierw zamówienie, potem wiersze.
+// Saving the order also saves its lines, in one transaction: first the order, then the rows.
 before save {
   if [Lines].count == 0 {
     fail "Zamówienie musi mieć przynajmniej jedną pozycję";
@@ -31,12 +31,12 @@ before save {
 
 after save { close; }
 
-// Wybór towaru podpowiada cenę; użytkownik może ją zmienić.
+// Choosing a product suggests the price; the user can change it.
 on change in [Lines] as $row {
   if $row.ProductId.isSet and $row.Price.isEmpty {
-    // Wiersz o kluczu: w nawiasie stoi klucz, kolumnę klucza zna schemat.
-    // To samo pełnym zapytaniem: sql(select Price from Products where Id = $row.ProductId)
+    // A row with a key: the key stands in the brackets, the schema knows the key column.
+    // The same with a full query: sql(select Price from Products where Id = $row.ProductId)
     $row.Price = @Products($row.ProductId).Price;
-    // Kilka pól naraz: fill $row from sql(select Price, Unit from Products where Id = $row.ProductId);
+    // Several fields at once: fill $row from sql(select Price, Unit from Products where Id = $row.ProductId);
   }
 }

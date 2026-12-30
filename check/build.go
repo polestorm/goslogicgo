@@ -65,7 +65,7 @@ func ReadBuild(dir fs.FS) (Build, []Problem, error) {
 }
 
 var (
-	// ścieżki trafiają do pliku Go i do polecenia go, więc wolno tylko to, co ma prawdziwa ścieżka modułu
+	// the paths go into a Go file and into the go command, so only what a real module path has is allowed
 	packagePath   = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*(\.[a-z0-9][a-z0-9-]*)+(/[A-Za-z0-9_~-][A-Za-z0-9._~-]*)+$`)
 	moduleVersion = regexp.MustCompile(`^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$`)
 	binaryName    = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)

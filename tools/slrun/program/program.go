@@ -26,10 +26,10 @@ import (
 	"modernc.org/sqlite"
 )
 
-// LIKE w SQLite zrównuje wielkość tylko liter a–z; własna funkcja like robi to dla każdego alfabetu,
-// więc „ż” znajduje „Żywność” (ADR 0001 pkt 139). Trzeci argument to znak ucieczki z LIKE … ESCAPE, którym
-// maszyna szuka tekstu wpisanego przez użytkownika; sterownik przyjmuje jedną funkcję na nazwę, więc ta sama
-// obsługuje dwa i trzy argumenty.
+// LIKE in SQLite ignores the case only of the letters a–z; our own function like does it for every alphabet, so "ż"
+// finds „Żywność” (ADR 0001 point 139). The third argument is the escape character from LIKE … ESCAPE, which the
+// machine uses to look for a text typed by the user; the driver accepts one function per name, so the same one
+// handles two and three arguments.
 func init() {
 	sqlite.MustRegisterDeterministicScalarFunction("like", -1, func(_ *sqlite.FunctionContext, args []driver.Value) (driver.Value, error) {
 		if len(args) != 2 && len(args) != 3 {
@@ -108,9 +108,9 @@ type Program struct {
 	Libraries *library.Set
 
 	db      *sql.DB
-	dbName  string // nazwa bazy do komunikatów
-	dbKind  string // silnik otwartej bazy: schemat, który zmienił silnik, otwiera bazę od nowa
-	settled string // stan bazy i schematu, dla którego różnice są już rozstrzygnięte
+	dbName  string // the name of the database for messages
+	dbKind  string // the engine of the open database: a schema that changed its engine opens the database again
+	settled string // the state of the database and the schema for which the differences are already settled
 }
 
 // Build checks the program and returns its application. A program with errors gives an error and no handler.
@@ -141,10 +141,10 @@ func (p *Program) Build() (http.Handler, error) {
 		if loaded.Schema.Dialect != "sqlite" && !p.Servers {
 			return nil, fmt.Errorf("this tool runs SQLite programs, and the schema is for %s", loaded.Schema.Dialect)
 		}
-		// baza zostaje ta sama między budowami; schemat, który zmienił się od ostatniej budowy, jest z nią
-		// porównywany od nowa (ADR 0001 pkt 164)
+		// the database stays the same between builds; a schema that has changed since the last build is compared with it
+		// again (ADR 0001 point 164)
 		if p.db != nil && p.dbKind != loaded.Schema.Dialect {
-			// schemat zmienił silnik między budowami: zapytania dla nowego silnika nie mogą iść do starej bazy
+			// the schema changed its engine between builds: queries for the new engine must not go to the old database
 			p.db.Close()
 			p.db = nil
 		}
@@ -190,7 +190,7 @@ func (p *Program) Build() (http.Handler, error) {
 	}
 	if apart && p.Owner != nil {
 		app.Owner = p.Owner
-		if app.SettingsOwner == nil { // program bez logowania: ustawienia wspólne, nie osobne dla każdego ciasteczka
+		if app.SettingsOwner == nil { // a program without signing in: shared settings, not separate ones for every cookie
 			app.SettingsOwner = func(any) string { return "local" }
 		}
 	}
@@ -203,7 +203,7 @@ func (p *Program) Build() (http.Handler, error) {
 	}
 	if mode == "window" && p.Quit != nil {
 		app.LastPageClosed = func(any) { p.Quit() }
-		// krzyżyk paska aplikacji zamyka okno; odpowiedź musi zdążyć wyjść, zanim proces się skończy
+		// the cross of the application bar closes the window; the answer must get out before the process ends
 		app.QuitCloses = true
 		app.Quit = func(any) { time.Sleep(300 * time.Millisecond); p.Quit() }
 	}
@@ -218,7 +218,7 @@ func (p *Program) Close() {
 	}
 }
 
-// state oddaje odcisk bazy i schematu oraz to, czym się różnią; nil, gdy bazy nie da się przeczytać
+// state returns the fingerprint of the database and the schema, and how they differ; nil when the database cannot be read
 func (p *Program) state(loaded *check.Loaded) (string, *sqldb.Difference) {
 	found, err := sqldb.Compare(context.Background(), p.db, loaded.Schema, loaded.Schema.Dialect)
 	if err != nil {
@@ -237,7 +237,7 @@ func Open(dir string, loaded *check.Loaded) (*sql.DB, error) {
 	return db, err
 }
 
-// open oddaje bazę, nazwę jej pliku i to, czym istniejący plik różni się od schematu
+// open returns the database, the name of its file and how an existing file differs from the schema
 func open(dir string, loaded *check.Loaded) (*sql.DB, string, *sqldb.Difference, error) {
 	name := ""
 	for _, u := range loaded.Units {
@@ -258,9 +258,9 @@ func open(dir string, loaded *check.Loaded) (*sql.DB, string, *sqldb.Difference,
 	if err != nil {
 		return nil, "", nil, err
 	}
-	db.SetMaxOpenConns(1) // jedno połączenie: transakcje okien nie blokują się nawzajem na pliku
+	db.SetMaxOpenConns(1) // one connection: the transactions of windows do not block each other on the file
 	if statErr == nil {
-		// istniejący plik zostaje, jaki jest (pusty dostaje tabele teraz); różnice ze schematem to ostrzeżenie
+		// an existing file stays as it is (an empty one gets its tables now); differences from the schema are a warning
 		_, found, err := Ensure(db, dir, loaded, "sqlite", filepath.Base(path))
 		if err != nil {
 			db.Close()
@@ -269,8 +269,8 @@ func open(dir string, loaded *check.Loaded) (*sql.DB, string, *sqldb.Difference,
 		return db, filepath.Base(path), found, nil
 	}
 	if err := Create(db, dir, loaded); err != nil {
-		// plik założony przed chwilą i niedokończony znika: inaczej następne otwarcie wzięłoby go za gotową
-		// bazę i ruszyło bez danych i bez komunikatu
+		// a file created a moment ago and not finished disappears: otherwise the next opening would take it for a ready
+		// database and start without data and without a message
 		db.Close()
 		for _, suffix := range []string{"", "-journal", "-wal", "-shm"} {
 			os.Remove(path + suffix)

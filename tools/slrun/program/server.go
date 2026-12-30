@@ -24,8 +24,9 @@ import (
 // replaces what the connection file says (ADR 0001, decision 159).
 const PasswordEnv = "SLOGIC_DATABASE_PASSWORD"
 
-// openServer łączy z bazą, którą wskazuje plik połączenia programu. Hasło bierze ze zmiennej środowiska,
-// a gdy jej nie ma, z pliku; hasło zapisane w pliku jawnie zastępuje przy tym zapisem zaszyfrowanym.
+// openServer connects to the database that the connection file of the program names. It takes the password from the
+// environment variable or, when that is not there, from the file; it replaces a plain password in the file with an
+// encrypted one.
 func (p *Program) openServer(loaded *check.Loaded) (*sql.DB, error) {
 	cfg, engine := loaded.Connection, loaded.Schema.Dialect
 	if cfg == nil {
@@ -86,9 +87,9 @@ func (p *Program) openServer(loaded *check.Loaded) (*sql.DB, error) {
 	return db, nil
 }
 
-// tables pilnuje, że baza ma tabele programu. Gdy nie ma żadnej, zakłada je ze schematu i czyta seed.sql, tak
-// jak przy nowym pliku SQLite (ADR 0001 pkt 159). Co się dzieje, gdy tabele są inne niż w schemacie, mówi
-// Program.Schema (pkt 164).
+// tables makes sure that the database has the tables of the program. When there is none, it creates them from the
+// schema and reads seed.sql, as with a new SQLite file (ADR 0001 point 159). What happens when the tables are other
+// than in the schema is said by Program.Schema (point 164).
 func (p *Program) tables(db *sql.DB, loaded *check.Loaded, engine, base string) error {
 	made, found, err := Ensure(db, p.Dir, loaded, engine, base)
 	if err != nil {
@@ -114,9 +115,9 @@ func Ensure(db *sql.DB, dir string, loaded *check.Loaded, engine, name string) (
 	return false, found, nil
 }
 
-// filePassword oddaje hasło z pliku połączenia. Hasło jawne zastępuje w pliku zapisem zaszyfrowanym kluczem
-// maszyny; gdy się to nie uda (brak katalogu ustawień, plik tylko do odczytu), program rusza z hasłem jawnym
-// i ostrzega.
+// filePassword returns the password from the connection file. It replaces a plain password in the file with one
+// encrypted with the key of the machine; when that fails (no settings directory, a read-only file), the program starts
+// with the plain password and gives a warning.
 func (p *Program) filePassword(cfg *connection.Config) (string, error) {
 	if cfg.Pass == "" {
 		return "", nil
@@ -149,7 +150,7 @@ func (p *Program) seal() error {
 	if err != nil || !changed {
 		return err
 	}
-	// najpierw plik obok, potem zamiana: przerwany zapis nie zostawia połowy pliku
+	// first a file next to it, then the replacement: an interrupted write does not leave half a file
 	tmp := path + ".tmp"
 	if err := os.WriteFile(tmp, out, 0o600); err != nil {
 		return err
@@ -161,7 +162,7 @@ func (p *Program) seal() error {
 	return nil
 }
 
-// machineKey czyta klucz maszyny z katalogu ustawień użytkownika; create zakłada go, gdy go nie ma.
+// machineKey reads the key of the machine from the settings directory of the user; create makes it when it is not there.
 func (p *Program) machineKey(create bool) ([]byte, error) {
 	dir := p.KeyDir
 	if dir == "" {
@@ -189,9 +190,9 @@ func (p *Program) machineKey(create bool) ([]byte, error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, err
 	}
-	// Klucz powstaje w pliku tymczasowym i dopiero cały dostaje właściwą nazwę (dowiązanie odmawia, gdy plik
-	// już jest): drugi program startujący w tej samej chwili nie przeczyta klucza w połowie zapisanego,
-	// a przerwany zapis nie zostawi uszkodzonego pliku pod właściwą nazwą.
+	// The key is made in a temporary file and gets its proper name only when it is complete (linking refuses when the
+	// file is already there): a second program starting at the same moment will not read a half-written key, and an
+	// interrupted write will not leave a damaged file under the proper name.
 	tmp, err := os.CreateTemp(dir, "machine.key.*")
 	if err != nil {
 		return nil, err
@@ -210,7 +211,7 @@ func (p *Program) machineKey(create bool) ([]byte, error) {
 	}
 	if err := os.Link(tmp.Name(), path); err != nil {
 		if os.IsExist(err) {
-			return p.machineKey(false) // ktoś był pierwszy: obowiązuje jego klucz
+			return p.machineKey(false) // somebody was first: their key counts
 		}
 		return nil, err
 	}

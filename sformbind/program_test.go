@@ -23,8 +23,8 @@ import (
 	"github.com/polestorm/goslogicgo/syntax"
 )
 
-// TestCalculatorOpens: przykład calculator staje się programem sform, a strona okna ma już wartości
-// policzone przez reguły.
+// TestCalculatorOpens: the example calculator becomes an sform program, and the page of the window already has the values
+// computed by the rules.
 // REQ: RUN-008
 func TestCalculatorOpens(t *testing.T) {
 	dir := os.DirFS("../examples/calculator")
@@ -61,7 +61,8 @@ func TestCalculatorOpens(t *testing.T) {
 	}
 }
 
-// Komunikat maszyny dla użytkownika idzie w języku programu, z nazwami pól; komunikat z fail zostaje, jak jest.
+// A message of the machine for the user goes in the language of the program, with the names of fields; a message from fail
+// stays as it is.
 // REQ: RUN-022
 func TestUserText(t *testing.T) {
 	old := Language
@@ -80,8 +81,8 @@ func TestUserText(t *testing.T) {
 	}
 }
 
-// Dziennik debugowania: jedna linia na zdarzenie, z godziną, elementem w nawiasach, argumentami w stałym
-// porządku i wynikiem odmowy; wartości wiersza siatki w porządku nazw kolumn.
+// The debugging log: one line per event, with the time, the element in brackets, the arguments in a fixed order and the
+// result of a refusal; the values of a grid row in the order of the names of the columns.
 // REQ: RUN-029
 func TestDebugValue(t *testing.T) {
 	for want, v := range map[string]any{
@@ -96,7 +97,7 @@ func TestDebugValue(t *testing.T) {
 			t.Errorf("debugValue(%v) = %s, want %s", v, got, want)
 		}
 	}
-	// odbiornik dostaje wpis jako dane także wtedy, gdy dziennik w oknach jest wyciszony
+	// the receiver gets the entry as data also when the log in the windows is silenced
 	var got []DebugEvent
 	at := time.Date(2026, 12, 20, 12, 55, 12, 100e6, time.UTC)
 	d := &Debug{Now: func() time.Time { return at }, Quiet: true, Sink: func(e DebugEvent) { got = append(got, e) }}
@@ -121,7 +122,7 @@ func TestDebugValue(t *testing.T) {
 	}
 }
 
-// Program ma wszystkie nazwane style sform, nie tylko wygląd podstawowy (ADR 0066 sform).
+// A program has all named styles of sform, not only the basic look (ADR 0066 of sform).
 // REQ: RUN-048
 func TestNamedStyles(t *testing.T) {
 	dir := os.DirFS("../examples/calculator")
@@ -144,8 +145,8 @@ func TestNamedStyles(t *testing.T) {
 	}
 }
 
-// TestFieldPlaces: wartość dziesiętna wpisana do pola ma od razu tyle miejsc, ile pole, więc skrypt i reguły liczą
-// dalej na tym, co widzi użytkownik (pkt 114).
+// TestFieldPlaces: a decimal value typed into a field has at once as many places as the field, so the script and the rules
+// go on computing with what the user sees (point 114).
 // REQ: RUN-050
 func TestFieldPlaces(t *testing.T) {
 	dir := fstest.MapFS{
@@ -181,8 +182,8 @@ on create { let $x = 10 / 3; [A] = $x; [Same] = [A]; [Exact] = $x; }
 	}
 }
 
-// Skrypt wpisuje plik do podglądu, a strona pokazuje go jako obraz z osobnego adresu; komunikat biblioteki idzie
-// w języku programu, gdy biblioteka ma jego tłumaczenie.
+// The script writes a file into a preview, and the page shows it as an image from a separate address; a message of the
+// library goes in the language of the program when the library has its translation.
 // REQ: LIB-010
 func TestFileInTheWindow(t *testing.T) {
 	libraries, err := library.NewSet(label.Library)
@@ -257,7 +258,7 @@ on create {
 	}
 }
 
-// TestLanguages: każdy język, który wolno wpisać w app.slogic, ma teksty maszyny, i odwrotnie.
+// TestLanguages: every language that may be written in app.slogic has the texts of the machine, and the other way round.
 //
 // REQ: NAME-006
 func TestLanguages(t *testing.T) {

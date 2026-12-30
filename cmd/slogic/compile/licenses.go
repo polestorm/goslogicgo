@@ -12,7 +12,7 @@ import (
 	"strings"
 )
 
-// licenseName: LICENSE, LICENSE-3RD-PARTY.md, NOTICE, COPYING, OFL.txt, icons-LICENSE.txt…, ale nie plik w Go.
+// licenseName: LICENSE, LICENSE-3RD-PARTY.md, NOTICE, COPYING, OFL.txt, icons-LICENSE.txt…, but not a Go file.
 var licenseName = regexp.MustCompile(`(?i)^([a-z0-9]+[-_.])*(licen[sc]es?|copying|notice|ofl)([-_.].*)?$`)
 
 // Licenses returns the text of deploy.LicensesFile for the Go program in dir: the licences and notices of Go and of every
@@ -32,7 +32,7 @@ func Licenses(dir string, env []string, flags ...string) ([]byte, error) {
 		return string(out), nil
 	}
 
-	// moduł → katalogi, w których mogą leżeć jego licencje: katalog modułu, pakietów i plików dołączanych do nich
+	// module → directories where its licences can lie: the directory of the module, of its packages and of the files embedded in them
 	dirs := map[string]map[string]bool{}
 	roots := map[string]string{}
 	const format = `{{with .Module}}{{.Path}} {{.Version}}{{"\t"}}{{.Dir}}{{"\t"}}{{$.Dir}}{{range $.EmbedFiles}}{{"\t"}}{{.}}{{end}}{{end}}`
@@ -61,7 +61,7 @@ func Licenses(dir string, env []string, flags ...string) ([]byte, error) {
 
 	type entry struct {
 		modules []string
-		name    string // ścieżka pliku w module, u pierwszego modułu
+		name    string // the path of the file in the module, at the first module
 		text    string
 	}
 	var entries []*entry
@@ -112,7 +112,7 @@ func Licenses(dir string, env []string, flags ...string) ([]byte, error) {
 	goRoot = strings.TrimSpace(goRoot)
 	goModule := "Go " + strings.TrimPrefix(strings.TrimSpace(goVersion), "go") + " (the standard library)"
 	found := false
-	for _, d := range []string{goRoot, filepath.Dir(goRoot)} { // Homebrew trzyma licencję katalog wyżej
+	for _, d := range []string{goRoot, filepath.Dir(goRoot)} { // Homebrew keeps the licence one directory up
 		if src, err := os.ReadFile(filepath.Join(d, "LICENSE")); err == nil {
 			add(goModule, "LICENSE", string(src))
 			found = true
@@ -122,7 +122,7 @@ func Licenses(dir string, env []string, flags ...string) ([]byte, error) {
 
 	var modules, without []string
 	if !found {
-		without = append(without, goModule+": https://go.dev/LICENSE") // niektóre pakiety systemowe go nie mają
+		without = append(without, goModule+": https://go.dev/LICENSE") // some system packages do not have it
 	}
 	for m := range dirs {
 		modules = append(modules, m)
@@ -166,10 +166,11 @@ func Licenses(dir string, env []string, flags ...string) ([]byte, error) {
 	return []byte(b.String()), nil
 }
 
-// parentModule zwraca katalog modułu głównego repozytorium, w którym leży moduł module z katalogu dir, albo "".
-// Moduł pobrany z sieci ma licencję repozytorium u siebie (dokłada ją Go), a moduł z dysku tylko katalog wyżej.
+// parentModule returns the directory of the main module of the repository that holds the module module from the
+// directory dir, or "". A module taken from the network has the licence of the repository inside it (Go adds it), a
+// module on the disk only one directory up.
 func parentModule(module, dir string) string {
-	for strings.Count(module, "/") > 2 { // gospodarz/właściciel/repozytorium
+	for strings.Count(module, "/") > 2 { // host/owner/repository
 		module, dir = path.Dir(module), filepath.Dir(dir)
 		src, err := os.ReadFile(filepath.Join(dir, "go.mod"))
 		if err == nil && slices.Contains(strings.Fields(string(src)), module) && strings.HasPrefix(strings.TrimSpace(string(src)), "module") {

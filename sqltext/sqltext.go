@@ -161,10 +161,10 @@ func RenderExact(query syntax.Query, d Dialect, s *schema.Schema, exact []int) (
 	return Text{SQL: r.b.String(), Params: r.params}, nil
 }
 
-// stored pisze wartość, którą insert albo update zapisuje w kolumnie: sama wartość skryptu zostaje pusta,
-// gdy jest pusta; w wyrażeniu obowiązuje już reguła z pkt 135. Liczba dziesiętna ma w kolumnie najwyżej tyle
-// miejsc, ile kolumna (pkt 114): wartość skryptu zaokrągla maszyna, a wyrażenie baza; SQLite nie robi tego sam,
-// bo decimal(12,2) jest dla niego tylko nazwą.
+// stored writes the value that insert or update saves in a column: a value of the script alone stays empty when it is
+// empty; in an expression the rule of point 135 already applies. A decimal number has in a column at most as many places as
+// the column (point 114): the machine rounds a value of the script, and the database an expression; SQLite does not do it
+// by itself, because decimal(12,2) is only a name for it.
 func (r *renderer) stored(n syntax.SQLNode, t *schema.Table, column string) {
 	_, r.storing = n.(*syntax.SQLValue)
 	r.emptyText, r.into = false, nil
@@ -183,31 +183,31 @@ func (r *renderer) stored(n syntax.SQLNode, t *schema.Table, column string) {
 	r.storing, r.emptyText, r.into = false, false, nil
 }
 
-// source to tabela widoczna w zapytaniu pod nazwą albo aliasem.
+// source is a table visible in the query under its name or alias.
 type source struct {
-	name  string // nazwa, pod którą zapytanie ją widzi, w pisowni z deklaracji
+	name  string // the name under which the query sees it, in the spelling of the declaration
 	table *schema.Table
 }
 
 type renderer struct {
-	storing   bool           // pisana jest wartość zapisywana wprost w kolumnie
-	emptyText bool           // jej kolumna to tekst not null
-	into      *schema.Column // kolumna, do której trafia zapisywana wartość
+	storing   bool           // a value saved directly in a column is being written
+	emptyText bool           // its column is a text not null
+	into      *schema.Column // the column that receives the saved value
 	d         Dialect
 	schema    *schema.Schema
 	b         strings.Builder
 	params    []Param
-	sources   []source // tabele bieżącego zapytania i zapytań zewnętrznych
-	aliases   []string // aliasy kolumn w pisowni z deklaracji
-	// Wyrażenia aliasów (równolegle do aliases) i znak, że renderer pisze HAVING: tam alias z listy select
-	// zastępuje jego wyrażenie, bo PostgreSQL nie zna aliasów w HAVING.
+	sources   []source // the tables of the current query and of the outer queries
+	aliases   []string // aliases of columns in the spelling of the declaration
+	// The expressions of the aliases (parallel to aliases) and the mark that the renderer is writing HAVING: there an alias
+	// from the select list is replaced by its expression, because PostgreSQL does not know aliases in HAVING.
 	aliasExprs []syntax.SQLNode
 	having     bool
-	exact      map[int]bool // parametry niosące liczbę dziesiętną jako tekst (RenderExact)
-	// asText: wartości stojące tam, gdzie zapytanie chce tekstu (argument funkcji tekstowej, like, ||); takiej
-	// rzutowanie na liczbę by szkodziło: upper(numeric) nie istnieje w PostgreSQL, a MySQL dopisałby zera
+	exact      map[int]bool // parameters that carry a decimal number as text (RenderExact)
+	// asText: values that stand where the query wants a text (an argument of a text function, like, ||); a cast to a number
+	// would harm such a value: upper(numeric) does not exist in PostgreSQL, and MySQL would add zeros
 	asText    map[*syntax.SQLValue]bool
-	plainText bool // pisany właśnie parametr jest taką wartością
+	plainText bool // the parameter being written is such a value
 }
 
 func (r *renderer) fail(format string, args ...any) {
@@ -226,7 +226,7 @@ func (r *renderer) sep(i int) {
 	}
 }
 
-// ident zapisuje nazwę w cudzysłowie silnika; znak cudzysłowu w nazwie jest podwajany.
+// ident writes a name in the quotes of the engine; a quote character in the name is doubled.
 func (r *renderer) ident(name string) string {
 	if r.d == MySQL {
 		return "`" + strings.ReplaceAll(name, "`", "``") + "`"
@@ -234,7 +234,7 @@ func (r *renderer) ident(name string) string {
 	return `"` + strings.ReplaceAll(name, `"`, `""`) + `"`
 }
 
-// table: nazwa tabeli w pisowni ze schematu.
+// table: the name of a table in the spelling of the schema.
 func (r *renderer) table(name syntax.Name) string {
 	if r.schema != nil {
 		if t := r.schema.Table(name.Text); t != nil {
@@ -253,7 +253,7 @@ func columnName(t *schema.Table, name string) string {
 	return name
 }
 
-// push dodaje tabelę do widocznych i zwraca jej opis ze schematu.
+// push adds a table to the visible ones and returns its description from the schema.
 func (r *renderer) push(src syntax.TableSource) *schema.Table {
 	var t *schema.Table
 	if r.schema != nil {
@@ -270,7 +270,7 @@ func (r *renderer) push(src syntax.TableSource) *schema.Table {
 	return t
 }
 
-// text zaznacza wartości ze skryptu, które stoją wprost (także w nawiasie) w miejscu na tekst.
+// text marks the values from the script that stand directly (also in brackets) in a place for a text.
 func (r *renderer) text(nodes ...syntax.SQLNode) {
 	for _, n := range nodes {
 		for {
@@ -301,7 +301,7 @@ func (r *renderer) param(p Param) {
 		r.w("?")
 	}
 	if cast {
-		// skala jak w dzieleniu (pkt 113)
+		// the scale as in division (point 113)
 		r.w(map[Dialect]string{MySQL: " AS DECIMAL(65,10))", PostgreSQL: " AS NUMERIC)"}[r.d])
 	}
 }
@@ -393,7 +393,7 @@ func (r *renderer) sel(q *syntax.SelectQuery) {
 	r.sources, r.aliases, r.aliasExprs = r.sources[:outer], r.aliases[:outerAliases], r.aliasExprs[:outerAliases]
 }
 
-// aliased zwraca wyrażenie aliasu z listy select, gdy nazwa bez tabeli nie jest kolumną żadnego źródła.
+// aliased returns the expression of an alias from the select list when a name without a table is not a column of any source.
 func (r *renderer) aliased(c *syntax.SQLColumn) syntax.SQLNode {
 	if c.Table != nil {
 		return nil
@@ -409,7 +409,7 @@ func (r *renderer) aliased(c *syntax.SQLColumn) syntax.SQLNode {
 	return nil
 }
 
-// sourceName: nazwa tabeli albo aliasu w pisowni z deklaracji.
+// sourceName: the name of a table or an alias in the spelling of the declaration.
 func (r *renderer) sourceName(name string) string {
 	for i := len(r.sources) - 1; i >= 0; i-- {
 		if strings.EqualFold(r.sources[i].name, name) {
@@ -419,7 +419,7 @@ func (r *renderer) sourceName(name string) string {
 	return name
 }
 
-// column: kolumna w pisowni ze schematu i jej typ, gdy jest znany.
+// column: a column in the spelling of the schema and its type, when it is known.
 func (r *renderer) column(c *syntax.SQLColumn) (string, *schema.Column) {
 	for i := len(r.sources) - 1; i >= 0; i-- {
 		s := r.sources[i]
@@ -445,7 +445,7 @@ func (r *renderer) node(n syntax.SQLNode) {
 	case *syntax.SQLColumn:
 		if r.having {
 			if x := r.aliased(n); x != nil {
-				r.having = false // wyrażenie aliasu czyta już tylko kolumny źródeł
+				r.having = false // the expression of an alias reads only the columns of the sources
 				r.w("(")
 				r.node(x)
 				r.w(")")
@@ -525,9 +525,9 @@ func (r *renderer) node(n syntax.SQLNode) {
 		if n.Not {
 			r.w(" NOT")
 		}
-		// like nie patrzy na wielkość liter, ale rozróżnia litery ze znakami (pkt 139, 158): PostgreSQL ma na
-		// to ILIKE, SQLite potrzebuje funkcji like od programu (sqldb.Like), a MySQL dostaje porównywanie
-		// wprost, bo domyślne zrównuje „ń” z „n” albo, w bazie rozróżniającej wielkość liter, „A” z „a” nie
+		// like ignores upper and lower case, but tells apart letters with diacritics (points 139, 158): PostgreSQL has ILIKE for
+		// it, SQLite needs the function like from the program (sqldb.Like), and MySQL gets the comparison explicitly, because the
+		// default one treats "ń" and "n" as equal or, in a case-sensitive database, does not treat "A" and "a" as equal
 		if r.d == PostgreSQL {
 			r.w(" ILIKE ")
 		} else {
@@ -571,7 +571,7 @@ func (r *renderer) node(n syntax.SQLNode) {
 func (r *renderer) literal(n *syntax.SQLLiteral) {
 	switch n.Kind {
 	case "number":
-		// tylko cyfry i jedna kropka: nic innego nie trafia do tekstu zapytania
+		// only digits and one point: nothing else reaches the text of the query
 		dots := 0
 		for _, c := range n.Text {
 			if c == '.' {
@@ -629,12 +629,12 @@ func (r *renderer) binary(n *syntax.SQLBinary) {
 		r.w(")")
 		return
 	case "/":
-		// dzielenie zawsze dziesiętne, 10 miejsc po przecinku (pkt 112 i 113)
+		// division is always decimal, 10 places after the point (points 112 and 113)
 		r.w("ROUND(CAST(")
 		r.node(n.X)
 		r.w(map[Dialect]string{SQLite: " AS REAL) / ", MySQL: " AS DECIMAL(38,10)) / ", PostgreSQL: " AS NUMERIC) / "}[r.d])
-		// dzielenie przez zero daje wszędzie pustą wartość (pkt 175), jak w SQLite: PostgreSQL przerywał
-		// zapytanie zawsze, a MySQL w trybie ścisłym przy zapisie
+		// division by zero gives an empty value everywhere (point 175), as in SQLite: PostgreSQL always interrupted the query,
+		// and MySQL did so in strict mode when writing
 		switch r.d {
 		case MySQL:
 			r.w("NULLIF(")
@@ -662,7 +662,7 @@ func (r *renderer) binary(n *syntax.SQLBinary) {
 	r.w(")")
 }
 
-// empty: „puste w dowolnej postaci” (pkt 88): NULL, a dla kolumny tekstowej także pusty tekst.
+// empty: "empty in any form" (point 88): NULL, and for a text column also an empty text.
 func (r *renderer) empty(n *syntax.SQLEmpty) {
 	name, col := r.column(n.Column)
 	ref := r.ident(name)
@@ -709,11 +709,11 @@ func (r *renderer) cast(n *syntax.SQLCast) {
 	}
 	switch kind := strings.ToLower(n.Type.Text); {
 	case kind == "bool":
-		// prawda to każda liczba różna od zera. CAST AS UNSIGNED w MySQL zawijał liczby ujemne, CAST AS INTEGER
-		// w SQLite zostawiał liczbę, a nie 0 albo 1, a CAST AS BOOLEAN w PostgreSQL nie przyjmuje bigint.
+		// true is every number other than zero. CAST AS UNSIGNED in MySQL wrapped negative numbers around, CAST AS INTEGER in
+		// SQLite left the number and not 0 or 1, and CAST AS BOOLEAN in PostgreSQL does not accept bigint.
 		if c, ok := n.X.(*syntax.SQLColumn); ok {
 			if _, col := r.column(c); col != nil && col.Type.Kind == schema.Bool {
-				r.node(n.X) // kolumna jest już wartością logiczną
+				r.node(n.X) // the column is already a logical value
 				return
 			}
 		}
@@ -728,7 +728,7 @@ func (r *renderer) cast(n *syntax.SQLCast) {
 		r.w(") <> 0)")
 		return
 	case kind == "date" && r.d == SQLite:
-		// CAST AS TEXT zostawiłby godzinę; DATE ucina ją tak jak CAST AS DATE w pozostałych silnikach
+		// CAST AS TEXT would leave the time; DATE cuts it off as CAST AS DATE does in the other engines
 		r.w("DATE(")
 		r.node(n.X)
 		r.w(")")

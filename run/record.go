@@ -11,15 +11,15 @@ import (
 	"github.com/polestorm/goslogicgo/syntax"
 )
 
-// record to wartość „rekord okna”: $record z wiersza form.
+// record is the value "the record of the window": $record from the form line.
 type record struct{}
 
-// windowRef to inne okno, nazwane blokiem „as $w { … }”.
+// windowRef is another window, named by the block "as $w { … }".
 type windowRef struct {
 	host Window
 }
 
-// keyOf zamienia argument otwarcia okna na wartości klucza.
+// keyOf turns the argument a window is opened with into the values of the key.
 func keyOf(arg any) []any {
 	switch a := arg.(type) {
 	case nil:
@@ -34,7 +34,7 @@ func keyOf(arg any) []any {
 	return []any{fromHost(arg)}
 }
 
-// field: kontrolka z wartością o nazwie kolumny albo nil.
+// field: the control with a value that has the name of the column, or nil.
 func (in *Instance) field(column string) *form.Control {
 	ctl := in.unit.Form.Control(column)
 	if ctl == nil {
@@ -46,7 +46,7 @@ func (in *Instance) field(column string) *form.Control {
 	return ctl
 }
 
-// load ustawia rekord okna przy otwarciu: wczytany po kluczu albo nowy (pkt 129).
+// load sets the record of the window when it opens: loaded by its key, or new (point 129).
 func (x *exec) load(key []any) flow {
 	in := x.in
 	if in.table == nil {
@@ -65,7 +65,7 @@ func (x *exec) load(key []any) flow {
 	return flowNext
 }
 
-// remember zapamiętuje rekord taki, jaki przyszedł z bazy, do porównania przy zapisie (pkt 142).
+// remember keeps the record as it came from the database, to compare it when saving (point 142).
 func (in *Instance) remember() {
 	in.allDirty = true // a rule may read .old or .changed, and no field says that they are different now
 	in.loaded = make(map[string]any, len(in.rec.vals))
@@ -74,9 +74,9 @@ func (in *Instance) remember() {
 	}
 }
 
-// unchanged sprawdza przed zapisem albo usunięciem, że rekordu nikt nie zmienił od wczytania: czyta go
-// ponownie w transakcji zdarzenia i porównuje kolumna po kolumnie (pkt 142). Oddaje fałsz, gdy rekordu już
-// nie ma; gdy się różni, zatrzymuje zdarzenie komunikatem z nazwami zmienionych pól.
+// unchanged checks before a save or a delete that nobody has changed the record since it was loaded: it reads the
+// record again in the transaction of the event and compares column by column (point 142). It gives false when the
+// record is gone; when it differs, it stops the event with a message that names the changed fields.
 func (x *exec) unchanged() bool {
 	in := x.in
 	return x.unchangedSince(in.table, x.key(),
@@ -89,8 +89,8 @@ func (x *exec) unchanged() bool {
 		})
 }
 
-// reading kończy czytanie danych dla okna (strona siatki, podpowiedzi pola wyboru); wołane przez defer. Zamyka
-// transakcję bez zapisu, a zatrzymanie maszyny zamienia na błąd: clear zeruje wtedy wyniki.
+// reading ends reading data for the window (a page of a grid, suggestions of a lookup field); called by defer. It
+// closes the transaction without saving, and turns a stop of the machine into an error: clear then resets the results.
 func (in *Instance) reading(err *error, clear func()) {
 	in.end(false)
 	if r := recover(); r != nil {
@@ -103,9 +103,9 @@ func (in *Instance) reading(err *error, clear func()) {
 	}
 }
 
-// unchangedSince czyta wiersz ponownie po kluczu, z blokadą, i porównuje z tym, co okno o nim wie: read daje
-// wartość kolumny i znak, czy okno ją zna, label nazwę kolumny dla użytkownika. Różnica zatrzymuje zdarzenie
-// konfliktem z nazwami kolumn; false znaczy, że wiersza już nie ma.
+// unchangedSince reads a row again by its key, with a lock, and compares it with what the window knows about it: read
+// gives the value of a column and whether the window knows it, label the name of the column for the user. A difference
+// stops the event with a conflict that names the columns; false means that the row is gone.
 func (x *exec) unchangedSince(t *schema.Table, key []any, read func(name string) (any, bool), label func(name string) string) bool {
 	now := x.byKeyLocked(t, key, true)
 	if now == nil {
@@ -125,7 +125,7 @@ func (x *exec) unchangedSince(t *schema.Table, key []any, read func(name string)
 	return true
 }
 
-// blank zaczyna nowy rekord i woła „after new”.
+// blank starts a new record and calls "after new".
 func (x *exec) blank() flow {
 	in := x.in
 	in.rec, in.isNew = &row{vals: map[string]any{}}, true
@@ -134,7 +134,7 @@ func (x *exec) blank() flow {
 	}
 	x.show()
 	f := x.handlers("after", "new", "", nil)
-	// stan po „after new” to punkt odniesienia dla pytania, czy okno ma niezapisane zmiany
+	// the state after "after new" is the reference point for the question whether the window has unsaved changes
 	in.loaded, in.allDirty = map[string]any{}, true
 	for _, c := range in.table.Columns {
 		in.loaded[strings.ToLower(c.Name.Text)] = x.recordGet(c.Name.Text)
@@ -142,7 +142,7 @@ func (x *exec) blank() flow {
 	return f
 }
 
-// show wpisuje wartości rekordu w pola okna.
+// show puts the values of the record into the fields of the window.
 func (x *exec) show() {
 	in := x.in
 	for _, c := range in.table.Columns {
@@ -152,7 +152,8 @@ func (x *exec) show() {
 	}
 }
 
-// recordGet czyta kolumnę rekordu okna: z pola, gdy kolumna je ma, inaczej z wartości rekordu (pkt 130).
+// recordGet reads a column of the window's record: from the field when the column has one, otherwise from the values of
+// the record (point 130).
 func (x *exec) recordGet(name string) any {
 	in := x.in
 	c := in.table.Column(name)
@@ -178,8 +179,8 @@ func (x *exec) recordSet(name string, v any) {
 	in.rec.vals[strings.ToLower(c.Name.Text)] = v
 }
 
-// toColumn dopasowuje wartość z pola do typu kolumny: pole liczbowe oddaje liczbę dziesiętną także dla
-// kolumny całkowitej, a kolumna dziesiętna dostaje najwyżej tyle miejsc, ile ma (pkt 114).
+// toColumn fits a value from a field to the type of the column: a number field gives a decimal number also for a
+// whole-number column, and a decimal column gets at most as many places as it has (point 114).
 func toColumn(v any, c *schema.Column) any {
 	if d, ok := v.(Decimal); ok && c.Type.Kind == schema.Decimal && d.Scale() > c.Type.Scale {
 		return round(d, c.Type.Scale)
@@ -195,7 +196,7 @@ func toColumn(v any, c *schema.Column) any {
 	return v
 }
 
-// key: wartości klucza głównego rekordu okna.
+// key: the values of the primary key of the window's record.
 func (x *exec) key() []any {
 	in := x.in
 	out := make([]any, len(in.table.PrimaryKey))
@@ -205,7 +206,7 @@ func (x *exec) key() []any {
 	return out
 }
 
-// action wykonuje czynność standardową z blokami before i after.
+// action runs a standard action with its before and after blocks.
 func (x *exec) action(name string) flow {
 	in := x.in
 	if name == "cancel" {
@@ -237,7 +238,7 @@ func (x *exec) action(name string) flow {
 					v = old // an untouched field leaves NULL, '' and false in the database as they were (point 56)
 				}
 				if v == nil && c.NotNull && c.Type.Kind == schema.Text {
-					v = "" // pusty tekst w kolumnie not null idzie do bazy jako '' (spec, rozdz. 12)
+					v = "" // an empty text in a not null column goes to the database as '' (spec, chapter 12)
 				}
 				args = append(args, m.toDB(toColumn(v, c)))
 				sets = append(sets, m.quote(c.Name.Text)+" = "+m.hole(len(args)))
@@ -249,7 +250,7 @@ func (x *exec) action(name string) flow {
 			}
 		}
 		in.wrote = true
-		// rekord po zapisie czytamy z bazy: klucz nadany przez bazę i wartości domyślne
+		// after saving we read the record from the database: the key given by the database and the default values
 		key := make([]any, len(in.table.PrimaryKey))
 		for i, c := range in.table.PrimaryKey {
 			key[i] = x.recordGet(c.Name.Text)
@@ -268,7 +269,8 @@ func (x *exec) action(name string) flow {
 		if f := x.handlers("before", "delete", "", nil); f != flowNext {
 			return f
 		}
-		// rekord, który ktoś już usunął, nie ma czego usuwać; zmieniony przez kogoś innego zatrzymuje
+		// with a record someone has already deleted there is nothing to delete; one changed by someone else stops the
+		// event
 		if !in.isNew && x.unchanged() {
 			where, args := m.keyWhere(in.table, in.rec.key(in.table), 0)
 			if _, err := x.tx().Exec("DELETE FROM "+m.quote(in.table.Name.Text)+" WHERE "+where, args); err != nil {
@@ -280,7 +282,7 @@ func (x *exec) action(name string) flow {
 			return f
 		}
 		x.result = nil
-		return flowClose // rekordu już nie ma, więc okno nie ma czego pokazywać
+		return flowClose // the record is gone, so the window has nothing to show
 	case "new":
 		return x.blank()
 	case "first", "prior", "next", "last":
@@ -290,15 +292,15 @@ func (x *exec) action(name string) flow {
 	return flowNext
 }
 
-// move przechodzi do innego rekordu tabeli okna w kolejności klucza głównego (pkt 154). Na końcu tabeli
-// okno zostaje na swoim rekordzie; z niezapisanymi zmianami czynność jest odmawiana.
+// move goes to another record of the window's table in the order of the primary key (point 154). At the end of the
+// table the window stays on its record; with unsaved changes the action is refused.
 func (x *exec) move(name string) flow {
 	in, m := x.in, x.in.m
 	if f := x.handlers("before", name, "", nil); f != flowNext {
 		return f
 	}
 	if x.changed() && in.autosave {
-		// zwykły save, z before i after: odmowa albo close z after save kończy także przejście
+		// an ordinary save, with before and after: a refusal, or a close from after save, ends the move too
 		if f := x.action("save"); f != flowNext {
 			return f
 		}
@@ -306,7 +308,7 @@ func (x *exec) move(name string) flow {
 	if x.changed() {
 		panic(stopped{&UserError{Code: ErrUnsaved, Text: "the window has changes that were not saved; save or cancel them first"}})
 	}
-	// nowy rekord nie ma miejsca w tabeli: „prior” idzie od końca, „next” nie ma dokąd
+	// a new record has no place in the table: "prior" goes from the end, "next" has nowhere to go
 	if in.isNew {
 		switch name {
 		case "next":
@@ -320,7 +322,7 @@ func (x *exec) move(name string) flow {
 	b.WriteString("SELECT * FROM " + m.quote(in.table.Name.Text))
 	down := name == "prior" || name == "last"
 	if name == "prior" || name == "next" {
-		// klucz z kilku kolumn porównujemy kolumna po kolumnie: (a > ?) or (a = ? and b > ?) …
+		// we compare a key of several columns column by column: (a > ?) or (a = ? and b > ?) …
 		op, key := " > ", x.key()
 		if down {
 			op = " < "
@@ -358,7 +360,7 @@ func (x *exec) move(name string) flow {
 	in.rec, in.isNew = rows[0], false
 	in.remember()
 	x.show()
-	// siatki detail czytają wiersze nowego rekordu
+	// the detail grids read the rows of the new record
 	for _, d := range in.unit.Tree.Decls {
 		if bind, ok := d.(*syntax.BindDecl); ok && bind.Detail {
 			delete(in.details, strings.ToLower(bind.Name.Text))
@@ -370,8 +372,8 @@ func (x *exec) move(name string) flow {
 	return x.handlers("after", name, "", nil)
 }
 
-// changed mówi, czy okno ma niezapisane zmiany: pole rekordu inne niż wczytane albo zmienione wiersze siatki
-// detail. Nowy rekord liczy się jako zmieniony, gdy ma wiersze albo pole inne niż po „after new”.
+// changed says whether the window has unsaved changes: a field of the record other than loaded, or changed rows of a
+// detail grid. A new record counts as changed when it has rows, or a field other than after "after new".
 func (x *exec) changed() bool {
 	in := x.in
 	for _, c := range in.table.Columns {
@@ -400,7 +402,7 @@ func (x *exec) changed() bool {
 	return false
 }
 
-// open otwiera inne okno programu; z wait czeka na jego wynik.
+// open opens another window of the program; with wait it waits for its result.
 func (x *exec) open(window syntax.Name, key []syntax.Expr, isNew bool, as *syntax.Name, body *syntax.Block, wait bool) any {
 	in := x.in
 	unit := in.m.window(window.Text)
@@ -415,8 +417,8 @@ func (x *exec) open(window syntax.Name, key []syntax.Expr, isNew bool, as *synta
 		}
 	}
 	x.pos = window.Pos
-	// drugie okno ma własną transakcję, więc ta kończy się przed jego otwarciem; sprawdzanie nie pozwala
-	// zmienić danych przed oknem, na które blok czeka (pkt 133)
+	// the other window has its own transaction, so this one ends before it opens; the check does not allow changing
+	// data before a window the block waits for (point 133)
 	if err := in.end(true); err != nil {
 		x.fail(ErrDatabase, "%v", err)
 	}
@@ -433,7 +435,7 @@ func (x *exec) open(window syntax.Name, key []syntax.Expr, isNew bool, as *synta
 		return in.end(true)
 	}
 	result, err := in.host.Open(unit.Form.Name, arg, prepare, wait)
-	// okno, na które blok czekał, mogło zmienić dane: reguły czytające bazę policzą się od nowa
+	// the window the block waited for may have changed data: the rules that read the database are counted again
 	in.dbDirty = true
 	if err != nil {
 		if _, user := err.(*UserError); user {
@@ -444,8 +446,8 @@ func (x *exec) open(window syntax.Name, key []syntax.Expr, isNew bool, as *synta
 	return fromHost(result)
 }
 
-// ask zadaje pytanie i czeka na odpowiedź (pkt 146). Transakcja kończy się przed pytaniem, tak jak przed oknem,
-// na które blok czeka: sprawdzanie nie pozwala zmienić danych przed pytaniem.
+// ask asks a question and waits for the answer (point 146). The transaction ends before the question, as before a
+// window the block waits for: the check does not allow changing data before a question.
 func (x *exec) ask(e *syntax.AskExpr) any {
 	in := x.in
 	q := Question{Kind: e.Kind.Text, Text: text(x.eval(e.Text)), Answers: e.Answers.Text}
@@ -482,13 +484,13 @@ func (x *exec) ask(e *syntax.AskExpr) any {
 		panic(stopped{x.host(e.Pos, err)})
 	}
 	if answer == Cancel && e.Three() {
-		return nil // pytanie z trzema odpowiedziami: anulowanie to wartość pusta (pkt 162)
+		return nil // a question with three answers: cancelling is an empty value (point 162)
 	}
 	return answer == Yes
 }
 
-// askKey: tekst pytania tak, jak stoi w skrypcie, z {} w miejscu wstawek. Zgoda „nie pytaj więcej” dotyczy
-// pytania, a nie wartości, które akurat w nim stały.
+// askKey: the text of the question as it stands in the script, with {} in place of the insertions. The consent "do not
+// ask again" concerns the question, not the values that happened to stand in it.
 func askKey(s *syntax.StringLit) string {
 	var b strings.Builder
 	for _, p := range s.Parts {
@@ -501,7 +503,7 @@ func askKey(s *syntax.StringLit) string {
 	return b.String()
 }
 
-// tableRow czyta @Tabela(klucz).
+// tableRow reads @Table(key).
 func (x *exec) tableRow(e *syntax.TableRef) any {
 	x.pos = e.Name.Pos
 	s := x.in.m.prog.Schema
@@ -522,7 +524,7 @@ func (x *exec) tableRow(e *syntax.TableRef) any {
 	return nil
 }
 
-// gridRow: wiersz siatki, którego dotyczy zdarzenie.
+// gridRow: the row of the grid the event concerns.
 func (x *exec) gridRow(grid string, args map[string]any) any {
 	key, _ := args["row"].(string)
 	if r := x.in.shown[strings.ToLower(grid)][key]; r != nil {
@@ -581,7 +583,7 @@ func (in *Instance) Rows(grid string, q RowsQuery) (rows []GridRow, total int, e
 		return rows, total, nil
 	}
 	m := in.m
-	var inner, unordered string // unordered: zapytanie autora bez jego order by; puste, gdy takiego nie ma
+	var inner, unordered string // unordered: the author's query without its order by; empty when there is no such query
 	var args, unorderedArgs []any
 	var kinds map[string]schema.Kind
 	var table *schema.Table
@@ -614,8 +616,8 @@ func (in *Instance) Rows(grid string, q RowsQuery) (rows []GridRow, total int, e
 			x.fail(ErrDatabase, "%v", rerr)
 		}
 		kinds = m.kinds(sel)
-		// Kolejność autora liczy się tylko wtedy, gdy użytkownik nie posortował siatki; do liczenia wierszy
-		// nie jest potrzebna nigdy. Zapytanie z limit zostaje całe, bo tam kolejność wybiera wiersze.
+		// The author's order counts only when the user has not sorted the grid; for counting the rows it is never
+		// needed. A query with limit stays whole, because there the order chooses the rows.
 		if len(sel.OrderBy) > 0 && sel.Limit == nil {
 			plain := *sel
 			plain.OrderBy = nil
@@ -629,7 +631,8 @@ func (in *Instance) Rows(grid string, q RowsQuery) (rows []GridRow, total int, e
 	default:
 		x.fail(ErrNotSupported, "this machine does not fill a grid from a variable yet")
 	}
-	// filtry siatki: warunek zewnętrzny; numery parametrów zależą od tego, ile ma ich zapytanie w środku
+	// the filters of the grid: an outer condition; the numbers of the parameters depend on how many the query inside
+	// has
 	var filterArgs []any
 	var filters []func(n int) string
 	for _, f := range q.Filters {
@@ -688,8 +691,8 @@ func (in *Instance) Rows(grid string, q RowsQuery) (rows []GridRow, total int, e
 		sorted[strings.ToLower(s.Column)] = true
 	}
 	if order != "" {
-		// sortuje użytkownik: kolejność autora nie ma już znaczenia, a klucz główny rozstrzyga remisy, żeby
-		// wiersz nie trafił na dwie strony ani na żadną
+		// the user sorts: the author's order no longer matters, and the primary key settles ties, so that a row does
+		// not land on two pages or on none
 		from, fromArgs = bare, bareArgs
 		if table != nil {
 			for _, c := range table.PrimaryKey {
@@ -724,10 +727,11 @@ func (in *Instance) Rows(grid string, q RowsQuery) (rows []GridRow, total int, e
 	return rows, total, nil
 }
 
-// link: kolumna tabeli siatki detail, która wskazuje rekord okna.
+// link: the column of the detail grid's table that points to the record of the window.
 func (x *exec) link(table *schema.Table, b *syntax.BindDecl) *schema.Column {
 	if b.Of != nil {
-		// trzeci poziom (pkt 48) jest w języku, ale maszyna zna tylko wiersze należące do rekordu okna
+		// the third level (point 48) is in the language, but the machine knows only rows that belong to the record of
+		// the window
 		x.fail(ErrNotSupported, "this machine does not run detail [%s] of [%s] yet: rows that belong to a row of another grid", b.Name.Text, b.Of.Text)
 	}
 	if b.By != nil {
@@ -812,8 +816,8 @@ type Lookup struct {
 	Values map[string]any
 }
 
-// lookupTable: tabela, z której pole wyboru bierze listę: klucz obcy kolumny o nazwie pola albo atrybut
-// source w pliku formularza (pkt 117); nil, gdy kontrolka nie jest polem wyboru.
+// lookupTable: the table a lookup field takes its list from: the foreign key of the column with the name of the field,
+// or the attribute source in the form file (point 117); nil when the control is not a lookup field.
 func (in *Instance) lookupTable(name string) *schema.Table {
 	s := in.m.prog.Schema
 	ctl := in.unit.Form.Control(name)
@@ -834,7 +838,7 @@ func (in *Instance) lookupTable(name string) *schema.Table {
 	return nil
 }
 
-// lookupValue zamienia klucz na wartość pola wyboru z wartościami wskazanego rekordu.
+// lookupValue turns a key into the value of a lookup field with the values of the record it points to.
 func (x *exec) lookupValue(t *schema.Table, key any) any {
 	if key == nil || len(t.PrimaryKey) != 1 {
 		return nil
@@ -897,7 +901,7 @@ func (in *Instance) Find(finder, typed string) (found []Lookup, err error) {
 	return found, nil
 }
 
-// finder: tabela i pokazywane kolumny pola wyboru albo źródła o tej nazwie.
+// finder: the table and the shown columns of the lookup field or the source with this name.
 func (m *Machine) finder(u *check.Unit, in *Instance, name string) (*schema.Table, []string) {
 	if m.prog.Schema == nil || u == nil || u.Form == nil {
 		return nil, nil
@@ -951,9 +955,9 @@ func (m *Machine) FinderKinds(window, finder string) map[string]schema.Kind {
 	return out
 }
 
-// like pisze porównanie ze wzorcem bez względu na wielkość liter, tak jak sqltext dla zapytań skryptu. Wzorzec
-// składa maszyna z tekstu wpisanego przez użytkownika (contains), więc znaki % i _ tego tekstu są w nim
-// poprzedzone znakiem ucieczki "!" i znaczą same siebie.
+// like writes a comparison with a pattern regardless of the case of letters, as sqltext does for the queries of the
+// script. The machine builds the pattern from the text the user typed (contains), so the characters % and _ of that
+// text have the escape character "!" before them in it and mean themselves.
 func (m *Machine) like(left, pattern string) string {
 	switch m.dialect {
 	case sqltext.PostgreSQL:
@@ -964,7 +968,7 @@ func (m *Machine) like(left, pattern string) string {
 	return left + " LIKE " + pattern + " ESCAPE '!'"
 }
 
-// contains: wzorzec „zawiera ten tekst” dla like; znaki wzorca w tekście stają się dosłowne.
+// contains: the pattern "contains this text" for like; the pattern characters in the text become literal.
 func contains(typed string) string {
 	return "%" + strings.NewReplacer("!", "!!", "%", "!%", "_", "!_").Replace(typed) + "%"
 }

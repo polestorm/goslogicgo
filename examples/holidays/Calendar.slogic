@@ -1,6 +1,6 @@
-// Funkcje kalendarza. Plik wspólny: same funkcje, wołane z nazwą pliku, np. Calendar.easter(2026).
+// Calendar functions. A shared file: only functions, called with the name of the file, e.g. Calendar.easter(2026).
 
-// Niedziela wielkanocna, algorytm Meeusa, Jonesa i Butchera: same dzielenia całkowite i reszty.
+// Easter Sunday, the algorithm of Meeus, Jones and Butcher: only integer divisions and remainders.
 function easter($year: int): date {
   let $a = mod($year, 19);
   let $b = div($year, 100);
@@ -22,7 +22,7 @@ function add($day: date, $name: text, $movable: bool) {
   sql(insert into Holidays (Day, Name, Movable) values ($day, $name, $movable));
 }
 
-// Święta jednego roku: najpierw usuwa stare wpisy tego roku, potem wpisuje stałe i ruchome.
+// The holidays of one year: first it deletes the old entries of that year, then it writes the fixed and the movable ones.
 function generate($year: int) {
   sql(delete from Holidays where year(Day) = $year);
   add(date($year, 1, 1), "Nowy Rok", false);
@@ -44,7 +44,7 @@ function generate($year: int) {
   add(addDays($easter, 60), "Boże Ciało", true);
 }
 
-// Święta roku, którego jeszcze nie ma w tabeli.
+// The holidays of a year that is not in the table yet.
 function ensure($year: int) {
   let $have = sql(select count(*) from Holidays where year(Day) = $year);
   if $have == 0 {
@@ -52,8 +52,8 @@ function ensure($year: int) {
   }
 }
 
-// Dni robocze od $from do $to włącznie: bez sobót, niedziel i świąt z tabeli.
-// weekday daje 1 dla poniedziałku i 7 dla niedzieli.
+// Working days from $from to $to inclusive: without Saturdays, Sundays and holidays from the table.
+// weekday gives 1 for Monday and 7 for Sunday.
 function workDays($from: date, $to: date): int {
   let $count = 0;
   let $day = $from;

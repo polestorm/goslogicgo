@@ -22,6 +22,6 @@
   <buttons>
     <button name="SignOut" caption="Wyloguj"/>
   </buttons>
-  <!-- Dziennik debugowania: widać go tylko po uruchomieniu z -debug. -->
+  <!-- The debugging log: visible only after a start with -debug. -->
   <debug lines="8"/>
 </form>

@@ -8,15 +8,15 @@ import (
 	"github.com/polestorm/goslogicgo/syntax"
 )
 
-// maxFile ogranicza zawartość pliku z biblioteki; większy zatrzymuje uruchomienie błędem run.limit.
+// maxFile limits the contents of a file from a library; a larger one stops the run with the error run.limit.
 const maxFile = 64 << 20
 
-// librarySteps to koszt wywołania funkcji biblioteki w limicie kroków: maszyna nie widzi, ile taka funkcja liczy,
-// a pętla nie może jej wołać bez końca.
+// librarySteps is the cost of a call of a library function in the limit of steps: the machine does not see how much
+// such a function computes, and a loop must not call it without end.
 const librarySteps = 100
 
-// library woła funkcję biblioteki (ADR 0001 pkt 176). Nieudana zatrzymuje zdarzenie: odmowa danych jak fail,
-// każdy inny błąd jak błąd programu.
+// library calls a library function (ADR 0001 point 176). A failed one stops the event: refused data like fail, any
+// other error like an error of the program.
 func (x *exec) library(e *syntax.CallExpr, sig *library.Signature, args []any) any {
 	if sig == nil || len(args) != len(sig.Params) {
 		x.fail(ErrInternal, "a wrong call of the library %s", e.File.Text)
@@ -26,7 +26,7 @@ func (x *exec) library(e *syntax.CallExpr, sig *library.Signature, args []any) a
 	for i, p := range sig.Params {
 		args[i] = x.typed(args[i], &syntax.Name{Text: p.Type})
 		if s, isText := args[i].(string); isText && s == "" && !p.Optional {
-			args[i] = nil // pusty tekst to brak wartości, jak w isEmpty
+			args[i] = nil // an empty text is no value, as in isEmpty
 		}
 		if args[i] != nil || p.Optional {
 			continue
@@ -34,7 +34,8 @@ func (x *exec) library(e *syntax.CallExpr, sig *library.Signature, args []any) a
 		stop := &UserError{Code: ErrNoValue, Text: "A value is missing: " + p.Name + " (" + name + ").", Detail: []string{p.Name + " (" + name + ")"},
 			File: x.unit.File, Line: x.pos.Line}
 		if ref, isField := e.Args[i].(*syntax.FormRef); isField {
-			// brakuje wartości pola: komunikat staje przy nim i nie mówi o funkcji, której użytkownik nie zna
+			// the value of a field is missing: the message stands at the field and does not mention the function, which
+			// the user does not know
 			stop.Control, stop.Detail, stop.Text = ref.Name.Text, nil, "A value is missing."
 		}
 		panic(stopped{stop})

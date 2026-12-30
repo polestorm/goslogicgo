@@ -1,10 +1,10 @@
-# Bezpieczeństwo
+# Safety
 
-Status: przyjęte
+Status: accepted
 
-| Id | Wymaganie |
+| Id | Requirement |
 |---|---|
-| SAFE-001 | Moduł nie ma zależności poza wydanymi tagami modułów rodziny: `gosformgo`, `gosqldiffgo`, `godecimalgo`; sterowniki baz nie są zależnością modułu (ADR 0002 pkt 2 i 3). |
-| SAFE-002 | Pakiety biblioteki nie importują `os`, `net`, `os/exec`, `syscall`, `unsafe`, `plugin` ani cgo (ADR 0002 pkt 6). |
-| SAFE-003 | Dowolne wejście kończy się drzewem i listą błędów: bez paniki i bez wyczerpania stosu. Limity są liczone w poziomach zagnieżdżenia i długości ciągu działań, nie w czasie (ADR 0002 pkt 5). |
-| SAFE-004 | Program przyjęty przez sprawdzenie nie łamie niezmienników maszyny: zdarzenie kończy się bez błędu, komunikatem dla użytkownika albo błędem z kodem i miejscem w skrypcie, nigdy `run.internal`. |
+| SAFE-001 | The module has no dependencies other than released tags of modules of the family: `gosformgo`, `gosqldiffgo`, `godecimalgo`; database drivers are not a dependency of the module (ADR 0002 points 2 and 3). |
+| SAFE-002 | The packages of the library do not import `os`, `net`, `os/exec`, `syscall`, `unsafe`, `plugin` or cgo (ADR 0002 point 6). |
+| SAFE-003 | Any input ends with a tree and a list of errors: without a panic and without exhausting the stack. The limits are counted in levels of nesting and in the length of a chain of operations, not in time (ADR 0002 point 5). |
+| SAFE-004 | A program accepted by the check does not break the invariants of the machine: an event ends without an error, with a message for the user or with an error that has a code and a place in the script, never with `run.internal`. |

@@ -1,18 +1,18 @@
 .DS_Store
 /.claude/*
 !/.claude/CLAUDE.md
-# wyniki robocze narzędzi
+# working output of the tools
 /out/
-# lokalna przestrzeń robocza z gosformgo (docs/testing.md)
+# the local workspace with gosformgo (docs/testing.md)
 /.work/
-# bazy przykładów tworzy narzędzie tools/slrun
+# the databases of the examples are made by the tool tools/slrun
 /examples/*/*.db
-# plik zmian bazy pisze narzędzie, gdy baza różni się od schematu (ADR 0001 pkt 164)
+# the file of database changes is written by the tool when the database differs from the schema (ADR 0001 point 164)
 migration.sql
-# plik połączenia należy do maszyny i może zawierać hasło (ADR 0001 pkt 159)
+# the connection file belongs to the machine and may contain a password (ADR 0001 point 159)
 connection.ini
 connection.ini.tmp
-# lokalna historia zmian baz przykładów (ADR 0001 pkt 165)
+# the local history of changes of the example databases (ADR 0001 point 165)
 /examples/*/migrations/
-# pakiety dla odbiorców buduje slogic build (ADR 0001 pkt 169)
+# the packages for recipients are built by slogic build (ADR 0001 point 169)
 /examples/*/dist/

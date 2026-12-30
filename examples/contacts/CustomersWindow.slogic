@@ -1,5 +1,5 @@
-// Lista kontrahentów. Zapytanie siatki czyta pola [Search] i [OnlyActive], więc lista zmienia się razem
-// z nimi; sortowanie i strony dopisuje siatka.
+// The list of customers. The query of the grid reads the fields [Search] and [OnlyActive], so the list changes together
+// with them; the grid adds sorting and pages.
 
 form [CustomersWindow];
 
@@ -10,7 +10,7 @@ grid [Customers] for sql(
     and (Active = true or not [OnlyActive])
 );
 
-// Dwuklik albo Enter na wierszu otwiera kontrahenta; w nawiasie stoi klucz rekordu.
+// A double click or Enter on a row opens the customer; the key of the record stands in the brackets.
 on open in [Customers] as $row { open [CustomerForm]($row.Id); }
 
 on click in [New] { new [CustomerForm]; }

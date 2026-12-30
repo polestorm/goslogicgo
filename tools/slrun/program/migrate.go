@@ -33,8 +33,8 @@ const MigrationFile = "migration.sql"
 // run: the file as it ran, with the time and the number of changes made in its heading.
 const MigrationsDir = "migrations"
 
-// keep zapisuje wykonany plik zmian w katalogu historii (ADR 0001 pkt 165). Nazwa niesie datę, godzinę i bazę;
-// drugi plik tej samej minuty dostaje numer.
+// keep saves the file of changes that was run in the directory of the history (ADR 0001 point 165). The name carries
+// the date, the time and the database; a second file of the same minute gets a number.
 func keep(dir, name, text string, made, of int, now time.Time) error {
 	head, rest, _ := strings.Cut(text, "\n")
 	state, rest, _ := strings.Cut(rest, "\n")
@@ -82,7 +82,7 @@ func (e *SchemaError) Error() string {
 		e.Database, len(e.Found.Steps), strings.Join(e.Found.Changes, "\n  "), e.File)
 }
 
-// settle rozstrzyga, co zrobić z różnicą między bazą a schematem (ADR 0001 pkt 164)
+// settle decides what to do with a difference between the database and the schema (ADR 0001 point 164)
 func (p *Program) settle(db *sql.DB, loaded *check.Loaded, engine, name string, found *sqldb.Difference) error {
 	path := filepath.Join(p.Dir, MigrationFile)
 	log := func(format string, args ...any) {
@@ -91,7 +91,7 @@ func (p *Program) settle(db *sql.DB, loaded *check.Loaded, engine, name string, 
 		}
 	}
 	if found == nil || len(found.Steps) == 0 {
-		// plik zmian, który już niczego nie zmienia, znika; cudzego pliku o tej nazwie nie ruszamy
+		// a file of changes that no longer changes anything disappears; we do not touch somebody else's file of this name
 		if old, err := os.ReadFile(path); err == nil && strings.HasPrefix(string(old), "-- slogic migration: ") {
 			os.Remove(path)
 		}
@@ -118,7 +118,7 @@ func (p *Program) settle(db *sql.DB, loaded *check.Loaded, engine, name string, 
 			name, len(found.Steps), strings.Join(found.Changes, "\n  "))
 		return nil
 	}
-	// plik dla tego samego stanu bazy i schematu zostaje: ktoś mógł już poprawić w nim polecenia
+	// the file for the same state of the database and the schema stays: somebody may already have corrected its statements
 	text := found.Migration(name)
 	old, _ := os.ReadFile(path)
 	if !sameState(string(old), text) {
@@ -129,7 +129,7 @@ func (p *Program) settle(db *sql.DB, loaded *check.Loaded, engine, name string, 
 	return &SchemaError{Database: name, File: path, Found: found}
 }
 
-// sameState: oba teksty mają ten sam drugi wiersz, czyli opisują ten sam stan bazy i schematu
+// sameState: both texts have the same second line, so they describe the same state of the database and the schema
 func sameState(a, b string) bool {
 	line := func(s string) string {
 		_, rest, _ := strings.Cut(s, "\n")
@@ -161,7 +161,7 @@ func (p *Program) Migrate() (made int, left *sqldb.Difference, err error) {
 	if err != nil {
 		return 0, nil, fmt.Errorf("no %s in %s: start the program, and it writes the file when the database differs from the schema", MigrationFile, p.Dir)
 	}
-	// baza otwierana bez rozstrzygania różnic: to właśnie robi to polecenie
+	// the database opened without settling the differences: that is what this command does
 	mode, log := p.Schema, p.Log
 	p.Schema, p.Log = SchemaIgnore, nil
 	defer func() { p.Schema, p.Log = mode, log }()

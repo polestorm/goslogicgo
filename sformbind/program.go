@@ -24,7 +24,7 @@ type Program struct {
 	m    *run.Machine
 	mu   sync.Mutex
 	open map[*sform.Window]*run.Instance
-	// debug zapisuje zdarzenia w dzienniku okna; nil, gdy debugowanie jest wyłączone
+	// debug writes events in the log of the window; nil when debugging is off
 	debug *Debug
 	intro func(w *sform.Window)
 }
@@ -79,7 +79,7 @@ func (p *Program) Handle(w *sform.Window, element, event string, args sform.Args
 		p.refresh()
 	case event == "change":
 		for _, grid := range in.Grids() {
-			w.Refresh(grid) // zapytanie siatki mogło czytać zmienione pole (pkt 118)
+			w.Refresh(grid) // the query of a grid may have read the changed field (point 118)
 		}
 	}
 	return userError(err)
@@ -120,7 +120,7 @@ var Language = "en"
 // package depends on no converter, so the tool that runs programs sets one before the first App.
 var Markdown func(src []byte) []byte
 
-// notesCSS: rysunek z konwertera narzędzia (figure.slogic-diagram) mieści się w notatce.
+// notesCSS: a drawing from the converter of the tool (figure.slogic-diagram) fits in the note.
 const notesCSS = `.slogic-diagram { margin: 0.75rem 0; }
 .slogic-diagram svg { display: block; max-width: 100%; height: auto; border-radius: var(--sf-radius); }
 .slogic-diagram-error p { color: var(--sf-err); }
@@ -131,7 +131,7 @@ const notesCSS = `.slogic-diagram { margin: 0.75rem 0; }
 func userText(user *run.UserError) string {
 	text, ok := Messages[Language][user.Code]
 	if own := user.Texts[Language]; own != "" {
-		return own // biblioteka przyniosła tłumaczenie swojego komunikatu
+		return own // the library brought a translation of its message
 	}
 	if !ok {
 		return user.Text
@@ -231,7 +231,7 @@ func (p *Program) Rows(w *sform.Window, grid string, q sform.Query) ([]sform.Row
 		case sform.FilterEquals:
 			op = "equals"
 		default:
-			continue // pozostałe rodzaje warunków jeszcze nie są obsługiwane
+			continue // the other kinds of conditions are not supported yet
 		}
 		query.Filters = append(query.Filters, run.Filter{Column: f.Field, Op: op, Value: fromSform(f.Value)})
 	}
@@ -280,7 +280,7 @@ func (p *Program) cell(formName, grid, column string, v any) (any, error) {
 	typ := p.Columns(formName, grid)[column]
 	if editor == "column" && typ == sform.TypeText && v != nil {
 		if _, isText := v.(string); !isText {
-			v = fmt.Sprint(v) // kolumna o nieznanym typie idzie do siatki jako tekst
+			v = fmt.Sprint(v) // a column of an unknown type goes to the grid as text
 		}
 	}
 	v, err := toSform(v)
@@ -309,7 +309,7 @@ func (a *window) SetRow(grid, key, newKey string, values map[string]any) error {
 	}
 	for column := range cells {
 		if _, given := values[column]; !given {
-			delete(cells, column) // kolumna, której maszyna nie podała, zostaje pusta
+			delete(cells, column) // a column the machine did not give stays empty
 		}
 	}
 	return a.w.SetRow(grid, key, sform.Row{Key: newKey, Values: cells})
@@ -541,15 +541,15 @@ func App(dir fs.FS, loaded *check.Loaded, m *run.Machine, lang string, debug ...
 	if lang == "" {
 		lang = loaded.Language
 	}
-	Language = lang // język bez tekstów w Messages, także "en", zostawia angielskie teksty maszyny
+	Language = lang // a language without texts in Messages, also "en", leaves the English texts of the machine
 	app := sform.NewApp(lang)
 	app.CSS = FiguresCSS + notesCSS
 	app.Markdown = Markdown
-	// Wszystkie nazwane style sform (kolory i kroje) są w każdym programie (ADR 0066 sform, decyzja Michała
-	// z 2026-12-25).
+	// All named styles of sform (colours and typefaces) are in every program (ADR 0066 of sform, Michał's decision
+	// of 2026-12-25).
 	styles.Install(app)
-	// Nazwa i wersja na pasku aplikacji: z app.slogic (program "…" version "…";), a bez tego zapisu nazwą
-	// jest tytuł okna startowego.
+	// The name and the version on the application bar: from app.slogic (program "…" version "…";), and without this line the
+	// name is the title of the start window.
 	app.Name, app.Version = loaded.Name, loaded.Version
 	if app.Name == "" && len(forms) > 0 {
 		if caption, ok := forms[0].Root.Attr("caption"); ok && !caption.Ref {
@@ -566,7 +566,7 @@ func App(dir fs.FS, loaded *check.Loaded, m *run.Machine, lang string, debug ...
 		}
 		start := loaded.Start
 		if len(forms) > 0 {
-			start = forms[0].Contract.FormName // okno startowe stoi pierwsze; nazwa tak, jak pisze ją plik
+			start = forms[0].Contract.FormName // the start window stands first; the name as the file writes it
 		}
 		program.intro = func(w *sform.Window) { d.intro(w, dir, start, len(forms), database) }
 	}

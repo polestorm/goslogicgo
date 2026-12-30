@@ -5,8 +5,8 @@ import (
 	"testing"
 )
 
-// FuzzParse: dowolny plik połączenia czyta się bez paniki, a zaszyfrowanie hasła zmienia tylko hasło: po nim plik
-// mówi to samo, a klucz oddaje hasło sprzed zmiany.
+// FuzzParse: any connection file is read without a panic, and encrypting the password changes only the password: after it
+// the file says the same, and the key gives back the password from before the change.
 //
 // REQ: SAFE-003
 func FuzzParse(f *testing.F) {

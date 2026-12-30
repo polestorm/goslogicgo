@@ -14,7 +14,7 @@
     <edit name="Shelf" caption="Półka" maxlength="10"/>
   </row>
   <check name="Read" caption="Przeczytana"/>
-  <!-- Czynności first, prior, next i last chodzą po tabeli w kolejności klucza. -->
+  <!-- The actions first, prior, next and last walk through the table in the order of the key. -->
   <row>
     <button name="First" caption="Pierwsza" type="first"/>
     <button name="Prior" caption="Poprzednia" type="prior"/>
@@ -26,7 +26,7 @@
     <button name="Save" caption="Zapisz" default="true" type="save"/>
   </buttons>
   <debug lines="8"/>
-  <!-- Pole paska stanu, które program wypełnia: var wymienia atrybuty, które wolno mu zmieniać. -->
+  <!-- A field of the status bar that the program fills: var lists the attributes it may change. -->
   <status>
     <cell name="Info" var="text tone"/>
   </status>

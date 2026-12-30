@@ -17,7 +17,7 @@ func codes(errs []*Error) string {
 
 const window = "form [W] for @T as $record;\n"
 
-// TestErrors: każdy rodzaj pomyłki daje jeden błąd ze stałym kodem, a nie lawinę.
+// TestErrors: every kind of mistake gives one error with a stable code, not an avalanche.
 // REQ: SYN-002, SYN-003, SYN-008, API-004
 func TestErrors(t *testing.T) {
 	cases := []struct{ name, src, want string }{
@@ -81,7 +81,7 @@ func TestErrors(t *testing.T) {
 	}
 }
 
-// TestForeignFile: plik, który nie jest slogic, dostaje jeden błąd, niezależnie od długości (ADR 0002 pkt 4).
+// TestForeignFile: a file that is not slogic gets one error, whatever its length (ADR 0002 point 4).
 // REQ: SYN-004
 func TestForeignFile(t *testing.T) {
 	for _, src := range []string{
@@ -96,7 +96,8 @@ func TestForeignFile(t *testing.T) {
 	}
 }
 
-// TestErrorLimit: po limicie błędów czytanie się kończy, a ostatni wpis mówi o limicie; limit da się zmienić.
+// TestErrorLimit: after the limit of errors reading stops, and the last entry tells about the limit; the limit can be
+// changed.
 // REQ: SYN-005
 func TestErrorLimit(t *testing.T) {
 	src := window + "on click in [B] {" + strings.Repeat(" [A] = ;", 100) + " }"
@@ -113,7 +114,7 @@ func TestErrorLimit(t *testing.T) {
 	}
 }
 
-// TestPositions: błąd wskazuje wiersz i kolumnę w znakach, także wewnątrz wstawki w napisie.
+// TestPositions: an error points to the line and the column in characters, also inside an insertion in a text.
 // REQ: API-004
 func TestPositions(t *testing.T) {
 	cases := []struct {
@@ -132,7 +133,7 @@ func TestPositions(t *testing.T) {
 	}
 }
 
-// TestTree: drzewo oddaje to, co zapisano: wiązania, nazwy nadane przez as, zapytania z wartościami skryptu.
+// TestTree: the tree holds what was written: bindings, names given by as, queries with values of the script.
 // REQ: SYN-006
 func TestTree(t *testing.T) {
 	src := `form [InvoiceForm] for @Invoices as $record;
@@ -185,8 +186,8 @@ before save { if not [A].isSet or [B] == 1 and [C] ?? 2 > 1 { fail [A], "m"; } }
 	}
 }
 
-// TestKeywordCase: wielkość liter w słowach języka nie ma znaczenia (ADR 0001 pkt 67).
-// TestAsk: pytanie z opcjami w dowolnej kolejności trafia do drzewa, a pomyłki w opcjach dają jeden błąd.
+// TestKeywordCase: the case of letters in the words of the language does not matter (ADR 0001 point 67).
+// TestAsk: a question with options in any order gets into the tree, and mistakes in the options give one error.
 // REQ: SYN-010
 func TestAsk(t *testing.T) {
 	src := window + `on click in [B] {
@@ -210,7 +211,7 @@ func TestAsk(t *testing.T) {
 	if x := body[2].(*LetStmt).Value.(*AskExpr); !x.Skip || x.Yes.Parts[0].Text != "Drop" || x.No.Parts[0].Text != "Keep" {
 		t.Errorf("own texts: %+v", x)
 	}
-	// ask wiąże mocniej niż działania: (not (ask "x")) and true
+	// ask binds tighter than the operators: (not (ask "x")) and true
 	if _, binary := body[3].(*LetStmt).Value.(*BinaryExpr); !binary {
 		t.Errorf("ask took the rest of the expression: %T", body[3].(*LetStmt).Value)
 	}
@@ -237,8 +238,8 @@ func TestKeywordCase(t *testing.T) {
 	}
 }
 
-// TestHostile: wrogie wejście kończy się błędem, nie paniką ani wyczerpaniem stosu; limit jest liczony
-// w poziomach zagnieżdżenia, nie w czasie (ADR 0002 pkt 5).
+// TestHostile: hostile input ends with an error, not with a panic or an exhausted stack; the limit is counted in levels
+// of nesting, not in time (ADR 0002 point 5).
 // REQ: SAFE-003
 func TestHostile(t *testing.T) {
 	deep := func(open, close string, n int) string {
@@ -261,7 +262,7 @@ func TestHostile(t *testing.T) {
 	}
 }
 
-// TestTruncated: każdy początek każdego przykładu czyta się bez paniki i dwa razy daje to samo.
+// TestTruncated: every beginning of every example reads without a panic and gives the same twice.
 // REQ: SAFE-003, DET-001
 func TestTruncated(t *testing.T) {
 	files, _ := filepath.Glob("../examples/*/*.slogic")
@@ -280,7 +281,7 @@ func TestTruncated(t *testing.T) {
 	}
 }
 
-// FuzzParse: dowolne wejście kończy się drzewem i listą błędów w granicach limitu.
+// FuzzParse: any input ends with a tree and a list of errors within the limit.
 // REQ: SAFE-003
 func FuzzParse(f *testing.F) {
 	files, _ := filepath.Glob("../examples/*/*.slogic")
@@ -311,7 +312,7 @@ func query(t *testing.T, sql string) (Query, []*Error) {
 	return file.Decls[1].(*HandlerDecl).Body.Stmts[0].(*LetStmt).Value.(*SQLExpr).Query, nil
 }
 
-// TestSQLScope: konstrukcje z zakresu (ADR 0001 pkt 74, 88, 90, 91, 95) czytają się bez błędu.
+// TestSQLScope: the constructs in scope (ADR 0001 points 74, 88, 90, 91, 95) read without an error.
 // REQ: SQL-001, SQL-007
 func TestSQLScope(t *testing.T) {
 	for _, sql := range []string{
@@ -349,7 +350,7 @@ func TestSQLScope(t *testing.T) {
 	}
 }
 
-// TestSQLErrors: konstrukcja spoza zakresu daje błąd z jej nazwą, a pomyłka w zapytaniu jeden błąd.
+// TestSQLErrors: a construct out of scope gives an error with its name, and a mistake in a query gives one error.
 // REQ: SQL-002, SQL-003, SQL-005, SQL-006
 func TestSQLErrors(t *testing.T) {
 	cases := []struct{ sql, code, text string }{
@@ -399,7 +400,8 @@ func TestSQLErrors(t *testing.T) {
 	}
 }
 
-// TestSQLTree: drzewo zapytania oddaje pierwszeństwo działań, wartości ze skryptu i dodatki własne.
+// TestSQLTree: the tree of a query holds the precedence of operators, the values from the script and slogic's own
+// additions.
 // REQ: SQL-004
 func TestSQLTree(t *testing.T) {
 	q, errs := query(t, `select i.Id, c.Name as Customer, extract(year from i.IssueDate) Y
@@ -437,14 +439,14 @@ func TestSQLTree(t *testing.T) {
 	}
 }
 
-// TestSQLHostile: głęboko zagnieżdżone zapytanie kończy się błędem, nie wyczerpaniem stosu.
+// TestSQLHostile: a deeply nested query ends with an error, not with an exhausted stack.
 // REQ: SAFE-003
 func TestSQLHostile(t *testing.T) {
 	for name, sql := range map[string]string{
 		"parens":     "select " + strings.Repeat("(", 50000) + "1" + strings.Repeat(")", 50000),
 		"subqueries": "select " + strings.Repeat("(select ", 50000) + "1" + strings.Repeat(")", 50000),
 		"not":        "select 1 from T where " + strings.Repeat("not ", 50000) + "a",
-		"minus":      "select " + strings.Repeat("- ", 50000) + "1", // z odstępami: dwa minusy obok siebie to komentarz
+		"minus":      "select " + strings.Repeat("- ", 50000) + "1", // with spaces: two minus signs side by side are a comment
 		"case":       "select " + strings.Repeat("case when ", 50000) + "1",
 		"sum":        "select 1" + strings.Repeat(" + 1", 50000),
 		"or":         "select 1 from T where a" + strings.Repeat(" or a", 50000),
@@ -463,7 +465,8 @@ func TestLanguageWordAsFunctionName(t *testing.T) {
 	}
 }
 
-// Dwa minusy w sql( … ) są błędem, a nie po cichu odejmowaniem liczby ujemnej; poza zapytaniem to dalej dwa minusy.
+// Two minus signs in sql( … ) are an error, not a silent subtraction of a negative number; outside a query they are
+// still two minus signs.
 //
 // REQ: SYN-011
 func TestSQLComment(t *testing.T) {
@@ -483,7 +486,7 @@ func TestSQLComment(t *testing.T) {
 	}
 }
 
-// Wiersz library stoi w pliku programu, także pierwszy; biblioteka w Pascalu dalej nie jest plikiem slogic.
+// A library line stands in the program file, also as the first one; a library in Pascal is still not a slogic file.
 //
 // REQ: LIB-003
 func TestLibraryLine(t *testing.T) {
@@ -504,7 +507,7 @@ func TestLibraryLine(t *testing.T) {
 			t.Errorf("%q: %v, want %s", src, errs, code)
 		}
 	}
-	// słowo nie jest zastrzeżone, a file jest typem, na który cast nie zamienia
+	// the word is not reserved, and file is a type that cast does not convert to
 	if _, errs := Parse([]byte("function library($f: file): text { return $f.name; }"), Options{}); len(errs) > 0 {
 		t.Error(errs)
 	}

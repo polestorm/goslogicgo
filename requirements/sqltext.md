@@ -1,15 +1,15 @@
-# Tekst zapytania dla silnika
+# The text of a query for an engine
 
-Źródło: [docs/spec.md](../docs/spec.md) rozdziały 12 i 14, decyzje 74, 88, 90, 91, 95, 112, 113 i 120 w ADR
-0001, K7 i K9 w [ADR 0002](../docs/adr/0002-readiness-criteria.md).
+Source: [docs/spec.md](../docs/spec.md) chapters 12 and 14, decisions 74, 88, 90, 91, 95, 112, 113 and 120 in ADR
+0001, K7 and K9 in [ADR 0002](../docs/adr/0002-readiness-criteria.md).
 
-Status: przyjęte
+Status: accepted
 
-| Id | Wymaganie |
+| Id | Requirement |
 |---|---|
-| SQLT-001 | Zapytanie z `sql( … )` daje stały tekst dla SQLite, MySQL i PostgreSQL: `select` ze złączeniami, grupowaniem, sortowaniem i limitem, `insert`, `update`, `delete`, podzapytania, `exists`, `in`, `between`, `like`, `case`, `cast`, `.isEmpty` i `.isSet`, funkcje wbudowane. Ten sam program daje ten sam tekst w każdym przebiegu (K9). |
-| SQLT-002 | Żadna wartość skryptu ani tekst zapisany w zapytaniu nie trafia do tekstu dla bazy: idą parametrami, w kolejności znaków zapytania; data `today()` i czas `current_timestamp` też są parametrami, żeby znaczyły to samo co w kodzie. Nazwa ze znakiem cudzysłowu nie zamyka cudzysłowu (K7). |
-| SQLT-003 | Nazwy tabel, kolumn i aliasów są zapisane w cudzysłowie silnika, w pisowni z deklaracji, bez względu na pisownię w zapytaniu (pkt 67). |
-| SQLT-004 | Parametr zapisywany wprost w kolumnie przez `insert` albo `update` jest oznaczony (`Param.Stored`), a gdy kolumna to tekst `not null`, także `Param.EmptyText`, żeby maszyna zapisała pustą wartość jak `save` (pkt 135). |
-| SQLT-005 | `cast(x as bool)` i `cast(x as date)` znaczą to samo na każdym silniku: liczba różna od zera (także ujemna) to prawda, a data z godziną traci godzinę (pkt 175). |
-| SQLT-006 | Dzielenie przez zero w zapytaniu (`/`, `div`, `mod`) daje na każdym silniku pustą wartość, także w zapisie, i nie przerywa zapytania (pkt 175). |
+| SQLT-001 | A query from `sql( … )` gives a fixed text for SQLite, MySQL and PostgreSQL: `select` with joins, grouping, sorting and a limit, `insert`, `update`, `delete`, subqueries, `exists`, `in`, `between`, `like`, `case`, `cast`, `.isEmpty` and `.isSet`, built-in functions. The same program gives the same text in every run (K9). |
+| SQLT-002 | No value of the script and no text written in the query gets into the text for the database: they go as parameters, in the order of the question marks; the date `today()` and the time `current_timestamp` are parameters too, so that they mean the same as in code. A name with a quote character does not close the quotes (K7). |
+| SQLT-003 | The names of tables, columns and aliases are written in the quotes of the engine, in the spelling of the declaration, whatever the spelling in the query (point 67). |
+| SQLT-004 | A parameter saved directly in a column by `insert` or `update` is marked (`Param.Stored`), and when the column is a `not null` text, also `Param.EmptyText`, so that the machine saves an empty value as `save` does (point 135). |
+| SQLT-005 | `cast(x as bool)` and `cast(x as date)` mean the same on every engine: a number other than zero (also a negative one) is true, and a date with a time loses the time (point 175). |
+| SQLT-006 | Division by zero in a query (`/`, `div`, `mod`) gives an empty value on every engine, also when saving, and does not stop the query (point 175). |

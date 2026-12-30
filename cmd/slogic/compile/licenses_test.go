@@ -6,8 +6,8 @@ import (
 	"testing"
 )
 
-// TestParentModule: moduł w podkatalogu repozytorium bierze licencję z jego modułu głównego, także w repozytorium
-// innym niż slogic; obcy katalog wyżej się nie liczy.
+// TestParentModule: a module in a subdirectory of a repository takes the licence from its main module, also in a
+// repository other than slogic; a directory of somebody else further up does not count.
 // REQ: DEP-009
 func TestParentModule(t *testing.T) {
 	root := t.TempDir()

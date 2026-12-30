@@ -1,4 +1,4 @@
-/* Baza przykładu „Sklep”. Zapis neutralny wobec silnika (ADR 0001 pkt 86 i 87). */
+/* The database of the example „Sklep” (shop). The notation is neutral to the engine (ADR 0001 points 86 and 87). */
 
 schema for sqlite;
 

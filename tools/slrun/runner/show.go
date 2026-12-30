@@ -19,35 +19,36 @@ import (
 	"time"
 )
 
-// Ten plik jest taki sam w cmd/slogic i w tools/slrun (poza wierszami przed „package”), bo to dwa moduły,
-// a biblioteka nie importuje os/exec; pilnuje tego test w internal/project.
+// This file is the same in cmd/slogic and in tools/slrun (except the lines before "package"), because these are two
+// modules, and the library does not import os/exec; a test in internal/project guards it.
 
-// openedEnv zaznacza w środowisku, że okno już otwarto: proces zastąpiony nową wersją programu
-// (restartOnRebuild) nie otwiera go drugi raz.
+// openedEnv marks in the environment that the window has already been opened: a process replaced by a new version of
+// the program (restartOnRebuild) does not open it a second time.
 const openedEnv = "SLOGIC_OPENED"
 
-// instancePath to adres, pod którym działający program potwierdza, że jest tym z pliku instancji.
+// instancePath is the address where a running program confirms that it is the one from the instance file.
 const instancePath = "/~slogic-instance"
 
-// sparePorts: tyle kolejnych portów próbuje program, gdy pierwszy jest zajęty.
+// sparePorts: the program tries this many following ports when the first one is taken.
 const sparePorts = 20
 
-// validRunMode: wartości flagi -runmode i wiersza runmode w app.slogic (ADR 0001 pkt 147).
+// validRunMode: the values of the flag -runmode and of the line runmode in app.slogic (ADR 0001 point 147).
 func validRunMode(mode string) bool {
 	return mode == "browser" || mode == "window" || mode == "server"
 }
 
-// instance to zapis działającego programu w trybie window: drugie uruchomienie tego samego katalogu
-// otwiera okno pierwszego i się kończy.
+// instance is the record of a program running in the mode window: a second start of the same directory opens the
+// window of the first one and ends.
 type instance struct {
 	URL   string `json:"url"`
 	Token string `json:"token"`
 }
 
-// listenAndShow słucha pod adresem, pokazuje program według trybu i obsługuje żądania. Okno otwiera dopiero
-// po zajęciu portu, żeby nie pokazać strony programu, który nie wystartował. W trybie window program działa
-// raz na katalog. Przy zajętym porcie bierze jeden z następnych w trybie window oraz wtedy, gdy spare i program
-// nie jest serwerem (adres domyślny, nie podany wprost); adres serwera jest zawsze dokładny.
+// listenAndShow listens at the address, shows the program according to the mode and serves requests. It opens the
+// window only after it has taken the port, so as not to show the page of a program that did not start. In the mode
+// window a program runs once per directory. When the port is taken, it takes one of the following ones in the mode
+// window, and also when spare is set and the program is not a server (the default address, not one given explicitly);
+// the address of a server is always exact.
 func listenAndShow(addr, mode, dir string, spare bool, handler http.Handler) error {
 	window := mode == "window"
 	file := ""
@@ -81,7 +82,7 @@ func listenAndShow(addr, mode, dir string, spare bool, handler http.Handler) err
 	return http.Serve(l, handler)
 }
 
-// listen zajmuje port z adresu, a gdy spare i port jest zajęty, jeden z następnych.
+// listen takes the port from the address or, when spare is set and the port is taken, one of the following ones.
 func listen(addr string, spare bool) (net.Listener, error) {
 	l, err := net.Listen("tcp", addr)
 	if err == nil || !spare {
@@ -100,8 +101,8 @@ func listen(addr string, spare bool) (net.Listener, error) {
 	return nil, err
 }
 
-// programKey to skrót katalogu programu: pod nim leży plik instancji i ustawienia użytkownika. Pusty tekst, gdy
-// katalogu nie da się ustalić.
+// programKey is a hash of the directory of the program: the instance file and the settings of the user lie under it.
+// It is an empty text when the directory cannot be determined.
 func programKey(dir string) string {
 	abs, err := filepath.Abs(dir)
 	if err != nil {
@@ -114,8 +115,8 @@ func programKey(dir string) string {
 	return hex.EncodeToString(sum[:8])
 }
 
-// instanceFile daje ścieżkę pliku instancji dla katalogu programu, w katalogu podręcznym użytkownika;
-// pusty tekst, gdy takiego katalogu nie ma (program działa wtedy bez pilnowania jednej instancji).
+// instanceFile gives the path of the instance file for the directory of a program, in the cache directory of the
+// user; an empty text when there is no such directory (the program then runs without guarding a single instance).
 func instanceFile(dir string) string {
 	key := programKey(dir)
 	cache, err := os.UserCacheDir()
@@ -125,8 +126,9 @@ func instanceFile(dir string) string {
 	return filepath.Join(cache, "slogic", "instances", key+".json")
 }
 
-// settingsDir daje katalog ustawień użytkownika dla programu (ADR 0001 pkt 148), w katalogu ustawień użytkownika
-// systemu; pusty tekst, gdy takiego katalogu nie ma (program działa wtedy bez pamiętania ustawień).
+// settingsDir gives the directory with the settings of the user for the program (ADR 0001 point 148), in the
+// configuration directory of the user in the system; an empty text when there is no such directory (the program then
+// runs without remembering settings).
 func settingsDir(dir string) string {
 	key := programKey(dir)
 	config, err := os.UserConfigDir()
@@ -136,8 +138,8 @@ func settingsDir(dir string) string {
 	return filepath.Join(config, "slogic", "settings", key)
 }
 
-// runningInstance czyta plik instancji i pyta zapisany adres o żeton: plik po programie, który się
-// skończył, albo adres zajęty przez kogoś innego nie liczą się jako działający program.
+// runningInstance reads the instance file and asks the saved address for the token: a file left by a program that
+// has ended, or an address taken by somebody else, does not count as a running program.
 func runningInstance(file string) (instance, bool) {
 	var in instance
 	data, err := os.ReadFile(file)
@@ -165,7 +167,7 @@ func writeInstance(file string, in instance) error {
 	return os.WriteFile(file, data, 0o600)
 }
 
-// withInstance odpowiada żetonem pod instancePath, a resztę oddaje programowi.
+// withInstance answers with the token at instancePath and passes the rest to the program.
 func withInstance(app http.Handler, token string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == instancePath {
@@ -176,11 +178,11 @@ func withInstance(app http.Handler, token string) http.Handler {
 	})
 }
 
-// instanceToRemove to plik instancji tego procesu albo pusty tekst.
+// instanceToRemove is the instance file of this process or an empty text.
 var instanceToRemove string
 
-// quit kończy program w trybie window: po zamknięciu ostatniego okna albo po sygnale. Otwarte strumienie
-// stron nie pozwoliłyby serwerowi skończyć łagodnie, więc proces po prostu wychodzi.
+// quit ends a program in the mode window: after the last window was closed or after a signal. The open streams of
+// pages would not let the server end gracefully, so the process simply exits.
 func quit() {
 	if instanceToRemove != "" {
 		os.Remove(instanceToRemove)
@@ -188,7 +190,7 @@ func quit() {
 	os.Exit(0)
 }
 
-// quitOnSignal sprząta plik instancji, gdy program jest zatrzymywany.
+// quitOnSignal removes the instance file when the program is being stopped.
 func quitOnSignal() {
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
@@ -202,8 +204,8 @@ func token() string {
 	return hex.EncodeToString(b)
 }
 
-// show otwiera adres: w oknie aplikacji (Edge albo Chrome z --app=, bez pasków i kart), a gdy window jest
-// fałszem albo żadnej z tych przeglądarek nie ma, w domyślnej przeglądarce.
+// show opens the address: in an application window (Edge or Chrome with --app=, without bars and tabs), or in the
+// default browser when window is false or neither of these browsers is there.
 func show(url string, window bool) error {
 	if window {
 		if exe := appBrowser(); exe != "" {
@@ -221,7 +223,7 @@ func show(url string, window bool) error {
 	return exec.Command("xdg-open", url).Start()
 }
 
-// appBrowser szuka Edge albo Chrome w zwykłych miejscach instalacji; pusty tekst, gdy żadnej nie ma.
+// appBrowser looks for Edge or Chrome in the usual places of installation; an empty text when there is none.
 func appBrowser() string {
 	var paths []string
 	switch runtime.GOOS {

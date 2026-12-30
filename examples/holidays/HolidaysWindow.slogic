@@ -1,4 +1,4 @@
-// Święta wybranego roku i licznik dni roboczych. Lista czyta pole [Year], więc zmienia się razem z nim.
+// The holidays of the chosen year and a counter of working days. The list reads the field [Year], so it changes with it.
 
 form [HolidaysWindow];
 
@@ -24,7 +24,7 @@ on click in [Count] {
   if daysBetween([From], [To]) > 3660 {
     fail [To], "Najwyżej dziesięć lat naraz";
   }
-  // Licznik potrzebuje świąt każdego roku z zakresu; brakujące lata dolicza sam.
+  // The counter needs the holidays of every year in the range; it adds the missing years itself.
   let $year = year([From]);
   while $year <= year([To]) {
     Calendar.ensure($year);

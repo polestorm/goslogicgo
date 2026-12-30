@@ -13,15 +13,15 @@ import (
 	"github.com/polestorm/goslogicgo/form"
 )
 
-// fakeWindow trzyma właściwości kontrolek jak biblioteka formularzy.
+// fakeWindow keeps the properties of controls like the form library.
 type fakeWindow struct {
-	props   map[string]any // "kontrolka.właściwość" małymi literami
+	props   map[string]any // "control.property" in lower case
 	closed  bool
 	result  any
-	refuse  string // właściwość, której ustawienie okno odrzuca
+	refuse  string // the property the window refuses to set
 	asked   []Question
-	answers []Answer // odpowiedzi na kolejne pytania
-	// shown: komunikaty w kolejności pokazania, z tym, czy okno było już wtedy zamknięte
+	answers []Answer // answers to the questions, in order
+	// shown: the messages in the order they were shown, with whether the window was already closed then
 	shown []Message
 }
 
@@ -48,7 +48,7 @@ func (w *fakeWindow) Open(window string, arg []any, prepare func(Window) error, 
 
 func (w *fakeWindow) Refresh(grid string) error { return nil }
 
-// Ask zapamiętuje pytanie i odpowiada kolejną wartością z answers; bez niej odmawia.
+// Ask remembers the question and answers with the next value of answers; without one it refuses.
 func (w *fakeWindow) Ask(q Question) (Answer, error) {
 	w.asked = append(w.asked, q)
 	if len(w.answers) == 0 {
@@ -64,7 +64,7 @@ func (w *fakeWindow) Close(value any) error {
 	return nil
 }
 
-// dump: wartości okna w stałej kolejności, do porównań.
+// dump: the values of the window in a fixed order, for comparisons.
 func (w *fakeWindow) dump() string {
 	var keys []string
 	for k := range w.props {
@@ -107,7 +107,7 @@ func testReader(name string, src []byte) (*form.Form, error) {
 	}, nil
 }
 
-// start czyta program z jednego okna W i otwiera je.
+// start reads a program of one window W and opens it.
 func start(t *testing.T, script string, opts Options) (*Instance, *fakeWindow, *Machine) {
 	t.Helper()
 	fsys := fstest.MapFS{
@@ -136,7 +136,7 @@ func start(t *testing.T, script string, opts Options) (*Instance, *fakeWindow, *
 	return in, w, m
 }
 
-// click otwiera okno ze skryptem „on click in [Go] { … }” i klika.
+// click opens a window with the script "on click in [Go] { … }" and clicks.
 func click(t *testing.T, body string) (*fakeWindow, error) {
 	t.Helper()
 	in, w, _ := start(t, "on click in [Go] { "+body+" }", Options{})
@@ -146,7 +146,8 @@ func click(t *testing.T, body string) (*fakeWindow, error) {
 	return w, in.Handle("Go", "click", nil)
 }
 
-// TestAsk: pytanie trafia do okna z wypełnionymi wstawkami i opcjami, a blok idzie dalej według odpowiedzi.
+// TestAsk: the question gets to the window with its insertions and options filled in, and the block goes on according
+// to the answer.
 // REQ: RUN-030
 func TestAsk(t *testing.T) {
 	in, w, _ := start(t, `on click in [Go] {
@@ -173,8 +174,8 @@ func TestAsk(t *testing.T) {
 	}
 }
 
-// TestAskThree: pytanie z trzema odpowiedziami daje prawdę, fałsz albo wartość pustą przy anulowaniu; rodzaj
-// i tytuł trafiają do okna. Anulowanie pytania z dwiema odpowiedziami to odmowa.
+// TestAskThree: a question with three answers gives true, false, or an empty value on cancel; the kind and the title
+// get to the window. Cancelling a question with two answers is a refusal.
 // REQ: RUN-038
 func TestAskThree(t *testing.T) {
 	in, w, _ := start(t, `on click in [Go] {
@@ -207,8 +208,8 @@ func TestAskThree(t *testing.T) {
 	}
 }
 
-// TestMessage: komunikaty pokazują się po zakończeniu zdarzenia, w kolejności instrukcji, z rodzajem, tytułem,
-// własnym przyciskiem i kluczem „nie pokazuj więcej”; po fail nie pokazuje się żaden.
+// TestMessage: messages are shown after the event ends, in the order of the statements, with the kind, the title, their
+// own button and the key of "do not show again"; after fail none is shown.
 // REQ: RUN-038
 func TestMessage(t *testing.T) {
 	in, w, _ := start(t, `on click in [Go] {
@@ -241,13 +242,13 @@ on change in [Name] { [A] = message(1); }`, Options{})
 	if err := in.Handle("Other", "click", nil); !errors.As(err, &user) || len(w.shown) != 0 {
 		t.Errorf("after fail: %v, shown %+v", err, w.shown)
 	}
-	// słowo message nie jest zastrzeżone: funkcja może się tak nazywać
+	// the word message is not reserved: a function may be called that
 	if err := in.Handle("Name", "change", nil); err != nil || w.props["a.value"] != int64(2) {
 		t.Errorf("a function named message: %v %v", err, w.props["a.value"])
 	}
 }
 
-// TestExpressions: rachunek, teksty, daty, puste wartości i funkcje wbudowane dają wynik ze specyfikacji.
+// TestExpressions: arithmetic, texts, dates, empty values and built-in functions give the result of the specification.
 // REQ: RUN-002, RUN-003
 func TestExpressions(t *testing.T) {
 	for expr, want := range map[string]string{
@@ -284,15 +285,15 @@ func TestExpressions(t *testing.T) {
 	}
 }
 
-// TestStatements: zmienne, pętle, warunki, pętla po kontrolkach, nadawca zdarzenia, zamknięcie okna.
+// TestStatements: variables, loops, conditions, a loop over controls, the sender of an event, closing the window.
 // REQ: RUN-004
 func TestStatements(t *testing.T) {
-	// date i weekday (pkt 137): 20 grudnia 2026 to niedziela, 29 lutego 2024 istnieje, 30 lutego nie
+	// date and weekday (point 137): 20 December 2026 is a Sunday, 29 February 2024 exists, 30 February does not
 	w0, err0 := click(t, `let $d = date(2026, 12, 20); [Out] = "{year($d)}-{month($d)}-{day($d)} {weekday($d)} {weekday(date(2026, 12, 21))} {day(date(2024, 2, 29))}";`)
 	if err0 != nil || w0.props["out.value"] != "2026-12-20 7 1 29" {
 		t.Errorf("date and weekday: %v %v", w0.props["out.value"], err0)
 	}
-	// md5: wektory z RFC 1321 („abc” i „message digest”)
+	// md5: vectors from RFC 1321 ("abc" and "message digest")
 	for in, want := range map[string]string{
 		`"abc"`:            "900150983cd24fb0d6963f7d28e17f72",
 		`"message digest"`: "f96b697d7cb7938d525a2f31aaf161d0",
@@ -301,7 +302,7 @@ func TestStatements(t *testing.T) {
 			t.Errorf("md5(%s): %v %v", in, w.props["out.value"], err)
 		}
 	}
-	// sha256: wektory z FIPS 180-4 („abc” i pusty tekst) oraz tekst spoza ASCII w UTF-8
+	// sha256: vectors from FIPS 180-4 ("abc" and the empty text) and a text outside ASCII in UTF-8
 	for in, want := range map[string]string{
 		`"abc"`:  "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
 		`""`:     "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -317,12 +318,12 @@ func TestStatements(t *testing.T) {
 	if err != nil || w.props["out.value"] != "[10]2[30]4[50]" {
 		t.Errorf("while and if: %v %v", w.props["out.value"], err)
 	}
-	// pętla po kontrolkach obejmuje zagnieżdżone, w kolejności formularza (pkt 128)
+	// a loop over controls includes the nested ones, in the order of the form (point 128)
 	w, err = click(t, `let $names = ""; for $c in [Box].* { $names = "{$names}{$c.name},"; } for $f in [Box].number { $f.value = 7; } [Out] = $names; [Name].visible = false; [Go].caption = "x";`)
 	if got := w.dump(); err != nil || got != "a.value=7 b.value=7 c.value=7 go.caption=x name.visible=false out.value=A,B,Inner,C,Name," {
 		t.Errorf("loop over controls: %q %v", got, err)
 	}
-	// zmienna okna żyje między zdarzeniami; nadawca zdarzenia zbiorczego to kontrolka
+	// a variable of the window lives between events; the sender of a group event is a control
 	in, win, m := start(t, `let $clicks: decimal = 0;
 on click in [W].button as $b { $clicks = $clicks + 1; if $b == [Other] { [Out] = "other {$clicks}"; } else { [Out] = "{$b.name} {$clicks}"; } }
 on show { [Name] = "shown"; }
@@ -350,7 +351,8 @@ on change in [Name] { close [Name]; }`, Options{})
 	}
 }
 
-// TestRules: reguły liczą się po każdym zdarzeniu, w kolejności zależności, bez względu na kolejność zapisu.
+// TestRules: rules are counted after every event, in the order of their dependencies, whatever the order they are
+// written in.
 // REQ: RUN-005
 func TestRules(t *testing.T) {
 	in, w, m := start(t, `rules { [Twice] = [Sum] * 2; [Sum] = ([A] ?? 0) + ([B] ?? 0); [Name].visible = [Sum] > 10; }
@@ -374,7 +376,7 @@ on click in [Go] { [A] = 100; }`, Options{})
 	if got := w.dump(); got != "a.value=100 b.value=2.5 name.visible=true sum.value=102.5 twice.value=205" {
 		t.Errorf("after click: %q", got)
 	}
-	// fail zostawia zmiany bloku, a reguły liczą się mimo przerwania
+	// fail keeps the changes of the block, and the rules are counted in spite of the stop
 	in2, w2, _ := start(t, `rules { [Sum] = ([A] ?? 0) + 1; } on click in [Go] { [A] = 5; fail "no"; }`, Options{})
 	var user *UserError
 	if err := in2.Handle("Go", "click", nil); !errors.As(err, &user) || w2.dump() != "a.value=5 sum.value=6" {
@@ -389,7 +391,7 @@ on click in [Go] { [A] = 100; }`, Options{})
 	}
 }
 
-// TestErrors: fail daje komunikat dla użytkownika, a błędy wykonania mają stały kod i miejsce w źródle.
+// TestErrors: fail gives a message for the user, and run errors have a stable code and a place in the source.
 // REQ: RUN-006
 func TestErrors(t *testing.T) {
 	_, err := click(t, `if [A].isEmpty { fail [A], "Podaj {"A"}"; }`)
@@ -419,7 +421,7 @@ func TestErrors(t *testing.T) {
 			t.Errorf("%s: got %v, want %s on line 2", body, err, want)
 		}
 	}
-	// okno odmawia ustawienia właściwości
+	// the window refuses to set a property
 	in, w, _ := start(t, `on click in [Go] { [Name].visible = false; }`, Options{})
 	w.refuse = "visible"
 	var e *Error
@@ -428,7 +430,8 @@ func TestErrors(t *testing.T) {
 	}
 }
 
-// TestFailedCreate: gdy pierwsza wartość zmiennej okna się nie policzy, zmienne są puste, a następne zdarzenie działa.
+// TestFailedCreate: when the first value of a window variable cannot be computed, the variables are empty, and the next
+// event works.
 // REQ: SAFE-004
 func TestFailedCreate(t *testing.T) {
 	in, w, _ := start(t, `let $a = 1 / 0;
@@ -446,8 +449,8 @@ on click in [Go] { [A] = $a; [B] = $b; [Name] = "ran"; }`, Options{})
 	}
 }
 
-// TestLimits: pętla bez końca, rekurencja bez końca i rosnące wartości zatrzymują się na liczonym limicie,
-// zawsze w tym samym miejscu (ADR 0002 K7).
+// TestLimits: an endless loop, endless recursion and growing values stop at a counted limit, always in the same place
+// (ADR 0002 K7).
 // REQ: RUN-007
 func TestLimits(t *testing.T) {
 	for body, want := range map[string]string{
@@ -475,7 +478,7 @@ func TestLimits(t *testing.T) {
 			}
 		}
 	}
-	// limit nie zostawia okna w stanie, w którym dalsze zdarzenia nie działają
+	// the limit does not leave the window in a state in which further events do not work
 	in, w, _ := start(t, `on click in [Go] { while true { } } on click in [Other] { [Out] = "ok"; }`, Options{MaxSteps: 100})
 	if err := in.Handle("Go", "click", nil); err == nil {
 		t.Error("no limit")
@@ -485,7 +488,7 @@ func TestLimits(t *testing.T) {
 	}
 }
 
-// sessionWindow to okno gospodarza, który wie, kto jest zalogowany.
+// sessionWindow is the window of a host that knows who is signed in.
 type sessionWindow struct {
 	*fakeWindow
 	key  any
@@ -497,8 +500,8 @@ func (w *sessionWindow) Login(key any, name string) error { w.key, w.name = key,
 func (w *sessionWindow) Logout() error                    { w.key, w.name, w.outs = nil, "", w.outs+1; return nil }
 func (w *sessionWindow) User() (any, string)              { return w.key, w.name }
 
-// TestLogin: login podaje gospodarzowi osobę, user.* ją czytają, logout wylogowuje i kończy blok; gospodarz bez
-// osób odmawia.
+// TestLogin: login gives the person to the host, user.* read them, logout signs out and ends the block; a host without
+// persons refuses.
 // REQ: RUN-031
 func TestLogin(t *testing.T) {
 	in, _, m := start(t, `on click in [Go] { [C] = 1; login 7 as "Anna {1 + 1}"; [C] = 2; }

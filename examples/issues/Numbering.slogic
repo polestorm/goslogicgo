@@ -1,4 +1,4 @@
-// Numeracja zgłoszeń: jeden licznik na serię i rok, w tabeli Counters.
+// Numbering of issues: one counter per series and year, in the table Counters.
 
 function take($series: text, $year: int): text {
   let $current = sql(select Value from Counters where Series = $series and Period = $year);
@@ -10,7 +10,7 @@ function take($series: text, $year: int): text {
   return "{$series}/{$year}/{pad($current + 1)}";
 }
 
-// Numer na trzech cyfrach: 7 → 007.
+// A number with three digits: 7 → 007.
 function pad($n: int): text {
   if $n < 10 {
     return "00{$n}";

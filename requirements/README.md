@@ -1,35 +1,35 @@
-# Wymagania
+# Requirements
 
-Każde wymaganie ma identyfikator `PREFIKS-nnn`. Testy odwołują się do nich przez `REQ: PREFIKS-nnn`; test
-`TestRequirementsCovered` (`internal/project`) sprawdza pokrycie w obie strony.
+Every requirement has an identifier `PREFIX-nnn`. Tests refer to them with `REQ: PREFIX-nnn`. The test
+`TestRequirementsCovered` (`internal/project`) checks the coverage both ways.
 
-| Prefiks | Plik | Zakres | Etap | Status |
+| Prefix | File | Scope | Stage | Status |
 |---|---|---|---|---|
-| `SYN` | `syntax.md` | czytanie pliku `.slogic`: tokeny, drzewo składni, błędy składni | 1 | przyjęte |
-| `SQL` | `sql.md` | zawartość `sql( … )`: zakres, błędy, drzewo zapytania | 2 | przyjęte |
-| `SCH` | `schema.md` | plik schematu: zapis, model, błędy | 2 | przyjęte |
-| `NAME` | `names.md` | sprawdzenie katalogu programu: nazwy z bazy, okna, funkcje, reguły `app.slogic` | 2a | przyjęte |
-| `TYPE` | `types.md` | typy wyrażeń, zmienne, kolumny po kropce, wynik funkcji i okna, reguły, kolejność zmian i okien | 3b | przyjęte |
-| `WARN` | `warnings.md` | ostrzeżenia: uwagi, które nie zatrzymują budowania | 3c | przyjęte |
-| `RUN` | `run.md` | maszyna: rachunek, polecenia, reguły, błędy i limity, baza, rekord okna, siatki, otwieranie okien | 4a–4c | przyjęte |
-| `SQLT` | `sqltext.md` | tekst zapytania dla każdego silnika, wartości jako parametry | 4b | przyjęte |
-| `SQLDB` | `sqldb.md` | połączenie maszyny z `database/sql` | 4b2 | przyjęte |
-| `IMP` | `sqlimport.md` | czytnik skryptów SQL: tabele ze skryptu SQLite, MySQL i PostgreSQL jako schemat slogic | narzędzia | przyjęte |
-| `CONN` | `connection.md` | plik połączenia z serwerem bazy: zapis, szyfrowanie hasła, uruchomienie programu na serwerze | narzędzia | przyjęte |
-| `DEP` | `deploy.md` | pakiet programu dla odbiorcy (`slogic build`) i uruchamianie u niego (`slrun`) | narzędzia | przyjęte |
-| `LIB` | `library.md` | biblioteki w Go: zestaw funkcji, `library …;`, typ `file`, wersje w paczce, własny `slrun` | narzędzia | przyjęte |
-| `BAR` | `barcode.md` | biblioteka `barcode` (moduł `libraries`) | narzędzia | przyjęte |
-| `SAFE` | `safety.md` | zależności, importy, wrogie wejście | 0–1 | przyjęte |
-| `DET` | `determinism.md` | powtarzalność wyniku | 1 | przyjęte |
-| `API` | `api.md` | repozytorium, kody błędów | 0–1 | przyjęte |
+| `SYN` | `syntax.md` | reading a `.slogic` file: tokens, syntax tree, syntax errors | 1 | accepted |
+| `SQL` | `sql.md` | the content of `sql( … )`: scope, errors, the tree of a query | 2 | accepted |
+| `SCH` | `schema.md` | the schema file: notation, model, errors | 2 | accepted |
+| `NAME` | `names.md` | the check of a program directory: names from the database, windows, functions, the rules of `app.slogic` | 2a | accepted |
+| `TYPE` | `types.md` | types of expressions, variables, columns after a dot, the result of a function and of a window, rules, the order of changes and windows | 3b | accepted |
+| `WARN` | `warnings.md` | warnings: remarks that do not stop the build | 3c | accepted |
+| `RUN` | `run.md` | the machine: arithmetic, statements, rules, errors and limits, the database, the record of the window, grids, opening windows | 4a–4c | accepted |
+| `SQLT` | `sqltext.md` | the text of a query for each engine, values as parameters | 4b | accepted |
+| `SQLDB` | `sqldb.md` | the connection of the machine with `database/sql` | 4b2 | accepted |
+| `IMP` | `sqlimport.md` | the reader of SQL scripts: tables from a SQLite, MySQL or PostgreSQL script as a slogic schema | tools | accepted |
+| `CONN` | `connection.md` | the file of the connection with a database server: notation, encryption of the password, running a program on a server | tools | accepted |
+| `DEP` | `deploy.md` | the package of a program for its recipient (`slogic build`) and running it there (`slrun`) | tools | accepted |
+| `LIB` | `library.md` | libraries in Go: the set of functions, `library …;`, the type `file`, versions in the package, an own `slrun` | tools | accepted |
+| `BAR` | `barcode.md` | the library `barcode` (module `libraries`) | tools | accepted |
+| `SAFE` | `safety.md` | dependencies, imports, hostile input | 0–1 | accepted |
+| `DET` | `determinism.md` | repeatability of the result | 1 | accepted |
+| `API` | `api.md` | the repository, error codes | 0–1 | accepted |
 
-Wymagania następnych etapów (zapytania, rekordy i okna w wykonaniu) dopisujemy na początku etapu, z kryteriów
-K1–K11 w [ADR 0002](../docs/adr/0002-readiness-criteria.md).
+The requirements of the next stages (queries, records and windows at run time) are added at the start of a stage, from
+the criteria K1–K11 in [ADR 0002](../docs/adr/0002-readiness-criteria.md).
 
-## Szkic a wymaganie przyjęte
+## A draft and an accepted requirement
 
-Plik ma wiersz `Status: szkic`, `Status: przyjęte` albo `Status: wycofane` (dokładnie te słowa, nic więcej
-w wierszu); wiersz dotyczy tabel pod nim, do następnego takiego wiersza. `TestRequirementsCovered` wymaga testu
-tylko dla wymagań przyjętych, ale odwołanie `REQ:` do nieistniejącego identyfikatora jest błędem zawsze.
-Identyfikator raz przyjęty nie zmienia znaczenia; wymaganie wycofane przechodzi do tabeli `Status: wycofane`
-z dopiskiem, co je zastąpiło.
+A file has a line `Status: draft`, `Status: accepted` or `Status: withdrawn` (exactly these words, nothing more in the
+line). The line applies to the tables below it, up to the next such line. `TestRequirementsCovered` demands a test
+only for accepted requirements, but a `REQ:` reference to an identifier that does not exist is always an error.
+An identifier, once accepted, does not change its meaning. A withdrawn requirement moves to a `Status: withdrawn` table
+with a note on what replaced it.

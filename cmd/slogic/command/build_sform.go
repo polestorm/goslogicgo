@@ -95,7 +95,7 @@ func Build(args []string, libraries *library.Set, stdout, stderr io.Writer) int 
 	}
 
 	if strings.EqualFold(pkg.RunnerName, name) {
-		// na macOS i Linuksie plik i katalog programu miałyby w pakiecie tę samą nazwę
+		// on macOS and Linux the file and the directory of the program would have the same name in the package
 		return fail("the binary and the directory of the program are both called %s; change the name in app.slogic (binary \"…\";)", name)
 	}
 
@@ -124,8 +124,8 @@ func Build(args []string, libraries *library.Set, stdout, stderr io.Writer) int 
 	if err := os.MkdirAll(dest, 0o755); err != nil {
 		return fail("%v", err)
 	}
-	// pliki programu z poprzedniego budowania, których w źródłach już nie ma, nie mogą zostać w pakiecie;
-	// bazy i ustawień, które ktoś mógł tam założyć próbnym uruchomieniem, nie ruszamy
+	// files of the program from the previous build that are no longer in the source must not stay in the package;
+	// we do not touch a database or settings that somebody may have created there with a trial run
 	old, err := os.ReadDir(dest)
 	if err != nil {
 		return fail("%v", err)
@@ -146,7 +146,7 @@ func Build(args []string, libraries *library.Set, stdout, stderr io.Writer) int 
 	if len(pkg.Left) > 0 {
 		fmt.Fprintf(stdout, "left out: %s\n", strings.Join(pkg.Left, ", "))
 	}
-	// spis bibliotek z poprzedniego budowania mówiłby o innych wersjach albo o bibliotece, której już nie ma
+	// the list of libraries from the previous build would name other versions, or a library that is no longer there
 	manifest := filepath.Join(dest, deploy.LibrariesFile)
 	if pkg.Libraries == nil {
 		if err := os.Remove(manifest); err != nil && !os.IsNotExist(err) {
@@ -159,7 +159,7 @@ func Build(args []string, libraries *library.Set, stdout, stderr io.Writer) int 
 		fmt.Fprintf(stdout, "%s: the versions of the libraries; only an slrun with the same ones runs the package\n", manifest)
 	}
 	if pkg.Connection == nil {
-		// plik połączenia z poprzedniego budowania woziłby dalej stare hasło
+		// the connection file from the previous build would still carry the old password
 		switch err := os.Remove(filepath.Join(dest, connection.File)); {
 		case err == nil:
 			fmt.Fprintf(stdout, "%s: removed, it came from an earlier build\n", filepath.Join(dest, connection.File))
@@ -181,7 +181,7 @@ func Build(args []string, libraries *library.Set, stdout, stderr io.Writer) int 
 			return fail("%v", err)
 		}
 		fmt.Fprintf(stdout, "%s: runs the program on %s\n", filepath.Join(dist, pkg.RunnerName), *target)
-		// licencje modułów z tego pliku leżą obok niego i jadą razem z nim (pkt 177)
+		// the licences of the modules in this file lie next to it and travel with it (point 177)
 		licenses := filepath.Join(dist, deploy.LicensesFile)
 		switch err := copyFile(filepath.Join(filepath.Dir(runnerFile), deploy.LicensesFile), licenses, 0o644); {
 		case err == nil:

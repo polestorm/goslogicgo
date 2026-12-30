@@ -4,7 +4,7 @@ on create {
   [Kind] = "qr";
 }
 
-// Tekst, którego kod nie przyjmuje, daje komunikat biblioteki, a okno zostaje bez zmian.
+// A text the code does not accept gives the message of the library, and the window stays unchanged.
 on click in [Draw] {
   [Preview] = barcode.svg([Kind], [Text], 0.6);
   [Under] = barcode.caption([Kind], [Text]);

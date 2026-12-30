@@ -14,7 +14,7 @@ import (
 // Convert reads a script. The dialect is one of Dialects or "" to detect it. The script is read by gosqldiffgo
 // (package sqlread); this package turns what it read into slogic terms and says in Notes what it left out.
 func Convert(src []byte, dialect string) *Result {
-	// plik w innym kodowaniu: znak, którego nie da się odczytać, staje się znakiem zastępczym, a nie błędem schematu
+	// a file in another encoding: a character that cannot be read becomes the replacement character, not an error of the schema
 	src = bytes.ToValidUTF8(src, []byte("\uFFFD"))
 	dialect = strings.ToLower(dialect)
 	if dialect == "" {
@@ -35,9 +35,9 @@ func Convert(src []byte, dialect string) *Result {
 		return res
 	}
 	res.Inserts = read.Data
-	// uwagi czytnika o tabelach i kolumnach przechodzą po kolei. Uwagi o całym skrypcie mówią o modelu
-	// gosqldiffgo (baza, sekwencje, właściciele, opcje tabel), więc zastępuje je lista tego, czego schemat
-	// slogic nie bierze: po jednej uwadze na rodzaj obiektu. O danych mówi jedna uwaga niżej.
+	// the remarks of the reader about tables and columns pass one by one. Remarks about the whole script speak of the model of
+	// gosqldiffgo (database, sequences, owners, options of tables), so they are replaced by a list of what a slogic schema
+	// does not take: one remark per kind of object. One remark below speaks of the data.
 	for _, n := range read.Notes {
 		if n.Code == sqlread.NoteData || n.Code == sqlread.NoteAssumed || n.Code == sqlread.NoteSkipped && n.Table == "" {
 			continue
@@ -68,8 +68,8 @@ func Convert(src []byte, dialect string) *Result {
 	return res
 }
 
-// typeWords rozkłada zapis typu silnika na słowa i liczby w nawiasie: „numeric(12,2)” daje „numeric” i 12, 2,
-// „timestamp(6) without time zone” daje „timestamp without time zone”, a tablica kończy się na „[]”.
+// typeWords splits the notation of an engine's type into words and the numbers in brackets: "numeric(12,2)" gives
+// "numeric" and 12, 2, "timestamp(6) without time zone" gives "timestamp without time zone", and an array ends with "[]".
 func typeWords(native string) (string, []int) {
 	text := strings.ToLower(strings.TrimSpace(native))
 	array := false
@@ -93,7 +93,7 @@ func typeWords(native string) (string, []int) {
 	}
 	text = strings.Join(strings.Fields(text), " ")
 	if strings.HasPrefix(text, "blob sub_type text") {
-		text = "text" // zapis tekstu w niektórych skryptach: BLOB SUB_TYPE TEXT
+		text = "text" // the notation of text in some scripts: BLOB SUB_TYPE TEXT
 	}
 	if array {
 		text += "[]"
@@ -101,7 +101,7 @@ func typeWords(native string) (string, []int) {
 	return text, size
 }
 
-// neutral oddaje zapis typu dla kolumny bez zapisu silnika (schemat zbudowany w kodzie)
+// neutral returns the notation of the type for a column without the notation of an engine (a schema built in code)
 func neutral(t ds.Type) string {
 	switch t.Kind {
 	case ds.Text:
@@ -132,7 +132,7 @@ func neutral(t ds.Type) string {
 	return ""
 }
 
-// table przekłada tabelę odczytaną przez gosqldiffgo na tabelę w pojęciach slogic
+// table translates a table read by gosqldiffgo into a table in slogic terms
 func (r *reader) table(st *ds.Table, dialect string) {
 	t := &Table{Source: st.Name}
 	r.res.Tables = append(r.res.Tables, t)
@@ -213,7 +213,7 @@ func (r *reader) table(st *ds.Table, dialect string) {
 	}
 }
 
-// closes mówi, czy nawias otwarty na początku zamyka się dopiero na końcu, czyli obejmuje całość
+// closes says whether the bracket opened at the beginning closes only at the end, so it covers the whole
 func closes(toks []token) bool {
 	depth := 0
 	for i, tk := range toks {
@@ -233,8 +233,8 @@ func closes(toks []token) bool {
 	return false
 }
 
-// plainNumber zapisuje liczbę SQL tak, jak czyta ją plik schematu: „0.” daje „0”, „.5” daje „0.5”, „+1” daje „1”.
-// Liczby zapisanej inaczej (1e3, 0x1F) nie przyjmuje.
+// plainNumber writes an SQL number the way the schema file reads it: "0." gives "0", ".5" gives "0.5", "+1" gives "1".
+// It does not accept a number written in another way (1e3, 0x1F).
 func plainNumber(text string) (string, bool) {
 	sign := ""
 	if rest, ok := strings.CutPrefix(text, "-"); ok {
@@ -255,16 +255,16 @@ func plainNumber(text string) (string, bool) {
 	return sign + whole + places, true
 }
 
-// defaultValue zapisuje wartość domyślną tak, jak przyjmuje ją plik schematu slogic; inne pomija z uwagą
+// defaultValue writes a default value the way a slogic schema file accepts it; it skips others with a remark
 func (r *reader) defaultValue(t *Table, c *Column, d *ds.Default) {
-	// czytnik oddaje „.5” jako wyrażenie, więc o liczbie decyduje jej zapis
+	// the reader returns ".5" as an expression, so its notation decides whether it is a number
 	number, plain := plainNumber(d.Text)
 	numeric := plain && d.Kind != ds.DefaultText
 	switch {
 	case d.Kind == ds.DefaultNumber && !plain:
 		r.note(0, t.Source, c.Source, "the default value %s is skipped: the schema file takes only plain numbers, as 12 or -0.5", d.Text)
 	case d.Kind == ds.DefaultText && strings.Contains(d.Text, "\n"):
-		// tekst w pliku schematu mieści się w jednym wierszu
+		// a text in the schema file fits in one line
 		r.note(0, t.Source, c.Source, "the default value %q is skipped: a text in the schema file cannot hold a line break", d.Text)
 	case numeric && c.Type == "bool":
 		zero := strings.Trim(number, "0.-") == ""

@@ -40,7 +40,7 @@ var kindNames = [...]string{"text", "int", "decimal", "bool", "date", "datetime"
 // String returns the slogic name of the type.
 func (k Kind) String() string { return kindNames[k] }
 
-// typeWords: nazwy slogic i równoważne im nazwy standardu SQL (ADR 0001 pkt 87).
+// typeWords: the slogic names and the SQL standard names equivalent to them (ADR 0001 point 87).
 var typeWords = map[string]Kind{
 	"text": Text, "varchar": Text,
 	"int": Int, "integer": Int,

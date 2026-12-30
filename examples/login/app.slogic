@@ -1,9 +1,9 @@
-// Program „Logowanie”: okno logowania sprawdza hasło ze skrótem w bazie i loguje osobę; reszta programu jest
-// dostępna tylko dla zalogowanych.
+// The program „Logowanie” (signing in): the sign-in window checks the password against the hash in the database and signs
+// the person in; the rest of the program is available only to people who are signed in.
 
 program "Logowanie" version "0.1";
 language pl;
 database "login.db" schema "schema.sql";
 
 start [HomeWindow];
-login [LoginWindow];   // bez zalogowanej osoby każde inne okno prowadzi tutaj
+login [LoginWindow];   // without a signed-in person every other window leads here

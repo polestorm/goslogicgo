@@ -1,4 +1,4 @@
-// Program „Produkty”: lista towarów z nazwą kategorii i okno towaru z polem wyboru kategorii.
+// The program „Produkty” (products): the list of products with the category name, and a product window with a category lookup.
 
 program "Produkty" version "0.1";
 language pl;

@@ -23,24 +23,24 @@ import (
 	"github.com/polestorm/goslogicgo/tools/slrun/program"
 )
 
-// app to program z examples/ na bazie SQLite w pamięci, z oknami bez przeglądarki.
+// app is a program from examples/ on a SQLite database in memory, with windows without a browser.
 type app struct {
 	t  *testing.T
 	m  *run.Machine
 	db *sql.DB
-	// engine: sqlite, mysql albo postgresql
+	// engine: sqlite, mysql or postgresql
 	engine string
-	// queries: ile zapytań select maszyna wysłała
+	// queries: how many select queries the machine has sent
 	queries int
-	// zalogowana osoba i liczba zmian osoby (login, logout)
+	// the signed-in person and the number of changes of the person (login, logout)
 	userKey  any
 	userName string
 	restarts int
-	// answer: co „użytkownik” odpowiada na pytania
+	// answer: what the "user" answers to questions
 	answer run.Answer
 }
 
-// Login, Logout i User: okno testowe zna zalogowaną osobę programu, jak gospodarz z sesjami.
+// Login, Logout and User: the test window knows the signed-in person of the program, like a host with sessions.
 func (w *window) Login(key any, name string) error {
 	w.a.userKey, w.a.userName, w.a.restarts = key, name, w.a.restarts+1
 	return nil
@@ -53,12 +53,12 @@ func (w *window) Logout() error {
 
 func (w *window) User() (any, string) { return w.a.userKey, w.a.userName }
 
-// Log: okno testowe zbiera wpisy instrukcji log, jak gospodarz z dziennikiem debugowania.
+// Log: the test window collects the entries of the log statement, like a host with a debugging log.
 func (w *window) Log(file string, line int, text string) {
 	w.logs = append(w.logs, fmt.Sprintf("%s:%d: %s", file, line, text))
 }
 
-// window trzyma właściwości kontrolek jak biblioteka formularzy i otwiera kolejne okna tej samej maszyny.
+// window keeps the properties of controls like the form library and opens further windows of the same machine.
 type window struct {
 	a      *app
 	in     *run.Instance
@@ -67,12 +67,12 @@ type window struct {
 	result any
 	opened []*window
 	logs   []string
-	// pytania i komunikaty, które okno pokazało
+	// the questions and messages the window has shown
 	asked    []run.Question
 	messages []run.Message
-	// next mówi, co zrobić z oknem otwartym z czekaniem, zanim „użytkownik” je zamknie
+	// next says what to do with a window opened with waiting, before the "user" closes it
 	next func(w *window)
-	// wiersze siatek: co maszyna wpisała przez SetRow i SetCell, według klucza wiersza
+	// rows of grids: what the machine wrote through SetRow and SetCell, by the key of the row
 	cells     map[string]map[string]any
 	rows      []string
 	refreshed []string
@@ -97,7 +97,7 @@ func (w *window) Ask(q run.Question) (run.Answer, error) {
 	return w.a.answer, nil
 }
 
-// Message: okno testowe zbiera komunikaty w kolejności pokazania.
+// Message: the test window collects messages in the order they were shown.
 func (w *window) Message(m run.Message) error {
 	w.messages = append(w.messages, m)
 	return nil
@@ -108,7 +108,7 @@ func (w *window) Refresh(grid string) error {
 	return nil
 }
 
-// SetRow i SetCell zapamiętują, co maszyna wpisała w wiersz siatki.
+// SetRow and SetCell remember what the machine wrote into a row of the grid.
 func (w *window) SetRow(grid, key, newKey string, values map[string]any) error {
 	w.rows = append(w.rows, fmt.Sprintf("%s %q->%q", grid, key, newKey))
 	w.cells[newKey] = values
@@ -158,7 +158,7 @@ func load(t *testing.T, example string) *app {
 	return loadDir(t, "../../../examples/"+example, example)
 }
 
-// loadDir czyta program z katalogu; example to nazwa bazy w pamięci.
+// loadDir reads a program from a directory; example is the name of the database in memory.
 func loadDir(t *testing.T, dir, example string) *app {
 	t.Helper()
 	loaded, problems, err := check.Load(os.DirFS(dir), check.Options{Forms: sformbind.Read, Libraries: labels(t, "v1.0.0")})
@@ -177,7 +177,7 @@ func loadDir(t *testing.T, dir, example string) *app {
 	} else {
 		db = liveDatabase(t, engine, example)
 		if loaded.Schema != nil {
-			loaded.Schema.Dialect = engine // ten sam program na innym silniku: zmienia się tylko baza
+			loaded.Schema.Dialect = engine // the same program on another engine: only the database changes
 		}
 	}
 	if err := program.CreateFor(db, dir, loaded, engine); err != nil {
@@ -185,7 +185,7 @@ func loadDir(t *testing.T, dir, example string) *app {
 	}
 	today := func() time.Time { return time.Date(2026, 12, 20, 10, 0, 0, 0, time.UTC) }
 	a := &app{t: t, db: db, engine: engine, answer: run.Yes}
-	// sól w testach jest stała: maszyna sama niczego nie losuje
+	// the salt is constant in tests: the machine itself draws nothing at random
 	random := func(b []byte) (int, error) {
 		for i := range b {
 			b[i] = byte(i * 7)
@@ -196,7 +196,7 @@ func loadDir(t *testing.T, dir, example string) *app {
 	return a
 }
 
-// counting liczy zapytania, które maszyna wysyła do bazy.
+// counting counts the queries the machine sends to the database.
 type counting struct {
 	run.Database
 	n *int
@@ -232,8 +232,8 @@ func (a *app) scalar(query string) any {
 	return v
 }
 
-// text oddaje wynik zapytania jako tekst niezależny od silnika: kolumny dzieli „|”, wiersze „;”, liczba
-// dziesiętna nie ma zer na końcu, wartość logiczna to 1 albo 0, data to rrrr-mm-dd, a wartość pusta to „null”.
+// text returns the result of a query as a text independent of the engine: "|" separates columns, ";" rows, a decimal
+// number has no zeros at the end, a logical value is 1 or 0, a date is yyyy-mm-dd, and an empty value is "null".
 func (a *app) text(query string) string {
 	a.t.Helper()
 	if a.engine == "mysql" {
@@ -294,8 +294,8 @@ func (w *window) must(element, event string, args map[string]any) {
 
 var save = map[string]any{"action": "save"}
 
-// TestContacts: lista z wyszukiwaniem, nowy rekord z wartościami z „after new”, zapis, odmowa z „before save”,
-// edycja i usunięcie.
+// TestContacts: a list with search, a new record with values from "after new", saving, a refusal from "before save",
+// editing and deleting.
 // REQ: RUN-009, RUN-010, RUN-011, RUN-017
 func TestContacts(t *testing.T) {
 	a := load(t, "contacts")
@@ -313,7 +313,7 @@ func TestContacts(t *testing.T) {
 	if total != 2 || rows[0].Values["Name"] != "Epsilon Studio" || rows[1].Values["City"] != "Poznań" {
 		t.Fatalf("search: %d %v", total, rows)
 	}
-	// nowy kontrahent
+	// a new customer
 	list.must("New", "click", nil)
 	form := list.opened[0]
 	if form.props["active.value"] != true || form.props["since.value"] != time.Date(2026, 12, 20, 0, 0, 0, 0, time.UTC) {
@@ -336,8 +336,8 @@ func TestContacts(t *testing.T) {
 	if got := a.text(`select "Discount", "Since", "Active" from "Customers" where "Name" = 'Zeta'`); got != "12.5|2026-12-20|1" {
 		t.Errorf("saved row: %v", got)
 	}
-	// edycja istniejącego przez zdarzenie open wiersza
-	list.props["search.value"] = nil // puste pole szukania znaczy pusty tekst (pkt 135)
+	// editing an existing one through the event open of the row
+	list.props["search.value"] = nil // an empty search field means an empty text (point 135)
 	rows, _, _ = list.in.Rows("Customers", run.RowsQuery{Filters: []run.Filter{{Column: "Name", Op: "equals", Value: "Zeta"}}})
 	if len(rows) != 1 {
 		t.Fatalf("filter: %v", rows)
@@ -359,7 +359,7 @@ func TestContacts(t *testing.T) {
 	}
 }
 
-// TestHolidays: Wielkanoc i święta ruchome liczone w skrypcie, zapis w pętli, licznik dni roboczych.
+// TestHolidays: Easter and the movable holidays computed in the script, saving in a loop, a counter of working days.
 // REQ: RUN-009, RUN-012, RUN-019
 func TestHolidays(t *testing.T) {
 	a := load(t, "holidays")
@@ -383,21 +383,21 @@ func TestHolidays(t *testing.T) {
 	if got := a.scalar(`select count(*) from "Holidays" where "Day" between '2024-01-01' and '2024-12-31'`); got != int64(13) {
 		t.Errorf("holidays of 2024 (before Christmas Eve became one): %v", got)
 	}
-	// ponowne wyliczenie roku nie dubluje wpisów
+	// computing the year again does not duplicate the entries
 	w.props["year.value"] = run.NewDecimal(2026, 0)
 	w.must("Generate", "click", nil)
 	rows, total, err := w.in.Rows("Holidays", run.RowsQuery{Sort: []run.Sort{{Column: "Day"}}})
 	if err != nil || total != 14 || rows[2].Values["Name"] != "Wielkanoc" {
 		t.Fatalf("grid of 2026: %d %v %v", total, rows, err)
 	}
-	// grudzień 2026: 23 dni od poniedziałku do piątku, minus Wigilia i Boże Narodzenie (24 i 25; 26 to sobota)
+	// December 2026: 23 days from Monday to Friday, minus Christmas Eve and Christmas Day (24 and 25; 26 is a Saturday)
 	w.props["from.value"] = time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
 	w.props["to.value"] = time.Date(2026, 12, 31, 0, 0, 0, 0, time.UTC)
 	w.must("Count", "click", nil)
 	if got := w.props["workdays.value"]; got != int64(21) {
 		t.Errorf("work days of December 2026: %v", got)
 	}
-	// zakres wchodzi w rok, którego świąt jeszcze nie ma: licznik dolicza je sam
+	// the range enters a year whose holidays are not there yet: the counter adds them itself
 	w.props["to.value"] = time.Date(2028, 1, 7, 0, 0, 0, 0, time.UTC)
 	w.must("Count", "click", nil)
 	if got := a.scalar(`select count(*) from "Holidays" where "Day" between '2028-01-01' and '2028-12-31'`); got != int64(14) {
@@ -410,8 +410,8 @@ func TestHolidays(t *testing.T) {
 	}
 }
 
-// TestIssues: numer z licznika w transakcji zapisu, reguły stanu, przejścia stanów przyciskami, okno,
-// na które lista czeka.
+// TestIssues: a number from a counter in the transaction of the save, rules of the state, changes of state with buttons,
+// a window the list waits for.
 // REQ: RUN-009, RUN-010, RUN-013, RUN-016, RUN-018
 func TestIssues(t *testing.T) {
 	a := load(t, "issues")
@@ -422,14 +422,14 @@ func TestIssues(t *testing.T) {
 	if list.props["opencount.value"] != int64(2) || list.props["overduecount.value"] != int64(1) {
 		t.Fatalf("counters: %v", list.props)
 	}
-	// nowe zgłoszenie: lista czeka na okno, „użytkownik” wypełnia je i zapisuje
+	// a new issue: the list waits for the window, the "user" fills it in and saves
 	list.next = func(w *window) {
 		if w.props["status.value"] != "otwarta" || w.props["daysleft.value"] != int64(14) || w.props["start.visible"] != false {
 			t.Errorf("new issue: %v", w.props)
 		}
 		w.props["title.value"], w.props["kind.value"] = "Test", "inne"
 		w.must("Save", "action", save)
-		// log oddaje gospodarzowi tekst z plikiem i wierszem instrukcji
+		// log gives the host the text with the file and the line of the statement
 		// REQ: RUN-037
 		if len(w.logs) != 1 || w.logs[0] != "IssueForm.slogic:27: nadany numer NC/2026/004, termin 2027-01-03" {
 			t.Errorf("log: %q", w.logs)
@@ -442,7 +442,7 @@ func TestIssues(t *testing.T) {
 	if list.props["opencount.value"] != int64(3) {
 		t.Errorf("the counter after the window closed: %v", list.props["opencount.value"])
 	}
-	// odmowa zapisu cofa także licznik numerów
+	// a refusal of the save also rolls back the counter of numbers
 	list.next = func(w *window) {
 		w.props["title.value"], w.props["kind.value"] = "Zły termin", "inne"
 		w.props["due.value"] = time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
@@ -451,14 +451,14 @@ func TestIssues(t *testing.T) {
 			t.Errorf("due before reported: %v", err)
 		}
 		w.props["due.value"] = nil
-		w.props["title.value"] = "Test" // ten sam tytuł jest dozwolony, numer musi być kolejny
+		w.props["title.value"] = "Test" // the same title is allowed, the number must be the next one
 		w.must("Save", "action", save)
 	}
 	list.must("New", "click", nil)
 	if got := a.text(`select max("Number"), (select "Value" from "Counters") from "Issues"`); got != "NC/2026/005|5" {
 		t.Errorf("numbers after a refused save: %v", got)
 	}
-	// zamknięcie wymaga przyczyny i działania
+	// closing requires a cause and an action
 	rows, _, _ := list.in.Rows("Issues", run.RowsQuery{Filters: []run.Filter{{Column: "Number", Op: "equals", Value: "NC/2026/002"}}})
 	list.next = func(w *window) {
 		var user *run.UserError
@@ -480,8 +480,8 @@ func TestIssues(t *testing.T) {
 	}
 }
 
-// TestProducts: pole wyboru jest w skrypcie kluczem, w oknie rekordem; kolumna wskazanego rekordu w regule;
-// siatka na zapytaniu ze złączeniem i kolumną wyliczaną.
+// TestProducts: a lookup field is a key in the script and a record in the window; a column of the record it points to in a
+// rule; a grid on a query with a join and a computed column.
 // REQ: RUN-011, RUN-014, RUN-017, RUN-018, RUN-020
 func TestProducts(t *testing.T) {
 	a := load(t, "products")
@@ -489,7 +489,7 @@ func TestProducts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// puste pole szukania i nieustawione pola zaznaczenia nie zawężają listy (pkt 135)
+	// an empty search field and check boxes that are not set do not narrow the list (point 135)
 	if got := text(list.props["stockvalue.value"]); got != "3949.8" {
 		t.Errorf("stock value: %v", got)
 	}
@@ -502,7 +502,7 @@ func TestProducts(t *testing.T) {
 		if !ok || chosen.Values["Name"] != "Elektronika" || w.props["vat.value"] != int64(23) || text(w.props["gross.value"]) != "306.27" {
 			t.Errorf("loaded product: %v", w.props)
 		}
-		// wielkość liter nie ma znaczenia także dla polskich liter (pkt 139)
+		// upper and lower case do not matter for Polish letters either (point 139)
 		found, err := w.in.Find("CategoryId", "ż")
 		if len(found) != 2 {
 			t.Errorf("find ż: %v", found)
@@ -534,8 +534,9 @@ func text(v any) string {
 	return ""
 }
 
-// TestLogin: passwordVerify sprawdza hasło z zapisem w bazie; komunikat dla okna przy błędzie, okno
-// powitalne przy sukcesie; zmiana hasła zapisuje nowy zapis z passwordHash i stare hasło przestaje działać.
+// TestLogin: passwordVerify checks the password against the record in the database; a message for the window on an error,
+// the welcome window on success; changing the password saves a new record from passwordHash and the old password stops
+// working.
 // REQ: RUN-015, RUN-023
 func TestLogin(t *testing.T) {
 	a := load(t, "login")
@@ -561,7 +562,7 @@ func TestLogin(t *testing.T) {
 	if a.userKey != nil || a.scalar(`select count(*) from "Users" where "LastLogin" is not null`) != int64(0) {
 		t.Fatal("a refused login signed somebody in or left a trace")
 	}
-	// login bez względu na wielkość liter i spacje; hasło z polskimi literami
+	// the login regardless of upper and lower case and spaces; a password with Polish letters
 	if err := try(" Ewa ", "zażółć gęślą"); err != nil {
 		t.Fatal(err)
 	}
@@ -571,7 +572,7 @@ func TestLogin(t *testing.T) {
 	if got := a.scalar(`select "Login" from "Users" where "LastLogin" is not null`); got != "ewa" {
 		t.Errorf("last login: %v", got)
 	}
-	// okno startowe czyta zalogowaną osobę; zmiana hasła i wylogowanie
+	// the start window reads the signed-in person; changing the password and signing out
 	home, err := a.open("HomeWindow", nil)
 	if err != nil {
 		t.Fatal(err)
@@ -608,8 +609,8 @@ func TestLogin(t *testing.T) {
 	}
 }
 
-// TestRulesAskOnlyWhenDue: reguła z zapytaniem pyta bazę przy otwarciu okna, po zapisie i po zmianie pola
-// użytego w zapytaniu; zdarzenie, które jej nie dotyczy, nie wysyła żadnego zapytania.
+// TestRulesAskOnlyWhenDue: a rule with a query asks the database when the window opens, after a save and after a change
+// of a field used in the query; an event that does not concern it sends no query.
 // REQ: RUN-021
 func TestRulesAskOnlyWhenDue(t *testing.T) {
 	a := load(t, "issues")
@@ -620,7 +621,7 @@ func TestRulesAskOnlyWhenDue(t *testing.T) {
 	if a.queries != 2 {
 		t.Errorf("opening the window: %d queries, want one for each of the two rules", a.queries)
 	}
-	// wpisywanie w pole szukania nie dotyczy liczników
+	// typing in the search field does not concern the counters
 	a.queries = 0
 	for _, typed := range []string{"r", "re", "rek"} {
 		list.props["search.value"] = typed
@@ -630,7 +631,7 @@ func TestRulesAskOnlyWhenDue(t *testing.T) {
 	if a.queries != 0 {
 		t.Errorf("typing in the search field: %d queries, want 0", a.queries)
 	}
-	// okno zgłoszenia zamknięte bez zapisu: liczniki liczą się raz, bo okno mogło coś zmienić
+	// the issue window closed without saving: the counters are computed once, because the window may have changed something
 	list.next = func(w *window) { w.must("Cancel", "click", nil) }
 	list.must("New", "click", nil)
 	if a.queries != 2 {
@@ -638,8 +639,8 @@ func TestRulesAskOnlyWhenDue(t *testing.T) {
 	}
 }
 
-// TestOverwriteControl: zapis i usunięcie odmawiają, gdy ktoś inny zmienił rekord od jego wczytania;
-// komunikat nazywa zmienione pola, a w bazie zostaje cudza zmiana.
+// TestOverwriteControl: saving and deleting refuse when somebody else has changed the record since it was read; the
+// message names the changed fields, and the other person's change stays in the database.
 // REQ: RUN-022
 func TestOverwriteControl(t *testing.T) {
 	a := load(t, "contacts")
@@ -654,7 +655,7 @@ func TestOverwriteControl(t *testing.T) {
 	first.props["city.value"] = "Wrocław"
 	first.must("Save", "action", save)
 
-	// drugie okno czytało rekord przed tą zmianą
+	// the second window read the record before this change
 	second.props["discount.value"] = run.NewDecimal(99, 0)
 	var user *run.UserError
 	err := second.in.Handle("Save", "action", save)
@@ -675,14 +676,14 @@ func TestOverwriteControl(t *testing.T) {
 		t.Errorf("the row was deleted: %v", got)
 	}
 
-	// okno otwarte po zmianie zapisuje bez przeszkód; potem rekord znika
+	// a window opened after the change saves without obstacles; then the record disappears
 	fresh := open()
 	fresh.props["discount.value"] = run.NewDecimal(5, 0)
 	fresh.must("Save", "action", save)
 	gone := open()
 	gone.must("Delete", "action", map[string]any{"action": "delete"})
 
-	// trzecie okno ma rekord, którego już nie ma: zapis odmawia, usunięcie po prostu zamyka okno
+	// the third window has a record that is no longer there: saving refuses, deleting simply closes the window
 	err = third.in.Handle("Save", "action", save)
 	if !errors.As(err, &user) || user.Code != run.ErrRecordGone {
 		t.Errorf("save of a deleted record: %v", err)
@@ -696,9 +697,9 @@ func TestOverwriteControl(t *testing.T) {
 	}
 }
 
-// TestEmptyStoredValues: puste pole zapisywane wprost przez insert albo update trafia do bazy tak samo jak
-// przy save: jako null, a w kolumnie tekstowej not null jako pusty tekst; w warunku puste pole tekstowe jest
-// pustym tekstem, a puste zaznaczenie fałszem (pkt 135).
+// TestEmptyStoredValues: an empty field written directly by insert or update reaches the database the same way as with
+// save: as null, and in a text column not null as an empty text; in a condition an empty text field is an empty text, and
+// an empty check box is false (point 135).
 // REQ: RUN-017
 func TestEmptyStoredValues(t *testing.T) {
 	a := loadDir(t, "testdata/stored", "stored")
@@ -724,7 +725,7 @@ func TestEmptyStoredValues(t *testing.T) {
 	}
 }
 
-// dec czyta liczbę dziesiętną w teście.
+// dec reads a decimal number in a test.
 func dec(s string) run.Decimal {
 	d, ok := run.ParseDecimal(s)
 	if !ok {
@@ -733,14 +734,14 @@ func dec(s string) run.Decimal {
 	return d
 }
 
-// product to wartość kolumny wyboru, jaką okno przysyła w wierszu.
+// product is the value of a lookup column as the window sends it in a row.
 func product(id int64) run.Lookup {
-	return run.Lookup{Key: fmt.Sprint(id), Values: map[string]any{"Code": "x"}} // okno oddaje klucz i pokazywane pola
+	return run.Lookup{Key: fmt.Sprint(id), Values: map[string]any{"Code": "x"}} // the window gives back the key and the fields shown
 }
 
-// TestOrders: zamówienie z pozycjami. Wiersze siatki detail czekają w oknie i idą do bazy przy save, razem
-// z rekordem, w jednej transakcji; reguła wiersza liczy kolumnę, której nie ma w bazie; zmiana towaru
-// podpowiada cenę; anulowanie nie zostawia śladu.
+// TestOrders: an order with its lines. The rows of the detail grid wait in the window and go to the database on save,
+// together with the record, in one transaction; a rule of the row computes a column that is not in the database; a change
+// of the product suggests the price; cancelling leaves no trace.
 // REQ: RUN-024, RUN-025, RUN-026
 func TestOrders(t *testing.T) {
 	a := load(t, "orders")
@@ -752,7 +753,7 @@ func TestOrders(t *testing.T) {
 	if err != nil || total != 2 || fmt.Sprint(rows[0].Values["Total"]) != "2597" {
 		t.Fatalf("orders: %d %v %v", total, rows, err)
 	}
-	// istniejące zamówienie: pozycje z bazy, kolumna liczona, towar jako zapis wskazanego rekordu
+	// an existing order: lines from the database, a computed column, the product as the record pointed to
 	list.next = func(w *window) {
 		lines, n, err := w.in.Rows("Lines", run.RowsQuery{Sort: []run.Sort{{Column: "Price", Desc: true}}})
 		if err != nil || n != 2 || fmt.Sprint(lines[0].Values["Value"]) != "2398" || fmt.Sprint(lines[1].Values["Value"]) != "199" {
@@ -761,14 +762,14 @@ func TestOrders(t *testing.T) {
 		if chosen, ok := lines[0].Values["ProductId"].(run.Lookup); !ok || chosen.Key != "4" || chosen.Values["Code"] != "MON-04" {
 			t.Errorf("the product of a line: %#v", lines[0].Values["ProductId"])
 		}
-		// zmiana ilości: reguła liczy wartość, a maszyna wpisuje ją w komórkę
+		// a change of the quantity: the rule computes the value, and the machine writes it into the cell
 		key := lines[0].Key
 		w.must("Lines", "change", map[string]any{"row": key, "values": map[string]any{"ProductId": product(4), "Quantity": dec("3"), "Price": dec("1199"), "Value": dec("2398")}})
 		if fmt.Sprint(w.cells[key]["Value"]) != "3597" {
 			t.Errorf("the computed cell: %v", w.cells[key])
 		}
 		w.must("Lines", "post", map[string]any{"row": key, "values": map[string]any{"ProductId": product(4), "Quantity": dec("3"), "Price": dec("1199"), "Value": dec("3597")}})
-		// nowy wiersz: klucz tymczasowy, towar podpowiada cenę
+		// a new row: a temporary key, the product suggests the price
 		w.must("Lines", "newrow", map[string]any{"row": "", "values": map[string]any{"ProductId": nil, "Quantity": nil, "Price": nil, "Value": nil}})
 		if len(w.rows) != 1 || w.rows[0] != `Lines ""->"new/1"` {
 			t.Fatalf("the new row: %v", w.rows)
@@ -778,12 +779,12 @@ func TestOrders(t *testing.T) {
 			t.Errorf("the suggested price: %v", w.cells["new/1"])
 		}
 		w.must("Lines", "post", map[string]any{"row": "new/1", "values": map[string]any{"ProductId": product(5), "Quantity": dec("2"), "Price": dec("259"), "Value": dec("518")}})
-		// usunięcie drugiej pozycji z bazy
+		// deleting the second line from the database
 		w.must("Lines", "delete", map[string]any{"row": lines[1].Key, "values": lines[1].Values})
 		if _, n, _ = w.in.Rows("Lines", run.RowsQuery{}); n != 2 {
 			t.Errorf("rows in the window: %d", n)
 		}
-		// do zapisu baza nie widzi niczego
+		// until the save the database sees nothing
 		if got := a.text(`select count(*), sum("Quantity") from "OrderLines" where "OrderId" = 1`); got != "2|12" {
 			t.Errorf("before save: %v", got)
 		}
@@ -796,7 +797,7 @@ func TestOrders(t *testing.T) {
 	if got := a.text(`select "ProductId", "Quantity", "Price" from "OrderLines" where "OrderId" = 1 order by "ProductId"`); got != "4|3|1199;5|2|259" {
 		t.Errorf("after save: %v", got)
 	}
-	// nowe zamówienie: bez pozycji odmowa, pozycje dostają klucz nowego rekordu
+	// a new order: without lines a refusal, the lines get the key of the new record
 	list.next = func(w *window) {
 		w.props["number.value"], w.props["customerid.value"] = "ZAM/2026/003", run.Lookup{Key: "3"}
 		var user *run.UserError
@@ -813,7 +814,7 @@ func TestOrders(t *testing.T) {
 	if got := a.text(`select o."Number", l."ProductId", l."Quantity" from "OrderLines" l join "Orders" o on o."Id" = l."OrderId" where o."CustomerId" = 3`); got != "ZAM/2026/003|2|4" {
 		t.Errorf("the new order: %v", got)
 	}
-	// anulowanie: zmiany wierszy przepadają
+	// cancelling: the changes of rows are lost
 	list.next = func(w *window) {
 		lines, _, _ := w.in.Rows("Lines", run.RowsQuery{})
 		w.must("Lines", "delete", map[string]any{"row": lines[0].Key, "values": lines[0].Values})
@@ -825,8 +826,9 @@ func TestOrders(t *testing.T) {
 	}
 }
 
-// TestInvoices: reguła wiersza woła funkcję z innego pliku, fill przepisuje cenę i stawkę z towaru, numer
-// faktury powstaje przy zapisie w tej samej transakcji co pozycje, a fail w before save cofa wszystko.
+// TestInvoices: a rule of the row calls a function from another file, fill copies the price and the rate from the product,
+// the number of the invoice is made on save in the same transaction as the lines, and fail in before save rolls back
+// everything.
 // REQ: RUN-024, RUN-025, RUN-026, RUN-032
 func TestInvoices(t *testing.T) {
 	a := load(t, "invoices")
@@ -838,12 +840,12 @@ func TestInvoices(t *testing.T) {
 	if err != nil || n != 2 || fmt.Sprint(lines[0].Values["Net"], lines[0].Values["Gross"], lines[1].Values["Gross"]) != "99.5 122.39 84" {
 		t.Fatalf("lines: %d %v %v", n, lines, err)
 	}
-	// nowa faktura: fill bierze cenę i stawkę z towaru, reguły liczą netto i brutto
+	// a new invoice: fill takes the price and the rate from the product, the rules compute net and gross
 	w, err = a.open("InvoiceForm", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	// wybór klienta: fill wpisuje jego termin płatności w pole okna, a klucza faktury nie rusza
+	// choosing a customer: fill writes their payment term into a field of the window and does not touch the key of the invoice
 	w.props["customerid.value"] = run.Lookup{Key: "2"}
 	w.must("CustomerId", "change", nil)
 	if got := fmt.Sprint(w.props["paydays.value"]); got != "30" {
@@ -857,7 +859,7 @@ func TestInvoices(t *testing.T) {
 		t.Fatalf("the filled row: %v", got)
 	}
 	w.must("Lines", "post", map[string]any{"row": "new/1", "values": map[string]any{"ProductId": product(3), "Quantity": dec("3"), "Price": dec("40"), "VatRate": dec("5"), "Net": dec("120"), "Gross": dec("126")}})
-	// odmowa w before save: licznik numeracji i pozycje nie zostają w bazie
+	// a refusal in before save: the counter of numbers and the lines do not stay in the database
 	w.props["paiddate.value"] = time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	var user *run.UserError
 	if refused := w.in.Handle("Save", "action", save); !errors.As(refused, &user) || user.Control != "PaidDate" {
@@ -904,8 +906,8 @@ func TestInvoiceDelete(t *testing.T) {
 	}
 }
 
-// TestShopCategories: siatka związana wprost z tabelą zapisuje wiersz od razu: nowy dostaje klucz z bazy,
-// zmiana idzie jako update, a before delete może odmówić.
+// TestShopCategories: a grid bound directly to a table saves a row at once: a new one gets its key from the database,
+// a change goes as an update, and before delete can refuse.
 // REQ: RUN-027
 func TestShopCategories(t *testing.T) {
 	a := load(t, "shop")
@@ -928,7 +930,7 @@ func TestShopCategories(t *testing.T) {
 	if w.rows[len(w.rows)-1] != `Categories "new/1"->"4"` {
 		t.Errorf("the key the database gave: %v", w.rows)
 	}
-	// zmiana wiersza, który dopiero powstał, i wiersza z bazy
+	// a change of a row that has just been made, and of a row from the database
 	w.must("Categories", "post", map[string]any{"row": "4", "values": map[string]any{"Name": "Kable i przewody", "Active": true}})
 	w.must("Categories", "post", map[string]any{"row": rows[0].Key, "values": map[string]any{"Name": "Akcesoria", "Active": false}})
 	if got := a.text(`select "Name", "Active" from "Categories" order by "Id"`); got != "Akcesoria|0;Monitory|1;Wyprzedaż|0;Kable i przewody|1" {
@@ -944,8 +946,8 @@ func TestShopCategories(t *testing.T) {
 	}
 }
 
-// TestSchemaChecksAndIndexes: warunki check, unique tabeli i indeksy z pliku schematu trafiają do bazy SQLite
-// i baza ich pilnuje.
+// TestSchemaChecksAndIndexes: the check conditions, the unique of a table and the indexes from the schema file reach the
+// SQLite database, and the database enforces them.
 // REQ: SCH-007
 func TestSchemaChecksAndIndexes(t *testing.T) {
 	s, errs := schema.Parse([]byte(`schema for sqlite;
@@ -1004,8 +1006,8 @@ create unique index LinesByPart on Lines (Part, Code);
 	}
 }
 
-// TestSeedHoldsOnlyRows: seed.sql to same wiersze; wszystko inne, także doklejone po średniku, jest odrzucane
-// i nie trafia do bazy.
+// TestSeedHoldsOnlyRows: seed.sql is rows and nothing else; everything else, also added after a semicolon, is rejected
+// and does not reach the database.
 func TestSeedHoldsOnlyRows(t *testing.T) {
 	db, err := sql.Open("sqlite", "file:"+filepath.Join(t.TempDir(), "s.db"))
 	if err != nil {
@@ -1045,7 +1047,7 @@ func TestSeedHoldsOnlyRows(t *testing.T) {
 	}
 }
 
-// TestQueryLimit: zapytanie dłuższe niż limit jest przerywane, krótsze działa jak zwykle.
+// TestQueryLimit: a query longer than the limit is interrupted, a shorter one works as usual.
 func TestQueryLimit(t *testing.T) {
 	db, err := sql.Open("sqlite", "file:"+filepath.Join(t.TempDir(), "q.db"))
 	if err != nil {
@@ -1070,8 +1072,8 @@ func TestQueryLimit(t *testing.T) {
 	}
 }
 
-// TestOpenRemovesUnfinishedDatabase: gdy seed.sql jest odrzucony, założony przed chwilą plik bazy znika, więc
-// kolejne otwarcie zgłasza ten sam błąd, a po poprawce zakłada bazę z danymi.
+// TestOpenRemovesUnfinishedDatabase: when seed.sql is rejected, the database file created a moment ago disappears, so the
+// next opening reports the same error, and after a correction it creates a database with data.
 func TestOpenRemovesUnfinishedDatabase(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.CopyFS(dir, os.DirFS(filepath.Join("..", "..", "..", "examples", "contacts"))); err != nil {
@@ -1112,8 +1114,8 @@ func TestOpenRemovesUnfinishedDatabase(t *testing.T) {
 	db.Close()
 }
 
-// TestEveryBrowser: na życzenie narzędzia także program bez logowania rozróżnia przeglądarki: każda dostaje
-// ciasteczko i własne okna. Bez tego życzenia ciasteczka nie ma.
+// TestEveryBrowser: at the request of the tool a program without signing in also tells browsers apart: each gets a cookie
+// and windows of its own. Without this request there is no cookie.
 func TestEveryBrowser(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.CopyFS(dir, os.DirFS(filepath.Join("..", "..", "..", "examples", "contacts"))); err != nil {
@@ -1157,8 +1159,8 @@ func TestEveryBrowser(t *testing.T) {
 	}
 }
 
-// TestGridOrder: bez sortowania siatki obowiązuje kolejność z zapytania autora; gdy sortuje użytkownik, remisy
-// rozstrzyga klucz główny, więc strony nie gubią ani nie powtarzają wierszy; filtr działa z obiema postaciami.
+// TestGridOrder: without sorting in the grid the order from the author's query applies; when the user sorts, ties are
+// settled by the primary key, so pages neither lose nor repeat rows; the filter works with both forms.
 // REQ: RUN-033
 func TestGridOrder(t *testing.T) {
 	a := loadDir(t, "testdata/browse", "browse")
@@ -1201,8 +1203,8 @@ func TestGridOrder(t *testing.T) {
 	}
 }
 
-// TestNavigation: first, prior, next i last chodzą po tabeli okna w kolejności klucza; na końcu okno zostaje
-// na swoim rekordzie; before może zatrzymać, after widzi nowy rekord; niezapisana zmiana zatrzymuje przejście.
+// TestNavigation: first, prior, next and last walk through the table of the window in the order of the key; at the end the
+// window stays on its record; before can stop it, after sees the new record; an unsaved change stops the move.
 // REQ: RUN-034, RUN-035
 func TestNavigation(t *testing.T) {
 	a := loadDir(t, "testdata/browse", "browse")
@@ -1219,7 +1221,7 @@ func TestNavigation(t *testing.T) {
 			t.Fatalf("%s: %v, want %s (%v)", step.action, w.props["name.value"], step.want, err)
 		}
 	}
-	// „after next” wykonało się po każdym udanym przejściu naprzód, na końcu tabeli nie
+	// "after next" ran after every successful move forward, and not at the end of the table
 	if got := fmt.Sprint(w.props["seen.value"]); got != "2" {
 		t.Errorf("after next ran %s times, want 2", got)
 	}
@@ -1237,7 +1239,7 @@ func TestNavigation(t *testing.T) {
 	if err := move("first"); err != nil || w.props["name.value"] != "Delta" {
 		t.Fatalf("first after save: %v %v", w.props["name.value"], err)
 	}
-	// autosave: przejście zapisuje zmianę; odmowa w before save zatrzymuje także przejście
+	// autosave: the move saves the change; a refusal in before save also stops the move
 	auto, err := a.open("AutoForm", []any{int64(2)})
 	if err != nil {
 		t.Fatal(err)
@@ -1252,7 +1254,7 @@ func TestNavigation(t *testing.T) {
 	if err := auto.in.Handle("", "action", next); !errors.As(err, &user) || user.Control != "Name" || a.scalar(`select "Name" from "Items" where "Id" = 3`) != "Beta" {
 		t.Fatalf("autosave refused by before save: %v", err)
 	}
-	// nowy rekord: „prior” idzie do ostatniego
+	// a new record: "prior" goes to the last one
 	fresh, err := a.open("ItemForm", nil)
 	if err != nil {
 		t.Fatal(err)
@@ -1260,7 +1262,7 @@ func TestNavigation(t *testing.T) {
 	if err := fresh.in.Handle("", "action", map[string]any{"action": "prior"}); err != nil || fresh.props["name.value"] != "Epsilon" {
 		t.Fatalf("prior from a new record: %v %v", fresh.props["name.value"], err)
 	}
-	// okno z polem wyboru, datami i pozycjami: wczytany rekord nie uchodzi za zmieniony
+	// a window with a lookup field, dates and lines: a record that was read does not pass for a changed one
 	inv := load(t, "invoices")
 	doc, err := inv.open("InvoiceForm", []any{int64(1)})
 	if err != nil {
@@ -1277,8 +1279,8 @@ func TestNavigation(t *testing.T) {
 	}
 }
 
-// TestCards: okno startowe przechodzi w „on show” na pierwszą kartę; przejście zapisuje zmienioną kartę,
-// a odmowa w „before save” zatrzymuje je razem z zapisem.
+// TestCards: the start window moves to the first card in "on show"; a move saves the changed card, and a refusal in
+// "before save" stops it together with the save.
 // REQ: RUN-034, RUN-035
 func TestCards(t *testing.T) {
 	a := load(t, "cards")
@@ -1296,12 +1298,12 @@ func TestCards(t *testing.T) {
 	if got := a.scalar(`select "Shelf" from "Books" where "Id" = 1`); got != "Z9" || w.props["title.value"] != "Solaris" {
 		t.Fatalf("autosave on the way: shelf %v, now on %v", got, w.props["title.value"])
 	}
-	// napis niemodalny: after save wpisuje go do pola paska stanu, bez okna
+	// a non-modal caption: after save writes it into a field of the status bar, without a window
 	// REQ: RUN-039
 	if w.props["info.text"] != "Zapisano kartę Lalka" || w.props["info.tone"] != "success" || len(w.messages) != 0 {
 		t.Errorf("the status bar after save: %v, %v; messages %+v", w.props["info.text"], w.props["info.tone"], w.messages)
 	}
-	// komunikat z after save: tekst z chwili instrukcji (zapisana karta), pokazany po zapisie
+	// a message from after save: the text from the moment of the statement (the saved card), shown after the save
 	// REQ: RUN-038
 	w.props["year.value"] = nil
 	w.must("", "action", next)
@@ -1319,8 +1321,8 @@ func TestCards(t *testing.T) {
 	}
 }
 
-// TestRanBlocks: maszyna podaje bloki skryptu, które wykonało ostatnie zdarzenie, z plikiem i wierszem,
-// a komunikat z fail niesie wiersz swojej instrukcji.
+// TestRanBlocks: the machine gives the blocks of the script that the last event ran, with the file and the line, and a
+// message from fail carries the line of its statement.
 // REQ: RUN-036
 func TestRanBlocks(t *testing.T) {
 	a := load(t, "contacts")
@@ -1344,7 +1346,7 @@ func TestRanBlocks(t *testing.T) {
 		t.Errorf("blocks of the refused save: %+v", ran)
 	}
 
-	// reguły okna i reguły wiersza: każdy blok raz, choć reguł jest kilka
+	// rules of the window and rules of the row: every block once, although there are several rules
 	h, err := load(t, "hello").open("Hello", nil)
 	if err != nil {
 		t.Fatal(err)
@@ -1354,8 +1356,8 @@ func TestRanBlocks(t *testing.T) {
 	}
 }
 
-// TestTrace: narzędzie dostaje wpisy dziennika debugowania jako dane, także bez -debug i bez <debug>
-// w formularzu: wstęp i zdarzenie create okna startowego z blokiem reguł.
+// TestTrace: the tool gets the entries of the debugging log as data, also without -debug and without <debug> in the
+// form: the introduction and the event create of the start window with the block of rules.
 // REQ: RUN-036
 func TestTrace(t *testing.T) {
 	var mu sync.Mutex
@@ -1393,8 +1395,8 @@ func TestTrace(t *testing.T) {
 	}
 }
 
-// TestLang: język biblioteki formularzy i komunikatów maszyny podaje app.slogic, bez wiersza language jest angielski,
-// a Program.Lang ma pierwszeństwo; angielski działa także po polskim w tym samym procesie.
+// TestLang: the language of the form library and of the messages of the machine is given by app.slogic, without the line
+// language it is English, and Program.Lang takes precedence; English also works after Polish in the same process.
 //
 // REQ: NAME-006
 func TestLang(t *testing.T) {
@@ -1435,8 +1437,8 @@ func TestLang(t *testing.T) {
 	}
 }
 
-// TestNotes: notatka markdown i diagram mermaid w formularzu programu dochodzą do strony jako HTML i rysunek;
-// konwerter podłącza pakiet program (ADR 0001 pkt 174).
+// TestNotes: a markdown note and a mermaid diagram in a form of the program reach the page as HTML and a drawing; the
+// converter is connected by the package program (ADR 0001 point 174).
 //
 // REQ: RUN-040
 func TestNotes(t *testing.T) {
@@ -1465,10 +1467,10 @@ func TestNotes(t *testing.T) {
 	for range 3 {
 		rec := httptest.NewRecorder()
 		r := httptest.NewRequest("GET", path, nil)
-		r.Host = "127.0.0.1:8770" // program bez logowania obsługuje tylko własną maszynę
+		r.Host = "127.0.0.1:8770" // a program without signing in serves only its own machine
 		h.ServeHTTP(rec, r)
 		if next := rec.Header().Get("Location"); next != "" {
-			path += next // adres względny wobec bieżącego katalogu
+			path += next // an address relative to the current directory
 			continue
 		}
 		body = rec.Body.String()
@@ -1477,13 +1479,13 @@ func TestNotes(t *testing.T) {
 	if !strings.Contains(body, "<strong>mocny</strong>") || strings.Count(body, `<figure class="slogic-diagram"><svg`) != 2 {
 		t.Errorf("the notes are not drawn:\n%s", body)
 	}
-	// diagram z błędem zostaje kodem z komunikatem i nie psuje strony
+	// a diagram with an error stays as code with a message and does not break the page
 	if strings.Count(body, `class="slogic-diagram-error"`) != 1 || !strings.Contains(body, "to nie jest diagram") {
 		t.Errorf("a wrong diagram is not shown as its source:\n%s", body)
 	}
 }
 
-// small zapisuje program z podanych plików w katalogu tymczasowym i wczytuje go jak przykład.
+// small writes a program from the given files into a temporary directory and reads it like an example.
 func small(t *testing.T, name string, files map[string]string) *app {
 	t.Helper()
 	dir := t.TempDir()
@@ -1495,7 +1497,7 @@ func small(t *testing.T, name string, files map[string]string) *app {
 	return loadDir(t, dir, name)
 }
 
-// TestGridLoopOrder: pętla po siatce idzie w kolejności pokazanej strony, a nie w kolejności napisów kluczy
+// TestGridLoopOrder: a loop over a grid goes in the order of the page shown, and not in the order of the keys as texts
 // (1, 10, 11, 12, 2, …).
 //
 // REQ: RUN-041
@@ -1539,8 +1541,8 @@ on click in [Go] {
 	}
 }
 
-// TestGridDeleteOverwriteControl: usunięcie wiersza siatki odmawia, gdy ktoś inny zmienił go od pokazania,
-// a wiersz, którego już nie ma, usuwa się jak udane (pkt 142).
+// TestGridDeleteOverwriteControl: deleting a row of a grid refuses when somebody else has changed it since it was shown,
+// and a row that is no longer there is deleted as if it succeeded (point 142).
 //
 // REQ: RUN-022
 func TestGridDeleteOverwriteControl(t *testing.T) {
@@ -1580,8 +1582,8 @@ func TestGridDeleteOverwriteControl(t *testing.T) {
 	}
 }
 
-// TestUnreadableNumber: wartość z bazy, której nie da się przeczytać jako liczba kolumny, zatrzymuje zdarzenie
-// błędem bazy; program nie liczy dalej z zerem.
+// TestUnreadableNumber: a value from the database that cannot be read as the number of the column stops the event with
+// a database error; the program does not go on computing with zero.
 //
 // REQ: RUN-042
 func TestUnreadableNumber(t *testing.T) {
@@ -1619,8 +1621,8 @@ on click in [Go] {
 	}
 }
 
-// TestFilterTextIsLiteral: znaki % i _ w tekście, którego użytkownik szuka w kolumnie, znaczą same siebie,
-// a szukanie dalej nie patrzy na wielkość liter.
+// TestFilterTextIsLiteral: the characters % and _ in a text the user looks for in a column mean themselves, and the
+// search still ignores upper and lower case.
 //
 // REQ: RUN-043
 func TestFilterTextIsLiteral(t *testing.T) {
@@ -1645,8 +1647,8 @@ func TestFilterTextIsLiteral(t *testing.T) {
 	}
 }
 
-// TestSchemaChangesEngine: schemat, który między budowami zmienił silnik, nie dostaje bazy otwartej dla
-// poprzedniego; narzędzie bez serwerów odmawia wprost.
+// TestSchemaChangesEngine: a schema that changed its engine between builds does not get the database opened for the
+// previous one; a tool without servers refuses explicitly.
 //
 // REQ: RUN-044
 func TestSchemaChangesEngine(t *testing.T) {
@@ -1670,7 +1672,7 @@ func TestSchemaChangesEngine(t *testing.T) {
 	if _, err := p.Build(); err == nil || !strings.Contains(err.Error(), "postgresql") {
 		t.Fatalf("a build after the schema changed its engine: %v", err)
 	}
-	// po powrocie do SQLite program rusza na swojej bazie
+	// after the return to SQLite the program starts on its own database
 	if err := os.WriteFile(file, schema, 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -1679,8 +1681,8 @@ func TestSchemaChangesEngine(t *testing.T) {
 	}
 }
 
-// TestExactDecimals: liczba z ułamkiem trafia do MySQL i PostgreSQL dokładnie, także gdy ma więcej cyfr, niż
-// mieści liczba zmiennoprzecinkowa; w warunku zapytania porównuje się jak liczba.
+// TestExactDecimals: a number with a fraction reaches MySQL and PostgreSQL exactly, also when it has more digits than a
+// floating-point number holds; in a condition of a query it compares like a number.
 //
 // REQ: RUN-045
 func TestExactDecimals(t *testing.T) {
@@ -1708,7 +1710,7 @@ on click in [Go] {
 		t.Errorf("the row is not found by its decimal values: %v", w.props["found.value"])
 	}
 	if a.engine == "sqlite" {
-		return // SQLite przechowuje liczbę z ułamkiem binarnie
+		return // SQLite stores a number with a fraction in binary
 	}
 	if got := a.scalar(`select count(*) from "Rates" where "Rate" = 1234567890.12345678 and "Small" = 0.3`); got != int64(1) {
 		t.Errorf("the stored numbers are not exact: %v", a.text(`select "Rate", "Small" from "Rates"`))
@@ -1718,8 +1720,8 @@ on click in [Go] {
 	}
 }
 
-// TestCastAgrees: cast na bool i na date daje to samo na każdym silniku: liczba ujemna to prawda, a data
-// z godziną traci godzinę.
+// TestCastAgrees: a cast to bool and to date gives the same on every engine: a negative number is true, and a date with
+// a time loses the time.
 //
 // REQ: SQLT-005
 func TestCastAgrees(t *testing.T) {
@@ -1745,8 +1747,8 @@ on click in [Go] {
 	}
 }
 
-// TestDivisionByZeroInQuery: dzielenie przez zero w zapytaniu daje na każdym silniku pustą wartość, także
-// w div, w mod i w zapisie; nie przerywa zapytania.
+// TestDivisionByZeroInQuery: division by zero in a query gives an empty value on every engine, also in div, in mod and in
+// a write; it does not interrupt the query.
 //
 // REQ: SQLT-006
 func TestDivisionByZeroInQuery(t *testing.T) {
@@ -1782,8 +1784,7 @@ on click in [Go] {
 	}
 }
 
-// TestRowLimit: zapytanie, które zwraca więcej wierszy niż limit, zatrzymuje zdarzenie; wynik równy limitowi
-// przechodzi.
+// TestRowLimit: a query that returns more rows than the limit stops the event; a result equal to the limit passes.
 //
 // REQ: RUN-046
 func TestRowLimit(t *testing.T) {
@@ -1823,8 +1824,8 @@ on click in [Over] {
 	}
 }
 
-// TestDecimalParameters: dwie liczby dziesiętne ze skryptu porównane w zapytaniu porównują się jak liczby,
-// także gdy żadna strona nie jest kolumną, a liczba porównana z kolumną trafia w nią dokładnie.
+// TestDecimalParameters: two decimal numbers from the script compared in a query compare like numbers, also when neither
+// side is a column, and a number compared with a column matches it exactly.
 //
 // REQ: RUN-045
 func TestDecimalParameters(t *testing.T) {
@@ -1861,7 +1862,7 @@ on click in [Go] {
 	}
 	for _, name := range []string{"less", "between", "picked", "exact"} {
 		if name == "exact" && a.engine == "sqlite" {
-			continue // SQLite przechowuje liczbę z ułamkiem binarnie
+			continue // SQLite stores a number with a fraction in binary
 		}
 		if w.props[name+".value"] != int64(1) {
 			t.Errorf("%s: %v rows, want 1", name, w.props[name+".value"])
@@ -1869,8 +1870,9 @@ on click in [Go] {
 	}
 }
 
-// TestNewRecordDefaults: puste pole nowego rekordu zostawia kolumnę bazie, także pole tekstowe kolumny not null
-// z wartością domyślną; bez wartości domyślnej taki tekst idzie jako pusty. Okno rekordu i siatka robią to samo.
+// TestNewRecordDefaults: an empty field of a new record leaves the column to the database, also a text field of a column
+// not null with a default value; without a default value such a text goes as an empty one. The record window and the grid
+// do the same.
 //
 // REQ: RUN-047
 func TestNewRecordDefaults(t *testing.T) {
@@ -1890,9 +1892,9 @@ func TestNewRecordDefaults(t *testing.T) {
 	}
 }
 
-// TestColumnPlaces: liczba dziesiętna ma w kolumnie najwyżej tyle miejsc, ile kolumna, na każdym silniku i każdą
-// drogą zapisu: wartość skryptu i wyrażenie w insert i update, save nowego i zmienionego rekordu, także w kolumnie
-// bez pola w oknie.
+// TestColumnPlaces: a decimal number has in a column at most as many places as the column, on every engine and by every
+// way of writing: a value of the script and an expression in insert and update, save of a new and of a changed record, also
+// in a column without a field in the window.
 //
 // REQ: RUN-049
 func TestColumnPlaces(t *testing.T) {
@@ -1921,7 +1923,7 @@ on click in [Save] { [A] = 20 / 3; $rec.B = 0.125; save; }
 	if got := a.text(`select "A", "B" from "Prices" where "Id" = 2`); got != "-1.01|null" {
 		t.Errorf("insert of a literal: %s, want -1.01|null", got)
 	}
-	for range 2 { // nowy rekord, potem ten sam zmieniony
+	for range 2 { // a new record, then the same one changed
 		w.must("Save", "click", nil)
 		if got := a.text(`select "A", "B" from "Prices" where "Id" = 3`); got != "6.67|0.13" {
 			t.Errorf("save: %s, want 6.67|0.13", got)

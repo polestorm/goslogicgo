@@ -10,8 +10,8 @@ import (
 	"github.com/polestorm/goslogicgo/library"
 )
 
-// Funkcja biblioteki dostaje wartości maszyny i oddaje wartość maszyny; odmowa danych zatrzymuje zdarzenie jak
-// fail, każdy inny błąd jak błąd programu.
+// A library function gets values of the machine and gives a value of the machine; refused data stops the event like
+// fail, any other error like an error of the program.
 //
 // REQ: LIB-006, LIB-007
 func TestLibraryCalls(t *testing.T) {

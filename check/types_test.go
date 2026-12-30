@@ -19,7 +19,8 @@ create table NoKey (A int, B text);
 create table Two (Id int primary key, O1 int references Orders, O2 int references Orders);
 `
 
-// typesProgram: okno W na tabeli Orders z siatką Lines i okno F na tabeli Customers, które oddaje int.
+// typesProgram: a window W on the table Orders with a grid Lines, and a window F on the table Customers that gives an
+// int.
 func typesProgram(header, body string) fstest.MapFS {
 	file := func(s string) *fstest.MapFile { return &fstest.MapFile{Data: []byte(s)} }
 	if header == "" {
@@ -49,7 +50,7 @@ func typeCodes(t *testing.T, fsys fstest.MapFS) string {
 	return strings.Join(out, " ")
 }
 
-// acceptedBodies: poprawne treści okna W z typesProgram; są też ziarnami FuzzCompile.
+// acceptedBodies: correct contents of the window W of typesProgram; they are also seeds of FuzzCompile.
 var acceptedBodies = map[string]string{
 	"numbers":    `on click in [Save] { let $n = 1; $n = $n + 2; let $d: decimal = $n; $d = $d / 3; let $t = "a {$n}"; let $b = $n > 1 and not [Name].isEmpty; if $b { } let $x: int = null; let $i = round($d) + div(7, 2) + mod($n, 2); let $w = -$d * 2; }`,
 	"record":     `on click in [Save] { let $a = $rec.Total + 1; let $c = [CustomerId].City; let $q = [CustomerId]."Count"; [Name] = $c ?? "x"; let $r = @Customers($rec.CustomerId).Name; $rec.Day = today(); let $p = $rec.Paid or $rec.Day.isEmpty; }`,
@@ -67,7 +68,7 @@ var acceptedBodies = map[string]string{
 	"window var": `let $total: decimal = 0; rules { [Net] = $total; } on click in [Save] { $total = $total + 1; }`,
 }
 
-// TestTypesAccepted: poprawne programy nie dają żadnej uwagi; sprawdzanie zgłasza tylko to, czego jest pewne.
+// TestTypesAccepted: correct programs give no remark; the check reports only what it is certain of.
 // REQ: TYPE-001
 func TestTypesAccepted(t *testing.T) {
 	for name, body := range acceptedBodies {
@@ -75,7 +76,7 @@ func TestTypesAccepted(t *testing.T) {
 			t.Errorf("%s: %q", name, got)
 		}
 	}
-	// okno bez bazy i bez czytnika formularzy: typy nieznane nie dają uwag
+	// a window without a database and without a form reader: unknown types give no remarks
 	problems, _ := Program(fstest.MapFS{
 		"C.sform.xml": &fstest.MapFile{Data: []byte("<form/>")},
 		"C.slogic":    &fstest.MapFile{Data: []byte("form [C];\nrules { [Vat] = round(([Net] ?? 0) * ([Rate] ?? 23) / 100, 2); }\non click in [Clear] { [Net] = null; if [Flag] { [Note] = \"x\"; } }\n")},
@@ -85,7 +86,7 @@ func TestTypesAccepted(t *testing.T) {
 	}
 }
 
-// TestTypes: pomyłki w typach, zmiennych, funkcjach, oknach i regułach dają błąd ze stałym kodem.
+// TestTypes: mistakes in types, variables, functions, windows and rules give an error with a stable code.
 // REQ: TYPE-002, TYPE-003, TYPE-004, TYPE-005, TYPE-006, TYPE-007, TYPE-011, TYPE-012, TYPE-021, TYPE-023, TYPE-024, TYPE-025, TYPE-026
 func TestTypes(t *testing.T) {
 	// REQ: NAME-015
@@ -233,7 +234,7 @@ func TestTypes(t *testing.T) {
 			t.Errorf("%s:\n  got  %q\n  want %q", c.name, got, c.want)
 		}
 	}
-	// siatka detail potrzebuje jednego klucza obcego do tabeli okna (pkt 48)
+	// a detail grid needs one foreign key to the table of the window (point 48)
 	for header, want := range map[string]string{
 		"form [W] for @Orders;\ndetail [Lines] for @Free;\n":      "name.no-link",
 		"form [W] for @Orders;\ndetail [Lines] for @Two;\n":       "name.no-link",
@@ -254,7 +255,7 @@ func TestTypes(t *testing.T) {
 	}
 }
 
-// TestBrokenPrograms: program urwany w dowolnym miejscu pliku nie wywraca sprawdzania.
+// TestBrokenPrograms: a program cut short in any place of a file does not crash the check.
 // REQ: SAFE-003
 func TestBrokenPrograms(t *testing.T) {
 	base := typesProgram("", `let $total: decimal = 0;
@@ -281,11 +282,11 @@ on change in [Lines] as $row { $row.A = $row.Qty; }`)
 	}
 }
 
-// TestFormAttributes: sprawdzenia, które porównują skrypt z wartościami atrybutów w pliku formularza.
-// Formularz testowy służy obu oknom programu (W i F), stąd niektóre uwagi przychodzą dwa razy.
+// TestFormAttributes: the checks that compare the script with the values of attributes in the form file. The test form
+// serves both windows of the program (W and F), so some remarks come twice.
 // REQ: TYPE-008, TYPE-009, TYPE-010, WARN-002
 func TestFormAttributes(t *testing.T) {
-	// with zmienia kontrolki formularza testowego przed sprawdzeniem
+	// with changes the controls of the test form before the check
 	with := func(change func(f *form.Form)) form.Reader {
 		return func(name string, src []byte) (*form.Form, error) {
 			f, err := testForm(name, src)
@@ -359,7 +360,8 @@ func TestFormAttributes(t *testing.T) {
 	}
 }
 
-// TestLoginTypes: login daje typ kluczowi osoby, user.* mają swoje typy, a pomyłki swoje kody.
+// TestLoginTypes: login gives the type to the key of the person, user.* have their types, and mistakes have their
+// codes.
 // REQ: TYPE-020
 func TestLoginTypes(t *testing.T) {
 	for _, c := range []struct{ name, body, want string }{
@@ -379,13 +381,13 @@ func TestLoginTypes(t *testing.T) {
 	}
 }
 
-// TestReviewFindings: poprawne programy, które sprawdzanie odrzucało, i pomyłki, które przepuszczało
-// (przegląd z 2026-12-24, ADR 0001 pkt 175).
+// TestReviewFindings: correct programs that the check rejected, and mistakes that it let through (the review of
+// 2026-12-24, ADR 0001 point 175).
 //
 // REQ: TYPE-001, TYPE-002, TYPE-022
 func TestReviewFindings(t *testing.T) {
 	for _, c := range []struct{ name, header, body, want string }{
-		// zmienna okna czytana w zapytaniu siatki, które sprawdzanie liczy przed deklaracjami
+		// a variable of the window read in the query of a grid, which the check works out before the declarations
 		{"window variable in a grid query", "form [W] for @Orders as $rec;\ngrid [Lines] for sql(select Id, Price + $limit as P from Lines);\n", "let $limit: int = 5;", ""},
 		{"row loop in parentheses", "", "on click in [Save] { for $r in (sql(select Price from Lines)) { } }", ""},
 		{"unknown column of a grid", "", "on click in [Save] { let $x = [Lines].Nope; }", "name.unknown-property"},

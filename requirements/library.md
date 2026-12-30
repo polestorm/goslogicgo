@@ -1,23 +1,23 @@
-# Biblioteki w Go
+# Libraries in Go
 
-Decyzje: ADR 0001 pkt 176.
+Decisions: ADR 0001 point 176.
 
-Status: przyjęte
+Status: accepted
 
-| Id | Wymaganie |
+| Id | Requirement |
 |---|---|
-| LIB-001 | Biblioteka to nazwa, wersja i funkcje Go; typy slogic wynikają z sygnatury funkcji. Nazwa, której skrypt nie napisze, brak wersji, powtórzenie i typ spoza slogic są odrzucane przy składaniu zestawu, przed uruchomieniem czegokolwiek. |
-| LIB-002 | Wywołanie przekazuje wartości maszyny jako wartości Go i z powrotem; wskaźnik przyjmuje i oddaje wartość pustą; panika funkcji wraca jako błąd. |
-| LIB-003 | `library nazwa;` stoi tylko w `app.slogic`, także jako pierwszy wiersz; `library` nie jest słowem zastrzeżonym, a biblioteka w Pascalu dalej nie jest plikiem slogic. |
-| LIB-004 | Program widzi tylko biblioteki, które nazwał. Nazwanie biblioteki, której narzędzie nie ma, nazwanie dwa razy i plik programu o tej samej nazwie są błędem `program.library`; wywołanie funkcji biblioteki nienazwanej mówi, jaki wiersz dopisać. |
-| LIB-005 | Wywołanie funkcji biblioteki i wartości typu `file` podlegają sprawdzaniu typów: liczba i typy argumentów, `null` tam, gdzie potrzebna jest wartość, plik w tekście, w porównaniu `<`, w zapytaniu i w podglądzie z `from`. |
-| LIB-006 | Plik jest wartością maszyny: stoi w zmiennej i w polu, ma `name`, `size`, `isSet`, `isEmpty`, a dwa pliki są równe, gdy mają tę samą nazwę i zawartość. |
-| LIB-007 | Nieudana funkcja biblioteki zatrzymuje zdarzenie i cofa jego zmiany: odmowa danych (`Refusal`) i brak potrzebnej wartości jako komunikat dla użytkownika, każdy inny błąd i panika jako `run.library` z miejscem w skrypcie. Wywołania liczą się do limitu kroków, a wynik do limitów tekstu, liczby i pliku. |
-| LIB-008 | Paczka programu z bibliotekami ma plik `libraries.txt` z ich nazwami i wersjami; `slrun` z inną wersją albo bez biblioteki nie uruchamia paczki i wymienia różnice. Katalog bez tego pliku nie jest porównywany. |
-| LIB-009 | Aplikacja buduje własny `slrun` z listą bibliotek; ma on wszystkie polecenia zwykłego oraz `check` i `build`. |
-| LIB-010 | Skrypt czyta plik z pola `<file>` i wpisuje go do `<viewer>`; komunikat biblioteki dla użytkownika idzie w języku programu, gdy biblioteka ma jego tłumaczenie. |
-| LIB-011 | Wiersz `library` podaje w `from` ścieżkę pakietu Go z wersją modułu albo katalog od `./` lub `../` bez wersji, a `binary` nazwę pliku uruchamiającego bez `.exe`; coś innego jest błędem `program.library-source` albo `program.binary`. |
-| LIB-012 | Plik uruchamiający opisuje swoje biblioteki (`describe`), a z opisu powstaje zestaw do sprawdzania programów, którego funkcji nie da się wywołać. |
-| LIB-013 | `slogic compile`, `check` i `build` same kompilują plik z bibliotekami programu dla tej maszyny i dla wskazanych systemów. Sumy modułów zostają w `go.sum` programu, a moduł o tej samej wersji i innej zawartości jest odrzucany. Brak kompilatora Go i brak źródeł slogic mają własne komunikaty. |
-| LIB-014 | `slrun embed` uruchamia program pod edytorem: pierwszy wiersz wyjścia podaje adres albo powód, dla którego program nie ruszył, dalsze niosą problemy i dziennik debugowania jako JSON, zmiana plików jest widoczna przy wejściu na stronę, a proces kończy się z końcem wejścia. Zmiany bazy edytor wykonuje, mając tylko opis bibliotek. |
-| LIB-015 | Biblioteki należące do slogic (`libraries/`, lista w `check.IncludedLibraries`) dołącza się wierszem `library nazwa;` bez `from`; `slogic check`, `compile` i `build` biorą je ze źródeł slogic i nie zostawiają po nich `go.sum` przy programie. |
+| LIB-001 | A library is a name, a version and Go functions; the slogic types follow from the signature of the function. A name a script cannot write, a missing version, a repetition and a type outside slogic are rejected when the set is put together, before anything runs. |
+| LIB-002 | A call passes the values of the machine as Go values and back; a pointer takes and gives back an empty value; a panic of the function comes back as an error. |
+| LIB-003 | `library name;` stands only in `app.slogic`, also as the first line; `library` is not a reserved word, and a library in Pascal is still not a slogic file. |
+| LIB-004 | A program sees only the libraries it has named. Naming a library the tool does not have, naming one twice and a program file with the same name are the error `program.library`; a call of a function of a library that was not named says which line to add. |
+| LIB-005 | A call of a library function and values of the type `file` are subject to the type check: the number and the types of the arguments, `null` where a value is needed, a file in a text, in a `<` comparison, in a query and in a preview with `from`. |
+| LIB-006 | A file is a value of the machine: it stands in a variable and in a field, has `name`, `size`, `isSet`, `isEmpty`, and two files are equal when they have the same name and content. |
+| LIB-007 | A library function that fails stops the event and undoes its changes: refused data (`Refusal`) and a missing value that is needed as a message for the user, any other error and a panic as `run.library` with the place in the script. Calls count towards the step limit, and the result towards the limits of a text, a number and a file. |
+| LIB-008 | The package of a program with libraries has a file `libraries.txt` with their names and versions; `slrun` with another version or without a library does not run the package and lists the differences. A directory without that file is not compared. |
+| LIB-009 | An application builds its own `slrun` with a list of libraries; it has all the commands of the ordinary one, and `check` and `build`. |
+| LIB-010 | A script reads a file from a `<file>` field and puts it into a `<viewer>`; a message of the library for the user goes in the language of the program when the library has a translation of it. |
+| LIB-011 | The `library` line gives in `from` the path of a Go package with the version of the module, or a directory from `./` or `../` without a version, and `binary` the name of the runner file without `.exe`; anything else is the error `program.library-source` or `program.binary`. |
+| LIB-012 | A runner file describes its libraries (`describe`), and from the description comes a set for checking programs whose functions cannot be called. |
+| LIB-013 | `slogic compile`, `check` and `build` compile by themselves the file with the libraries of the program for this machine and for the systems named. The checksums of the modules stay in the `go.sum` of the program, and a module with the same version and other content is rejected. A missing Go compiler and missing slogic sources have their own messages. |
+| LIB-014 | `slrun embed` runs a program under an editor: the first line of the output gives the address or the reason why the program did not start, the next ones carry problems and the debugging log as JSON, a change of files is visible on entering the page, and the process ends with the end of the input. The editor carries out database changes having only the description of the libraries. |
+| LIB-015 | The libraries that belong to slogic (`libraries/`, the list in `check.IncludedLibraries`) are attached with the line `library name;` without `from`; `slogic check`, `compile` and `build` take them from the slogic sources and leave no `go.sum` for them next to the program. |

@@ -9,21 +9,21 @@ import (
 	"strings"
 )
 
-// Zapis hasła: pbkdf2-sha256$iteracje$sól$klucz, sól i klucz w base64 bez dopełnienia. PBKDF2 z HMAC-SHA-256
-// według RFC 8018; liczba iteracji jest w zapisie, więc można ją podnieść bez zmiany starych zapisów
-// (ADR 0001 pkt 143).
+// The notation of a password hash: pbkdf2-sha256$iterations$salt$key, salt and key in base64 without padding. PBKDF2
+// with HMAC-SHA-256 according to RFC 8018; the number of iterations is in the notation, so it can be raised without
+// changing old hashes (ADR 0001 point 143).
 const (
 	passwordScheme     = "pbkdf2-sha256"
 	passwordIterations = 600_000
 	passwordSaltBytes  = 16
 	passwordKeyBytes   = 32
-	// maxPasswordIterations chroni przed zapisem z bazy, który kazałby liczyć bez końca.
+	// maxPasswordIterations protects against a hash from the database that would make the machine compute without end.
 	maxPasswordIterations = 10_000_000
-	// passwordSteps: ile kroków limitu zdarzenia kosztuje jedno liczenie skrótu hasła.
+	// passwordSteps: how many steps of the event's limit one computation of a password hash costs.
 	passwordSteps = 10_000
 )
 
-// hashPassword oddaje zapis hasła z podaną solą.
+// hashPassword gives the hash of a password with the given salt.
 func hashPassword(password string, salt []byte, iterations int) (string, error) {
 	key, err := pbkdf2.Key(sha256.New, password, salt, iterations, passwordKeyBytes)
 	if err != nil {
@@ -33,8 +33,8 @@ func hashPassword(password string, salt []byte, iterations int) (string, error) 
 	return passwordScheme + "$" + strconv.Itoa(iterations) + "$" + enc.EncodeToString(salt) + "$" + enc.EncodeToString(key), nil
 }
 
-// verifyPassword sprawdza hasło z zapisem; zapis w nieznanej postaci nie pasuje do żadnego hasła.
-// Porównanie kluczy trwa tyle samo bez względu na to, w którym miejscu się różnią.
+// verifyPassword checks a password against a hash; a hash in an unknown form matches no password. Comparing the keys
+// takes the same time wherever they differ.
 func verifyPassword(password, stored string) bool {
 	parts := strings.Split(stored, "$")
 	if len(parts) != 4 || parts[0] != passwordScheme {

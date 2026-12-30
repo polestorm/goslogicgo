@@ -1,9 +1,9 @@
-// Okno główne: menu programu i lista faktur po terminie.
+// The main window: the menu of the program and the list of overdue invoices.
 
 form [MainWindow];
 
-// Okno nie ma własnej tabeli; siatka pokazuje wynik zapytania.
-// PaidDate.isEmpty znaczy „nie wypełniono”; daysBetween to ta sama funkcja co w kodzie.
+// The window has no table of its own; the grid shows the result of a query.
+// PaidDate.isEmpty means "not filled in"; daysBetween is the same function as in the code.
 grid [Overdue] for sql(
   select i.Id, i.Number, c.Name as Customer, i.DueDate,
          daysBetween(i.DueDate, current_date) as DaysLate
@@ -12,7 +12,7 @@ grid [Overdue] for sql(
   where i.PaidDate.isEmpty and i.DueDate < current_date
 );
 
-// Pozycja menu działa jak przycisk. Okna dołącza samo użycie nazwy.
+// A menu item works like a button. Using the name of a window is enough to include it.
 on click in [Invoices]   { open [InvoicesWindow]; }
 on click in [NewInvoice] { new [InvoiceForm]; }
 on click in [Customers]  { open [CustomersWindow]; }

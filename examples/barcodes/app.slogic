@@ -1,5 +1,5 @@
-// Kod kreskowy z wpisanego tekstu. Biblioteka barcode należy do slogic, więc wiersz library nie podaje, skąd ją wziąć;
-// slogic compile robi plik, który uruchamia ten program razem z nią.
+// A barcode from a typed text. The library barcode belongs to slogic, so the line library does not say where to take it;
+// slogic compile makes the file that runs this program together with it.
 
 program "Kody kreskowe" version "0.1";
 language pl;

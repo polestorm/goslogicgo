@@ -11,9 +11,9 @@ import (
 	"github.com/polestorm/goslogicgo/sformbind"
 )
 
-// Notatki formularzy: <note format="markdown"> zamienia na stronę gomdgo, a blok ```mermaid w takiej notatce
-// i notatkę <note format="mermaid"> rysuje gomermaidgo jako SVG wstawione w stronę. sform i sformbind nie zależą
-// od żadnego z tych modułów: narzędzie podaje konwerter przez sformbind.Markdown.
+// Notes of forms: gomdgo turns <note format="markdown"> into a page, and gomermaidgo draws a ```mermaid block in
+// such a note, and the note <note format="mermaid">, as SVG put into the page. sform and sformbind depend on
+// neither of these modules: the tool passes the converter through sformbind.Markdown.
 
 func init() { sformbind.Markdown = Markdown }
 
@@ -22,14 +22,14 @@ var notes = markdown.New(markdown.Config{CodeBlocks: map[string]markdown.CodeBlo
 // Markdown turns the Markdown text of a note into HTML; a block of the language mermaid becomes a drawing.
 func Markdown(src []byte) []byte {
 	out, err := notes.Render(src)
-	if err != nil { // diagram nie zgłasza błędów, ale konwerter z punktem rozszerzenia może
+	if err != nil { // diagram reports no errors, but a converter with an extension point can
 		return markdown.Render(src)
 	}
 	return out
 }
 
-// diagram: rysunek jako SVG na białym tle, bo ma czarne kreski, a motywy bywają ciemne. Diagram, którego
-// gomermaidgo nie narysuje, zostaje kodem z krótkim komunikatem, a nie znika ani nie psuje całej notatki.
+// diagram: a drawing as SVG on a white background, because its lines are black and themes can be dark. A diagram
+// that gomermaidgo cannot draw stays as code with a short message. It does not disappear or break the whole note.
 func diagram(b markdown.CodeBlock) ([]byte, error) {
 	svg, err := mermaid.Render(string(b.Code), mermaid.WithBackground("white"))
 	var out bytes.Buffer

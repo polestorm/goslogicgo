@@ -31,7 +31,7 @@ const File = "connection.ini"
 // KeySize is the length of the key of the machine in bytes.
 const KeySize = 32
 
-// sealed stoi przed hasłem zaszyfrowanym; liczba to wersja zapisu
+// sealed stands before an encrypted password; the number is the version of the notation
 const sealed = "sealed:1:"
 
 // Config is what a connection file says. Fields the file leaves out are empty.
@@ -132,7 +132,7 @@ const (
 	lineBad
 )
 
-// split rozkłada wiersz pliku. Wartość w cudzysłowie zachowuje spacje na brzegach.
+// split takes a line of the file apart. A value in quotes keeps the spaces at its edges.
 func split(raw string) (key, value string, kind int) {
 	s := strings.TrimSpace(raw)
 	switch {
@@ -205,7 +205,7 @@ func Seal(src, key []byte, random io.Reader) (out []byte, changed bool, err erro
 			return nil, false, err
 		}
 		box := gcm.Seal(nonce, nonce, []byte(value), []byte(sealed))
-		// wiersz zachowuje wcięcie, pisownię nazwy, odstępy wokół „=” i koniec wiersza
+		// the line keeps its indent, the spelling of the name, the spaces around "=" and the line ending
 		text := string(raw)
 		eq := strings.Index(text, "=")
 		head := text[:eq+1]

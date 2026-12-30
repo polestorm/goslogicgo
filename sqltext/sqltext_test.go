@@ -15,7 +15,7 @@ create table Orders (Id int primary key auto, CustomerId int not null references
     Paid bool, Day date, Qty int);
 `
 
-// queries wyciąga zapytania z bloku skryptu, w kolejności zapisu.
+// queries takes the queries out of a block of the script, in the order they are written.
 func queries(t *testing.T, body string) []syntax.Query {
 	t.Helper()
 	tree, errs := syntax.Parse([]byte("function f($a: int, $t: text) {\n"+body+"\n}\n"), syntax.Options{})
@@ -52,14 +52,14 @@ func render(t *testing.T, query string, d Dialect) Text {
 	return text
 }
 
-// TestGolden: tekst zapytania dla każdego silnika jest stały; nazwy mają pisownię ze schematu.
+// TestGolden: the text of a query is fixed for every engine; names have the spelling of the schema.
 // REQ: SQLT-001, SQLT-003
-// TestRenderExact: parametr z liczbą dziesiętną jako tekstem dostaje rzutowanie na liczbę tam, gdzie nie jest
-// zapisywany wprost do kolumny; SQLite go nie potrzebuje.
+// TestRenderExact: a parameter with a decimal number as text gets a cast to a number where it is not saved directly in a
+// column; SQLite does not need it.
 //
 // REQ: SQLT-002
 func TestRenderExact(t *testing.T) {
-	// w miejscu na tekst wartość zostaje tekstem
+	// in a place for a text the value stays a text
 	q := queries(t, "sql(select upper($a), 'x' || ($a), length($a) + $a from Orders where $t like $a);")[0]
 	for d, want := range map[Dialect]string{
 		MySQL:      "SELECT UPPER(?), CONCAT(?, (?)), (CHAR_LENGTH(?) + CAST(? AS DECIMAL(65,10))) FROM `Orders` WHERE (? LIKE ? COLLATE utf8mb4_0900_as_ci)",
@@ -98,14 +98,14 @@ func TestGolden(t *testing.T) {
 			`SELECT "c"."Name", SUM("o"."Total") AS "Spent" FROM "Customers" AS "c" LEFT JOIN "Orders" AS "o" ON ("o"."CustomerId" = "c"."Id") WHERE (("c"."City" = $1) AND ("o"."Paid" = TRUE)) GROUP BY "c"."Name" HAVING (SUM("o"."Total") > 100.50) ORDER BY "Spent" DESC, "c"."Name" LIMIT 10`,
 		},
 		{
-			// cast na bool i date znaczy to samo na każdym silniku (pkt 175)
+			// a cast to bool and date means the same on every engine (point 175)
 			`select cast(Qty as bool), cast(Paid as bool), cast(Day as date) from Orders`,
 			`SELECT (("Qty") <> 0), "Paid", DATE("Day") FROM "Orders"`,
 			"SELECT ((`Qty`) <> 0), `Paid`, CAST(`Day` AS DATE) FROM `Orders`",
 			`SELECT (CAST("Qty" AS NUMERIC) <> 0), "Paid", CAST("Day" AS DATE) FROM "Orders"`,
 		},
 		{
-			// alias z listy select w having: w tekście stoi jego wyrażenie, bo PostgreSQL nie zna tam aliasów
+			// an alias from the select list in having: its expression stands in the text, because PostgreSQL does not know aliases there
 			`select CustomerId, sum(Total) as Spent from Orders group by CustomerId having spent > 100 order by spent`,
 			`SELECT "CustomerId", SUM("Total") AS "Spent" FROM "Orders" GROUP BY "CustomerId" HAVING ((SUM("Total")) > 100) ORDER BY "Spent"`,
 			"SELECT `CustomerId`, SUM(`Total`) AS `Spent` FROM `Orders` GROUP BY `CustomerId` HAVING ((SUM(`Total`)) > 100) ORDER BY `Spent`",
@@ -129,7 +129,7 @@ func TestGolden(t *testing.T) {
 			"", "",
 		},
 		{
-			// date i weekday (pkt 137); like bez względu na wielkość liter (pkt 139)
+			// date and weekday (point 137); like regardless of upper and lower case (point 139)
 			`select date(2026, $a, 1), weekday(Day) from Orders join Customers on Customers.Id = CustomerId where Name like $a`,
 			`SELECT DATE(PRINTF('%04d-%02d-%02d', 2026, ?, 1)), ((CAST(STRFTIME('%w', "Day") AS INTEGER) + 6) % 7 + 1) FROM "Orders" JOIN "Customers" ON ("Customers"."Id" = "CustomerId") WHERE ("Name" LIKE ?)`,
 			"SELECT STR_TO_DATE(CONCAT(2026, '-', ?, '-', 1), '%Y-%m-%d'), (WEEKDAY(`Day`) + 1) FROM `Orders` JOIN `Customers` ON (`Customers`.`Id` = `CustomerId`) WHERE (`Name` LIKE ? COLLATE utf8mb4_0900_as_ci)",
@@ -150,7 +150,7 @@ func TestGolden(t *testing.T) {
 			}
 		}
 	}
-	// insert, update i delete
+	// insert, update and delete
 	for query, want := range map[string]string{
 		`insert into customers (name, city) values ($t, 'x')`:              `INSERT INTO "Customers" ("Name", "City") VALUES ($1, $2)`,
 		`update orders set total = total + $a, paid = false where id = $a`: `UPDATE "Orders" SET "Total" = ("Total" + $1), "Paid" = FALSE WHERE ("Id" = $2)`,
@@ -162,7 +162,7 @@ func TestGolden(t *testing.T) {
 			t.Errorf("%s:\n  got  %s %v\n  want %s", query, text.SQL, err, want)
 		}
 	}
-	// ten sam wynik w 10 przebiegach (K9)
+	// the same result in 10 runs (K9)
 	first := render(t, `select c.Name, o.Total from Customers c join Orders o on o.CustomerId = c.Id where o.Day = today()`, MySQL)
 	for i := 0; i < 10; i++ {
 		if again := render(t, `select c.Name, o.Total from Customers c join Orders o on o.CustomerId = c.Id where o.Day = today()`, MySQL); again.SQL != first.SQL || len(again.Params) != len(first.Params) {
@@ -171,8 +171,8 @@ func TestGolden(t *testing.T) {
 	}
 }
 
-// TestNoSplicedValues: żadna wartość skryptu ani tekst zapytania nie trafia do tekstu dla bazy; wszystko idzie
-// parametrami, w kolejności znaków zapytania (ADR 0002 K7).
+// TestNoSplicedValues: no value of the script and no text of the query gets into the text for the database; everything goes
+// as parameters, in the order of the marks in the query (ADR 0002 K7).
 // REQ: SQLT-002
 func TestNoSplicedValues(t *testing.T) {
 	const marker = "ZZmarkerZZ"
@@ -200,7 +200,7 @@ func TestNoSplicedValues(t *testing.T) {
 			t.Errorf("engine %d: %d placeholders and %d parameters: %s", d, holes, len(text.Params), text.SQL)
 		}
 	}
-	// nazwa ze znakiem cudzysłowu nie zamyka cudzysłowu
+	// a name with a quote character does not close the quotes
 	r := &renderer{d: MySQL}
 	if got := r.ident("a`b"); got != "`a``b`" {
 		t.Errorf("ident: %s", got)
@@ -214,7 +214,7 @@ func TestNoSplicedValues(t *testing.T) {
 	}
 }
 
-// Wartość zapisywana wprost w kolumnie jest oznaczona, żeby puste pole zostało puste (pkt 135).
+// A value saved directly in a column is marked, so that an empty field stays empty (point 135).
 // REQ: SQLT-004
 func TestStoredValues(t *testing.T) {
 	for query, want := range map[string][]bool{
@@ -233,7 +233,7 @@ func TestStoredValues(t *testing.T) {
 			t.Errorf("%s: stored %v, want %v", query, got, want)
 		}
 	}
-	// kolumna tekstowa not null: pusta wartość zapisywana wprost to pusty tekst, jak przy save
+	// a text column not null: an empty value saved directly is an empty text, as with save
 	var empty []bool
 	for _, p := range render(t, `insert into Customers (Name, City) values ($a, $a)`, SQLite).Params {
 		empty = append(empty, p.EmptyText)

@@ -15,8 +15,8 @@ import (
 	"github.com/polestorm/goslogicgo/check"
 )
 
-// TestRootFiles: w katalogu głównym leżą najwyżej LICENSE, NOTICE, README.md i go.mod (go.sum tylko przy
-// zależnościach); pliki ukryte się nie liczą. Szkielet docs/ i requirements/ jest na miejscu.
+// TestRootFiles: the root directory holds at most LICENSE, NOTICE, README.md and go.mod (go.sum only with
+// dependencies); hidden files do not count. The skeleton of docs/ and requirements/ is in place.
 // REQ: API-002
 func TestRootFiles(t *testing.T) {
 	allowed := []string{"LICENSE", "NOTICE", "README.md", "go.mod"}
@@ -51,8 +51,8 @@ func TestRootFiles(t *testing.T) {
 	}
 }
 
-// TestGoVersion: każdy go.mod w repozytorium (moduł główny, cmd/, tools/) ma „go 1.26”; CI testuje na 1.26
-// i bieżącym wydaniu.
+// TestGoVersion: every go.mod in the repository (the main module, cmd/, tools/) has "go 1.26"; CI tests on 1.26
+// and on the current release.
 // REQ: API-003
 func TestGoVersion(t *testing.T) {
 	var mods []string
@@ -81,8 +81,8 @@ func TestGoVersion(t *testing.T) {
 	}
 }
 
-// TestDependencies: moduł zależy tylko od wydanych tagów wymienionych modułów rodziny (ADR 0002 pkt 2 i 3, ADR
-// 0001 pkt 163 i 176). Sterowniki baz nie są zależnością modułu.
+// TestDependencies: the module depends only on released tags of the listed modules of the family (ADR 0002 points 2
+// and 3, ADR 0001 points 163 and 176). Database drivers are not a dependency of the module.
 // REQ: SAFE-001
 func TestDependencies(t *testing.T) {
 	allowed := map[string]bool{"github.com/polestorm/gosformgo": true, "github.com/polestorm/gosqldiffgo": true,
@@ -104,10 +104,10 @@ func TestDependencies(t *testing.T) {
 	}
 }
 
-// TestImports: pakiety biblioteki (pliki bez _test.go, poza internal/project, cmd/ i tools/) importują tylko
-// bibliotekę standardową i własny moduł (wiązanie sformbind także gosformgo, a jądro nie importuje wiązania; moduł libraries także rodzinę go*go);
-// nie importują cgo, sieci, procesów, unsafe ani os. Skrypt nie ma więc
-// jak sięgnąć do plików ani sieci inaczej niż przez wiązania (ADR 0002 pkt 6).
+// TestImports: the packages of the library (files without _test.go, outside internal/project, cmd/ and tools/) import only
+// the standard library and their own module (the binding sformbind also gosformgo, and the kernel does not import the binding;
+// the module libraries also the go*go family). They do not import cgo, network, processes, unsafe or os. So a script has no
+// way to reach files or the network other than through the bindings (ADR 0002 point 6).
 // REQ: SAFE-002
 func TestImports(t *testing.T) {
 	forbidden := map[string]bool{
@@ -143,15 +143,15 @@ func TestImports(t *testing.T) {
 			case forbidden[path] || strings.HasPrefix(path, "net/"):
 				t.Errorf("%s imports %s", p, path)
 			case strings.HasPrefix(path, "github.com/polestorm/gosformgo/") && strings.HasPrefix(p, "sformbind"+string(filepath.Separator)):
-				// wiązanie z sform to jedyny pakiet, który zna bibliotekę formularzy (ADR 0001 pkt 11)
+				// the binding with sform is the only package that knows the form library (ADR 0001 point 11)
 			case strings.HasPrefix(p, "libraries"+string(filepath.Separator)) && strings.HasPrefix(path, "github.com/polestorm/"):
-				// warstwy między bibliotekami go*go a slogic: osobny moduł (ADR 0001 pkt 176)
+				// the layers between the go*go libraries and slogic: a separate module (ADR 0001 point 176)
 			case strings.HasPrefix(path, "github.com/polestorm/gosqldiffgo/") &&
 				(strings.HasPrefix(p, "sqldb"+string(filepath.Separator)) || strings.HasPrefix(p, "sqlimport"+string(filepath.Separator))):
-				// schemat bazy czyta, porównuje i zapisuje gosqldiffgo (ADR 0001 pkt 163)
+				// the schema of a database is read, compared and written by gosqldiffgo (ADR 0001 point 163)
 			case path == "github.com/polestorm/godecimalgo/decimal" &&
 				(strings.HasPrefix(p, "run"+string(filepath.Separator)) || strings.HasPrefix(p, "library"+string(filepath.Separator))):
-				// rachunek dziesiętny maszyny i liczby w bibliotekach (ADR 0001 pkt 176)
+				// the decimal arithmetic of the machine and the numbers in libraries (ADR 0001 point 176)
 			case strings.HasSuffix(path, "/sformbind"):
 				t.Errorf("%s imports the binding %s; the kernel does not know the form library", p, path)
 			case strings.Contains(first, ".") && !strings.HasPrefix(path, "github.com/polestorm/goslogicgo/"):
@@ -165,7 +165,7 @@ func TestImports(t *testing.T) {
 	}
 }
 
-// TestErrorCodesDocumented: kody błędów w kodzie i w docs/errors.md są te same.
+// TestErrorCodesDocumented: the error codes in the code and in docs/errors.md are the same.
 // REQ: API-005
 func TestErrorCodesDocumented(t *testing.T) {
 	code := regexp.MustCompile("= \"((?:syntax|sql|schema|program|name|type|rule|grid|warn|run|sqltext|migration|deploy)\\.[a-z-]+)\"")
@@ -194,8 +194,9 @@ func TestErrorCodesDocumented(t *testing.T) {
 	}
 }
 
-// TestIncludedLibraries: lista bibliotek należących do slogic zgadza się z katalogami modułu libraries, każda jest
-// opisana w libraries/README.md, a kody jej błędów w docs/errors.md. Moduł zależy tylko od wydanych tagów rodziny.
+// TestIncludedLibraries: the list of libraries that belong to slogic agrees with the directories of the module libraries,
+// each is described in libraries/README.md, and its error codes in docs/errors.md. The module depends only on released tags
+// of the family.
 // REQ: LIB-015
 func TestIncludedLibraries(t *testing.T) {
 	entries, err := os.ReadDir("libraries")
@@ -242,10 +243,10 @@ func TestIncludedLibraries(t *testing.T) {
 	}
 }
 
-// TestSharedToolFiles: pliki, które cmd/slogic i tools/slrun mają każde u siebie (to dwa moduły, a biblioteka
-// nie importuje os ani os/exec), są takie same od wiersza „package”.
+// TestSharedToolFiles: the files that cmd/slogic and tools/slrun each have a copy of (they are two modules, and the library
+// does not import os or os/exec) are the same from the "package" line on.
 func TestSharedToolFiles(t *testing.T) {
-	// treść pliku od wiersza „package”, bez niego: pakiety nazywają się różnie
+	// the content of the file from the "package" line on, without it: the packages have different names
 	body := func(path string) string {
 		src, err := os.ReadFile(path)
 		if err != nil {

@@ -1,23 +1,23 @@
-# Nazwy i katalog programu
+# Names and the program directory
 
-Źródło: [docs/spec.md](../docs/spec.md) rozdziały 2, 9 i 12 oraz decyzje 45, 83, 85, 102, 103, 104 w ADR 0001.
+Source: [docs/spec.md](../docs/spec.md) chapters 2, 9 and 12 and decisions 45, 83, 85, 102, 103, 104 in ADR 0001.
 
-Status: przyjęte
+Status: accepted
 
-| Id | Wymaganie |
+| Id | Requirement |
 |---|---|
-| NAME-001 | Każdy program z `examples/` przechodzi sprawdzenie katalogu bez uwag. |
-| NAME-002 | Tabela, której nie ma w schemacie (`@Tabela`, typ `@Tabela`, tabela w zapytaniu), daje `name.unknown-table`; tak samo tabela albo alias, którego zapytanie nie ma. Brak tabeli daje jeden błąd, bez osobnych błędów dla jej kolumn. |
-| NAME-003 | Kolumna, której nie ma żadna tabela zapytania, daje `name.unknown-column`; kolumna bez tabeli obecna w kilku tabelach daje `name.ambiguous-column`. Podzapytanie widzi tabele zapytania, w którym stoi; nazwa nadana przez `as` jest widoczna w `group by`, `having` i `order by`. Kolumny i liczba wartości w `insert` oraz kolumny w `update` należą do tabeli polecenia. |
-| NAME-004 | `@Tabela(…)` i `open [Okno](…)` dostają tyle wartości, ile kolumn ma klucz główny (pkt 103); okno bez rekordu tabeli nie przyjmuje klucza (pkt 104). |
-| NAME-005 | Okno bez pliku `.sform.xml`, funkcja albo plik wspólny, których nie ma, i wywołanie ze złą liczbą wartości dają błąd ze stałym kodem. |
-| NAME-006 | Reguły katalogu programu z pkt 102: `start` wymagane przy więcej niż jednym oknie, `database` wymagane przy pierwszym użyciu tabeli albo zapytania; do tego nieczytelny plik schematu i nazwa w `form` inna niż nazwa pliku. `program "…" version "…";` (pkt 145) daje nazwę i wersję programu; tekst pusty, złożony albo drugi taki wiersz to `program.name`. `runmode browser|window|server;` (pkt 147) mówi, jak program chce być pokazany, a bez tego wiersza jest to `browser`; inne słowo albo drugi taki wiersz to `program.runmode`. `language en|pl;` (pkt 178) wybiera język tekstów biblioteki i maszyny, a bez tego wiersza jest to `en`; inne słowo albo drugi taki wiersz to `program.language`. Błędy składni plików i schematu są zgłaszane razem z resztą. |
-| NAME-007 | Błędy jednego pliku są ułożone według miejsca i ograniczone limitem jak w parserze. |
-| NAME-008 | Z czytnikiem formularzy (`Options.Forms`) nazwa `[X]` musi być kontrolką formularza okna albo samym oknem; w pliku bez okna jest błędem (`name.unknown-control`). Bez czytnika zawartość formularzy nie jest sprawdzana. |
-| NAME-009 | Blok `on` musi nazywać zdarzenie, które zgłasza kontrolka, rodzaj z `[Kontener].rodzaj` albo samo okno (`name.unknown-event`, `name.unknown-kind`); `grid`, `detail`, `rules in` i `before`/`after … in` wymagają kontrolki z wierszami (`name.not-a-grid`). |
-| NAME-010 | Słowo po kropce za kontrolką jest słowem języka albo atrybutem jej rodzaju (`name.unknown-property`); przypisanie do atrybutu wymaga `var` w pliku formularza (`name.not-variable`); nazwa w cudzysłowie i kolumna pola wyboru nie są zgłaszane. |
-| NAME-011 | Plik formularza odrzucony przez czytnik daje `program.form-file` z jego powodem. |
-| NAME-012 | `login [Okno];` w `app.slogic` nazywa okno logowania: okno musi istnieć (`program.unknown-window`), wiersz stoi raz (`program.login`), a `Loaded.Login` podaje nazwę; w pliku okna wiersz jest nie na miejscu. |
-| NAME-014 | Baza stoi w jednym miejscu: program z `connection.ini` pisze `database schema "…";` bez nazwy pliku, program na SQLite nazywa plik i pliku połączenia nie ma; nazwa w obu miejscach, plik połączenia przy schemacie SQLite, `engine` inny niż w schemacie i błąd w pliku dają `program.connection`. Brak pliku połączenia w programie na serwerze nie jest błędem sprawdzenia (pkt 159). |
-| NAME-013 | `autosave` w deklaracji `form` jest przyjmowane tylko w oknie rekordu tabeli (`form [X] for @Tabela`); inaczej `name.autosave` (pkt 156). |
-| NAME-015 | `save`, `delete`, `new`, `first`, `prior`, `next` i `last` w oknie bez rekordu tabeli to błąd `name.no-record`, a `@Tabela` bez klucza to `name.key-count`: program zatrzymałby się na nich dopiero w działaniu. |
+| NAME-001 | Every program from `examples/` passes the check of the directory without remarks. |
+| NAME-002 | A table that is not in the schema (`@Table`, the type `@Table`, a table in a query) gives `name.unknown-table`; so does a table or an alias the query does not have. A missing table gives one error, without separate errors for its columns. |
+| NAME-003 | A column that no table of the query has gives `name.unknown-column`; a column without a table that is present in several tables gives `name.ambiguous-column`. A subquery sees the tables of the query it stands in; a name given with `as` is visible in `group by`, `having` and `order by`. The columns and the number of values in `insert` and the columns in `update` belong to the table of the statement. |
+| NAME-004 | `@Table(…)` and `open [Window](…)` get as many values as the primary key has columns (point 103); a window without a record of a table takes no key (point 104). |
+| NAME-005 | A window without a `.sform.xml` file, a function or a shared file that does not exist, and a call with a wrong number of values give an error with a stable code. |
+| NAME-006 | The rules of the program directory from point 102: `start` required with more than one window, `database` required at the first use of a table or a query; also an unreadable schema file and a name in `form` other than the name of the file. `program "…" version "…";` (point 145) gives the name and the version of the program; an empty text, a composed one or a second such line is `program.name`. `runmode browser|window|server;` (point 147) says how the program wants to be shown, and without this line it is `browser`; another word or a second such line is `program.runmode`. `language en|pl;` (point 178) chooses the language of the texts of the library and the machine, and without this line it is `en`; another word or a second such line is `program.language`. Syntax errors of the files and of the schema are reported together with the rest. |
+| NAME-007 | The errors of one file are ordered by place and limited as in the parser. |
+| NAME-008 | With a form reader (`Options.Forms`) a name `[X]` must be a control of the form of the window or the window itself; in a file without a window it is an error (`name.unknown-control`). Without a reader the content of the forms is not checked. |
+| NAME-009 | An `on` block must name an event that is reported by a control, by a kind from `[Container].kind` or by the window itself (`name.unknown-event`, `name.unknown-kind`); `grid`, `detail`, `rules in` and `before`/`after … in` require a control with rows (`name.not-a-grid`). |
+| NAME-010 | A word after the dot of a control is a word of the language or an attribute of its kind (`name.unknown-property`); an assignment to an attribute requires `var` in the form file (`name.not-variable`); a name in quotes and a column of a lookup field are not reported. |
+| NAME-011 | A form file rejected by the reader gives `program.form-file` with its reason. |
+| NAME-012 | `login [Window];` in `app.slogic` names the sign-in window: the window must exist (`program.unknown-window`), the line stands once (`program.login`), and `Loaded.Login` gives the name; in the file of a window the line is out of place. |
+| NAME-014 | The database is named in one place: a program with `connection.ini` writes `database schema "…";` without a file name, a program on SQLite names the file and has no connection file; a name in both places, a connection file with a SQLite schema, an `engine` other than in the schema and an error in the file give `program.connection`. A missing connection file in a program on a server is not an error of the check (point 159). |
+| NAME-013 | `autosave` in a `form` declaration is accepted only in a window of a record of a table (`form [X] for @Table`); otherwise `name.autosave` (point 156). |
+| NAME-015 | `save`, `delete`, `new`, `first`, `prior`, `next` and `last` in a window without a record of a table are the error `name.no-record`, and `@Table` without a key is `name.key-count`: the program would stop on them only when running. |

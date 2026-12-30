@@ -1,4 +1,4 @@
-/* Baza przykładu „Logowanie”: użytkownicy z zapisem hasła. Hasła nie ma w bazie. */
+/* The database of the example „Logowanie” (signing in): users with a password record. The password is not in the database. */
 
 schema for sqlite;
 

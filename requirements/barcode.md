@@ -1,13 +1,13 @@
-# Biblioteka barcode
+# The library barcode
 
-Decyzje: ADR 0001 pkt 176. Kod: `libraries/barcode`.
+Decisions: ADR 0001 point 176. Code: `libraries/barcode`.
 
-Status: przyjęte
+Status: accepted
 
-| Id | Wymaganie |
+| Id | Requirement |
 |---|---|
-| BAR-001 | Każdy rodzaj kodu ma funkcję o swojej nazwie, która z tekstu daje plik SVG. Nazwę rodzaju w `svg`, `png`, `fits` i `caption` pisze się dowolną wielkością liter. |
-| BAR-002 | Tekst, którego kod nie przyjmuje albo nie mieści, daje komunikat dla użytkownika po angielsku i po polsku, z nazwą kodu; `fits` mówi to samo bez komunikatu, a dla pustej wartości `false`. |
-| BAR-003 | `caption` daje podpis pod kod liniowy, z cyfrą kontrolną, a dla kodu dwuwymiarowego wartość pustą. |
-| BAR-004 | `svg` i `png` przyjmują szerokość modułu w milimetrach i w pikselach; nieznany rodzaj i rozmiar spoza granic to błąd programu. |
-| BAR-005 | Kod odczytany obcym czytnikiem daje zapisany tekst. |
+| BAR-001 | Every kind of barcode has a function with its own name that makes an SVG file from a text. The name of the kind in `svg`, `png`, `fits` and `caption` is written in any case of letters. |
+| BAR-002 | A text that the barcode does not take or cannot hold gives a message for the user in English and in Polish, with the name of the barcode; `fits` says the same without a message, and `false` for an empty value. |
+| BAR-003 | `caption` gives the caption for a linear barcode, with the check digit, and an empty value for a two-dimensional barcode. |
+| BAR-004 | `svg` and `png` take the width of a module in millimetres and in pixels; an unknown kind and a size outside the bounds are an error of the program. |
+| BAR-005 | A barcode read with a third-party reader gives the text that was written. |

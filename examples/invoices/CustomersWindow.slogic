@@ -1,4 +1,4 @@
-// Lista klientów; klienta edytuje się w osobnym oknie.
+// The list of customers; a customer is edited in a separate window.
 
 form [CustomersWindow];
 

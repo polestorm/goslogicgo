@@ -36,7 +36,7 @@ type transaction struct {
 	limit time.Duration
 }
 
-// deadline daje kontekst jednego zapytania; bez limitu jest to kontekst bez końca.
+// deadline gives the context of one query; without a limit it is a context without an end.
 func (t transaction) deadline() (context.Context, context.CancelFunc) {
 	if t.limit <= 0 {
 		return context.Background(), func() {}
@@ -67,7 +67,7 @@ func (t transaction) Query(query string, args []any) ([]string, [][]any, error) 
 			return nil, nil, err
 		}
 		if len(out) == run.MaxRows {
-			return nil, nil, run.ErrTooManyRows // dalej nie czytamy: wynik nie może zająć całej pamięci
+			return nil, nil, run.ErrTooManyRows // we do not read further: a result must not take the whole memory
 		}
 		out = append(out, values)
 	}
@@ -83,7 +83,7 @@ func (t transaction) Exec(query string, args []any) (int64, error) {
 	}
 	id, err := result.LastInsertId()
 	if err != nil {
-		return 0, nil // silnik bez klucza ostatniego wiersza
+		return 0, nil // an engine without the key of the last row
 	}
 	return id, nil
 }

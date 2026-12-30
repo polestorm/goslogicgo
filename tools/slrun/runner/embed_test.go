@@ -17,8 +17,8 @@ import (
 	"github.com/polestorm/goslogicgo/tools/slrun/program"
 )
 
-// Edytor uruchamia program z bibliotekami w osobnym procesie: czyta adres i dziennik jako wiersze JSON, widzi
-// zmiany plików, a proces kończy się z końcem wejścia.
+// An editor runs a program with libraries in a separate process: it reads the address and the log as lines of JSON and
+// sees changes of the files, and the process ends with the end of the input.
 //
 // REQ: LIB-014
 func TestEmbed(t *testing.T) {
@@ -47,7 +47,7 @@ func TestEmbed(t *testing.T) {
 			rows <- row
 		}
 	}()
-	// next czeka na wiersz, który spełnia warunek
+	// next waits for a line that meets the condition
 	next := func(what string, ok func(map[string]any) bool) map[string]any {
 		t.Helper()
 		limit := time.After(10 * time.Second)
@@ -97,7 +97,7 @@ func TestEmbed(t *testing.T) {
 		t.Errorf("%v", event)
 	}
 
-	// zmiana z błędem zostawia stary program i mówi o błędzie, dobra jest widoczna od razu
+	// a change with an error leaves the old program and reports the error, a good one is visible at once
 	write(t, map[string]string{script: code + "\nrules { [Text].enabled = label.none(1); }\n"})
 	next("problem", func(row map[string]any) bool {
 		return row["type"] == "log" && strings.Contains(row["text"].(string), "name.unknown-function")
@@ -125,7 +125,8 @@ func TestEmbed(t *testing.T) {
 	}
 }
 
-// Program, który nie rusza, daje jeden wiersz z powodem; różnicę bazy edytor usuwa sam, mając tylko opis bibliotek.
+// A program that does not start gives one line with the reason; the editor removes a difference of the database itself,
+// having only the description of the libraries.
 //
 // REQ: LIB-014
 func TestEmbedDoesNotStart(t *testing.T) {

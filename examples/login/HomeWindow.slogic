@@ -1,11 +1,11 @@
-// Okno startowe, dostępne po zalogowaniu: dane zalogowanej osoby i lista kont (bez zapisów haseł).
+// The start window, available after signing in: the signed-in person's data and the list of accounts (no password records).
 
 form [HomeWindow];
 
 grid [Users] for sql(select Id, Login, FullName, Role, Active from Users);
 
 on create {
-  // user.id to klucz podany w login; w zapytaniu stoi zmienna, bo sql( … ) czyta nazwy z kropką jako kolumny
+  // user.id is the key given in login; a variable stands in the query, because sql( … ) reads names with a dot as columns
   let $id = user.id;
   let $me = sql(select FullName, Role from Users where Id = $id);
   [FullName]  = $me.FullName;
@@ -13,7 +13,7 @@ on create {
   [LastLogin] = sql(select LastLogin from Users where Id = $id);
 }
 
-// Zmiana hasła: passwordHash losuje sól i oddaje zapis, który trafia do bazy; samo hasło nie jest zapisywane.
+// Changing the password: passwordHash draws a salt and returns the record for the database; the password itself is not saved.
 on click in [ChangePassword] {
   if length([NewPassword] ?? "") < 8 {
     fail [NewPassword], "Hasło ma mieć co najmniej 8 znaków";
@@ -28,5 +28,5 @@ on click in [ChangePassword] {
   [RepeatPassword] = null;
 }
 
-// logout zamyka okna tej osoby i wraca do okna logowania.
+// logout closes the windows of this person and goes back to the sign-in window.
 on click in [SignOut] { logout; }

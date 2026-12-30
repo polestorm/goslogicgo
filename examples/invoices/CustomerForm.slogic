@@ -1,8 +1,8 @@
-// Okno klienta. Otwarte z okna faktury oddaje klucz zapisanego klienta.
+// The window of a customer. Opened from the invoice window it returns the key of the saved customer.
 
-// as $record nazywa bieżący rekord okna, jak as $row nazywa wiersz siatki; potrzebne, gdy kod sięga po kolumnę,
-// której nie ma na formularzu (tutaj klucz). Druga droga: pole niewidoczne w pliku formularza,
-// <number name="Id" visible="false"/>, i wtedy zwykłe [Id].
+// as $record names the current record of the window, as $row names a row of a grid; needed when the code reaches for a
+// column that is not on the form (here the key). The other way: an invisible field in the form file,
+// <number name="Id" visible="false"/>, and then plain [Id].
 form [CustomerForm] for @Customers as $record;
 
 after new {
@@ -10,13 +10,13 @@ after new {
 }
 
 before save {
-  // NIP jest nieobowiązkowy, ale podany musi mieć 10 cyfr.
+  // The NIP (tax number) is optional, but when given it must have 10 digits.
   if [TaxId].isSet and length([TaxId]) != 10 {
     fail [TaxId], "NIP ma 10 cyfr";
   }
 }
 
-// Okno zamyka się z wartością: dostaje ją ten, kto napisał let $id = new [CustomerForm];
+// The window closes with a value: whoever wrote let $id = new [CustomerForm]; gets it.
 after save   { close $record.Id; }
 
 before delete {
@@ -28,8 +28,8 @@ before delete {
 
 after delete { close; }
 
-// Faktura dla tego klienta: as $inv nazywa nowy rekord otwieranego okna na czas bloku. Wartości trafiają do
-// okna faktury przed jego pokazaniem, a do bazy dopiero po zapisie w tamtym oknie.
+// An invoice for this customer: as $inv names the new record of the opened window for the time of the block. The values
+// reach the invoice window before it is shown, and the database only after a save in that window.
 on click in [NewInvoice] {
   new [InvoiceForm] as $inv {
     $inv.CustomerId = $record.Id;
@@ -37,8 +37,8 @@ on click in [NewInvoice] {
   }
 }
 
-// Otwarcie okna z wartościami: blok ustawia pola otwieranego okna, zanim się pokaże.
-// Nawias po nazwie okna zawiera wyłącznie klucz rekordu, a lista faktur rekordu nie ma, więc nawiasu brak.
+// Opening a window with values: the block sets the fields of the opened window before it is shown.
+// The brackets after the name of a window hold only the key of a record, and the list of invoices has no record: no brackets.
 on click in [ShowInvoices] {
   open [InvoicesWindow] as $list {
     $list.Search     = [Name];
@@ -46,5 +46,5 @@ on click in [ShowInvoices] {
   }
 }
 
-// Anuluj zamyka okno bez wyniku; niezapisane zmiany przepadają.
+// Cancel closes the window without a result; unsaved changes are lost.
 on click in [Cancel] { close; }

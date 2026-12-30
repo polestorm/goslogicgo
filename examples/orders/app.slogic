@@ -1,4 +1,4 @@
-// Program „Zamówienia”: lista zamówień i okno zamówienia z pozycjami.
+// The program „Zamówienia” (orders): the list of orders and the window of an order with its lines.
 
 program "Zamówienia" version "0.1";
 language pl;

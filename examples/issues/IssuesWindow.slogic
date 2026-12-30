@@ -1,4 +1,4 @@
-// Lista zgłoszeń z wyszukiwaniem i dwoma filtrami oraz liczniki pod listą.
+// The list of issues with search and two filters, and counters under the list.
 
 form [IssuesWindow];
 
@@ -12,8 +12,8 @@ grid [Issues] for sql(
     and ((Due < today() and Status != 'zamknięta') or not [OnlyOverdue])
 );
 
-// Reguły mogą pytać bazę: liczniki przeliczają się same po każdym zdarzeniu, które coś zapisało,
-// także po zamknięciu okna zgłoszenia.
+// Rules can ask the database: the counters are computed again by themselves after every event that saved something,
+// also after the issue window was closed.
 rules {
   [OpenCount]    = sql(select count(*) from Issues where Status != 'zamknięta');
   [OverdueCount] = sql(select count(*) from Issues where Status != 'zamknięta' and Due < today());

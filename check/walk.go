@@ -8,13 +8,13 @@ import (
 	"github.com/polestorm/goslogicgo/syntax"
 )
 
-// fileCheck przechodzi drzewo jednego pliku.
+// fileCheck walks the tree of one file.
 type fileCheck struct {
 	p          *program
 	f          *sourceFile
-	noDatabase bool       // brak bazy już zgłoszony w tym pliku
-	form       *form.Form // formularz okna; nil w pliku bez okna i wtedy, gdy formularzy nie czytamy
-	noForm     bool       // kontrolka w pliku bez okna już zgłoszona
+	noDatabase bool       // the missing database is already reported in this file
+	form       *form.Form // the form of the window; nil in a file without a window and when we do not read forms
+	noForm     bool       // a control in a file without a window is already reported
 }
 
 func (c *fileCheck) report(pos syntax.Pos, code, format string, args ...any) {
@@ -36,7 +36,8 @@ func (c *fileCheck) run() {
 			}
 			if d.Source != nil {
 				c.source(*d.Source)
-				// rekord okna czyta się, zapisuje i usuwa po kluczu: tabela bez klucza nie może być tabelą okna
+				// the record of a window is read, saved and deleted by its key: a table without a key cannot be the
+				// table of a window
 				if d.Source.Table != nil && c.p.schema != nil && !c.p.schemaBad {
 					if t := c.p.schema.Table(d.Source.Table.Text); t != nil && len(t.PrimaryKey) == 0 {
 						c.report(d.Source.Table.Pos, ErrKeyCount, "table %s has no primary key, so a window cannot hold its record", t.Name.Text)
@@ -89,7 +90,7 @@ func (c *fileCheck) run() {
 	c.idleButtons()
 }
 
-// window sprawdza, że okno ma plik formularza.
+// window checks that the window has a form file.
 func (c *fileCheck) window(name syntax.Name) bool {
 	if _, ok := c.p.windows[strings.ToLower(name.Text)]; ok {
 		return true
@@ -98,7 +99,7 @@ func (c *fileCheck) window(name syntax.Name) bool {
 	return false
 }
 
-// database mówi, czy program ma schemat; jego brak zgłasza raz na plik (ADR 0001 pkt 102).
+// database says whether the program has a schema; it reports a missing one once for a file (ADR 0001 point 102).
 func (c *fileCheck) database(pos syntax.Pos) bool {
 	if c.p.schema != nil {
 		return true
@@ -297,7 +298,8 @@ func plural(n int, word string) string {
 	return word + "s"
 }
 
-// openKey sprawdza nawias po open: zawiera klucz rekordu okna i nic więcej (ADR 0001 pkt 103 i 104).
+// openKey checks the parentheses after open: they hold the key of the window's record and nothing more (ADR 0001 points
+// 103 and 104).
 func (c *fileCheck) openKey(x *syntax.OpenExpr) {
 	if len(x.Args) == 0 {
 		return
@@ -320,7 +322,7 @@ func (c *fileCheck) openKey(x *syntax.OpenExpr) {
 	}
 }
 
-// call sprawdza, że funkcja istnieje i dostaje właściwą liczbę wartości.
+// call checks that the function exists and gets the right number of values.
 func (c *fileCheck) call(x *syntax.CallExpr) {
 	name := strings.ToLower(x.Name.Text)
 	var fn *syntax.FuncDecl
@@ -342,7 +344,7 @@ func (c *fileCheck) call(x *syntax.CallExpr) {
 		file := c.p.files[strings.ToLower(x.File.Text)]
 		if file == nil || file.tree.Kind != syntax.SharedFile {
 			if c.p.declared[strings.ToLower(x.File.Text)] {
-				return // biblioteki nie ma w tym narzędziu: zgłoszone przy library …;
+				return // the library is not in this tool: reported at library …;
 			}
 			if lib := c.p.available.Library(x.File.Text); lib != nil && file == nil {
 				c.report(x.File.Pos, ErrUnknownFunction, "%s is a library the program does not name; write library %s; in app.slogic", x.File.Text, lib.Name)

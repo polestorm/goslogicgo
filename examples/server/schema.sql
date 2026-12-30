@@ -1,4 +1,4 @@
-/* Baza przykładu „Kartoteka na serwerze”. */
+/* The database of the example „Kartoteka na serwerze” (card file on a server). */
 
 schema for postgresql;
 

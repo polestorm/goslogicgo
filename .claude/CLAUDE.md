@@ -1,41 +1,41 @@
 # goslogicgo (slogic)
 
-Język skryptowy logiki formularzy sform. Projekt rodziny go*go, przeznaczony do publikacji: obowiązują reguły
-wspólne z `~/.claude/CLAUDE.md` (nie powtarzamy ich tutaj).
+A scripting language for the logic of sform forms. A project of the go*go family, meant for publication: the common rules
+from `~/.claude/CLAUDE.md` apply (we do not repeat them here).
 
-- Stan: język zaprojektowany, jest parser skryptu razem z zapytaniami (pakiet `syntax`), parser pliku schematu
-  (pakiet `schema`), sprawdzenie katalogu programu ze schematem (pakiet `check`: tabele, kolumny, klucze, okna,
-  funkcje; z czytnikiem formularzy także kontrolki, zdarzenia i właściwości; typy, zmienne, reguły) i polecenie
-  `slogic check` (błędy i ostrzeżenia `warn.*`); maszyna (pakiet `run`) wykonuje programy z bazą
-  (zapytania, rekord okna, `save`/`delete`, siatki z edycją wierszy, pole wyboru, otwieranie okien); `sqltext` pisze zapytania dla
-  trzech silników (uruchomiony tylko SQLite), `sqldb` łączy maszynę z `database/sql`. Przykłady `hello`, `calculator`,
-  `contacts`, `holidays`, `issues`, `products`, `login`, `shop`, `orders`, `invoices` działają w przeglądarce przez `tools/slrun` (osobny moduł ze sterownikiem
-  SQLite; opis: `examples/README.md`). Edycję wierszy siatki opisuje ADR 0001 pkt 144. Wiązanie z sform (`sformbind`) jest za znacznikiem `sform`
-  i wymaga `.work/go.work` (opis: `docs/testing.md`); pełne testy: `GOWORK=$PWD/.work/go.work go test -tags sform ./...`. Plan: `docs/roadmap.md`. Język opisuje `docs/spec.md` (z odnośnikami
-  do decyzji w `docs/adr/0001`), kryteria gotowości `docs/adr/0002`, przegląd zapisu `docs/syntax.md`. Przykłady:
-  `examples/` (największy to `invoices/`); składnię oceniamy na nich i poprawiamy je po każdej decyzji, a
-  `TestExamples` pilnuje, żeby się czytały. `docs/sketches.md` to starsze szkice sprzed tych decyzji.
-- Edytor projektu od 2026-12-21 ma własne repozytorium `../gostudiogo` (sesja STUDIO; wcześniej `tools/studio`
-  i ADR 0003). Uruchamia programy przez nasz pakiet `tools/slrun/program` i czyta nasze `examples/` w testach,
-  więc przed commitem zmiany API albo przykładów uruchamiamy też jego testy:
-  `cd ../gostudiogo && GOWORK=$PWD/.work/go.work GOPROXY=off go test -tags sform ./...`. Jego kodu nie zmieniamy:
-  zgłaszamy sesji STUDIO.
-- Nowy kod błędu dopisujemy w `syntax/errors.go`, `schema/schema.go` albo `check/check.go` i w `docs/errors.md` (pilnuje tego test).
-- Biblioteki w Go (ADR 0001 pkt 176, `docs/libraries.md`): zestaw i sygnatury w `library`, program `slrun` to pakiet
-  `tools/slrun/runner`, własny `slrun` przykładu `labels` buduje `tools/slrun/labels`; `check` i `build` wspólne dla `slogic`
-  i `slrun` leżą w `cmd/slogic/command`, a kompilowanie bibliotek z wierszy `library … from` w `cmd/slogic/compile` (do pierwszego
-  wydania ze źródeł wskazanych przez `SLOGIC_SOURCE`). Cienkie warstwy nad modułami go*go leżą w `libraries/<nazwa>` (osobny moduł;
-  testy: `cd libraries && GOWORK=$PWD/../.work/go.work go test ./...`); nowa dostaje wpis w `check.IncludedLibraries`, rozdział w
-  `libraries/README.md`, wymagania i kody w `docs/errors.md`. Moduły go*go nic o slogic nie wiedzą.
-- Sesja: „SLOGIC” (wcześniej „XFORM”).
-- Przykłady gromadzimy w `examples/` (decyzja właściciela z 2026-12-18): posłużą do nauki języka. Każdy przykład
-  to osobny katalog z wpisem w `examples/README.md`; nowy zapis składni pokazujemy na przykładzie.
-- Sąsiedzi: `../gostudiogo` (sesja STUDIO; edytor zależy od slogic, slogic o nim nie wie), `../gosformgo` (sesja SFORM, dawniej GUI; slogic od niego zależy, sform o slogic nie wie), `../gopasgo` (sesja
-  PASCAL; niezależny, źródło doświadczeń, nie zależność).
-- Commit, push i przebudowa aplikacji testowych („c+p+d”) po każdej skończonej pracy, bez pytania (decyzja
-  właściciela z 2026-12-21). Przed commitem jak zawsze `gofmt`, `go vet` i testy, także `tools/slrun` i gostudiogo.
+- State: the language is designed. There is a parser of the script together with queries (package `syntax`), a parser of the schema file
+  (package `schema`), the check of a program directory against the schema (package `check`: tables, columns, keys, windows,
+  functions; with a form reader also controls, events and properties; types, variables, rules) and the command
+  `slogic check` (errors and `warn.*` warnings). The machine (package `run`) runs programs with a database
+  (queries, the record of the window, `save`/`delete`, grids with editing of rows, lookup fields, opening windows). `sqltext` writes queries for
+  three engines (only SQLite has been run), `sqldb` connects the machine with `database/sql`. The examples `hello`, `calculator`,
+  `contacts`, `holidays`, `issues`, `products`, `login`, `shop`, `orders`, `invoices` work in a browser through `tools/slrun` (a separate module with the
+  SQLite driver; described in `examples/README.md`). Editing of grid rows is described in ADR 0001 point 144. The binding with sform (`sformbind`) is behind the build tag `sform`
+  and requires `.work/go.work` (described in `docs/testing.md`); the full tests: `GOWORK=$PWD/.work/go.work go test -tags sform ./...`. The plan: `docs/roadmap.md`. The language is described in `docs/spec.md` (with links
+  to the decisions in `docs/adr/0001`), the readiness criteria in `docs/adr/0002`, a review of the notation in `docs/syntax.md`. Examples:
+  `examples/` (the largest is `invoices/`). We judge the syntax on them and correct them after every decision, and
+  `TestExamples` makes sure that they can be read. `docs/sketches.md` holds older sketches from before those decisions.
+- Since 2026-12-21 the project editor has had its own repository, `../gostudiogo` (the STUDIO session; before that `tools/studio`
+  and ADR 0003). It runs programs through our package `tools/slrun/program` and reads our `examples/` in its tests,
+  so before committing a change of the API or of the examples we also run its tests:
+  `cd ../gostudiogo && GOWORK=$PWD/.work/go.work GOPROXY=off go test -tags sform ./...`. We do not change its code:
+  we report to the STUDIO session.
+- A new error code is added in `syntax/errors.go`, `schema/schema.go` or `check/check.go` and in `docs/errors.md` (a test makes sure of it).
+- Libraries in Go (ADR 0001 point 176, `docs/libraries.md`): the set and the signatures are in `library`, the program `slrun` is the package
+  `tools/slrun/runner`, the own `slrun` of the example `labels` is built by `tools/slrun/labels`; `check` and `build`, common to `slogic`
+  and `slrun`, are in `cmd/slogic/command`, and compiling the libraries from `library … from` lines in `cmd/slogic/compile` (until the first
+  release from the sources named by `SLOGIC_SOURCE`). Thin layers over go*go modules are in `libraries/<name>` (a separate module;
+  tests: `cd libraries && GOWORK=$PWD/../.work/go.work go test ./...`). A new one gets an entry in `check.IncludedLibraries`, a chapter in
+  `libraries/README.md`, requirements, and codes in `docs/errors.md`. The go*go modules know nothing about slogic.
+- Session: "SLOGIC" (earlier "XFORM").
+- Examples are collected in `examples/` (decision by the owner of 2026-12-18): they will serve for learning the language. Every example
+  is a separate directory with an entry in `examples/README.md`. A new notation of the syntax is shown on an example.
+- Neighbours: `../gostudiogo` (the STUDIO session; the editor depends on slogic, slogic does not know about it), `../gosformgo` (the SFORM session, formerly GUI; slogic depends on it, sform does not know about slogic), `../gopasgo` (the
+  PASCAL session; independent, a source of experience, not a dependency).
+- Commit, push and a rebuild of the test applications ("c+p+d") after every finished piece of work, without asking (decision
+  by the owner of 2026-12-21). Before a commit, as always, `gofmt`, `go vet` and the tests, also `tools/slrun` and gostudiogo.
 
-## Odstępstwa od reguł wspólnych
+## Exceptions to the common rules
 
-- Bez tabeli porównania z konkurencją (ADR 0002 pkt 1).
-- Commit i push bez pytania po każdej skończonej pracy (decyzja właściciela z 2026-12-21).
+- No table comparing us with competitors (ADR 0002 point 1).
+- Commit and push without asking after every finished piece of work (decision by the owner of 2026-12-21).

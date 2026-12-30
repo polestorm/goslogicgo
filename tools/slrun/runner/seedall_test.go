@@ -11,7 +11,7 @@ import (
 	"github.com/polestorm/goslogicgo/tools/slrun/program"
 )
 
-// TestExampleSeeds: seed.sql każdego przykładu daje się wczytać do nowej bazy z jego schematu.
+// TestExampleSeeds: the seed.sql of every example can be read into a new database with its schema.
 func TestExampleSeeds(t *testing.T) {
 	seeds, err := filepath.Glob(filepath.Join("..", "..", "..", "examples", "*", "seed.sql"))
 	if err != nil || len(seeds) == 0 {

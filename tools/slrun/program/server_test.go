@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// Programy startujące w tej samej chwili dostają ten sam klucz maszyny, a w katalogu zostaje sam klucz.
+// Programs that start at the same moment get the same machine key, and only the key stays in the directory.
 //
 // REQ: CONN-004
 func TestMachineKeyCreatedOnce(t *testing.T) {

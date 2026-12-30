@@ -11,8 +11,8 @@ import (
 	"time"
 )
 
-// Watcher: zmiana pliku programu daje nową budowę; budowa z błędem zostawia starą; plik, który nie należy
-// do programu, niczego nie zmienia.
+// Watcher: a change of a file of the program gives a new build; a build with an error leaves the old one; a file that does
+// not belong to the program changes nothing.
 // REQ: RUN-028
 func TestWatcher(t *testing.T) {
 	dir := fstest.MapFS{"W.slogic": {Data: []byte("a"), ModTime: time.Unix(1, 0)}, "notes.txt": {Data: []byte("x")}}
@@ -58,7 +58,7 @@ func TestWatcher(t *testing.T) {
 	}
 }
 
-// TestWatcherStop: Run kończy się po Stop, a ostatni zbudowany program dalej jest podawany.
+// TestWatcherStop: Run ends after Stop, and the last program built is still served.
 func TestWatcherStop(t *testing.T) {
 	dir := fstest.MapFS{"W.slogic": {Data: []byte("a"), ModTime: time.Unix(1, 0)}}
 	w, err := NewWatcher(dir, func() (int, error) { return 7, nil }, func(string) {})

@@ -26,14 +26,14 @@ const (
 	MaxPixels = 40 // pixels for a module, in png
 )
 
-// kind to jeden rodzaj kodu. Nazwa jest zarazem nazwą funkcji i tekstem dla svg, png, fits i caption.
+// kind is one kind of code. The name is at the same time the name of the function and the text for svg, png, fits and caption.
 type kind struct {
 	name    string
-	title   string  // nazwa dla człowieka
-	module  float64 // milimetry modułu, gdy program nie podaje rozmiaru
-	en, pl  string  // co ten kod przyjmuje; dalszy ciąg zdania komunikatu
+	title   string  // the name for a person
+	module  float64 // millimetres of a module when the program does not give a size
+	en, pl  string  // what this code accepts; the rest of the sentence of the message
 	encode  func(data []byte) (*barcode.Symbol, error)
-	element bool // tekst to zapis GS1 z nawiasami
+	element bool // the text is in the GS1 notation with brackets
 }
 
 var kinds = []kind{
@@ -70,7 +70,7 @@ func bars(encode func([]byte, linear.Options) (*barcode.Symbol, error)) func([]b
 // Library is what a program gets with library barcode; in app.slogic.
 var Library = library.Library{
 	Name: "barcode",
-	// o rysunku decyduje też wersja gobarcodego
+	// the version of gobarcodego also decides about the drawing
 	Version: library.ModuleVersion("github.com/polestorm/goslogicgo/libraries") + "+gobarcodego." + library.ModuleVersion("github.com/polestorm/gobarcodego"),
 	Doc:     "Barcodes as pictures: QR Code, Data Matrix, PDF417, Code 128, EAN, UPC-A, ITF-14 and the GS1 variants.",
 	Functions: append(shortcuts(),
@@ -85,7 +85,7 @@ var Library = library.Library{
 	),
 }
 
-// shortcuts: funkcja o nazwie każdego rodzaju, ze zwykłym rozmiarem.
+// shortcuts: a function with the name of every kind, with the usual size.
 func shortcuts() []library.Function {
 	var out []library.Function
 	for _, k := range kinds {
@@ -103,7 +103,7 @@ func find(name string) (kind, error) {
 		}
 		names[i] = k.name
 	}
-	// nazwę rodzaju pisze autor programu, więc to błąd programu, a nie danych
+	// the author of the program writes the name of the kind, so it is an error of the program, not of the data
 	return kind{}, fmt.Errorf("barcode.kind: %q is not a kind of barcode; the kinds are %s", name, strings.Join(names, ", "))
 }
 
@@ -140,7 +140,7 @@ func (k kind) svg(text string, module float64) (library.File, error) {
 	if err != nil {
 		return library.File{}, err
 	}
-	// białe tło: czarny kod na ciemnym oknie byłby nieczytelny
+	// a white background: a black code on a dark window would be unreadable
 	return library.File{Name: k.name + ".svg", Data: render.SVG(sym, render.Options{ModuleMM: module, Background: color.White})}, nil
 }
 

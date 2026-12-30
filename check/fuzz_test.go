@@ -7,8 +7,8 @@ import (
 	"github.com/polestorm/goslogicgo/syntax"
 )
 
-// FuzzCompile: dowolna treść okna w programie z bazą i formularzem kończy się listą problemów z kodem i miejscem,
-// w granicach limitu, tą samą w dwóch przebiegach.
+// FuzzCompile: any contents of a window in a program with a database and a form end with a list of problems with a code
+// and a place, within the limit, the same in two runs.
 //
 // REQ: SAFE-003, DET-001
 func FuzzCompile(f *testing.F) {

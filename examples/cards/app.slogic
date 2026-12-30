@@ -1,4 +1,4 @@
-// Program „Kartoteka”: jedno okno, w którym przegląda się i poprawia książki bez wracania do listy.
+// The program „Kartoteka” (card file): one window for browsing and correcting books without going back to a list.
 
 program "Kartoteka" version "0.1";
 language pl;

@@ -1,9 +1,9 @@
-// Jeden towar. Stawka VAT pochodzi z wybranej kategorii, brutto liczy reguła.
+// One product. The VAT rate comes from the chosen category, a rule computes the gross price.
 
 form [ProductForm] for @Products as $record;
 
 rules {
-  // [CategoryId].Vat to kolumna rekordu wskazanego w polu wyboru.
+  // [CategoryId].Vat is a column of the record the lookup field points to.
   [Vat]   = [CategoryId].Vat;
   [Gross] = round([Net] * (100 + [Vat]) / 100, 2);
 }

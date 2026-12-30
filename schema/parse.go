@@ -46,7 +46,7 @@ func Parse(src []byte, opts Options) (*Schema, []*syntax.Error) {
 	return p.schema, p.errs
 }
 
-// skip porzuca bieżącą kolumnę albo instrukcję; stop kończy czytanie pliku po limicie błędów.
+// skip drops the current column or statement; stop ends reading the file after the limit of errors.
 type (
 	skip struct{}
 	stop struct{}
@@ -59,7 +59,7 @@ type parser struct {
 	max      int
 	overflow bool
 	schema   *Schema
-	checks   []*Check // warunki check tabeli, którą parser właśnie czyta
+	checks   []*Check // check conditions of the table the parser is reading now
 }
 
 func (p *parser) tok() syntax.Token { return p.toks[p.i] }
@@ -74,8 +74,8 @@ func (p *parser) advance() syntax.Token {
 
 func (p *parser) at(k syntax.Kind) bool { return p.tok().Kind == k }
 
-// w: bieżący token jest podanym słowem. Słowa schematu bywają słowami slogic (for, null, not), więc liczy się
-// tekst, nie rodzaj tokenu.
+// w: the current token is the given word. Words of the schema are sometimes slogic words (for, null, not), so the text
+// counts, not the kind of the token.
 func (p *parser) w(word string) bool {
 	t := p.tok()
 	return (t.Kind == syntax.Ident || t.Kind == syntax.Keyword) && t.Word == word
@@ -151,8 +151,8 @@ func (p *parser) number() int {
 	return n
 }
 
-// guarded wykonuje f; po błędzie pomija tokeny do końca tego, co f czytało. until mówi, gdzie stanąć:
-// po średniku (instrukcja) albo przed przecinkiem lub nawiasem zamykającym listę kolumn (kolumna).
+// guarded runs f; after an error it skips tokens to the end of what f was reading. until says where to stop: after a
+// semicolon (a statement), or before the comma or the parenthesis that closes the list of columns (a column).
 func (p *parser) guarded(statement bool, f func()) (failed bool) {
 	start := p.i
 	defer func() {
@@ -258,7 +258,7 @@ func (p *parser) parseTable() {
 	}
 	p.expect(syntax.LParen)
 	p.checks = nil
-	var keyPos syntax.Pos // miejsce pierwszego klucza głównego
+	var keyPos syntax.Pos // the place of the first primary key
 	setKey := func(pos syntax.Pos, cols []*Column) {
 		if t.PrimaryKey != nil {
 			p.report(pos, ErrPrimaryKey, "table %s already has a primary key, in line %d", t.Name.Text, keyPos.Line)
@@ -279,7 +279,7 @@ func (p *parser) parseTable() {
 	var later []deferred
 	for {
 		failed := p.guarded(false, func() {
-			// nazwę po constraint zachowuje tylko check; przy kluczach nie zmienia niczego w programie
+			// only check keeps the name after constraint; at keys it changes nothing in the program
 			var named syntax.Name
 			if p.w("constraint") {
 				p.advance()
@@ -324,7 +324,7 @@ func (p *parser) parseTable() {
 			}
 		})
 		if failed && !p.at(syntax.Comma) && !p.at(syntax.RParen) {
-			panic(skip{}) // lista kolumn się urwała; błąd już zgłoszony, reszta instrukcji przepada
+			panic(skip{}) // the list of columns broke off; the error is already reported, the rest of the statement is lost
 		}
 		if !p.at(syntax.Comma) {
 			break
@@ -484,7 +484,7 @@ func (p *parser) parseColumn() *Column {
 			p.advance()
 			c.Native = p.parseNative()
 		case p.w("constraint"):
-			// nazwa ograniczenia kolumny: liczy się to, co stoi po niej
+			// the name of a column constraint: what stands after it counts
 			p.advance()
 			named = p.name("the name of a constraint")
 			continue
@@ -539,8 +539,8 @@ func (p *parser) parseDefault() *Default {
 	return nil
 }
 
-// parseNative zbiera typ rodzimy silnika jako tekst: słowa i liczby w nawiasach, do przecinka, nawiasu
-// zamykającego kolumny albo następnego słowa kolumny.
+// parseNative collects the native type of the engine as text: words and numbers in parentheses, up to a comma, the
+// parenthesis that closes the columns, or the next word of the column.
 func (p *parser) parseNative() string {
 	var b strings.Builder
 	t := p.tok()
@@ -567,7 +567,7 @@ func (p *parser) parseNative() string {
 	return b.String()
 }
 
-// checkReferences sprawdza klucze obce po przeczytaniu całego pliku, więc tabela może wskazywać późniejszą.
+// checkReferences checks the foreign keys after the whole file is read, so a table may point to a later one.
 func (p *parser) checkReferences() {
 	for _, t := range p.schema.Tables {
 		for _, c := range t.Columns {

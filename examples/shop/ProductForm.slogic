@@ -1,20 +1,20 @@
-// Przypadek 1: formularz z bazy i do bazy.
+// Case 1: a form from the database and to the database.
 
-// Okno jednego towaru: pola o nazwach kolumn wiążą się same.
-// Otwarcie: open [ProductForm](7); new [ProductForm]; open [ProductForm];
-// Listę pola CategoryId daje klucz obcy ze schematu.
+// The window of one product: fields named like columns bind themselves.
+// Opening: open [ProductForm](7); new [ProductForm]; open [ProductForm];
+// The list of the field CategoryId comes from the foreign key in the schema.
 form [ProductForm] for @Products;
 
-// Reguły obowiązują zawsze; program przelicza je sam po otwarciu okna i po każdym zdarzeniu.
-// Pole Stock ma w pliku formularza var="readonly", więc skrypt może tym atrybutem rządzić.
+// Rules always hold; the program computes them again by itself after the window opens and after every event.
+// The field Stock has var="readonly" in the form file, so the script may control this attribute.
 rules {
-  [Stock].readonly = [Withdrawn].isSet;       // stanu towaru wycofanego nie można zmieniać
+  [Stock].readonly = [Withdrawn].isSet;       // the stock of a withdrawn product cannot be changed
 }
 
-// Zapis uruchamia przycisk z type="save" w pliku formularza.
+// The button with type="save" in the form file starts the save.
 
 before save {
-  // Pusty stan nie spełnia warunku [Stock] > 0, więc osobne sprawdzenie pustości nie jest potrzebne.
+  // An empty stock does not meet the condition [Stock] > 0, so a separate check for emptiness is not needed.
   if [Withdrawn].isSet and [Stock] > 0 {
     fail [Withdrawn], "Nie można wycofać towaru, który jest na stanie";
   }

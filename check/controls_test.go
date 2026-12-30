@@ -9,7 +9,7 @@ import (
 	"github.com/polestorm/goslogicgo/form"
 )
 
-// testForm to formularz zbudowany ręcznie: jądro nie zna biblioteki formularzy, więc test też jej nie używa.
+// testForm is a form built by hand: the core does not know the form library, so the test does not use it either.
 func testForm(name string, src []byte) (*form.Form, error) {
 	if strings.Contains(string(src), "broken") {
 		return nil, errors.New("line 1: not a form")
@@ -37,7 +37,7 @@ func testForm(name string, src []byte) (*form.Form, error) {
 	}, nil
 }
 
-// TestControls: nazwy kontrolek, zdarzeń i właściwości są porównywane z formularzem okna.
+// TestControls: names of controls, events and properties are compared with the form of the window.
 // REQ: NAME-008, NAME-009, NAME-010, NAME-011, WARN-001, WARN-002
 func TestControls(t *testing.T) {
 	file := func(s string) *fstest.MapFile { return &fstest.MapFile{Data: []byte(s)} }
@@ -83,7 +83,8 @@ func TestControls(t *testing.T) {
 			t.Errorf("%s:\n  got  %q\n  want %q", c.name, got, c.want)
 		}
 	}
-	// przycisk bez type, bez result i bez obsługi click daje ostrzeżenie (pkt 121); obsługa zbiorcza się liczy
+	// a button without type, without result and without a click handler gives a warning (point 121); a group handler
+	// counts
 	idle := func(name string, src []byte) (*form.Form, error) {
 		f, err := testForm(name, src)
 		f.Controls[len(f.Controls)-1].Set = nil
@@ -100,17 +101,17 @@ func TestControls(t *testing.T) {
 			t.Errorf("idle button, %s: got %q, want %q", body, got, want)
 		}
 	}
-	// bez czytnika zawartość formularza nie jest sprawdzana
+	// without a reader the contents of the form are not checked
 	if got := check(window(`on resize in [Nope] { [Nam].colour = 1; }`), nil); got != "" {
 		t.Errorf("without a reader: %q", got)
 	}
-	// plik wspólny nie ma formularza; zgłoszenie jest jedno na plik
+	// a shared file has no form; there is one report for a file
 	shared := window(``)
 	shared["Shared.slogic"] = file("function f(): int { return [Net] + [Name]; }\n")
 	if got := check(shared, testForm); got != "name.unknown-control" {
 		t.Errorf("shared file: %q", got)
 	}
-	// formularz odrzucony przez czytnik
+	// a form rejected by the reader
 	broken := fstest.MapFS{"W.sform.xml": file("broken"), "W.slogic": file("form [W];\non click in [Save] { }\n")}
 	if got := check(broken, testForm); got != "program.form-file" {
 		t.Errorf("broken form: %q", got)

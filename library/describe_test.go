@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// Opis zestawu wraca jako zestaw o tych samych sygnaturach, którego funkcji nie da się zawołać.
+// The description of a set comes back as a set with the same signatures whose functions cannot be called.
 //
 // REQ: LIB-012
 func TestDescription(t *testing.T) {

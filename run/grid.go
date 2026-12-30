@@ -10,14 +10,15 @@ import (
 	"github.com/polestorm/goslogicgo/syntax"
 )
 
-// Edycja wierszy siatki (ADR 0001 pkt 46, 77, 144).
+// Editing the rows of a grid (ADR 0001 points 46, 77, 144).
 //
-// Siatka detail trzyma wiersze w oknie: bufor wczytany przy pierwszym pytaniu o stronę, zmieniany zdarzeniami
-// wiersza (post, delete) i zapisywany przez save okna razem z rekordem, w tej samej transakcji. Siatka
-// związana wprost z tabelą (grid … for @Tabela albo zapytanie z jednej tabeli) nie ma save, więc post
-// i delete idą do bazy od razu.
+// A detail grid keeps its rows in the window: a buffer loaded at the first request for a page, changed by the row
+// events (post, delete) and saved by the save of the window together with the record, in the same transaction. A grid
+// bound directly to a table (grid … for @Table, or a query on one table) has no save, so post and delete go to the
+// database at once.
 
-// gridRow to wiersz bufora: klucz znany oknu, wartości i to, co wczytano z bazy (nil dla nowego wiersza).
+// gridRow is a row of the buffer: the key the window knows, the values, and what was loaded from the database (nil for
+// a new row).
 type gridRow struct {
 	key  string
 	r    *row
@@ -38,7 +39,7 @@ type RowHost interface {
 	SetCell(grid, key, column string, value any) error
 }
 
-// bindTable: tabela, której wiersze siatka może zapisać: tabela wiązania albo jedyna tabela zapytania.
+// bindTable: the table whose rows the grid can save: the table of the binding or the only table of the query.
 func (m *Machine) bindTable(b *syntax.BindDecl) *schema.Table {
 	if m.prog.Schema == nil || b == nil {
 		return nil
@@ -54,7 +55,7 @@ func (m *Machine) bindTable(b *syntax.BindDecl) *schema.Table {
 	return nil
 }
 
-// pkKey: klucz wiersza dla okna, z klucza głównego tabeli; pusty, gdy wiersz go nie ma.
+// pkKey: the key of a row for the window, from the primary key of the table; empty when the row has none.
 func pkKey(t *schema.Table, r *row) string {
 	if t == nil || len(t.PrimaryKey) == 0 {
 		return ""
@@ -70,7 +71,7 @@ func pkKey(t *schema.Table, r *row) string {
 	return strings.Join(parts, "\x1f")
 }
 
-// columnLookup: tabela, z której kolumna wyboru siatki bierze listę (klucz obcy kolumny), albo nil.
+// columnLookup: the table a lookup column of a grid takes its list from (the foreign key of the column), or nil.
 func (m *Machine) columnLookup(u *check.Unit, grid, column string) *schema.Table {
 	if m.prog.Schema == nil || u.Form == nil {
 		return nil
@@ -102,7 +103,7 @@ func (m *Machine) columnLookup(u *check.Unit, grid, column string) *schema.Table
 	return nil
 }
 
-// buffer zwraca bufor siatki detail, wczytany z bazy przy pierwszym użyciu; nil dla innej siatki.
+// buffer returns the buffer of a detail grid, loaded from the database at first use; nil for another grid.
 func (x *exec) buffer(grid string) *detail {
 	in := x.in
 	name := strings.ToLower(grid)
@@ -163,8 +164,8 @@ func (r *row) set(name string, v any) {
 	r.vals[key] = v
 }
 
-// rowRules liczy reguły wiersza siatki (rules in [Siatka] as $row). Kolejność reguł nie ma znaczenia, więc
-// liczymy do skutku; sprawdzanie odrzuca zależności w kółko, więc przebiegów jest najwyżej tyle, ile reguł.
+// rowRules counts the rules of a grid row (rules in [Grid] as $row). The order of the rules does not matter, so we
+// count until nothing changes; the check rejects circular dependencies, so there are at most as many passes as rules.
 func (x *exec) rowRules(grid string, r *row) {
 	var decls []*syntax.RulesDecl
 	n := 0
@@ -206,7 +207,8 @@ func (x *exec) rowRules(grid string, r *row) {
 	x.scopes, x.pos = saved, pos
 }
 
-// cells: wartości wiersza dla okna; kolumna wyboru dostaje zapis wskazanego rekordu zamiast klucza.
+// cells: the values of a row for the window; a lookup column gets the notation of the record it points to instead of
+// the key.
 func (x *exec) cells(grid string, r *row) map[string]any {
 	out := make(map[string]any, len(r.names))
 	for _, name := range r.names {
@@ -219,7 +221,7 @@ func (x *exec) cells(grid string, r *row) map[string]any {
 	return out
 }
 
-// rowOf składa wiersz zdarzenia z tego, co przysłało okno; kolumna wyboru staje się kluczem.
+// rowOf builds the row of the event from what the window sent; a lookup column becomes a key.
 func (x *exec) rowOf(grid string, args map[string]any) (string, *row) {
 	key, _ := args["row"].(string)
 	r := &row{vals: map[string]any{}}
@@ -256,7 +258,7 @@ func (x *exec) rowHost() RowHost {
 	return h
 }
 
-// push wysyła do okna komórki, które skrypt albo reguły zmieniły względem tego, co okno przysłało.
+// push sends to the window the cells that the script or the rules changed compared with what the window sent.
 func (x *exec) push(grid, key string, before, after *row) {
 	var h RowHost
 	for _, name := range after.names {
@@ -286,7 +288,7 @@ func (x *exec) push(grid, key string, before, after *row) {
 	}
 }
 
-// rowEvent obsługuje zdarzenie wiersza siatki związanej z danymi.
+// rowEvent handles an event of a row of a grid bound to data.
 func (x *exec) rowEvent(grid, event string, args map[string]any) flow {
 	in := x.in
 	name := strings.ToLower(grid)
@@ -298,7 +300,7 @@ func (x *exec) rowEvent(grid, event string, args map[string]any) flow {
 	sent := copyRow(r)
 	buf := x.buffer(grid)
 	t := in.m.bindTable(b)
-	// wiersz, który już znamy, niesie także kolumny, których siatka nie pokazuje (klucz, powiązanie)
+	// a row we already know also carries the columns the grid does not show (the key, the link)
 	var known *gridRow
 	if buf != nil {
 		for _, g := range buf.rows {
@@ -320,7 +322,7 @@ func (x *exec) rowEvent(grid, event string, args map[string]any) flow {
 	case "newrow":
 		in.nextRow++
 		key = fmt.Sprintf("new/%d", in.nextRow)
-		// Wartość domyślną ze schematu, która jest stałą, wiersz dostaje od razu, żeby użytkownik ją widział.
+		// The row gets a default value of the schema that is a constant at once, so that the user sees it.
 		ctl := in.unit.Form.Control(grid)
 		if ctl == nil {
 			x.fail(ErrInternal, "the form has no grid %s", grid)
@@ -377,7 +379,8 @@ func (x *exec) rowEvent(grid, event string, args map[string]any) flow {
 		}
 		if known != nil {
 			x.updateRow(t, known.orig, r)
-			// okno zna odtąd wiersz po własnej zmianie: następny zapis albo usunięcie nie bierze jej za cudzą
+			// from now on the window knows the row after its own change: the next save or delete does not take it for
+			// someone else's
 			if in.shown[name][key] != nil {
 				in.shown[name][key] = r
 			}
@@ -392,7 +395,7 @@ func (x *exec) rowEvent(grid, event string, args map[string]any) flow {
 				if in.pageKeys == nil {
 					in.pageKeys = map[string][]string{}
 				}
-				in.pageKeys[name] = append(in.pageKeys[name], newKey) // nowy wiersz stoi na końcu strony
+				in.pageKeys[name] = append(in.pageKeys[name], newKey) // the new row stands at the end of the page
 			}
 			in.shown[name][newKey] = stored
 			x.rowRules(grid, stored)
@@ -420,14 +423,14 @@ func (x *exec) rowEvent(grid, event string, args map[string]any) flow {
 	case known != nil && t != nil:
 		x.deleteRow(t, known.orig)
 	case known == nil:
-		// wiersz, którego nie ma jeszcze w bazie, znika tylko z okna
+		// a row that is not in the database yet disappears only from the window
 	default:
 		x.fail(ErrNotSupported, "the rows of the grid [%s] cannot be deleted: its query reads more than one table", grid)
 	}
 	return x.handlers("after", "delete", grid, r)
 }
 
-// shownCells: komórki wiersza ograniczone do kolumn, które siatka pokazuje.
+// shownCells: the cells of a row limited to the columns the grid shows.
 func (x *exec) shownCells(grid string, r *row) map[string]any {
 	all := x.cells(grid, r)
 	out := map[string]any{}
@@ -451,19 +454,19 @@ func (x *exec) pkWhere(t *schema.Table, r *row, from int) (string, []any) {
 	return m.keyWhere(t, r.key(t), from)
 }
 
-// stale sprawdza przed zapisem wiersza, czy nikt go w międzyczasie nie zmienił ani nie usunął (pkt 142).
+// stale checks before a row is saved that nobody has changed or deleted it in the meantime (point 142).
 func (x *exec) stale(t *schema.Table, orig *row) {
 	if !x.unchangedRow(t, orig) {
 		panic(stopped{&UserError{Code: ErrRecordGone, Text: "the record is no longer there"}})
 	}
 }
 
-// unchangedRow: kontrola nadpisania dla wiersza siatki, względem tego, co siatka pokazała.
+// unchangedRow: the overwrite check for a row of a grid, against what the grid showed.
 func (x *exec) unchangedRow(t *schema.Table, orig *row) bool {
 	return x.unchangedSince(t, orig.key(t), orig.get, func(name string) string { return name })
 }
 
-// insertRow wstawia wiersz i oddaje go tak, jak zapisała go baza; link i parent nadają kolumnę powiązania.
+// insertRow inserts a row and gives it as the database saved it; link and parent set the linking column.
 func (x *exec) insertRow(t *schema.Table, r *row, link *schema.Column, parent any) *row {
 	query, args := x.in.m.insertText(t, func(c *schema.Column) any {
 		if link != nil && c == link {
@@ -487,7 +490,7 @@ func (x *exec) insertRow(t *schema.Table, r *row, link *schema.Column, parent an
 	return r
 }
 
-// updateRow zapisuje kolumny wiersza, które różnią się od wczytanych.
+// updateRow saves the columns of a row that differ from the loaded ones.
 func (x *exec) updateRow(t *schema.Table, orig, r *row) {
 	m := x.in.m
 	var sets []string
@@ -517,7 +520,8 @@ func (x *exec) updateRow(t *schema.Table, orig, r *row) {
 
 func (x *exec) deleteRow(t *schema.Table, orig *row) {
 	where, key := x.pkWhere(t, orig, 0)
-	// wiersz zmieniony przez kogoś innego nie znika po cichu; wiersz, którego już nie ma, to usunięcie udane (pkt 142)
+	// a row changed by someone else does not disappear silently; a row that is already gone is a successful delete
+	// (point 142)
 	if !x.unchangedRow(t, orig) {
 		return
 	}
@@ -527,8 +531,8 @@ func (x *exec) deleteRow(t *schema.Table, orig *row) {
 	x.in.wrote = true
 }
 
-// saveDetails zapisuje wiersze siatek detail po zapisie rekordu okna, w tej samej transakcji: usunięte,
-// potem zmienione i nowe z kluczem rekordu.
+// saveDetails saves the rows of the detail grids after the record of the window is saved, in the same transaction: the
+// deleted ones, then the changed and the new ones with the key of the record.
 func (x *exec) saveDetails() {
 	in := x.in
 	for _, d := range in.unit.Tree.Decls {
@@ -554,14 +558,14 @@ func (x *exec) saveDetails() {
 				x.updateRow(t, g.orig, g.r)
 			}
 		}
-		buf.loaded = false // następne pytanie o stronę czyta wiersze z kluczami nadanymi przez bazę
+		buf.loaded = false // the next request for a page reads the rows with the keys given by the database
 		if err := in.host.Refresh(b.Name.Text); err != nil {
 			panic(stopped{x.host(x.pos, err)})
 		}
 	}
 }
 
-// detailPage oddaje stronę wierszy z bufora siatki detail, w porządku, o który prosi siatka.
+// detailPage gives a page of rows from the buffer of a detail grid, in the order the grid asks for.
 func (x *exec) detailPage(grid string, buf *detail, q RowsQuery) ([]GridRow, int) {
 	rows := append([]*gridRow(nil), buf.rows...)
 	for _, g := range rows {
@@ -591,7 +595,7 @@ func (x *exec) detailPage(grid string, buf *detail, q RowsQuery) ([]GridRow, int
 	return out, total
 }
 
-// order porównuje wartości do sortowania: pusta przed każdą inną, nieporównywalne jako równe.
+// order compares values for sorting: an empty one before any other, incomparable ones as equal.
 func order(a, b any) int {
 	switch {
 	case a == nil && b == nil:
@@ -610,8 +614,8 @@ func order(a, b any) int {
 	return c
 }
 
-// gridRows: wiersze siatki dla skryptu ([Siatka].count, pętla for): bufor siatki detail albo ostatnio
-// pokazana strona innej siatki. Zmiana wiersza w pętli zostaje w buforze i idzie do bazy przy save.
+// gridRows: the rows of a grid for the script ([Grid].count, the for loop): the buffer of a detail grid, or the page of
+// another grid shown last. A change of a row in a loop stays in the buffer and goes to the database with save.
 func (x *exec) gridRows(grid string) ([]*row, bool) {
 	name := strings.ToLower(grid)
 	if _, bound := x.in.grids[name]; !bound {
@@ -628,7 +632,7 @@ func (x *exec) gridRows(grid string) ([]*row, bool) {
 		}
 		return out, true
 	}
-	// kolejność strony, a nie napisów kluczy: "10" stoi po "9"
+	// the order of the page, not of the key texts: "10" stands after "9"
 	for _, key := range x.in.pageKeys[name] {
 		if r := x.in.shown[name][key]; r != nil {
 			out = append(out, r)
@@ -637,13 +641,13 @@ func (x *exec) gridRows(grid string) ([]*row, bool) {
 	return out, true
 }
 
-// fill przepisuje kolumny wiersza źródłowego do celu po nazwach (spec, rozdz. 12): do wiersza siatki albo do
-// pól pojemnika czy okna. Klucza celu nie nadpisuje.
+// fill copies the columns of the source row to the target by names (spec, chapter 12): to a row of a grid or to the
+// fields of a container or a window. It does not overwrite the key of the target.
 func (x *exec) fill(s *syntax.FillStmt) {
 	if box, isRef := bare(s.Target).(*syntax.FormRef); isRef {
 		source := x.fillSource(s.Source)
 		if source == nil {
-			return // zapytanie nie znalazło wiersza: nie ma czego przepisać
+			return // the query found no row: there is nothing to copy
 		}
 		in := x.in
 		for _, ctl := range inside(in.unit.Form, box.Name.Text, "") {
@@ -681,7 +685,7 @@ func (x *exec) fill(s *syntax.FillStmt) {
 	}
 }
 
-// fillSource: wiersz źródłowy fill. Zapytanie z jedną kolumną też daje tu wiersz, nie samą wartość.
+// fillSource: the source row of fill. A query with one column also gives a row here, not the value alone.
 func (x *exec) fillSource(e syntax.Expr) *row {
 	for {
 		p, ok := e.(*syntax.ParenExpr)
@@ -712,7 +716,7 @@ func isKey(t *schema.Table, column string) bool {
 	return false
 }
 
-// rowTable: tabela siatki, w której buforze stoi wiersz; nil, gdy wiersz nie należy do siatki okna.
+// rowTable: the table of the grid whose buffer holds the row; nil when the row does not belong to a grid of the window.
 func (x *exec) rowTable(r *row) *schema.Table {
 	for name, d := range x.in.details {
 		for _, g := range d.rows {

@@ -13,8 +13,8 @@ import (
 	"github.com/polestorm/goslogicgo/sqltext"
 )
 
-// TestDeterministic: dziesięć przebiegów daje te same problemy, zdarzenia okien i teksty zapytań, także dla
-// programu z błędami (ADR 0002, K9).
+// TestDeterministic: ten runs give the same problems, window events and query texts, also for a program with errors
+// (ADR 0002, K9).
 //
 // REQ: DET-002
 func TestDeterministic(t *testing.T) {
@@ -63,7 +63,7 @@ func TestDeterministic(t *testing.T) {
 						queries++
 					}
 				}
-				slices.Sort(sql) // Columns to mapa, więc kolejność nadaje test
+				slices.Sort(sql) // Columns is a map, so the test sets the order
 				got := fmt.Sprint(problems, texts, sql)
 				if i == 0 {
 					first = got

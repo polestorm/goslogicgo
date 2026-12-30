@@ -7,7 +7,7 @@ import (
 	"github.com/polestorm/goslogicgo/schema"
 )
 
-// TestCreate: ten sam schemat daje tabele zapisane po swojemu dla każdego silnika.
+// TestCreate: the same schema gives tables written in its own way for every engine.
 // REQ: SQLDB-002
 func TestCreate(t *testing.T) {
 	s, problems := schema.Parse([]byte(`schema for sqlite;
@@ -20,7 +20,7 @@ create index OrdersDay on Orders (Day);
 	if len(problems) != 0 {
 		t.Fatal(problems)
 	}
-	// tekst pisze gosqldiffgo; tu pilnujemy tego, co zależy od silnika
+	// gosqldiffgo writes the text; here we guard what depends on the engine
 	want := map[string][]string{
 		"mysql": {
 			"CREATE TABLE `Customers`", "`Id` BIGINT NOT NULL AUTO_INCREMENT", "`Code` VARCHAR(255) NOT NULL", "UNIQUE (`Code`)",

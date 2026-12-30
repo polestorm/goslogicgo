@@ -1,4 +1,4 @@
-// Plik z funkcjami wspólnymi: nie ma okna, tylko funkcje. Wywołanie z innego pliku: Pricing.gross($net, $rate).
+// A file with shared functions: it has no window, only functions. A call from another file: Pricing.gross($net, $rate).
 
 function gross($net: decimal, $rate: decimal): decimal {
   return round($net * (1 + $rate / 100), 2);

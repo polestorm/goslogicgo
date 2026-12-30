@@ -22,10 +22,10 @@ func Parse(src []byte, opts Options) (*File, []*Error) {
 	full := string(src)
 	toks := newLexer(full, Pos{Line: 1, Col: 1}, errs).all()
 
-	// Plik, który nie zaczyna się jak slogic, dostaje jeden błąd i nie jest czytany dalej (ADR 0002 pkt 4).
+	// A file that does not start like slogic gets one error and is not read further (ADR 0002 point 4).
 	first := toks[0]
 	file := &File{}
-	// Wiersze library na początku pliku programu nie rozstrzygają: tak samo zaczyna się biblioteka w Pascalu.
+	// Library lines at the start of a program file do not decide: a library in Pascal starts the same way.
 	lead := toks
 	for {
 		n := libraryLine(lead)
@@ -33,7 +33,7 @@ func Parse(src []byte, opts Options) (*File, []*Error) {
 			break
 		}
 		if n > 3 {
-			file.Kind = AppFile // from "…" nie ma w Pascalu
+			file.Kind = AppFile // Pascal has no from "…"
 		}
 		lead = lead[n:]
 	}
@@ -67,7 +67,7 @@ func Parse(src []byte, opts Options) (*File, []*Error) {
 	return file, errs.finish()
 }
 
-// libraryLine: liczba tokenów wiersza library …; na początku toks albo 0.
+// libraryLine: the number of tokens of a line library …; at the start of toks, or 0.
 func libraryLine(toks []Token) int {
 	if toks[0].Kind != Ident || toks[0].Word != "library" || toks[1].Kind != Ident {
 		return 0
@@ -84,13 +84,13 @@ func libraryLine(toks []Token) int {
 	return n + 1
 }
 
-// appStart: tokeny zaczynają się jak plik programu.
+// appStart: the tokens start like a program file.
 func appStart(toks []Token) bool {
 	first := toks[0]
 	next := func(k Kind) bool { return len(toks) > 1 && toks[1].Kind == k }
 	switch {
 	case first.Kind == Ident && first.Word == "program":
-		return next(String) // "program P;" zaczyna też plik Pascala: nasz wiersz ma po słowie tekst w cudzysłowie
+		return next(String) // "program P;" starts a Pascal file too: our line has a text in double quotes after the word
 	case first.Kind == Ident && first.Word == "binary":
 		return next(String)
 	case first.Kind == Keyword && first.Word == "login":
@@ -100,28 +100,28 @@ func appStart(toks []Token) bool {
 		first.Kind == Ident && first.Word == "language" && (next(Ident) || next(Keyword))
 }
 
-// bailout przerywa czytanie bieżącej instrukcji albo deklaracji; stopParsing przerywa czytanie pliku.
+// bailout stops reading the current statement or declaration; stopParsing stops reading the file.
 type (
 	bailout     struct{}
 	stopParsing struct{}
 )
 
 const (
-	maxDepth = 100  // zagnieżdżenie bloków, nawiasów i wstawek
-	maxChain = 5000 // długość jednego ciągu działań albo kropek
+	maxDepth = 100  // nesting of blocks, parentheses and insertions
+	maxChain = 5000 // the length of one chain of operators or dots
 )
 
 type parser struct {
 	toks  []Token
 	i     int
 	errs  *errorList
-	full  string // cały plik; z niego wycina się tekst zapytań
+	full  string // the whole file; the text of queries is cut out of it
 	depth int
 
 	eofReported bool
 
-	code string // kod błędu „nie ten token”: inny w zapytaniu niż w kodzie
-	end  string // czym jest koniec tokenów, gdy parser czyta wycinek (zapytanie)
+	code string // the code of the error "not this token": different in a query than in code
+	end  string // what the end of the tokens is when the parser reads a part (a query)
 }
 
 func (p *parser) tok() Token { return p.toks[p.i] }
@@ -144,10 +144,10 @@ func (p *parser) advance() Token {
 func (p *parser) at(k Kind) bool        { return p.tok().Kind == k }
 func (p *parser) atKw(word string) bool { t := p.tok(); return t.Kind == Keyword && t.Word == word }
 
-// atWord rozpoznaje słowo znaczące tylko w tym miejscu (from, matching, readonly, by, of, schema).
+// atWord recognises a word that has a meaning only in this place (from, matching, readonly, by, of, schema).
 func (p *parser) atWord(word string) bool { t := p.tok(); return t.Kind == Ident && t.Word == word }
 
-// report zgłasza błąd i czyta dalej.
+// report reports an error and reads on.
 func (p *parser) report(pos Pos, code, format string, args ...any) {
 	if p.errs.full() {
 		p.errs.overflow = true
@@ -156,7 +156,7 @@ func (p *parser) report(pos Pos, code, format string, args ...any) {
 	p.errs.add(pos, code, format, args...)
 }
 
-// fail zgłasza błąd i porzuca bieżącą instrukcję.
+// fail reports an error and drops the current statement.
 func (p *parser) fail(pos Pos, code, format string, args ...any) {
 	p.report(pos, code, format, args...)
 	panic(bailout{})
@@ -168,7 +168,7 @@ func (p *parser) unexpected(want string) {
 		p.fail(t.Pos, p.code, "expected %s, found %s", want, p.end)
 	}
 	if t.Kind == EOF {
-		// urwany plik daje jeden błąd, nie po jednym na każdą niezamkniętą klamrę
+		// a file cut short gives one error, not one for every unclosed brace
 		if p.eofReported {
 			panic(bailout{})
 		}
@@ -201,8 +201,8 @@ func (p *parser) enter() {
 
 func (p *parser) leave() { p.depth-- }
 
-// guarded wykonuje f; po błędzie pomija resztę instrukcji, żeby jeden błąd nie dawał następnych.
-// inBlock mówi, czy klamra zamykająca należy do bloku wyżej (wtedy zostaje nietknięta).
+// guarded runs f; after an error it skips the rest of the statement, so that one error does not give more. inBlock says
+// whether the closing brace belongs to the block above (then it is left untouched).
 func (p *parser) guarded(inBlock bool, f func()) {
 	start := p.i
 	depth := p.depth
@@ -215,14 +215,14 @@ func (p *parser) guarded(inBlock bool, f func()) {
 			p.sync(inBlock)
 		}
 		if p.i == start && !p.at(EOF) && !(inBlock && p.at(RBrace)) {
-			p.i++ // zawsze naprzód, żeby pętla wyżej się skończyła
+			p.i++ // always forward, so that the loop above ends
 		}
 	}()
 	f()
 }
 
-// sync pomija tokeny do końca instrukcji: do średnika albo do końca bloku w klamrach, który zaczął się
-// w pomijanej części.
+// sync skips tokens to the end of the statement: to a semicolon, or to the end of a block in braces that started in the
+// skipped part.
 func (p *parser) sync(inBlock bool) {
 	depth := 0
 	for {
@@ -255,7 +255,7 @@ func (p *parser) sync(inBlock bool) {
 	}
 }
 
-// ---------------------------------------------------------------- plik i deklaracje
+// ---------------------------------------------------------------- file and declarations
 
 func (p *parser) parseFile(file *File) {
 	hasForm := false
@@ -273,7 +273,7 @@ func (p *parser) parseFile(file *File) {
 		_, isStart := decl.(*StartDecl)
 		switch decl.(type) {
 		case *ProgramDecl, *RunModeDecl, *LanguageDecl, *LoginDecl, *LibraryDecl, *BinaryDecl:
-			isStart = true // ta sama reguła miejsca: tylko plik programu
+			isStart = true // the same rule of place: only the program file
 		}
 		switch {
 		case file.Kind == SharedFile && !isFunc:
@@ -310,7 +310,7 @@ func (p *parser) parseDecl() Decl {
 	if next := p.peekTok(1); t.Kind == Ident && t.Word == "database" && (next.Kind == String || next.Kind == Ident && next.Word == "schema") {
 		p.advance()
 		d := &DatabaseDecl{Pos: t.Pos}
-		if next.Kind == String { // bez nazwy: bazę wskazuje plik połączenia (ADR 0001 pkt 159)
+		if next.Kind == String { // without a name: the connection file names the database (ADR 0001 point 159)
 			d.Path = p.parseStringLit(p.advance())
 		}
 		if !p.atWord("schema") {
@@ -387,7 +387,7 @@ func (p *parser) parseDecl() Decl {
 	return nil
 }
 
-// parseFormName czyta nazwę z pliku formularza: [Nazwa]. Nazwą może być też słowo języka ([New], [Save]).
+// parseFormName reads a name from the form file: [Name]. A word of the language may be the name too ([New], [Save]).
 func (p *parser) parseFormName() Name {
 	p.expect(LBracket)
 	t := p.tok()
@@ -399,7 +399,7 @@ func (p *parser) parseFormName() Name {
 	return Name{Text: t.Text, Pos: t.Pos}
 }
 
-// parseVarName czyta nazwę zmiennej; goła nazwa w tym miejscu to częsta pomyłka i ma własny komunikat.
+// parseVarName reads the name of a variable; a bare name in this place is a common mistake and has its own message.
 func (p *parser) parseVarName() Name {
 	t := p.tok()
 	if t.Kind == Ident {
@@ -414,7 +414,7 @@ func (p *parser) parseVarName() Name {
 
 func (p *parser) parseType() Name {
 	t := p.tok()
-	if t.Kind == Table { // wiersz tabeli: $c: @Customers (ADR 0001 pkt 105)
+	if t.Kind == Table { // a row of a table: $c: @Customers (ADR 0001 point 105)
 		p.advance()
 		return Name{Text: "@" + t.Text, Pos: t.Pos}
 	}
@@ -533,7 +533,7 @@ func (p *parser) parseFunc() Decl {
 	d := &FuncDecl{Pos: p.advance().Pos}
 	t := p.tok()
 	if t.Kind != Ident {
-		// słowo języka jako nazwa funkcji: komunikat mówi wprost, co jest nie tak (pkt 140)
+		// a word of the language as the name of a function: the message says directly what is wrong (point 140)
 		if keywords[strings.ToLower(t.Text)] {
 			p.fail(t.Pos, p.code, "%q is a word of the language and cannot be the name of a function; give the function another name", t.Text)
 		}
@@ -570,7 +570,7 @@ func (p *parser) parseRules() Decl {
 			if assign, ok := p.parseStmt().(*AssignStmt); ok {
 				d.Rules = append(d.Rules, assign)
 			} else if len(p.errs.errs) == before {
-				// instrukcja, która już dała błąd, nie dostaje drugiego w tym samym miejscu
+				// a statement that has already given an error does not get a second one in the same place
 				p.report(pos, ErrRuleNotAssignment, "a rules block holds assignments only")
 			}
 		})
@@ -618,7 +618,7 @@ func (p *parser) parseHandler() Decl {
 	return d
 }
 
-// ---------------------------------------------------------------- instrukcje
+// ---------------------------------------------------------------- statements
 
 func (p *parser) parseBlock() *Block {
 	p.enter()
@@ -648,7 +648,7 @@ func (p *parser) parseStmt() Stmt {
 			s := &ForStmt{Pos: t.Pos, Var: p.parseVarName()}
 			p.expectKw("in")
 			s.In = p.parseExpr()
-			// for $e in [Box].*: każda kontrolka kontenera (ADR 0001 pkt 107); gwiazdka tylko tutaj
+			// for $e in [Box].*: every control of the container (ADR 0001 point 107); the asterisk only here
 			if _, ok := s.In.(*FormRef); ok && p.at(Dot) && p.peekTok(1).Kind == Star {
 				p.advance()
 				star := p.advance()
@@ -752,7 +752,7 @@ func (p *parser) parseStmt() Stmt {
 	switch n := x.(type) {
 	case *NewExpr:
 		if n.Body != nil && !p.at(Semicolon) {
-			return &ExprStmt{Pos: t.Pos, X: x} // po bloku średnik jest zbędny
+			return &ExprStmt{Pos: t.Pos, X: x} // after a block the semicolon is not needed
 		}
 	case *OpenExpr:
 		if n.Body != nil && !p.at(Semicolon) {
@@ -766,7 +766,7 @@ func (p *parser) parseStmt() Stmt {
 	return &ExprStmt{Pos: t.Pos, X: x}
 }
 
-// parseCond czyta warunek przed klamrą. Samo = w tym miejscu to zwykle pomylone ==.
+// parseCond reads the condition before a brace. A single = in this place is usually a mistyped ==.
 func (p *parser) parseCond() Expr {
 	x := p.parseExpr()
 	if p.at(Assign) {
@@ -792,16 +792,16 @@ func (p *parser) parseIf() Stmt {
 	return s
 }
 
-// ---------------------------------------------------------------- wyrażenia
+// ---------------------------------------------------------------- expressions
 
-// Pierwszeństwo, od najsłabszego: or, and, not, porównania, ??, + -, * /, minus jednoargumentowy.
+// Precedence, from the weakest: or, and, not, comparisons, ??, + -, * /, unary minus.
 
 func (p *parser) parseExpr() Expr { return p.parseBinary(0) }
 
 var levels = [][]Kind{
 	{}, // or
 	{}, // and
-	{Eq, NotEq, Less, LessEq, Greater, GreaterEq}, // porównania
+	{Eq, NotEq, Less, LessEq, Greater, GreaterEq}, // comparisons
 	{Coalesce},
 	{Plus, Minus},
 	{Star, Slash},
@@ -862,7 +862,7 @@ func (p *parser) parsePostfix() Expr {
 		}
 		switch {
 		case p.at(Dot) && p.peekTok(1).Kind == Star:
-			return x // „.*” rozumie tylko pętla for; gdzie indziej kropka da błąd
+			return x // only the for loop understands ".*"; elsewhere the dot gives an error
 		case p.at(Dot):
 			p.advance()
 			t := p.tok()
@@ -872,7 +872,7 @@ func (p *parser) parsePostfix() Expr {
 				p.advance()
 				m.Name = Name{Text: t.Text, Pos: t.Pos}
 			case String:
-				// $row."Count": nazwa w cudzysłowie to zawsze kolumna (ADR 0001 pkt 131)
+				// $row."Count": a name in quotes is always a column (ADR 0001 point 131)
 				if !QuotedName(t) {
 					p.unexpected("a name after \".\"")
 				}
@@ -897,8 +897,8 @@ func (p *parser) parsePostfix() Expr {
 	}
 }
 
-// isLiteral: liczby, napisu ani true/false/null nie da się indeksować, więc [ po nich zaczyna następną
-// instrukcję (zwykle po zgubionym średniku).
+// isLiteral: a number, a text and true/false/null cannot be indexed, so a [ after them starts the next statement
+// (usually after a lost semicolon).
 func isLiteral(x Expr) bool {
 	switch x.(type) {
 	case *NumberLit, *StringLit, *BoolLit, *NullLit:
@@ -967,7 +967,7 @@ func (p *parser) parsePrimary() Expr {
 			}
 		}
 		if t.Word == "user" && p.peekTok(1).Kind == Dot {
-			// zalogowana osoba (pkt 150): user.id, user.name, user.isEmpty, user.isSet
+			// the person signed in (point 150): user.id, user.name, user.isEmpty, user.isSet
 			p.advance()
 			p.advance()
 			f := p.tok()
@@ -1017,8 +1017,9 @@ func (p *parser) parsePrimary() Expr {
 	return nil
 }
 
-// parseWindowBlock czyta „as $nazwa { … }” po open albo new: nazwę otwieranego okna i blok, który ustawia jego
-// pola przed pokazaniem (ADR 0001 pkt 101 i 104). Nazwa bez bloku nie ma sensu, bo działa tylko w klamrach.
+// parseWindowBlock reads "as $name { … }" after open or new: the name of the opened window and the block that sets its
+// fields before it is shown (ADR 0001 points 101 and 104). A name without a block makes no sense, because it works only
+// inside the braces.
 func (p *parser) parseWindowBlock(verb string, window Name) (*Name, *Block) {
 	name := p.parseAs()
 	if name == nil {
@@ -1031,8 +1032,9 @@ func (p *parser) parseWindowBlock(verb string, window Name) (*Name, *Block) {
 	return name, p.parseBlock()
 }
 
-// parseAsk czyta pytanie: ask "…" i opcje w dowolnej kolejności, każda najwyżej raz (ADR 0001 pkt 146).
-// Pytanie i teksty odpowiedzi są tekstami w cudzysłowie, bo stały tekst pytania jest kluczem zgody przy skip.
+// parseAsk reads a question: ask "…" and the options in any order, each at most once (ADR 0001 point 146). The question
+// and the texts of the answers are texts in double quotes, because the constant text of the question is the key of the
+// consent with skip.
 func (p *parser) parseAsk() Expr {
 	x := &AskExpr{Pos: p.advance().Pos}
 	text := p.quoted
@@ -1072,7 +1074,7 @@ func (p *parser) parseAsk() Expr {
 	}
 }
 
-// quoted czyta tekst w cudzysłowie, którego wymaga pytanie albo komunikat.
+// quoted reads the text in double quotes that a question or a message requires.
 func (p *parser) quoted(want string) *StringLit {
 	if !p.at(String) {
 		p.unexpected(want)
@@ -1080,7 +1082,7 @@ func (p *parser) quoted(want string) *StringLit {
 	return p.parseStringLit(p.advance())
 }
 
-// messageKind czyta rodzaj okna, jeśli stoi przed tekstem: info, warning, error albo question.
+// messageKind reads the kind of the window if it stands before the text: info, warning, error or question.
 func (p *parser) messageKind() Name {
 	t := p.tok()
 	if t.Kind != Ident || p.peekTok(1).Kind != String {
@@ -1095,8 +1097,8 @@ func (p *parser) messageKind() Name {
 	return Name{}
 }
 
-// atMessage: słowo message zaczyna instrukcję tylko wtedy, gdy po nim stoi tekst albo rodzaj i tekst; poza
-// tym jest zwykłą nazwą, więc funkcja może się tak nazywać.
+// atMessage: the word message starts a statement only when a text, or a kind and a text, stands after it; otherwise it
+// is an ordinary name, so a function may be called that.
 func (p *parser) atMessage() bool {
 	if !p.atWord("message") {
 		return false
@@ -1105,7 +1107,7 @@ func (p *parser) atMessage() bool {
 	return next.Kind == String || next.Kind == Ident && p.peekTok(2).Kind == String
 }
 
-// parseMessage czyta komunikat: message "…" i opcje w dowolnej kolejności, każda najwyżej raz (pkt 162).
+// parseMessage reads a message: message "…" and the options in any order, each at most once (point 162).
 func (p *parser) parseMessage() Stmt {
 	s := &MessageStmt{Pos: p.advance().Pos}
 	s.Kind = p.messageKind()
@@ -1150,8 +1152,8 @@ func (p *parser) parseCondExpr() Expr {
 	return x
 }
 
-// parseSQL zbiera zawartość sql( … ) bez jej rozumienia: tekst, tokeny i wartości ze skryptu. Sprawdza tylko
-// nawiasy i pierwsze słowo; resztę czyta osobny etap.
+// parseSQL collects the contents of sql( … ) without understanding them: the text, the tokens and the values from the
+// script. It checks only the parentheses and the first word; a separate stage reads the rest.
 func (p *parser) parseSQL() *SQLExpr {
 	kw := p.advance()
 	x := &SQLExpr{Pos: kw.Pos}
@@ -1186,8 +1188,8 @@ func (p *parser) parseSQL() *SQLExpr {
 	return x
 }
 
-// parseStringLit rozkłada napis na znaki dosłowne i wstawki { … }. Wstawkę czyta osobny parser na wycinku
-// tekstu, z miejscem przeliczonym na miejsce w pliku.
+// parseStringLit splits a text into literal characters and insertions { … }. A separate parser reads an insertion on a
+// part of the text, with the place converted to the place in the file.
 func (p *parser) parseStringLit(t Token) *StringLit {
 	lit := &StringLit{Pos: t.Pos}
 	raw := t.Text
@@ -1238,7 +1240,7 @@ func (p *parser) parseStringLit(t Token) *StringLit {
 	return lit
 }
 
-// interpolationEnd zwraca miejsce klamry zamykającej wstawkę, która zaczyna się w raw[from:], albo -1.
+// interpolationEnd returns the place of the brace that closes the insertion starting in raw[from:], or -1.
 func interpolationEnd(raw string, from int) int {
 	depth := 1
 	inString := false

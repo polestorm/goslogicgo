@@ -15,14 +15,14 @@ import (
 	"github.com/polestorm/goslogicgo/deploy"
 )
 
-// ownRunner kompiluje slrun z bibliotekami programu.
+// ownRunner compiles an slrun with the libraries of the program.
 type ownRunner struct {
 	compiler       *compile.Compiler
 	temp           string
 	stdout, stderr io.Writer
 }
 
-// newOwnRunner czyta app.slogic; nil z kodem 0 oznacza program bez bibliotek do wkompilowania.
+// newOwnRunner reads app.slogic; nil with the code 0 means a program without libraries to compile in.
 func newOwnRunner(dir, source string, stdout, stderr io.Writer) (*ownRunner, int) {
 	fail := func(err error) (*ownRunner, int) {
 		fmt.Fprintln(stderr, "slogic:", err)
@@ -37,7 +37,7 @@ func newOwnRunner(dir, source string, stdout, stderr io.Writer) (*ownRunner, int
 		return fail(err)
 	}
 	if !needed {
-		return nil, 0 // błędy pliku pokaże zwykłe sprawdzanie
+		return nil, 0 // the usual check will show the errors of the file
 	}
 	if len(problems) > 0 {
 		for _, p := range problems {
@@ -62,7 +62,7 @@ func (o *ownRunner) close() {
 	os.RemoveAll(o.temp)
 }
 
-// host kompiluje plik dla tej maszyny: tylko on może sprawdzić program z bibliotekami.
+// host compiles the file for this machine: only this file can check a program with libraries.
 func (o *ownRunner) host() (string, error) {
 	file := filepath.Join(o.temp, hostName(deploy.Runner))
 	return file, o.compiler.Build(file, compile.Target{})
@@ -75,7 +75,7 @@ func hostName(name string) string {
 	return name
 }
 
-// call uruchamia polecenie skompilowanego pliku i oddaje jego kod wyjścia.
+// call runs a command of the compiled file and returns its exit code.
 func (o *ownRunner) call(file string, args ...string) int {
 	cmd := exec.Command(file, args...)
 	cmd.Stdout, cmd.Stderr = o.stdout, o.stderr
@@ -91,7 +91,7 @@ func (o *ownRunner) call(file string, args ...string) int {
 	return 0
 }
 
-// build powtarza polecenie build w skompilowanym pliku; dla podanego systemu dokłada plik skompilowany dla niego.
+// build repeats the command build in the compiled file; for a given system it adds the file compiled for that system.
 func (o *ownRunner) build(args []string, system, processor string) int {
 	host, err := o.host()
 	if err == nil && system != "" {

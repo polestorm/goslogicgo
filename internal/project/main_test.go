@@ -1,5 +1,5 @@
-// Pakiet project trzyma testy całego repozytorium: pokrycie wymagań, układ katalogu głównego, zależności
-// modułu. Testy działają w katalogu głównym repozytorium.
+// Package project holds the tests of the whole repository: the coverage of requirements, the layout of the root
+// directory, the dependencies of the module. The tests run in the root directory of the repository.
 package project
 
 import (
@@ -15,7 +15,7 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
-// readFile czyta plik tekstowy z końcami wierszy LF, także gdy git na Windows dał CRLF.
+// readFile reads a text file with LF line ends, also when git on Windows gave CRLF.
 func readFile(t *testing.T, path string) string {
 	t.Helper()
 	b, err := os.ReadFile(path)

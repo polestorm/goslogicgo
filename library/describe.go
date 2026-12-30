@@ -52,7 +52,7 @@ func (s *Set) Describe() []byte {
 	}
 	out, err := json.MarshalIndent(d, "", "  ")
 	if err != nil {
-		panic(err) // same teksty i liczby
+		panic(err) // only texts and numbers
 	}
 	return append(out, '\n')
 }

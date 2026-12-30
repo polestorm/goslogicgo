@@ -20,7 +20,7 @@ import (
 	"github.com/polestorm/goslogicgo/tools/slrun/program"
 )
 
-// libraries to biblioteki, z którymi zbudowano program.
+// libraries are the libraries the program was built with.
 var libraries *library.Set
 
 // Main runs the program with the libraries its scripts may name in app.slogic. It reads the command line and ends
@@ -44,7 +44,7 @@ func Main(libs ...library.Library) {
 		return
 	}
 	if len(os.Args) > 1 && os.Args[1] == "embed" {
-		// wyjście należy do edytora: biblioteka, która coś wypisze, nie może wejść między wiersze JSON
+		// the output belongs to the editor: a library that prints something must not get between the lines of JSON
 		out := os.Stdout
 		os.Stdout = os.Stderr
 		os.Exit(embed(os.Args[2:], libraries, os.Stdin, out, os.Stderr))
@@ -70,7 +70,7 @@ func Main(libs ...library.Library) {
 	if flag.NArg() > 1 || *mode != "" && !validRunMode(*mode) || !known {
 		usage()
 	}
-	// adres podany wprost jest dokładny; domyślny ustępuje następnym portom, gdy program nie jest serwerem
+	// an address given explicitly is exact; the default one gives way to the following ports when the program is not a server
 	exact := false
 	flag.Visit(func(f *flag.Flag) { exact = exact || f.Name == "addr" })
 	dir := flag.Arg(0)
@@ -85,7 +85,7 @@ func Main(libs ...library.Library) {
 			os.Exit(1)
 		}
 		if dir == "" {
-			return // program wybrany z listy działa już we własnym procesie
+			return // the program chosen from the list already runs in a process of its own
 		}
 	}
 	if err := serve(dir, *addr, *mode, onDiff, *watch, *debug, !exact); err != nil {
@@ -99,7 +99,7 @@ func usage() {
 	os.Exit(2)
 }
 
-// migrate wykonuje plik zmian katalogu i mówi, co zostało
+// migrate runs the file of changes of the directory and says what is left
 func migrate(dir string) error {
 	p := &program.Program{Dir: dir, Servers: true, Libraries: libraries}
 	made, left, err := p.Migrate()
@@ -121,7 +121,7 @@ func serve(dir, addr, mode, schema string, watch, debug, spare bool) error {
 	log := func(line string) { fmt.Fprintln(os.Stderr, line) }
 	p := &program.Program{Dir: dir, Debug: debug, Log: log, Mode: mode, Schema: schema, Quit: quit, Settings: settingsDir(dir), Servers: true, Libraries: libraries}
 	store := program.NewSessions("/")
-	store.For(programKey(dir)) // programy pod jedną nazwą hosta nie wylogowują się nawzajem (pkt 173)
+	store.For(programKey(dir)) // programs under one host name do not sign each other out (point 173)
 	p.Owner, p.Sessions = store.Owner, store.Use
 	defer p.Close()
 	var handler http.Handler
@@ -130,7 +130,7 @@ func serve(dir, addr, mode, schema string, watch, debug, spare bool) error {
 	if watch {
 		var w *sformbind.Watcher[http.Handler]
 		if w, err = sformbind.NewWatcher(os.DirFS(dir), p.Build, log); err == nil {
-			shown = p.RunMode // przed startem obserwatora: jego budowania biegną już obok
+			shown = p.RunMode // before the watcher starts: its builds already run at the same time
 			go w.Run(500 * time.Millisecond)
 			go restartOnRebuild()
 			handler = http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) { w.Current().ServeHTTP(rw, r) })

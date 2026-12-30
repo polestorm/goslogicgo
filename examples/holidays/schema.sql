@@ -1,4 +1,4 @@
-/* Baza przykładu „Kalendarz świąt”: dni ustawowo wolne od pracy w Polsce. */
+/* The database of the example „Kalendarz świąt” (holiday calendar): days free from work by law in Poland. */
 
 schema for sqlite;
 

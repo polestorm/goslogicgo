@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form name="MainWindow" caption="Faktury" width="full">
-  <!-- Pasek aplikacji: nazwa programu, wybór stylu i zamknięcie. -->
+  <!-- The application bar: the name of the program, the choice of the style and closing. -->
   <appbar>
     <user/>
     <themes/>
@@ -22,6 +22,6 @@
     <column field="DueDate" caption="Termin" sorted="asc"/>
     <column field="DaysLate" caption="Dni po terminie" type="number"/>
   </grid>
-  <!-- Dziennik debugowania: widać go tylko po uruchomieniu z -debug. -->
+  <!-- The debugging log: visible only after a start with -debug. -->
   <debug lines="8"/>
 </form>

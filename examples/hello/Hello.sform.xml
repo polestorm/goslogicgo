@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form name="Hello" caption="Hello, world!">
-  <!-- Pasek aplikacji: nazwa programu, wybór stylu i zamknięcie. -->
+  <!-- The application bar: the name of the program, the choice of the style and closing. -->
   <appbar>
     <user/>
     <themes/>
@@ -8,6 +8,6 @@
   </appbar>
   <edit name="Name" caption="Jak masz na imię?" update="typing"/>
   <edit name="Greeting" caption="Program mówi" readonly="true"/>
-  <!-- Dziennik debugowania: widać go tylko po uruchomieniu z -debug. -->
+  <!-- The debugging log: visible only after a start with -debug. -->
   <debug lines="8"/>
 </form>

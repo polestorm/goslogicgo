@@ -26,7 +26,7 @@ func TestFileName(t *testing.T) {
 			t.Errorf("%s was accepted", target)
 		}
 	}
-	// zły cel zatrzymuje pracę, zanim cokolwiek powstanie
+	// a wrong target stops the work before anything is made
 	dir := filepath.Join(t.TempDir(), "out")
 	if err := build(dir, []string{"linux-amd64", "beos-amd64"}); err == nil {
 		t.Fatal("a wrong target was accepted")
@@ -53,7 +53,7 @@ func TestSums(t *testing.T) {
 	}
 }
 
-// Obok plików slrun leżą licencje Go i wszystkich modułów, każdy tekst raz, za każdym razem tak samo.
+// Next to the slrun files lie the licences of Go and of all modules, every text once, the same way every time.
 //
 // REQ: DEP-009
 func TestLicenses(t *testing.T) {

@@ -1,11 +1,11 @@
-// Przypadek 3: tabela do edycji (dodawanie, zmiana, usuwanie).
+// Case 3: a table for editing (adding, changing, deleting).
 
 form [CategoriesWindow];
 
-// Tabela na ekranie pokazuje całą tabelę bazy; zmiany wierszy trafiają do bazy.
+// The table on the screen shows the whole table of the database; changes of rows go to the database.
 grid [Categories] for @Categories;
 
-// Usuwanie jest czynnością standardową tabeli (ikona w wierszu); skrypt tylko ją przechwytuje.
+// Deleting is a standard action of a table (an icon in the row); the script only handles it.
 before delete in [Categories] as $row {
   let $used = sql(select count(*) from Products where CategoryId = $row.Id);
   if $used > 0 {

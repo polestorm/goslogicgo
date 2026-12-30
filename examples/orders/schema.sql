@@ -1,4 +1,4 @@
-/* Baza przykładu „Zamówienia”. Zapis neutralny wobec silnika (ADR 0001 pkt 86 i 87). */
+/* The database of the example „Zamówienia” (orders). The notation is neutral to the engine (ADR 0001 points 86 and 87). */
 
 schema for sqlite;
 
@@ -29,8 +29,8 @@ create table OrderLines (
     ProductId int           not null references Products (Id),
     Quantity  decimal(12,3) not null check (Quantity > 0),
     Price     decimal(12,2) not null,
-    constraint LinePrice check (Price >= 0)   -- nazwa wraca w komunikacie bazy
+    constraint LinePrice check (Price >= 0)   -- the name comes back in the message of the database
 );
 
--- Indeks przyspiesza czytanie pozycji jednego zamówienia.
+-- The index makes reading the lines of one order faster.
 create index OrderLinesByOrder on OrderLines (OrderId);

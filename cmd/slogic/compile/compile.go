@@ -31,7 +31,7 @@ const (
 	mainModule   = "github.com/polestorm/goslogicgo"
 	runnerModule = mainModule + "/tools/slrun"
 	formModule   = "github.com/polestorm/gosformgo"
-	libsModule   = mainModule + "/libraries" // biblioteki, które należą do slogic
+	libsModule   = mainModule + "/libraries" // the libraries that belong to slogic
 )
 
 // ErrNoCompiler says that the Go compiler is not on this machine.
@@ -61,10 +61,10 @@ func Needed(b check.Build) (bool, error) {
 
 // Compiler compiles for one program.
 type Compiler struct {
-	dir     string // katalog programu
-	work    string // katalog tymczasowy z programem w Go
-	base    []byte // sumy modułów samego slogic
-	modules bool   // jakaś biblioteka pochodzi z modułu, więc jej suma należy do programu
+	dir     string // the directory of the program
+	work    string // the temporary directory with the Go program
+	base    []byte // the module checksums of slogic itself
+	modules bool   // some library comes from a module, so its checksum belongs to the program
 	log     io.Writer
 }
 
@@ -202,13 +202,13 @@ func (c *Compiler) Build(out string, t Target) error {
 func (c *Compiler) run(env []string, args ...string) error {
 	cmd := exec.Command("go", args...)
 	cmd.Dir = c.work
-	// przestrzeń robocza, w której ktoś stoi, zmieniłaby moduły; bez cgo jedna maszyna buduje dla każdego systemu
+	// a workspace somebody stands in would change the modules; without cgo one machine builds for every system
 	cmd.Env = append(append(os.Environ(), "GOWORK=off", "CGO_ENABLED=0"), env...)
 	cmd.Stdout, cmd.Stderr = c.log, c.log
 	return cmd.Run()
 }
 
-// keepSum zapisuje przy programie sumy modułów, których nie ma w sumach samego slogic.
+// keepSum saves next to the program the checksums of the modules that are not in the checksums of slogic itself.
 func (c *Compiler) keepSum() error {
 	if !c.modules {
 		return nil
@@ -250,7 +250,7 @@ func real(dir string) (string, error) {
 	return filepath.EvalSymlinks(dir)
 }
 
-// findModule: moduł Go, do którego należy katalog.
+// findModule: the Go module the directory belongs to.
 func findModule(dir string) (root, module string, err error) {
 	for root = dir; ; root = filepath.Dir(root) {
 		if _, err := os.Stat(filepath.Join(root, "go.mod")); err == nil {

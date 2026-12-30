@@ -1,7 +1,7 @@
-// Numeracja dokumentów. Funkcja pyta bazę i działa w transakcji tego, kto ją wywołał.
+// Numbering of documents. The function asks the database and works in the transaction of whoever called it.
 
-// Następny numer serii w danym roku, np. FV/2026/17.
-// Zmienna zawsze ma znak $, więc może nazywać się jak kolumna: Series to kolumna, $series to parametr.
+// The next number of a series in a given year, e.g. FV/2026/17.
+// A variable always has the sign $, so it can be named like a column: Series is a column, $series is a parameter.
 function nextNumber($series: text, $period: int): text {
   let $current = sql(select Value from Counters where Series = $series and Period = $period);
   if $current.isEmpty {

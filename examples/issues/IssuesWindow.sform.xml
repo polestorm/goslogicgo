@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form name="IssuesWindow" caption="Rejestr niezgodności" width="full">
-  <!-- Pasek aplikacji: nazwa programu, wybór stylu i zamknięcie. -->
+  <!-- The application bar: the name of the program, the choice of the style and closing. -->
   <appbar>
     <user/>
     <themes/>
@@ -25,8 +25,8 @@
   <buttons>
     <button name="New" caption="Nowe zgłoszenie"/>
   </buttons>
-  <!-- Notatka z diagramem: format="mermaid" rysuje sam diagram, format="markdown" tekst z listami
-       i wyróżnieniami (diagram jest w nim blokiem ```mermaid). Rysuje je narzędzie, które uruchamia program. -->
+  <!-- A note with a diagram: format="mermaid" draws a diagram alone, format="markdown" a text with lists
+       and emphasis (a diagram is a ```mermaid block in it). The tool that runs the program draws them. -->
   <group caption="Obieg zgłoszenia" collapsible="true" collapsed="true">
     <note format="markdown">
       Zgłoszenie zaczyna jako **otwarte**. Przyciski w oknie zgłoszenia przenoszą je dalej:
@@ -41,6 +41,6 @@
       ```
     </note>
   </group>
-  <!-- Dziennik debugowania: widać go tylko po uruchomieniu z -debug. -->
+  <!-- The debugging log: visible only after a start with -debug. -->
   <debug lines="8"/>
 </form>

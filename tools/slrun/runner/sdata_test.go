@@ -17,10 +17,10 @@ import (
 	"github.com/polestorm/goslogicgo/syntax"
 )
 
-// TestExampleData pilnuje plików *.sdata.xml przykładów: dane okna do podglądu formularza w edytorze (sform,
-// ADR 0061). Każdy plik musi dać się wczytać podglądem swojego formularza. Z SLOGIC_WRITE_SDATA=1 test pisze
-// pliki od nowa: otwiera każde okno przykładu na świeżej bazie z seed.sql (okno rekordu na pierwszym wierszu
-// tabeli) i zapisuje to, co maszyna wpisała w kontrolki i co podaje siatkom.
+// TestExampleData guards the *.sdata.xml files of the examples: the data of a window for the preview of a form in the
+// editor (sform, ADR 0061). Every file must be readable by the preview of its form. With SLOGIC_WRITE_SDATA=1 the test
+// writes the files again: it opens every window of the example on a fresh database with seed.sql (a record window on the
+// first row of the table) and saves what the machine wrote into the controls and what it gives to the grids.
 func TestExampleData(t *testing.T) {
 	forms, err := filepath.Glob(filepath.Join("..", "..", "..", "examples", "*", "*.sform.xml"))
 	if err != nil || len(forms) == 0 {
@@ -74,7 +74,7 @@ func TestExampleData(t *testing.T) {
 	}
 }
 
-// windowData otwiera okno i zbiera jego wartości jako dokument danych.
+// windowData opens a window and collects its values as a document of data.
 func windowData(a *app, dir, name string) (*sform.Data, error) {
 	loaded, _, err := check.Load(os.DirFS(dir), check.Options{Forms: sformbind.Read, Libraries: labels(a.t, "v1.0.0")})
 	if err != nil {
@@ -89,7 +89,7 @@ func windowData(a *app, dir, name string) (*sform.Data, error) {
 	if unit == nil {
 		return nil, fmt.Errorf("no script for the form")
 	}
-	// okno rekordu otwiera się na pierwszym wierszu swojej tabeli
+	// a record window opens on the first row of its table
 	var arg any
 	for _, d := range unit.Tree.Decls {
 		if f, ok := d.(*syntax.FormDecl); ok && f.Source != nil && f.Source.Table != nil && loaded.Schema != nil {
@@ -150,7 +150,7 @@ func windowData(a *app, dir, name string) (*sform.Data, error) {
 	return data, nil
 }
 
-// fields zapisuje wartości kolumn wiersza; nazwy bez względu na wielkość liter.
+// fields writes the values of the columns of a row; names regardless of upper and lower case.
 func fields(columns []form.Control, values map[string]any) []sform.DataValue {
 	lower := map[string]any{}
 	for k, v := range values {
@@ -159,7 +159,7 @@ func fields(columns []form.Control, values map[string]any) []sform.DataValue {
 	var out []sform.DataValue
 	for _, col := range columns {
 		value := lower[strings.ToLower(col.Name)]
-		if chosen, ok := value.(run.Lookup); ok { // kolumna wyboru: pola wybranego zapisu
+		if chosen, ok := value.(run.Lookup); ok { // a lookup column: the fields of the chosen record
 			if inner := fields(col.Columns, chosen.Values); len(inner) > 0 {
 				out = append(out, sform.DataValue{Name: col.Name, Fields: inner})
 			}
@@ -172,7 +172,7 @@ func fields(columns []form.Control, values map[string]any) []sform.DataValue {
 	return out
 }
 
-// dataText to zapis wartości w dokumencie danych: liczby z kropką, daty ISO, prawda jako true.
+// dataText is the notation of a value in a document of data: numbers with a point, ISO dates, true as true.
 func dataText(v any) string {
 	switch x := v.(type) {
 	case nil:

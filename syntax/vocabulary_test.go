@@ -61,7 +61,7 @@ func TestVocabulary(t *testing.T) {
 		}
 		known, inQuery := SQLFunctions[lower]
 		switch {
-		case lower == "extract" || lower == "cast": // własny zapis, poza listą
+		case lower == "extract" || lower == "cast": // own notation, not in the list
 		case inQuery != f.Query:
 			t.Errorf("function %s: Query is %v, the parser says %v", f.Name, f.Query, inQuery)
 		case inQuery && (known.MinArgs != f.MinArgs || known.MaxArgs != f.MaxArgs || known.Aggregate != f.Aggregate):
@@ -99,7 +99,7 @@ func TestVocabulary(t *testing.T) {
 		}
 	}
 
-	// kopia: zmiana wyniku nie zmienia następnego
+	// a copy: changing the result does not change the next one
 	v.Words[0].Files[0] = "x"
 	v.Functions[0].Name = "x"
 	if again := Vocab(); again.Words[0].Files[0] == "x" || again.Functions[0].Name == "x" {

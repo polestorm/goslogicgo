@@ -8,10 +8,10 @@ import (
 	"github.com/polestorm/goslogicgo/schema"
 )
 
-// finish nadaje nazwy slogic, ustala klucze nadawane przez bazę i odrzuca to, czego schemat nie przyjmie.
+// finish gives slogic names, settles the keys given by the database and rejects what the schema will not accept.
 func (r *reader) finish() {
 	res := r.res
-	// tabela bez własnych kolumn (partycja, inherits) nie jest tabelą schematu
+	// a table without columns of its own (a partition, inherits) is not a table of the schema
 	kept := res.Tables[:0]
 	for _, t := range res.Tables {
 		if len(t.Columns) == 0 {
@@ -37,7 +37,7 @@ func (r *reader) finish() {
 			}
 		}
 		columns += renamed
-		// klucz: kolumny muszą istnieć (kolumna binarna mogła wypaść)
+		// the key: the columns must exist (a binary column may have been left out)
 		var key []string
 		for _, name := range t.Key {
 			if c := t.column(name); c != nil {
@@ -54,7 +54,7 @@ func (r *reader) finish() {
 		}
 		for _, c := range t.Columns {
 			single := len(t.Key) == 1 && t.column(t.Key[0]) == c
-			// klucz INTEGER w SQLite jest numerem wiersza, który nadaje baza
+			// an INTEGER key in SQLite is the row number, which the database gives
 			if single && c.Type == "int" && (c.serial || res.Dialect == "sqlite" && c.integer) {
 				c.Auto = true
 				c.Default = ""
@@ -66,8 +66,8 @@ func (r *reader) finish() {
 			}
 		}
 	}
-	// check: warunek przepisany na nazwy slogic zostaje, gdy plik schematu go przyjmuje (porównania, in, between,
-	// is null, and, or, not); warunek z funkcją, arytmetyką albo rzutowaniem jest pomijany z uwagą
+	// check: a condition rewritten with slogic names stays when the schema file accepts it (comparisons, in, between,
+	// is null, and, or, not); a condition with a function, arithmetic or a cast is skipped with a remark
 	for _, t := range res.Tables {
 		for _, raw := range t.checks {
 			text := "check (" + t.condition(raw.cond) + ")"
@@ -85,7 +85,7 @@ func (r *reader) finish() {
 			t.Checks = append(t.Checks, text)
 		}
 	}
-	// indeksy: tabela i kolumny muszą być w schemacie; indeks na samym kluczu głównym niczego nie dodaje
+	// indexes: the table and the columns must be in the schema; an index on the primary key alone adds nothing
 	kept2 := res.Indexes[:0]
 	for _, ix := range res.Indexes {
 		t := find(res.Tables, ix.Table)
@@ -124,8 +124,8 @@ func (r *reader) finish() {
 	}
 }
 
-// pascal zamienia nazwę na zapis, który przyjmują slogic i sform: litery i cyfry, od wielkiej litery.
-// Nazwa, która już tak wygląda, zostaje.
+// pascal turns a name into the notation that slogic and sform accept: letters and digits, starting with a capital.
+// A name that already looks like this stays.
 func pascal(name string) string {
 	plain := name != ""
 	for i, r := range name {
@@ -156,7 +156,7 @@ func pascal(name string) string {
 			b.WriteRune(r)
 			upper = true
 		default:
-			upper = true // znak rozdzielający: następna litera wielka
+			upper = true // a separating character: the next letter is a capital
 		}
 	}
 	if b.Len() == 0 {
@@ -174,7 +174,7 @@ func unique(name string, used map[string]bool) string {
 	return out
 }
 
-// reserved: nazwy, które w pliku schematu trzeba wziąć w cudzysłów (słowa SQL i słowa pliku schematu).
+// reserved: names that have to be put in quotes in the schema file (words of SQL and words of the schema file).
 var reserved = map[string]bool{}
 
 func init() {
@@ -278,7 +278,7 @@ func (res *Result) Schema(engine, origin string) string {
 	return b.String()
 }
 
-// condition zapisuje tokeny warunku check z nazwami kolumn w zapisie slogic.
+// condition writes the tokens of a check condition with the names of columns in slogic notation.
 func (t *Table) condition(toks []token) string {
 	var b strings.Builder
 	for i, tk := range toks {
@@ -368,7 +368,7 @@ func (res *Result) Only(names []string) {
 		}
 	}
 	res.Indexes = indexes
-	// uwagi o tabelach, których nie ma, tylko by myliły
+	// remarks about tables that are not there would only mislead
 	notes := res.Notes[:0:0]
 	for _, n := range res.Notes {
 		if n.Table == "" || !gone[find(all, n.Table)] {

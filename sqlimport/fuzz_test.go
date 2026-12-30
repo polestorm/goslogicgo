@@ -8,7 +8,7 @@ import (
 	"github.com/polestorm/goslogicgo/schema"
 )
 
-// FuzzConvert: z dowolnego skryptu powstaje plik schematu, który czyta się bez błędu, za każdym razem taki sam.
+// FuzzConvert: any script becomes a schema file that can be read without an error, the same one every time.
 //
 // REQ: IMP-001, SAFE-003
 func FuzzConvert(f *testing.F) {

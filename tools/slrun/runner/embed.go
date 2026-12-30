@@ -17,21 +17,21 @@ import (
 	"github.com/polestorm/goslogicgo/tools/slrun/program"
 )
 
-// Polecenie embed uruchamia program dla edytora, który nie ma jego bibliotek (ADR 0001 pkt 176): edytor czyta
-// standardowe wyjście, po jednym obiekcie JSON w wierszu, i przekazuje żądania pod podany adres. Opis dla
-// czytelnika jest w docs/libraries.md.
+// The command embed runs a program for an editor that does not have its libraries (ADR 0001 point 176): the editor
+// reads the standard output, one JSON object per line, and passes requests to the given address. The description for
+// the reader is in docs/libraries.md.
 
-// embedFormat rośnie, gdy starszy edytor źle zrozumiałby wiersze.
+// embedFormat grows when an older editor would misunderstand the lines.
 const embedFormat = 1
 
-// embedStart to pierwszy wiersz: program działa ("ready") albo nie ruszył ("error").
+// embedStart is the first line: the program runs ("ready") or did not start ("error").
 type embedStart struct {
 	Type     string       `json:"type"`
 	Format   int          `json:"format"`
 	URL      string       `json:"url,omitempty"`
 	Error    string       `json:"error,omitempty"`
 	Problems []string     `json:"problems,omitempty"`
-	Schema   *embedSchema `json:"schema,omitempty"` // baza różni się od schematu
+	Schema   *embedSchema `json:"schema,omitempty"` // the database differs from the schema
 }
 
 type embedSchema struct {
@@ -68,11 +68,11 @@ type embedBlock struct {
 	Line int    `json:"line"`
 }
 
-// lines pisze wiersze; wiele żądań naraz oddaje wpisy dziennika.
+// lines writes the lines; many requests at once deliver entries of the log.
 type lines struct {
 	mu   sync.Mutex
 	out  *json.Encoder
-	held []any // wiersze sprzed pierwszego: pierwszy ma mówić, czy program działa
+	held []any // lines from before the first one: the first one is to say whether the program runs
 	open bool
 }
 
@@ -83,7 +83,7 @@ func (l *lines) write(v any) {
 		l.held = append(l.held, v)
 		return
 	}
-	l.out.Encode(v) // edytor, który zniknął, zamknął też wejście, więc proces zaraz się skończy
+	l.out.Encode(v) // an editor that disappeared has also closed the input, so the process will end in a moment
 }
 
 func (l *lines) start(v embedStart) {
@@ -116,8 +116,8 @@ func (l *lines) trace(e sformbind.DebugEvent) {
 	l.write(t)
 }
 
-// embed działa do końca wejścia i oddaje kod wyjścia. Koniec wejścia działa też na Windows, gdzie nie ma
-// sygnałów, i gdy edytor padnie: osierocony proces nie zostaje.
+// embed works until the end of the input and returns the exit code. The end of the input also works on Windows, which
+// has no signals, and when the editor crashes: no orphaned process is left.
 func embed(args []string, set *library.Set, in io.Reader, out, stderr io.Writer) int {
 	flags := flag.NewFlagSet("embed", flag.ContinueOnError)
 	flags.SetOutput(stderr)
@@ -143,7 +143,7 @@ func embed(args []string, set *library.Set, in io.Reader, out, stderr io.Writer)
 		return 1
 	}
 
-	store := program.NewSessions(*base) // ciasteczko tylko dla programu, nie dla edytora
+	store := program.NewSessions(*base) // the cookie is only for the program, not for the editor
 	store.For(programKey(dir))
 	p := &program.Program{Dir: dir, Lang: *lang, Debug: *debug, Log: l.log, Servers: true, Libraries: set, Owner: store.Owner, Sessions: store.Use}
 	if *debug {
@@ -159,7 +159,7 @@ func embed(args []string, set *library.Set, in io.Reader, out, stderr io.Writer)
 		p.Close()
 		return fail(err)
 	}
-	// budowania idą po kolei: zegar i wejście na stronę mogą zobaczyć zmianę naraz, a Program buduje się w jednym wątku
+	// builds go one after another: the clock and a visit to the page can see a change at once, and Program builds in one goroutine
 	var building sync.Mutex
 	check := func() {
 		building.Lock()
@@ -171,7 +171,7 @@ func embed(args []string, set *library.Set, in io.Reader, out, stderr io.Writer)
 	}))))
 	server := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == *base {
-			check() // wejście na program od razu widzi zapisane zmiany
+			check() // a visit to the program sees saved changes at once
 		}
 		app.ServeHTTP(w, r)
 	})}

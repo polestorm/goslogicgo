@@ -61,12 +61,12 @@ type DebugEvent struct {
 	ErrorLine int
 }
 
-// log zapisuje wpis instrukcji log: tekst po słowie „log”, a miejsce w skrypcie tylko dla odbiornika.
+// log writes the entry of a log statement: the text after the word "log", and the place in the script only for the receiver.
 func (d *Debug) log(w *sform.Window, window, file string, line int, text string) {
 	d.emit(w, DebugEvent{Kind: DebugLog, Window: window, Text: "log " + text, File: file, Line: line})
 }
 
-// now: chwila zdarzenia dla odbiornika.
+// now: the moment of the event for the receiver.
 func (d *Debug) now() time.Time {
 	if d.Now == nil {
 		return time.Time{}
@@ -74,7 +74,7 @@ func (d *Debug) now() time.Time {
 	return d.Now()
 }
 
-// emit zapisuje wpis w dzienniku okna i oddaje go odbiornikowi.
+// emit writes an entry in the log of the window and gives it to the receiver.
 func (d *Debug) emit(w *sform.Window, ev DebugEvent) {
 	ev.Time = d.now()
 	if !d.Quiet {
@@ -89,8 +89,8 @@ func (d *Debug) emit(w *sform.Window, ev DebugEvent) {
 	}
 }
 
-// event zapisuje jedno zdarzenie w jednym wierszu: godzina, [Element], zdarzenie, argumenty i wynik, gdy
-// zdarzenie skończyło się odmową albo błędem.
+// event writes one event in one line: the time, [Element], the event, the arguments and the result, when the event ended
+// with a refusal or an error.
 func (d *Debug) event(w *sform.Window, window, element, event string, args sform.Args, blocks []run.Block, err error) {
 	var b strings.Builder
 	b.WriteString("[" + element + "] " + event)
@@ -104,7 +104,7 @@ func (d *Debug) event(w *sform.Window, window, element, event string, args sform
 	for _, k := range keys {
 		b.WriteString(" " + k + "=" + debugValue(args[k]))
 	}
-	// zmiana pola nie niesie argumentów: pokazujemy wartość, którą pole ma po zmianie
+	// a change of a field carries no arguments: we show the value the field has after the change
 	if _, row := args["row"]; event == "change" && !row {
 		if v, getErr := w.Get(element, "value"); getErr == nil {
 			b.WriteString(" value=" + debugValue(v))
@@ -127,7 +127,7 @@ func (d *Debug) event(w *sform.Window, window, element, event string, args sform
 	d.emit(w, ev)
 }
 
-// debugValue zapisuje argument zdarzenia w jednym wierszu; wartości wiersza siatki w porządku nazw kolumn.
+// debugValue writes an argument of an event in one line; the values of a grid row in the order of the names of the columns.
 func debugValue(v any) string {
 	switch v := v.(type) {
 	case map[string]any:
@@ -162,7 +162,7 @@ func debugValue(v any) string {
 		}
 		return "#" + v.Key
 	case sform.Attachment:
-		return fmt.Sprintf("%q (%d B)", v.Name, len(v.Data)) // treść pliku nie idzie do dziennika
+		return fmt.Sprintf("%q (%d B)", v.Name, len(v.Data)) // the content of a file does not go to the log
 	case string:
 		return fmt.Sprintf("%q", v)
 	case time.Time:
@@ -178,7 +178,7 @@ func debugValue(v any) string {
 
 func oneLine(s string) string { return strings.Join(strings.Fields(s), " ") }
 
-// intro: pierwsze wiersze dziennika okna startowego: z czego składa się program.
+// intro: the first lines of the log of the start window: what the program consists of.
 func (d *Debug) intro(w *sform.Window, dir fs.FS, start string, windows int, database string) {
 	var lines []string
 	lines = append(lines, "slogic: program "+d.Dir)

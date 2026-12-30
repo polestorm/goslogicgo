@@ -2,5 +2,5 @@
 
 package runner
 
-// restartOnRebuild: w Windows działającego pliku programu nie da się nadpisać, więc nie ma czego pilnować.
+// restartOnRebuild: on Windows the file of a running program cannot be overwritten, so there is nothing to watch.
 func restartOnRebuild() {}

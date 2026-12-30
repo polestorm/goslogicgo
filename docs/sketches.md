@@ -1,28 +1,28 @@
-# Szkice programów
+# Sketches of programs
 
-Stan na 2026-12-18. Szkice do oceny składni; nie ma kompilatora, więc nic ich nie sprawdzało. Formularze pochodzą
-z `gosformgo/docs/examples.md` (9.1 kontrahent, 9.2 faktura, 9.3 lista kontrahentów). Część 1 pokazuje całe
-programy w jednym, roboczym zapisie; części 2 i 3 pokazują te same wiersze w wariantach, między którymi wybieramy.
+As of 2026-12-18. Sketches for judging the syntax. There is no compiler, so nothing has checked them. The forms come
+from `gosformgo/docs/examples.md` (9.1 customer, 9.2 invoice, 9.3 list of customers). Part 1 shows whole
+programs in one working notation. Parts 2 and 3 show the same lines in the variants that we choose between.
 
-## 1. Programy w zapisie roboczym
+## 1. Programs in the working notation
 
-Uwaga: szkice powstały przed decyzjami ADR 0001 pkt 15–16 (średnik, `[Nazwa]`) i czekają na przepisanie.
+Note: the sketches were made before the decisions of ADR 0001 points 15–16 (semicolon, `[Name]`) and wait to be rewritten.
 
-Zapis roboczy: gołe nazwy kontrolek, klamry, `=` i `==`, własna mała składnia zapytań.
+The working notation: bare names of controls, braces, `=` and `==`, an own small syntax of queries.
 
-### 1.1. Faktura (`InvoiceForm.slogic`)
+### 1.1. Invoice (`InvoiceForm.slogic`)
 
 ```
-form InvoiceForm(id: int?)          // wiąże InvoiceForm.sform.xml; nazwy kontrolek są od tej chwili znane
-database Accounting                 // tabele: Invoices, InvoiceLines, Customers, VatRates
+form InvoiceForm(id: int?)          // binds InvoiceForm.sform.xml; the names of the controls are known from here on
+database Accounting                 // tables: Invoices, InvoiceLines, Customers, VatRates
 
-// Wartości, o które plik formularza prosi w klamrach; przeliczane po każdym zdarzeniu.
+// The values that the form file asks for in braces; computed again after every event.
 IsForeignCurrency    = Currency != "PLN"
 HasSelectedLine      = Lines.selected != null
 RequiresSplitPayment = Currency == "PLN" and GrossTotal > 15000
 MaxIssueDate         = today()
 
-// Źródła list (atrybut source).
+// Sources of lists (the attribute source).
 source Customers  = from Customers where Active order by Name
 source Currencies = ["PLN", "EUR", "USD"]
 source VatRates   = from VatRates order by Rate
@@ -46,8 +46,8 @@ on CurrencyChange {
 }
 
 on LineChange(line) {
-    line.NetValue = round(line.Quantity * line.NetPrice, 2)   // błąd kompilacji: Quantity i NetPrice bywają puste
-    line.NetValue = round((line.Quantity ?? 0) * (line.NetPrice ?? 0), 2)   // tak jest poprawnie
+    line.NetValue = round(line.Quantity * line.NetPrice, 2)   // compile error: Quantity and NetPrice can be empty
+    line.NetValue = round((line.Quantity ?? 0) * (line.NetPrice ?? 0), 2)   // this is correct
     recalc()
 }
 
@@ -56,7 +56,7 @@ func recalc() {
     for line in Lines {
         vat += round((line.NetValue ?? 0) * VatRates[line.VatRate].Rate / 100, 2)
     }
-    NetTotal   = sum(Lines.NetValue)       // kolumna tabeli jako lista; sum pomija puste
+    NetTotal   = sum(Lines.NetValue)       // a column of the table as a list; sum skips empty values
     VatTotal   = vat
     GrossTotal = NetTotal + VatTotal
 }
@@ -71,15 +71,15 @@ on SaveClick {
     if IsForeignCurrency and Rate == null {
         fail Rate, "Podaj kurs waluty"
     }
-    let saved = save form to Invoices[id]             // pola i kolumny o tych samych nazwach; zwraca klucz
-    save Lines to InvoiceLines where Invoice == saved // dodaje, zmienia i usuwa wiersze
+    let saved = save form to Invoices[id]             // fields and columns with the same names; returns the key
+    save Lines to InvoiceLines where Invoice == saved // adds, changes and deletes rows
     close(saved)
 }
 
 on CancelClick { close() }
 ```
 
-### 1.2. Lista kontrahentów (`CustomersWindow.slogic`)
+### 1.2. List of customers (`CustomersWindow.slogic`)
 
 ```
 form CustomersWindow
@@ -92,13 +92,13 @@ source Customers = from Customers
 
 HasSelection = Selected != null
 
-on FilterChange { }                 // nic do zrobienia: źródło zależy od Search i OnlyActive
+on FilterChange { }                 // nothing to do: the source depends on Search and OnlyActive
 
 on NewExecute { open CustomerForm(null) }
 
 on EditExecute {
     if Selected == null { return }
-    open CustomerForm(Selected.Id)  // po warunku wyżej Selected jest niepuste
+    open CustomerForm(Selected.Id)  // after the condition above Selected is not empty
 }
 
 on DeleteExecute {
@@ -111,7 +111,7 @@ on DeleteExecute {
 on CloseExecute { close() }
 ```
 
-### 1.3. Kontrahent (`CustomerForm.slogic`)
+### 1.3. Customer (`CustomerForm.slogic`)
 
 ```
 form CustomerForm(id: int?)
@@ -133,7 +133,7 @@ on KindChange {
 
 on NIPChange {
     if NIP == null { return }
-    let other = first from Customers where NIP == form.NIP and Id != id   // lewe NIP to kolumna, form.NIP to pole
+    let other = first from Customers where NIP == form.NIP and Id != id   // the left NIP is the column, form.NIP is the field
     if other != null {
         fail NIP, "Ten NIP ma już kontrahent {other.Name}"
     }
@@ -147,11 +147,11 @@ on SaveClick {
 on CancelClick { close() }
 ```
 
-## 2. Odwołanie do formularza: warianty
+## 2. Reference to the form: variants
 
-Te same trzy wiersze: ustawienie wartości pola, właściwość kontrolki, pole innego formularza, zmienna lokalna.
+The same three lines: setting the value of a field, a property of a control, a field of another form, a local variable.
 
-**A1. Gołe nazwy** (zapis roboczy). Nazwa kontrolki w wyrażeniu to jej wartość, po kropce właściwość.
+**A1. Bare names** (the working notation). The name of a control in an expression is its value, after a dot comes a property.
 
 ```
 let total = NetTotal + VatTotal
@@ -160,9 +160,9 @@ Rate.visible = Currency != "PLN"
 CustomerForm.Save.caption = "Zapisz kontrahenta"
 ```
 
-Najmniej znaków, czyta się jak arkusz. Zmienna nie może nazywać się jak kontrolka (błąd kompilacji).
+The fewest characters, reads like a spreadsheet. A variable cannot have the same name as a control (compile error).
 
-**A2. Zmienne z `$`, kontrolki gołe** (PHP).
+**A2. Variables with `$`, bare controls** (PHP).
 
 ```
 $total = NetTotal + VatTotal
@@ -170,10 +170,10 @@ GrossTotal = $total
 Rate.visible = Currency != "PLN"
 ```
 
-Od razu widać, co jest zmienną, i nie ma kolizji nazw. Każda zmienna dostaje znak, a zmiennych w skryptach
-formularzy jest mało.
+It is visible at once what is a variable, and there are no name collisions. Every variable gets a sign, and there are few variables
+in form scripts.
 
-**A3. Kontrolki w nawiasach** (pierwotny pomysł Michała).
+**A3. Controls in brackets** (Michał's original idea).
 
 ```
 let total = [NetTotal] + [VatTotal]
@@ -182,11 +182,11 @@ let total = [NetTotal] + [VatTotal]
 [CustomerForm.Save].caption = "Zapisz kontrahenta"
 ```
 
-Od razu widać, co pochodzi z formularza; nazwa kontrolki może być słowem języka. Kosztem jest gęstość znaków
-w wyrażeniach, a kontrolek w skryptach jest dużo. Nawias kwadratowy koliduje z indeksowaniem (`Lines[3]`,
+It is visible at once what comes from the form; the name of a control can be a word of the language. The cost is the density of signs
+in expressions, and there are many controls in scripts. The square bracket collides with indexing (`Lines[3]`,
 `Customers[id]`).
 
-**A4. Przedrostek `form.`**
+**A4. The prefix `form.`**
 
 ```
 let total = form.NetTotal + form.VatTotal
@@ -194,25 +194,25 @@ form.GrossTotal = total
 form.Rate.visible = form.Currency != "PLN"
 ```
 
-Jednoznaczne i znane z innych języków; najdłuższe.
+Unambiguous and known from other languages; the longest.
 
-**Wartość a właściwość** (pytanie otwarte 2). Kontrolka `Customer` typu `<lookup>` ma wartość będącą wierszem,
-więc kropka znaczy dwie rzeczy:
+**Value and property** (open question 2). The control `Customer` of type `<lookup>` has a value that is a row,
+so the dot means two things:
 
 ```
-Customer.NIP        // pole wybranego zapisu
-Customer.visible    // właściwość kontrolki
+Customer.NIP        // a field of the chosen record
+Customer.visible    // a property of the control
 ```
 
-Wyjścia: (a) zostaje kropka, a kolumna o nazwie właściwości (`visible`, `enabled`, `label`…) jest błędem
-kompilacji z podpowiedzią; (b) właściwości dostają osobny znak, np. `Customer:visible` albo `Customer@visible`;
-(c) wartość zawsze jawnie, `Customer.value.NIP`.
+Ways out: (a) the dot stays, and a column named like a property (`visible`, `enabled`, `label`…) is a compile
+error with a hint; (b) properties get a separate sign, for example `Customer:visible` or `Customer@visible`;
+(c) the value always explicitly, `Customer.value.NIP`.
 
-## 3. Baza danych: warianty
+## 3. Database: variants
 
-Te same operacje: wczytanie zapisu do formularza, lista z filtrem, sprawdzenie, zapis.
+The same operations: loading a record into the form, a list with a filter, a check, a save.
 
-**B1. Własna mała składnia zapytań** (zapis roboczy). Kompilator zna tabele i kolumny ze schematu.
+**B1. An own small syntax of queries** (the working notation). The compiler knows the tables and columns from the schema.
 
 ```
 load form from Customers[id]
@@ -221,11 +221,11 @@ let other = first from Customers where NIP == form.NIP and Id != id
 save form to Customers[id]
 ```
 
-Pełne typy bez łączenia się z bazą przy kompilacji, niezależność od rodzaju bazy, brak możliwości wstrzyknięcia.
-Kosztem jest druga mała gramatyka (filtr, kolejność, limit, złączenie po kluczu obcym) i pokusa jej rozrostu.
-Kolizję nazw kolumny i kontrolki trzeba rozstrzygać (`form.NIP`).
+Full types without connecting to the database at compilation, independence of the kind of database, no possibility of injection.
+The cost is a second small grammar (filter, order, limit, join by a foreign key) and the temptation to let it grow.
+A collision of the names of a column and a control must be resolved (`form.NIP`).
 
-**B2. SQL w tekście z bezpiecznym wstawianiem.** Wstawka `{…}` staje się parametrem zapytania, nigdy tekstem.
+**B2. SQL in text with safe insertion.** An insertion `{…}` becomes a parameter of the query, never text.
 
 ```
 load form from sql"select * from customers where id = {id}"
@@ -234,11 +234,12 @@ let other = first sql"select name from customers where nip = {NIP} and id <> {id
 save form to Customers[id]
 ```
 
-Każdy zna SQL, pełna moc bazy, kolumny i kontrolki się nie mylą. Typy wyniku wymagają albo własnej analizy SQL
-(duża praca), albo zapytania bazy o kształt wyniku przy kompilacji (kompilacja zależna od bazy i jej rodzaju).
+Everybody knows SQL, the full power of the database, columns and controls do not get mixed up. The types of the result require either
+an own analysis of SQL (a lot of work) or asking the database for the shape of the result at compilation (compilation that depends on the
+database and its kind).
 
-**B3. Tylko kopiowanie po nazwach,** a zapytania są nazwane i zadeklarowane poza skryptem (plik zapytań z typami
-parametrów i wyniku).
+**B3. Only copying by names,** and the queries are named and declared outside the script (a file of queries with the types
+of parameters and of the result).
 
 ```
 load form from Customers[id]
@@ -247,9 +248,9 @@ let other = first query CustomerByNIP(NIP, id)
 save form to Customers[id]
 ```
 
-Najmniejszy język i najłatwiejsza walidacja: skrypt nie zawiera żadnego zapytania. Kosztem jest trzeci plik
-i skakanie między plikami przy prostym filtrze.
+The smallest language and the easiest validation: the script contains no query. The cost is a third file
+and jumping between files for a simple filter.
 
-**Propozycja Claude'a:** A1 (gołe nazwy) z wyjściem (a) dla właściwości; dla bazy B1 w małym zakresie (jedna
-tabela, filtr, kolejność, limit, `Tabela[klucz]`) i B2 jako furtka z jawnie podanym typem wyniku, gdy B1 nie
-wystarcza.
+**Claude's proposal:** A1 (bare names) with way out (a) for properties; for the database B1 in a small scope (one
+table, filter, order, limit, `Table[key]`) and B2 as a way out with an explicitly given type of the result when B1 is not
+enough.

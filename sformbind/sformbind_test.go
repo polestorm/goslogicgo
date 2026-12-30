@@ -14,7 +14,7 @@ import (
 	"github.com/polestorm/goslogicgo/library"
 )
 
-// TestExamples: przykłady przechodzą sprawdzenie z prawdziwymi plikami sform.
+// TestExamples: the examples pass the check with real sform files.
 func TestExamples(t *testing.T) {
 	dirs, _ := filepath.Glob("../examples/*")
 	libraries, err := library.NewSet(label.Library)
@@ -28,7 +28,7 @@ func TestExamples(t *testing.T) {
 		}
 		n++
 		if b, _, _ := check.ReadBuild(os.DirFS(dir)); slices.ContainsFunc(b.Libraries, check.LibrarySource.Included) {
-			continue // te biblioteki są w osobnym module; program sprawdza tools/slrun (TestIncludedLibrary)
+			continue // these libraries are in a separate module; the program is checked by tools/slrun (TestIncludedLibrary)
 		}
 		problems, err := check.Program(os.DirFS(dir), check.Options{Forms: Read, Libraries: libraries})
 		if err != nil {
@@ -43,7 +43,7 @@ func TestExamples(t *testing.T) {
 	}
 }
 
-// TestModel: model oddaje kontrolki z rodzajem, kontenerem, atrybutami zmiennymi i kolumnami siatki.
+// TestModel: the model gives the controls with the kind, the container, the variable attributes and the columns of a grid.
 func TestModel(t *testing.T) {
 	src, err := os.ReadFile("../examples/invoices/InvoiceForm.sform.xml")
 	if err != nil {
@@ -60,7 +60,7 @@ func TestModel(t *testing.T) {
 	if k, ok := f.Kind("grid"); !ok || !k.Rows || len(k.Events) == 0 {
 		t.Errorf("kind grid: %+v", k)
 	}
-	// zdarzenia kontrolek dla edytora: click przycisków bez wiersza, zdarzenia samej siatki z "as $row"
+	// the events of controls for the editor: click of buttons without a row, the events of the grid itself with "as $row"
 	// REQ: API-007
 	events := map[string]form.Event{}
 	for _, e := range f.Events() {

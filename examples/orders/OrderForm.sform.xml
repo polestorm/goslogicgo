@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form name="OrderForm" caption="Zamówienie">
-  <!-- Pasek aplikacji bez zamykania: okno rekordu zamyka się własnymi przyciskami. -->
+  <!-- The application bar without closing: a record window is closed with its own buttons. -->
   <appbar>
     <user/>
     <themes/>
   </appbar>
-  <!-- Dwie kolumny pól: rząd dwóch obszarów. Tab schodzi w dół pierwszej kolumny, potem drugiej. -->
+  <!-- Two columns of fields: a row of two areas. Tab goes down the first column, then the second. -->
   <group as="area" layout="horizontal">
     <group as="area">
       <edit name="Number" caption="Numer" required="true" maxlength="20"/>
@@ -20,7 +20,7 @@
     </group>
   </group>
 
-  <!-- Kolumna wyboru nie podaje źródła listy: daje je klucz obcy ProductId w schemacie. -->
+  <!-- The lookup column does not give the source of its list: the foreign key ProductId in the schema gives it. -->
   <grid name="Lines" caption="Pozycje" editable="true" insertable="true" deletable="true">
     <column field="ProductId" caption="Towar" width="fill" required="true" type="lookup">
       <column field="Code" caption="Kod"/>
@@ -35,6 +35,6 @@
     <button name="Save" caption="Zapisz" default="true" type="save"/>
     <button name="Cancel" caption="Anuluj" cancel="true" result="cancelled"/>
   </buttons>
-  <!-- Dziennik debugowania: widać go tylko po uruchomieniu z -debug. -->
+  <!-- The debugging log: visible only after a start with -debug. -->
   <debug lines="8"/>
 </form>

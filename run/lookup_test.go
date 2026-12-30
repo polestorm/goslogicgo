@@ -7,7 +7,7 @@ import (
 	"github.com/polestorm/goslogicgo/check"
 )
 
-// customerBase to baza, w której każde zapytanie znajduje jednego klienta.
+// customerBase is a database in which every query finds one customer.
 type customerBase struct{ emptyBase }
 
 func (customerBase) Begin() (Tx, error) { return customerBase{}, nil }
@@ -15,8 +15,8 @@ func (customerBase) Query(string, []any) ([]string, [][]any, error) {
 	return []string{"Id", "Name", "City"}, [][]any{{int64(7), "Anna", "Gdynia"}}, nil
 }
 
-// TestLookupColumn: kolumna rekordu wskazanego przez pole wyboru, nazwana wprost, w cudzysłowie i ze znakiem
-// formularza (ADR 0001 pkt 117, 131); kolumna, której tabela nie ma, jest błędem sprawdzenia.
+// TestLookupColumn: a column of the record a lookup field points to, named directly, in quotes and with the form sign
+// (ADR 0001 points 117, 131); a column the table does not have is an error of the check.
 func TestLookupColumn(t *testing.T) {
 	load := func(body string) (*check.Loaded, string) {
 		t.Helper()

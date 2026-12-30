@@ -26,7 +26,7 @@ func TestLike(t *testing.T) {
 		{"%abc", "ababc", true},
 		{"abc", "abcd", false},
 		{"ΣΊΣΥΦΟΣ", "σίσυφος", true},
-		{"straße", "STRASSE", false}, // ß i SS to różna liczba liter; nie zrównujemy
+		{"straße", "STRASSE", false}, // ß and SS have a different number of letters; we do not treat them as equal
 	} {
 		if got := Like(c.pattern, c.text); got != c.want {
 			t.Errorf("Like(%q, %q) = %v, want %v", c.pattern, c.text, got, c.want)
@@ -34,7 +34,7 @@ func TestLike(t *testing.T) {
 	}
 }
 
-// Znak po znaku ucieczki jest dosłowny: wzorzec z tekstu wpisanego przez użytkownika nie rozszerza szukania.
+// The character after the escape character is literal: a pattern from a text typed by the user does not widen the search.
 //
 // REQ: SQLDB-001
 func TestLikeEscape(t *testing.T) {

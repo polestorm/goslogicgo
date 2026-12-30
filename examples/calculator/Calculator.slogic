@@ -1,5 +1,5 @@
-// Najmniejszy program: jedno okno, bez bazy. Katalog nie ma pliku app.slogic, bo nie ma w nim nic do
-// powiedzenia: okno jest jedno, więc jest startowe, a bazy program nie używa.
+// The smallest program: one window, no database. The directory has no file app.slogic, because it would have nothing
+// to say: there is one window, so it is the start window, and the program uses no database.
 
 form [Calculator];
 
@@ -8,14 +8,14 @@ rules {
   [Gross] = ([Net] ?? 0) + [Vat];
 }
 
-// Stawka zaczyna od 23 i widać ją w polu; pusta stawka liczy się jak zero, więc okno nie liczy niczego,
-// czego użytkownik nie widzi.
+// The rate starts at 23 and is visible in the field; an empty rate counts as zero, so the window computes nothing
+// that the user does not see.
 on create {
   [Rate] = 23;
 }
 
-// Pętla po kontrolkach kontenera: każde pole liczbowe w [Inputs] dostaje pustą wartość.
-// Krócej niż wiersz na pole, a nowe pole dodane do [Inputs] wyczyści się bez zmiany skryptu.
+// A loop over the controls of a container: every number field in [Inputs] gets an empty value.
+// Shorter than a line per field, and a new field added to [Inputs] is cleared without a change of the script.
 on click in [Clear] {
   for $field in [Inputs].number {
     $field.value = null;

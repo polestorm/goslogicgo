@@ -176,10 +176,10 @@ func NewSet(libraries ...Library) (*Set, error) {
 	return s, nil
 }
 
-// add dokłada pustą bibliotekę po sprawdzeniu nazwy i wersji.
+// add adds an empty library after checking the name and the version.
 func (s *Set) add(name, version, doc string) (*Entry, error) {
 	switch {
-	case !libraryName.MatchString(name) || name == "user" || keyword(name): // user.id czyta się jako osobę zalogowaną
+	case !libraryName.MatchString(name) || name == "user" || keyword(name): // user.id reads as the signed-in person
 		return nil, fmt.Errorf("library %q: a name has lower-case letters and digits and is not a word of slogic", name)
 	case s.Library(name) != nil:
 		return nil, fmt.Errorf("library %s is given twice", name)
@@ -236,7 +236,7 @@ var types = map[reflect.Type]string{
 
 var errorType = reflect.TypeFor[error]()
 
-// typeOf: nazwa typu slogic i to, czy wartość może być pusta.
+// typeOf: the name of the slogic type and whether the value can be empty.
 func typeOf(t reflect.Type) (name string, optional, ok bool) {
 	if t.Kind() == reflect.Pointer {
 		t, optional = t.Elem(), true
@@ -350,7 +350,7 @@ func (s *Signature) Call(args []any) (result any, err error) {
 	}
 }
 
-// argument zamienia wartość maszyny na parametr funkcji Go.
+// argument turns a value of the machine into a parameter of a Go function.
 func argument(v any, t reflect.Type) (reflect.Value, error) {
 	optional := t.Kind() == reflect.Pointer
 	if optional {

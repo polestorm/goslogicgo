@@ -14,16 +14,16 @@ import (
 	"github.com/polestorm/goslogicgo/syntax"
 )
 
-// maxText ogranicza długość jednego tekstu; dłuższy zatrzymuje uruchomienie błędem run.limit.
+// maxText limits the length of one text; a longer one stops the run with the error run.limit.
 const maxText = 1 << 20
 
-// maxDepth ogranicza zagnieżdżenie wywołań funkcji.
+// maxDepth limits the nesting of function calls.
 const maxDepth = 200
 
-// control to wartość „kontrolka”: nadawca zdarzenia albo element pętli po kontrolkach.
+// control is the value "a control": the sender of an event or an element of a loop over controls.
 type control struct{ name string }
 
-// stopped niesie błąd przez panic do Handle; nic innego nie jest tam łapane.
+// stopped carries an error through a panic to Handle; nothing else is caught there.
 type stopped struct{ err error }
 
 type flow int
@@ -34,21 +34,21 @@ const (
 	flowClose
 )
 
-// exec to jedno uruchomienie: obsługa jednego zdarzenia razem z regułami.
+// exec is one run: the handling of one event together with the rules.
 type exec struct {
 	in     *Instance
-	unit   *check.Unit // plik, którego kod właśnie biegnie
-	left   int         // pozostałe kroki
+	unit   *check.Unit // the file whose code is running now
+	left   int         // the steps left
 	depth  int
 	pos    syntax.Pos
 	scopes []map[string]*variable
-	result any // wartość z return albo close
-	// gone: blok skończył się na login albo logout, więc okno zamyka gospodarz, nie maszyna
+	result any // the value of return or close
+	// gone: the block ended with login or logout, so the host closes the window, not the machine
 	gone bool
 }
 
-// leave kończy blok zmianą osoby (login, logout): zapisuje dane zmienione w bloku, bo potem okna już nie ma,
-// i oddaje sprawę gospodarzowi, który zaczyna program od początku.
+// leave ends a block with a change of the person (login, logout): it saves the data changed in the block, because the
+// window is gone afterwards, and hands over to the host, which starts the program from the beginning.
 func (x *exec) leave(pos syntax.Pos, change func(Session) error) {
 	if x.depth > 0 {
 		x.fail(ErrInternal, "login or logout inside a function")
@@ -63,7 +63,7 @@ func (x *exec) leave(pos syntax.Pos, change func(Session) error) {
 	x.result, x.gone = nil, true
 }
 
-// session oddaje gospodarza, który wie, kto jest zalogowany; bez niego login, logout i user nie działają.
+// session gives the host that knows who is signed in; without it login, logout and user do not work.
 func (x *exec) session() Session {
 	s, ok := x.in.host.(Session)
 	if !ok {
@@ -76,7 +76,7 @@ func (x *exec) fail(code, format string, args ...any) {
 	panic(stopped{&Error{Code: code, Msg: fmt.Sprintf(format, args...), File: x.unit.File, Pos: x.pos}})
 }
 
-// host zamienia błąd okna na błąd programu.
+// host turns an error of the window into an error of the program.
 func (x *exec) host(pos syntax.Pos, err error) error {
 	if err == nil {
 		return nil
@@ -90,7 +90,7 @@ func (x *exec) step() {
 	}
 }
 
-// spend odlicza z limitu zdarzenia koszt działania droższego niż jeden krok.
+// spend takes from the limit of the event the cost of an operation more expensive than one step.
 func (x *exec) spend(steps int) {
 	if x.left -= steps; x.left < 0 {
 		x.fail(ErrLimit, "the event took more than %d steps", x.in.m.opts.MaxSteps)
@@ -114,12 +114,12 @@ func (x *exec) lookup(name string) *variable {
 	return nil
 }
 
-// typed dopasowuje wartość do typu z deklaracji: liczba całkowita w miejscu decimal staje się dziesiętna.
+// typed fits a value to the declared type: a whole number in the place of a decimal becomes a decimal.
 func (x *exec) typed(v any, typ *syntax.Name) any {
 	if n, ok := v.(int64); ok && typ != nil && typ.Text == "decimal" {
 		return NewDecimal(n, 0)
 	}
-	// pole liczbowe oddaje liczbę dziesiętną także wtedy, gdy formularz nie daje jej miejsc po przecinku
+	// a number field gives a decimal number also when the form gives it no decimal places
 	if d, ok := v.(Decimal); ok && typ != nil && typ.Text == "int" {
 		if n, whole := d.Int64(); whole {
 			return n
@@ -132,7 +132,7 @@ func (x *exec) block(b *syntax.Block) flow {
 	if b == nil {
 		return flowNext
 	}
-	// bez defer: błąd przerywa całe uruchomienie przez panic, a zasięgi i tak wtedy przepadają
+	// without defer: an error breaks the whole run through a panic, and the scopes are lost then anyway
 	x.scopes = append(x.scopes, map[string]*variable{})
 	f := flowNext
 	for _, s := range b.Stmts {
@@ -216,7 +216,7 @@ func (x *exec) stmt(s syntax.Stmt) flow {
 		return flowClose
 	case *syntax.LogStmt:
 		x.pos = s.Pos
-		// tekst liczymy zawsze: program biegnie tak samo z dziennikiem i bez niego
+		// we always compute the text: the program runs the same with a log and without one
 		if msg := text(x.eval(s.Message)); x.in.host != nil {
 			if l, ok := x.in.host.(Logger); ok {
 				l.Log(x.unit.File, s.Pos.Line, msg)
@@ -249,7 +249,7 @@ func (x *exec) stmt(s syntax.Stmt) flow {
 		panic(stopped{e})
 	case *syntax.ExprStmt:
 		x.pos = s.Pos
-		// polecenie open albo new czeka na zamknięcie okna tak samo jak użyte jako wartość (pkt 134)
+		// the statement open or new waits for the window to close, the same as when used as a value (point 134)
 		x.eval(s.X)
 	case *syntax.ActionStmt:
 		x.pos = s.Pos
@@ -261,7 +261,7 @@ func (x *exec) stmt(s syntax.Stmt) flow {
 	return flowNext
 }
 
-// ref: kontrolka, którą wyrażenie nazywa ([Pole] albo zmienna z kontrolką), bez czytania jej wartości.
+// ref: the control the expression names ([Field] or a variable with a control), without reading its value.
 func (x *exec) ref(e syntax.Expr) (control, bool) {
 	switch e := e.(type) {
 	case *syntax.ParenExpr:
@@ -278,7 +278,7 @@ func (x *exec) ref(e syntax.Expr) (control, bool) {
 	return control{}, false
 }
 
-// items: elementy pętli for. Na razie pętla idzie po kontrolkach pojemnika.
+// items: the elements of a for loop. For now the loop goes over the controls of a container.
 func (x *exec) items(in syntax.Expr) []any {
 	in = bare(in)
 	if m, ok := in.(*syntax.MemberExpr); ok && m.Origin == "" && !m.Name.Quoted {
@@ -325,7 +325,7 @@ func (x *exec) get(c control, property string) any {
 	if err != nil {
 		panic(stopped{x.host(x.pos, err)})
 	}
-	// pole wyboru jest w skrypcie kluczem wskazanego rekordu
+	// a lookup field is the key of the record it points to in the script
 	if chosen, ok := v.(Lookup); ok {
 		if t := x.in.lookupTable(c.name); t != nil && len(t.PrimaryKey) == 1 {
 			return fromDB(chosen.Key, t.PrimaryKey[0].Type.Kind, true)
@@ -347,7 +347,7 @@ func (x *exec) set(c control, property string, v any) {
 	}
 }
 
-// fromHost: pusty tekst z pola to wartość pusta, liczby całkowite mają jeden typ.
+// fromHost: an empty text from a field is an empty value, whole numbers have one type.
 func fromHost(v any) any {
 	switch v := v.(type) {
 	case string:
@@ -357,7 +357,7 @@ func fromHost(v any) any {
 	case int:
 		return int64(v)
 	case time.Time:
-		// puste pole daty bywa oddawane jako data zerowa
+		// an empty date field is sometimes given as the zero date
 		if v.IsZero() {
 			return nil
 		}
@@ -624,13 +624,13 @@ func (x *exec) member(e *syntax.MemberExpr) any {
 					return int64(len(target.Data))
 				}
 			case nil:
-				return nil // kolumna rekordu, którego nie ma, jest pusta
+				return nil // a column of a record that does not exist is empty
 			}
 			x.fail(ErrNotSupported, "this machine cannot read .%s of this value yet", e.Name.Text)
 		}
 	}
 	if c, ok := x.ref(e.X); ok {
-		// nazwa w cudzysłowie albo ze znakiem źródła to zawsze kolumna, nigdy słowo języka (pkt 131)
+		// a name in quotes or with a source sign is always a column, never a word of the language (point 131)
 		plain := !e.Name.Quoted && e.Origin == ""
 		if !plain {
 			word = ""
@@ -639,7 +639,7 @@ func (x *exec) member(e *syntax.MemberExpr) any {
 		case "value":
 			return x.get(c, "value")
 		case "name":
-			return c.name // nazwę zna program, okna o nią nie pytamy
+			return c.name // the program knows the name, we do not ask the window for it
 		case "isset":
 			return !empty(x.get(c, "value"))
 		case "isempty":
@@ -661,7 +661,7 @@ func (x *exec) member(e *syntax.MemberExpr) any {
 				x.fail(ErrNoProperty, "[%s] (%s) has no %s", c.name, ctl.Kind, e.Name.Text)
 			}
 		}
-		// kolumna rekordu wskazanego przez pole wyboru: [CustomerId].City
+		// a column of the record a lookup field points to: [CustomerId].City
 		if t := x.in.lookupTable(c.name); t != nil && len(t.PrimaryKey) == 1 {
 			key := x.get(c, "value")
 			if key == nil {
@@ -694,7 +694,7 @@ func (x *exec) binary(e *syntax.BinaryExpr) any {
 		}
 		return x.eval(e.Y)
 	case "==", "!=":
-		// [Pole] obok zmiennej z kontrolką znaczy kontrolkę, nie jej wartość
+		// [Field] next to a variable with a control means the control, not its value
 		if a, ok := x.ref(e.X); ok {
 			if b, ok := x.ref(e.Y); ok {
 				_, av := bare(e.X).(*syntax.VarRef)
@@ -725,12 +725,12 @@ func (x *exec) binary(e *syntax.BinaryExpr) any {
 		return c >= 0
 	}
 	if a == nil || b == nil {
-		return nil // rachunek z pustym daje puste (pkt 68)
+		return nil // arithmetic with an empty value gives an empty value (point 68)
 	}
 	if s, ok := a.(string); ok && e.Op == "+" {
 		t, ok := b.(string)
 		if !ok {
-			// sprawdzanie odrzuca tekst + liczba; tu trafia tylko wartość o typie nieznanym przed uruchomieniem
+			// the check rejects text + number; only a value whose type is not known before the run gets here
 			x.fail(ErrInternal, "a text and a value of type %T cannot be added", b)
 		}
 		if len(s)+len(t) > maxText {
@@ -781,7 +781,7 @@ func (x *exec) binary(e *syntax.BinaryExpr) any {
 	return nil
 }
 
-// sized usuwa końcowe zera wyniku i pilnuje limitu pamięci dla liczb.
+// sized removes the trailing zeros of a result and keeps the memory limit for numbers.
 func (x *exec) sized(d Decimal) Decimal {
 	d = d.Normalize()
 	if d.Precision()+d.Scale() > maxDigits {
@@ -800,19 +800,19 @@ func toDecimal(v any) Decimal {
 	return Decimal{}
 }
 
-// truth: wartość jako warunek; pusta liczy się jak fałsz (pkt 115).
+// truth: a value as a condition; an empty one counts as false (point 115).
 func truth(v any) bool {
 	b, _ := v.(bool)
 	return b
 }
 
-// empty: „puste w dowolnej postaci” (pkt 88).
+// empty: "empty in any form" (point 88).
 func empty(v any) bool {
 	s, isText := v.(string)
 	return v == nil || isText && s == ""
 }
 
-// same: równość; puste jest równe tylko pustemu, liczby porównuje się co do wartości.
+// same: equality; empty equals only empty, numbers are compared by value.
 func same(a, b any) bool {
 	if a == nil || b == nil {
 		return a == nil && b == nil
@@ -831,7 +831,7 @@ func same(a, b any) bool {
 	return false
 }
 
-// compare porządkuje dwie niepuste wartości tego samego rodzaju; ok jest fałszem, gdy się nie da.
+// compare orders two values of the same kind that are not empty; ok is false when it cannot be done.
 func compare(a, b any) (int, bool) {
 	switch p := a.(type) {
 	case int64, Decimal:
@@ -861,7 +861,7 @@ func compare(a, b any) (int, bool) {
 	return 0, false
 }
 
-// text: wartość wstawiana w tekst przez {…}.
+// text: a value inserted into a text with {…}.
 func text(v any) string {
 	switch v := v.(type) {
 	case string:
@@ -940,7 +940,7 @@ func (x *exec) function(unit *check.Unit, fn *syntax.FuncDecl, args []any) any {
 	return nil
 }
 
-// isControl: czy zmienna trzyma kontrolkę.
+// isControl: whether the variable holds a control.
 func isControl(x *exec, e syntax.Expr) bool {
 	v, ok := e.(*syntax.VarRef)
 	if !ok {

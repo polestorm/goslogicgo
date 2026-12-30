@@ -14,9 +14,9 @@ import (
 	"github.com/polestorm/goslogicgo/tools/slrun/program"
 )
 
-// TestServerProgram: program z plikiem połączenia rusza na żywym serwerze (tylko z SLOGIC_TEST_ENGINE). Hasło
-// zapisane jawnie znika z pliku przy pierwszym uruchomieniu, zmienna środowiska wygrywa z plikiem, a w pustej
-// bazie program sam zakłada tabele.
+// TestServerProgram: a program with a connection file starts on a live server (only with SLOGIC_TEST_ENGINE). A password
+// written in plain text disappears from the file at the first run, the environment variable wins over the file, and in an
+// empty database the program creates the tables itself.
 // REQ: CONN-003
 func TestServerProgram(t *testing.T) {
 	engine := liveEngine()
@@ -89,12 +89,12 @@ func TestServerProgram(t *testing.T) {
 		return err
 	}
 
-	// bez zgody na serwery narzędzie uruchamia tylko SQLite
+	// without permission for servers the tool runs only SQLite
 	if err := build(&program.Program{}); err == nil || !strings.Contains(err.Error(), "SQLite programs") {
 		t.Fatalf("without Servers: %v", err)
 	}
-	// pierwsze uruchomienie: hasło w pliku zostaje zaszyfrowane. Hasło jest zmyślone: MySQL je odrzuca,
-	// a lokalny PostgreSQL haseł nie sprawdza i program rusza
+	// the first run: the password in the file gets encrypted. The password is made up: MySQL rejects it, and a local
+	// PostgreSQL does not check passwords, so the program starts
 	err := build(&program.Program{Servers: true, KeyDir: keys})
 	if (err == nil) != (engine == "postgresql") {
 		t.Fatalf("the first start: %v", err)
@@ -116,7 +116,7 @@ func TestServerProgram(t *testing.T) {
 		t.Error("no key of the machine")
 	}
 
-	// zmienna środowiska wygrywa z plikiem; pusta baza dostaje tabele i wiersze z seed.sql
+	// the environment variable wins over the file; an empty database gets tables and rows from seed.sql
 	t.Setenv(program.PasswordEnv, real)
 	if err := build(&program.Program{Servers: true, KeyDir: keys}); err != nil {
 		t.Fatal(err, log)
@@ -128,14 +128,14 @@ func TestServerProgram(t *testing.T) {
 	if err := db.QueryRow("SELECT COUNT(*) FROM " + quoted(engine, "Books")).Scan(&books); err != nil || books != 5 {
 		t.Errorf("books: %d, %v", books, err)
 	}
-	// drugie uruchomienie zastaje tabele i niczego nie zakłada
+	// the second run finds the tables and creates nothing
 	if err := build(&program.Program{Servers: true, KeyDir: keys}); err != nil {
 		t.Fatal(err)
 	}
 	if db.QueryRow("SELECT COUNT(*) FROM " + quoted(engine, "Books")).Scan(&books); books != 5 {
 		t.Errorf("books after the second start: %d", books)
 	}
-	// baza z częścią tabel: program nie rusza, zapisuje plik zmian i niczego nie naprawia
+	// a database with some of the tables: the program does not start, writes the file of changes and repairs nothing
 	extra := "\ncreate table Shelves (Id int primary key);\n"
 	schemaPath := filepath.Join(dir, "schema.sql")
 	text, _ := os.ReadFile(schemaPath)
@@ -153,7 +153,7 @@ func TestServerProgram(t *testing.T) {
 	if err := db.QueryRow("SELECT COUNT(*) FROM " + quoted(engine, "Shelves")).Scan(&shelves); err == nil {
 		t.Error("the start made the missing table")
 	}
-	// z przełącznikiem „ignore” rusza na bazie takiej, jaka jest, i ostrzega
+	// with the switch "ignore" it starts on the database as it is, and gives a warning
 	log = nil
 	if err := build(&program.Program{Servers: true, KeyDir: keys, Schema: program.SchemaIgnore}); err != nil {
 		t.Errorf("ignore: %v", err)
@@ -161,7 +161,7 @@ func TestServerProgram(t *testing.T) {
 	if !strings.Contains(strings.Join(log, "\n"), "warning: the database") {
 		t.Errorf("no warning: %v", log)
 	}
-	// polecenie migrate wykonuje plik: tabela powstaje, plik znika, program rusza
+	// the command migrate runs the file: the table is made, the file disappears, the program starts
 	mp := &program.Program{Dir: dir, Servers: true, KeyDir: keys}
 	if made, left, err := mp.Migrate(); err != nil || made != 1 || len(left.Steps) != 0 {
 		t.Fatalf("migrate: %d, %v, %v", made, left, err)
@@ -172,10 +172,10 @@ func TestServerProgram(t *testing.T) {
 	if err := build(&program.Program{Servers: true, KeyDir: keys}); err != nil {
 		t.Errorf("after the migration: %v", err)
 	}
-	// stary schemat: tabela Shelves jest w bazie cudza i nie przeszkadza
+	// the old schema: the table Shelves in the database belongs to somebody else and does not get in the way
 	os.WriteFile(schemaPath, text, 0o644)
 
-	// inna maszyna (inny klucz): hasło trzeba wpisać od nowa
+	// another machine (another key): the password has to be typed in again
 	os.Unsetenv(program.PasswordEnv)
 	if err := build(&program.Program{Servers: true, KeyDir: t.TempDir()}); err == nil || !strings.Contains(err.Error(), "write the password again") {
 		t.Errorf("another machine: %v", err)
@@ -189,10 +189,10 @@ func quoted(engine, name string) string {
 	return `"` + name + `"`
 }
 
-// TestSchemaDiffers: istniejącego pliku SQLite program sam nie zmienia. Baza zgodna ze schematem rusza bez
-// słowa. Gdy schemat dostał kolumnę i stracił inną, program nie rusza i zapisuje plik zmian, w którym usunięcie
-// kolumny stoi jako komentarz; pliku, który ktoś poprawił, nie nadpisuje. „ignore” rusza z ostrzeżeniem,
-// „apply” robi zmiany, które nie gubią danych, a migrate wykonuje plik i porównuje ponownie.
+// TestSchemaDiffers: the program does not change an existing SQLite file by itself. A database that agrees with the schema
+// starts without a word. When the schema got one column and lost another, the program does not start and writes the file of
+// changes, in which the removal of the column stands as a comment; it does not overwrite a file somebody has corrected.
+// "ignore" starts with a warning, "apply" makes the changes that lose no data, and migrate runs the file and compares again.
 // REQ: SQLDB-003
 // REQ: SQLDB-004
 // REQ: SQLDB-005
@@ -245,18 +245,18 @@ func TestSchemaDiffers(t *testing.T) {
 			t.Errorf("no %q in:\n%s", part, file)
 		}
 	}
-	// poprawiony plik zostaje przy następnym uruchomieniu
+	// a corrected file stays at the next run
 	edited := string(file) + "-- my note\n"
 	os.WriteFile(migration, []byte(edited), 0o644)
 	build("")
 	if now, _ := os.ReadFile(migration); string(now) != edited {
 		t.Error("the start wrote over an edited file")
 	}
-	// ignore: rusza i ostrzega
+	// ignore: it starts and gives a warning
 	if err := build(program.SchemaIgnore); err != nil || !strings.Contains(strings.Join(log, "\n"), "warning: the database cards.db differs") {
 		t.Errorf("ignore: %v, %v", err, log)
 	}
-	// migrate: dodaje kolumnę, usunięcie zostaje w pliku napisanym od nowa
+	// migrate: it adds the column, the removal stays in the file, which is written again
 	p := &program.Program{Dir: dir}
 	made, left, err := p.Migrate()
 	if err != nil || made != 1 || len(left.Steps) != 1 || left.Steps[0].Class != "destructive" {
@@ -266,7 +266,7 @@ func TestSchemaDiffers(t *testing.T) {
 	if !strings.Contains(string(file), ", 1 changes") || strings.Contains(string(file), "my note") {
 		t.Errorf("the file after the migration:\n%s", file)
 	}
-	// wykonany plik zostaje w katalogu historii, z poprawką autora i z wynikiem w nagłówku
+	// the file that was run stays in the directory of the history, with the author's correction and the result in the heading
 	history := func() []string {
 		names, _ := filepath.Glob(filepath.Join(dir, program.MigrationsDir, "*_cards.db*.sql"))
 		return names
@@ -277,18 +277,18 @@ func TestSchemaDiffers(t *testing.T) {
 		!strings.Contains(string(kept), "-- done: 20") {
 		t.Errorf("the kept file:\n%s", kept)
 	}
-	// plik sprzed zmiany bazy jest nieaktualny i nic nie robi
+	// a file from before a change of the database is out of date and does nothing
 	os.WriteFile(migration, []byte(edited), 0o644)
 	if _, _, err := p.Migrate(); err == nil || !strings.Contains(err.Error(), "migration.stale") {
 		t.Errorf("a stale file: %v", err)
 	}
 	os.WriteFile(migration, file, 0o644)
-	// polecenie, które się nie udaje, niczego nie zmienia
+	// a statement that fails changes nothing
 	os.WriteFile(migration, []byte(string(file)+"ALTER TABLE \"Books\" ADD COLUMN \"Extra\" TEXT;\nALTER TABLE \"Nowhere\" ADD COLUMN \"X\" TEXT;\n"), 0o644)
 	if _, _, err := p.Migrate(); err == nil || !strings.Contains(err.Error(), "migration.failed") {
 		t.Errorf("a failing statement: %v", err)
 	}
-	// błąd polecenia spod nagłówka zmiany nazywa tę zmianę
+	// an error of a statement under the heading of a change names that change
 	head := "-- change 1/1  id " + left.Steps[0].ID
 	broken := strings.Replace(string(file), "\n-- ALTER TABLE \"Books\" DROP COLUMN \"Shelf\";", "\nALTER TABLE \"Books\" DROP COLUMN \"Nowhere\";", 1)
 	os.WriteFile(migration, []byte(broken), 0o644)
@@ -301,11 +301,11 @@ func TestSchemaDiffers(t *testing.T) {
 	if _, left, err := p.Migrate(); err != nil || len(left.Steps) != 1 {
 		t.Errorf("the failed file left a change behind: %+v, %v", left, err)
 	}
-	// plik nieaktualny, nieudany i taki, który niczego nie zmienił, nie zostawia śladu
+	// a file that is out of date, that failed or that changed nothing leaves no trace
 	if names := history(); len(names) != 1 {
 		t.Errorf("the kept files after runs that changed nothing: %v", names)
 	}
-	// odkomentowane usunięcie kolumny: baza zgadza się ze schematem, plik znika
+	// the removal of the column with its comment marks taken off: the database agrees with the schema, the file disappears
 	file, _ = os.ReadFile(migration)
 	os.WriteFile(migration, []byte(strings.Replace(string(file), "\n-- ALTER TABLE", "\nALTER TABLE", 1)), 0o644)
 	if made, left, err := p.Migrate(); err != nil || made != 1 || len(left.Steps) != 0 {
@@ -320,7 +320,7 @@ func TestSchemaDiffers(t *testing.T) {
 	if err := build(""); err != nil || len(log) != 0 {
 		t.Errorf("after the migration: %v, %v", err, log)
 	}
-	// działający program (jak przy -watch): schemat zmieniony między budowami jest porównywany od nowa
+	// a running program (as with -watch): a schema changed between builds is compared again
 	live := &program.Program{Dir: dir}
 	if _, err := live.Build(); err != nil {
 		t.Fatalf("the running program: %v", err)
@@ -335,7 +335,7 @@ func TestSchemaDiffers(t *testing.T) {
 	}
 	live.Close()
 	os.Remove(migration)
-	// apply: powrót do starego schematu dodaje Shelf bez pytania, a usunięcia Pages nie robi i ostrzega
+	// apply: the return to the old schema adds Shelf without asking, and it does not remove Pages and gives a warning
 	os.WriteFile(schemaPath, text, 0o644)
 	if err := build(program.SchemaApply); err != nil || !strings.Contains(strings.Join(log, "\n"), "made 1 of 2 changes") ||
 		!strings.Contains(strings.Join(log, "\n"), "change.column-drop Books.Pages") {

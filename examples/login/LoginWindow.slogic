@@ -1,12 +1,12 @@
-// Logowanie. W bazie jest zapis hasła zrobiony przez passwordHash; passwordVerify sprawdza z nim wpisane hasło.
+// Signing in. The database holds the password record made by passwordHash; passwordVerify checks the typed password against it.
 
 form [LoginWindow];
 
 on click in [SignIn] {
   let $user = sql(select Id, FullName, Password, Active from Users where Login = lower(trim([Login])));
 
-  // Ten sam komunikat dla nieznanego loginu i dla złego hasła: okno nie zdradza, które konta istnieją.
-  // fail bez pola pokazuje komunikat dla całego okna.
+  // The same message for an unknown login and for a wrong password: the window does not reveal which accounts exist.
+  // fail without a field shows the message for the whole window.
   if $user.isEmpty {
     fail "Nieprawidłowy login lub hasło";
   }
@@ -17,7 +17,7 @@ on click in [SignIn] {
     fail "Konto jest wyłączone. Zgłoś się do administratora.";
   }
 
-  // login kończy blok: program zaczyna od okna startowego już jako ta osoba. Czas logowania zapisujemy przed nim.
+  // login ends the block: the program begins at the start window as this person. We save the time of signing in before it.
   sql(update Users set LastLogin = current_timestamp where Id = $user.Id);
   login $user.Id as $user.FullName;
 }

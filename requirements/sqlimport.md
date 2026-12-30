@@ -1,12 +1,12 @@
-# Czytnik skryptów SQL (`sqlimport`)
+# The reader of SQL scripts (`sqlimport`)
 
-Źródło: decyzja 153 w ADR 0001.
+Source: decision 153 in ADR 0001.
 
-Status: przyjęte
+Status: accepted
 
-| Id | Wymaganie |
+| Id | Requirement |
 |---|---|
-| IMP-001 | `Convert` czyta skrypt bazy zapisany dla SQLite, MySQL albo PostgreSQL (`create table`, `alter table`, `create index`), także w postaci, jaką dają `sqlite3 .dump`, `mysqldump` i `pg_dump`, i oddaje tabele w pojęciach schematu slogic: kolumny z typem, kluczem głównym, kluczem obcym, `unique`, `default` i `auto`. |
-| IMP-002 | Tekst z `Result.Schema` jest poprawnym plikiem schematu: czyta go pakiet `schema` bez błędów. Ten sam schemat zapisany w trzech smakach SQL daje te same tabele, klucze i powiązania. |
-| IMP-003 | Nazwa tabeli i kolumny ze skryptu staje się nazwą slogic (wyrazy wielką literą, same litery i cyfry ASCII, nie od cyfry); nazwa ze skryptu zostaje w polu `Source`. |
-| IMP-004 | Czego schemat slogic nie mieści (widoki, wyzwalacze, funkcje, procedury, typy, partycje, tabele tymczasowe, kolumny binarne, warunki `check` z funkcją), czytnik pomija albo upraszcza i mówi o tym w `Result.Notes` z numerem wiersza; polecenia `insert` liczy w `Result.Inserts` i nie wykonuje. |
+| IMP-001 | `Convert` reads a database script written for SQLite, MySQL or PostgreSQL (`create table`, `alter table`, `create index`), also in the form given by `sqlite3 .dump`, `mysqldump` and `pg_dump`, and gives the tables in the terms of a slogic schema: columns with a type, a primary key, a foreign key, `unique`, `default` and `auto`. |
+| IMP-002 | The text from `Result.Schema` is a correct schema file: the package `schema` reads it without errors. The same schema written in three flavours of SQL gives the same tables, keys and links. |
+| IMP-003 | The name of a table and of a column from the script becomes a slogic name (words with a capital letter, only ASCII letters and digits, not starting with a digit); the name from the script stays in the field `Source`. |
+| IMP-004 | What a slogic schema cannot hold (views, triggers, functions, procedures, types, partitions, temporary tables, binary columns, `check` conditions with a function) the reader leaves out or simplifies, and says so in `Result.Notes` with a line number; it counts the `insert` statements in `Result.Inserts` and does not execute them. |

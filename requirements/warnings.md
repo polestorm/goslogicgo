@@ -1,10 +1,10 @@
-# Ostrzeżenia
+# Warnings
 
-Źródło: decyzje 67 i 121 w ADR 0001.
+Source: decisions 67 and 121 in ADR 0001.
 
-Status: przyjęte
+Status: accepted
 
-| Id | Wymaganie |
+| Id | Requirement |
 |---|---|
-| WARN-001 | Przycisk bez `type`, bez `result` i bez obsługi `click` (także zbiorczej) daje ostrzeżenie `warn.idle-button`. Ostrzeżenie ma `Problem.Warning`, nie liczy się do limitu błędów i nie zmienia kodu wyjścia `slogic check`. |
-| WARN-002 | Nazwa tabeli, kolumny, kontrolki, funkcji albo zmiennej napisana inną wielkością liter niż w deklaracji daje ostrzeżenie `warn.spelling` z pisownią z deklaracji. |
+| WARN-001 | A button without `type`, without `result` and without a `click` handler (also a collective one) gives the warning `warn.idle-button`. A warning has `Problem.Warning`, does not count towards the error limit and does not change the exit code of `slogic check`. |
+| WARN-002 | The name of a table, a column, a control, a function or a variable written in another case of letters than in the declaration gives the warning `warn.spelling` with the spelling of the declaration. |

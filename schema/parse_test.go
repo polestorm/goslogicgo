@@ -17,7 +17,7 @@ func codes(errs []*syntax.Error) string {
 	return strings.Join(c, " ")
 }
 
-// TestExamples: każdy plik schematu z examples/ czyta się bez błędu.
+// TestExamples: every schema file of examples/ reads without an error.
 // REQ: SCH-001
 func TestExamples(t *testing.T) {
 	files, _ := filepath.Glob("../examples/*/schema.sql")
@@ -39,7 +39,7 @@ func TestExamples(t *testing.T) {
 	}
 }
 
-// TestModel: model oddaje typy, klucze, wartości domyślne, klucze obce i typ rodzimy.
+// TestModel: the model holds types, keys, default values, foreign keys and the native type.
 // REQ: SCH-002, SCH-006
 func TestModel(t *testing.T) {
 	s, errs := Parse([]byte(`-- komentarz SQL
@@ -111,7 +111,7 @@ create table "Order" (Id int primary key, "Group" text, "From" int references "O
 
 const head = "schema for sqlite;\n"
 
-// TestErrors: każda pomyłka daje jeden błąd ze stałym kodem; błąd w kolumnie nie psuje następnych.
+// TestErrors: every mistake gives one error with a stable code; an error in a column does not spoil the next ones.
 // REQ: SCH-003, SCH-004
 func TestErrors(t *testing.T) {
 	cases := []struct{ name, src, want string }{
@@ -178,7 +178,7 @@ func TestErrors(t *testing.T) {
 	}
 }
 
-// TestErrorLimit: po limicie błędów czytanie się kończy, a ostatni wpis mówi o limicie.
+// TestErrorLimit: after the limit of errors reading stops, and the last entry tells about the limit.
 // REQ: SCH-005
 func TestErrorLimit(t *testing.T) {
 	src := head + strings.Repeat("create view V;\n", 50)
@@ -195,7 +195,7 @@ func TestErrorLimit(t *testing.T) {
 	}
 }
 
-// TestTruncated: każdy początek każdego schematu z przykładów czyta się bez paniki i dwa razy tak samo.
+// TestTruncated: every beginning of every schema of the examples reads without a panic and the same twice.
 // REQ: SAFE-003, DET-001
 func TestTruncated(t *testing.T) {
 	files, _ := filepath.Glob("../examples/*/schema.sql")
@@ -211,7 +211,7 @@ func TestTruncated(t *testing.T) {
 	}
 }
 
-// FuzzParse: dowolne wejście kończy się schematem i listą błędów w granicach limitu.
+// FuzzParse: any input ends with a schema and a list of errors within the limit.
 // REQ: SAFE-003
 func FuzzParse(f *testing.F) {
 	files, _ := filepath.Glob("../examples/*/schema.sql")
@@ -233,8 +233,8 @@ func FuzzParse(f *testing.F) {
 	})
 }
 
-// TestChecksAndIndexes: model oddaje warunki check (tabeli i kolumn, z nazwą po constraint) oraz indeksy;
-// nazwa ograniczenia przy kluczu jest czytana i niczego nie zmienia.
+// TestChecksAndIndexes: the model holds the check conditions (of the table and of columns, with the name after
+// constraint) and the indexes; the name of a constraint at a key is read and changes nothing.
 // REQ: SCH-007
 func TestChecksAndIndexes(t *testing.T) {
 	s, errs := Parse([]byte(head+`create table Lines (
@@ -282,7 +282,7 @@ create unique index LinesByState on Lines (State, Rate);
 	}
 }
 
-// condText zapisuje warunek z nawiasami wokół każdego węzła, żeby test widział kształt drzewa.
+// condText writes the condition with parentheses around every node, so that the test sees the shape of the tree.
 func condText(c *Cond) string {
 	switch c.Op {
 	case "column":
@@ -303,7 +303,7 @@ func condText(c *Cond) string {
 	return "(" + args[0] + " " + c.Op + " " + strings.Join(args[1:], " ") + ")"
 }
 
-// TestDeepCheck: bardzo głęboko zagnieżdżony warunek to błąd, nie przepełnienie stosu.
+// TestDeepCheck: a very deeply nested condition is an error, not a stack overflow.
 // REQ: SCH-007
 func TestDeepCheck(t *testing.T) {
 	src := head + "create table T (A int, check (" + strings.Repeat("(", 5000) + "A > 0" + strings.Repeat(")", 5000) + "));"

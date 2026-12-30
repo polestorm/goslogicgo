@@ -24,7 +24,7 @@ import (
 	"github.com/polestorm/goslogicgo/deploy"
 )
 
-// goos tłumaczy nazwę systemu z plików slrun na nazwę Go.
+// goos translates the name of a system in the names of slrun files into the name in Go.
 var goos = map[string]string{"windows": "windows", "macos": "darwin", "linux": "linux"}
 
 func main() {
@@ -40,7 +40,7 @@ func main() {
 	}
 }
 
-// fileName daje nazwę pliku dla celu i części polecenia go; błąd dla nieznanego celu.
+// fileName gives the name of the file for the target and the parts of the go command; an error for an unknown target.
 func fileName(target string) (name, system, arch string, err error) {
 	system, arch, ok := strings.Cut(target, "-")
 	if !ok || goos[system] == "" || arch != "amd64" && arch != "arm64" {
@@ -81,7 +81,7 @@ func build(out string, targets []string) error {
 	return writeSums(out)
 }
 
-// writeSums zapisuje sumy wszystkich plików slrun katalogu, także zbudowanych wcześniej, w kolejności nazw.
+// writeSums writes the checksums of all slrun files of the directory, also of those built earlier, in the order of names.
 func writeSums(dir string) error {
 	entries, err := os.ReadDir(dir)
 	if err != nil {

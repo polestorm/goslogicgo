@@ -7,8 +7,8 @@ import (
 	"github.com/polestorm/gosqldiffgo/ddl"
 )
 
-// TestSplitMigration: plik zmian dzieli się na polecenia przy średnikach poza tekstem, nazwą i komentarzem;
-// polecenie w komentarzu nie jest poleceniem, a „-- setting” i „-- check:” nadają rodzaj temu, co po nich.
+// TestSplitMigration: a file of changes splits into statements at the semicolons outside a text, a name and a comment;
+// a statement in a comment is not a statement, and "-- setting" and "-- check:" give a kind to what follows them.
 // REQ: SQLDB-004
 func TestSplitMigration(t *testing.T) {
 	got := splitMigration(`-- slogic migration: x (sqlite), 2 changes
@@ -43,8 +43,8 @@ PRAGMA foreign_key_check;
 	}
 }
 
-// TestReadMigration: plik zmian czyta się z powrotem do kroków; zmiana, której polecenia są komentarzem, jest
-// wyłączona, a odkomentowana ma swoje polecenia.
+// TestReadMigration: a file of changes is read back into steps; a change whose statements are a comment is switched off,
+// and one with the comment marks taken off has its statements.
 // REQ: SQLDB-004
 func TestReadMigration(t *testing.T) {
 	d := &Difference{Engine: "sqlite", State: "a", Schema: "b", Steps: []Step{
@@ -71,8 +71,8 @@ func TestReadMigration(t *testing.T) {
 	}
 }
 
-// TestSplitMigrationBackslash: w pliku zmian dla MySQL znak po ukośniku w tekście jest dosłowny, więc apostrof
-// po nim nie kończy tekstu; w pliku dla innego silnika ukośnik jest zwykłym znakiem.
+// TestSplitMigrationBackslash: in a file of changes for MySQL the character after a backslash in a text is literal, so an
+// apostrophe after it does not end the text; in a file for another engine the backslash is an ordinary character.
 // REQ: SQLDB-004
 func TestSplitMigrationBackslash(t *testing.T) {
 	body := "UPDATE t SET a = 'x\\'; y' WHERE b = 1;\nUPDATE t SET a = 2;\n"

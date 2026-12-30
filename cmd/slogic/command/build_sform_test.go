@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-// program kopiuje przykład do katalogu tymczasowego i dokłada to, co zostaje po pracy autora
+// program copies an example to a temporary directory and adds what is left after the work of the author
 func program(t *testing.T, example string) string {
 	t.Helper()
 	dir := filepath.Join(t.TempDir(), example)
@@ -68,7 +68,7 @@ func TestBuildCopiesTheProgramOnly(t *testing.T) {
 		t.Error("a runner without -os")
 	}
 
-	// plik usunięty ze źródeł znika z pakietu przy następnym budowaniu, a baza założona w pakiecie zostaje
+	// a file removed from the source disappears from the package at the next build, and a database created in the package stays
 	os.WriteFile(filepath.Join(dest, "Old.slogic"), []byte("// stale"), 0o644)
 	os.WriteFile(filepath.Join(dest, "cards.db"), []byte("trial rows"), 0o644)
 	if code, out, errs := build(dir); code != 0 {
@@ -80,7 +80,7 @@ func TestBuildCopiesTheProgramOnly(t *testing.T) {
 	if got, _ := os.ReadFile(filepath.Join(dest, "cards.db")); string(got) != "trial rows" {
 		t.Errorf("the database in the package was touched: %q", got)
 	}
-	// budowanie nie bierze własnego wyniku za część programu
+	// a build does not take its own result for a part of the program
 	if exists(dest, "dist") {
 		t.Error("the package holds a package")
 	}
@@ -116,7 +116,7 @@ func TestBuildAddsTheRunner(t *testing.T) {
 		t.Error("the program is not next to the runner")
 	}
 
-	// inny katalog wyjściowy i system bez rozszerzenia pliku
+	// another output directory and a system without a file extension
 	outDir := filepath.Join(t.TempDir(), "pack")
 	if code, out, errs := build("-os", "linux", "-runner", runner, "-o", outDir, dir); code != 0 {
 		t.Fatalf("build -o: %d\n%s%s", code, out, errs)
@@ -129,7 +129,7 @@ func TestBuildAddsTheRunner(t *testing.T) {
 		t.Error("the program is not in the directory given with -o")
 	}
 
-	// bez pliku dla systemu nic nie powstaje, a komunikat mówi, gdzie go szukano
+	// without the file for the system nothing is made, and the message says where it was looked for
 	code, _, errs = build("-os", "macos", "-o", filepath.Join(t.TempDir(), "none"), dir)
 	if code != 1 || !strings.Contains(errs, "slrun-macos-arm64") || !strings.Contains(errs, "runners") {
 		t.Fatalf("missing runner: %d\n%s", code, errs)
@@ -142,7 +142,7 @@ func TestBuildAddsTheRunner(t *testing.T) {
 // REQ: DEP-003
 func TestBuildConnection(t *testing.T) {
 	dir := program(t, "server")
-	// plik połączenia autora zostaje u autora
+	// the connection file of the author stays with the author
 	os.WriteFile(filepath.Join(dir, "connection.ini"), []byte("[connection]\nuser = author\npass = secret\nbase = dev\n"), 0o600)
 	code, out, errs := build(dir)
 	if code != 0 {
@@ -166,7 +166,7 @@ func TestBuildConnection(t *testing.T) {
 		t.Fatalf("connection.ini in the package: %q", got)
 	}
 
-	// następne budowanie bez pliku połączenia nie zostawia w pakiecie starego hasła
+	// the next build without a connection file does not leave the old password in the package
 	again := filepath.Join(t.TempDir(), "again")
 	if code, out, errs := build("-connection", file, "-o", again, dir); code != 0 {
 		t.Fatalf("build: %d\n%s%s", code, out, errs)
@@ -192,7 +192,7 @@ func TestBuildConnection(t *testing.T) {
 		t.Fatalf("a wrong connection file: %d\n%s", code, errs)
 	}
 
-	// hasło zaszyfrowane kluczem maszyny autora byłoby u odbiorcy nieczytelne
+	// a password encrypted with the key of the author's machine would be unreadable for the recipient
 	sealed := filepath.Join(t.TempDir(), "sealed.ini")
 	os.WriteFile(sealed, []byte("[connection]\nuser = cards\npass = sealed:1:AAAA\nbase = cards\n"), 0o644)
 	if code, _, errs := build("-connection", sealed, "-o", filepath.Join(t.TempDir(), "s"), dir); code != 1 || !strings.Contains(errs, "sealed") {

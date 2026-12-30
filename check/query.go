@@ -7,16 +7,16 @@ import (
 	"github.com/polestorm/goslogicgo/syntax"
 )
 
-// binding to tabela widoczna w zapytaniu pod nazwą: aliasem, a bez niego własną nazwą.
+// binding is a table visible in the query under a name: the alias, or its own name without one.
 type binding struct {
 	name  string
-	table *schema.Table // nil, gdy tabeli nie ma w schemacie (błąd już zgłoszony)
+	table *schema.Table // nil when the table is not in the schema (the error is already reported)
 }
 
-// scope to tabele jednego select; podzapytanie widzi też tabele zapytania, w którym stoi.
+// scope is the tables of one select; a subquery also sees the tables of the query it stands in.
 type scope struct {
 	tables  []binding
-	aliases map[string]bool // nazwy nadane kolumnom przez as, widoczne w group by, having i order by
+	aliases map[string]bool // names given to columns by as, visible in group by, having and order by
 	parent  *scope
 }
 
@@ -60,7 +60,7 @@ func (q *queryCheck) query(query syntax.Query, parent *scope) {
 	}
 }
 
-// own sprawdza kolumnę, która musi należeć do podanej tabeli (insert, update … set).
+// own checks a column that must belong to the given table (insert, update … set).
 func (q *queryCheck) own(t *schema.Table, col syntax.Name) {
 	if t != nil && t.Column(col.Text) == nil {
 		q.c.report(col.Pos, ErrUnknownColumn, "table %s has no column %s", t.Name.Text, col.Text)
@@ -98,7 +98,7 @@ func (q *queryCheck) sel(query *syntax.SelectQuery, parent *scope) {
 	q.node(query.Limit, s, false)
 }
 
-// find szuka tabeli albo aliasu o podanej nazwie, także w zapytaniach wyżej.
+// find looks for a table or an alias with the given name, also in the queries above.
 func (q *queryCheck) find(s *scope, name syntax.Name) (binding, bool) {
 	for at := s; at != nil; at = at.parent {
 		for _, b := range at.tables {
@@ -148,7 +148,7 @@ func (q *queryCheck) column(col *syntax.SQLColumn, s *scope, aliases bool) {
 		}
 	}
 	if unknownTable {
-		return // kolumna może należeć do tabeli, której brak już zgłoszono
+		return // the column may belong to a table already reported as missing
 	}
 	var names []string
 	for _, b := range s.tables {
@@ -186,8 +186,8 @@ func (q *queryCheck) node(n syntax.SQLNode, s *scope, aliases bool) {
 	}
 }
 
-// sqlParts: to, co stoi wprost wewnątrz zapisu zapytania: jego części i podzapytania. Każde przejście po
-// zapytaniu bierze je stąd, żeby żadne nie pominęło któregoś zapisu.
+// sqlParts: what stands directly inside a notation of a query: its parts and subqueries. Every pass over a query takes
+// them from here, so that none leaves out one of the notations.
 func sqlParts(n syntax.SQLNode) (nodes []syntax.SQLNode, subs []*syntax.SelectQuery) {
 	add := func(list ...syntax.SQLNode) {
 		for _, e := range list {
@@ -235,7 +235,7 @@ func sqlParts(n syntax.SQLNode) (nodes []syntax.SQLNode, subs []*syntax.SelectQu
 	return nodes, subs
 }
 
-// sqlValues zbiera wartości wzięte ze skryptu, żeby sprawdzić je jak każde inne wyrażenie.
+// sqlValues collects the values taken from the script, to check them like any other expression.
 func sqlValues(query syntax.Query) []syntax.Expr {
 	var out []syntax.Expr
 	var node func(n syntax.SQLNode)

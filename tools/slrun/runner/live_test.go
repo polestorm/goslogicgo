@@ -13,10 +13,10 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
-// Testy przykładów biegną domyślnie na SQLite w pamięci. Ze zmienną SLOGIC_TEST_ENGINE równą mysql albo
-// postgresql te same testy biegną na żywym serwerze; adres daje SLOGIC_TEST_MYSQL (zapis sterownika, np.
-// root@tcp(127.0.0.1:3306)/) albo SLOGIC_TEST_POSTGRES (adres postgres://…/postgres). Każdy program dostaje
-// własną bazę o nazwie slogic_test_…, usuwaną po teście; innych baz testy nie dotykają.
+// By default the tests of the examples run on SQLite in memory. With the variable SLOGIC_TEST_ENGINE equal to mysql or
+// postgresql the same tests run on a live server; the address is given by SLOGIC_TEST_MYSQL (the notation of the driver,
+// e.g. root@tcp(127.0.0.1:3306)/) or SLOGIC_TEST_POSTGRES (an address postgres://…/postgres). Every program gets a
+// database of its own named slogic_test_…, removed after the test; the tests do not touch other databases.
 
 func liveEngine() string {
 	switch e := strings.ToLower(os.Getenv("SLOGIC_TEST_ENGINE")); e {
@@ -30,7 +30,7 @@ var liveCount atomic.Int64
 
 var liveName = regexp.MustCompile(`[^a-z0-9]+`)
 
-// liveDatabase zakłada na serwerze pustą bazę dla jednego programu i oddaje połączenie z nią.
+// liveDatabase creates an empty database on the server for one program and returns a connection to it.
 func liveDatabase(t *testing.T, engine, example string) *sql.DB {
 	t.Helper()
 	name := fmt.Sprintf("slogic_test_%s_%d_%d", liveName.ReplaceAllString(strings.ToLower(example), "_"), os.Getpid(), liveCount.Add(1))
@@ -63,7 +63,7 @@ func liveDatabase(t *testing.T, engine, example string) *sql.DB {
 	}
 	create := "CREATE DATABASE " + name
 	if engine == "mysql" {
-		// porównanie „=” rozróżnia wielkość liter i litery ze znakami, jak w SQLite i PostgreSQL
+		// the comparison "=" tells apart upper and lower case and letters with diacritics, as in SQLite and PostgreSQL
 		create += " CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_as_cs"
 	}
 	if _, err := server.Exec(create); err != nil {
@@ -72,7 +72,7 @@ func liveDatabase(t *testing.T, engine, example string) *sql.DB {
 	}
 	db, err := sql.Open(driver, own)
 	t.Cleanup(func() {
-		// także gdy własnej bazy nie udało się otworzyć: założona baza znika, a połączenie z serwerem się zamyka
+		// also when our own database could not be opened: the created database disappears, and the connection to the server is closed
 		if db != nil {
 			db.Close()
 		}

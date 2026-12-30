@@ -38,18 +38,19 @@ type Index struct {
 	Unique  bool
 }
 
-// maxCondDepth: głębiej zagnieżdżony warunek to błąd, nie przepełnienie stosu.
+// maxCondDepth: a condition nested deeper is an error, not a stack overflow.
 const maxCondDepth = 100
 
 const condHelp = "a check takes comparisons of columns and values, and, or, not, in, between and is null"
 
-// parseCheck czyta check ( warunek ); słowo check jest bieżącym tokenem.
+// parseCheck reads check ( condition ); the word check is the current token.
 func (p *parser) parseCheck(name syntax.Name) *Check {
 	c := &Check{Name: name, Pos: p.advance().Pos}
 	p.expect(syntax.LParen)
 	start := p.i
 	defer func() {
-		// po błędzie w warunku staje za nawiasem, który go zamyka: reszta kolumn tabeli czyta się dalej
+		// after an error in the condition it stops behind the parenthesis that closes it: the other columns of the
+		// table are still read
 		if r := recover(); r != nil {
 			depth := 0
 			for p.i = start; !p.at(syntax.EOF) && !p.at(syntax.Semicolon); p.i++ {
@@ -111,7 +112,7 @@ var compareOps = map[syntax.Kind]string{
 	syntax.Less: "<", syntax.LessEq: "<=", syntax.Greater: ">", syntax.GreaterEq: ">=",
 }
 
-// condTest: wartość i to, co się o niej mówi.
+// condTest: a value and what is said about it.
 func (p *parser) condTest() *Cond {
 	left := p.condValue()
 	if op, ok := compareOps[p.tok().Kind]; ok {
@@ -157,7 +158,7 @@ func (p *parser) condTest() *Cond {
 	return nil
 }
 
-// condValue: kolumna albo wartość zapisana wprost.
+// condValue: a column or a value written directly.
 func (p *parser) condValue() *Cond {
 	t := p.tok()
 	switch {
@@ -167,7 +168,7 @@ func (p *parser) condValue() *Cond {
 	case p.w("null"):
 		p.fail(t.Pos, ErrUnsupported, "an empty value is tested with is null and is not null")
 	case syntax.QuotedName(t):
-		// kolumna o nazwie w cudzysłowie, na przykład "Order"
+		// a column with a name in quotes, for example "Order"
 		p.advance()
 		return &Cond{Op: "column", Column: syntax.Name{Pos: t.Pos, Text: t.Text, Quoted: true}}
 	case t.Kind == syntax.Ident || t.Kind == syntax.Keyword:
@@ -181,7 +182,7 @@ func (p *parser) condValue() *Cond {
 	return nil
 }
 
-// checkColumns zgłasza kolumny warunku, których tabela nie ma.
+// checkColumns reports the columns of the condition that the table does not have.
 func (p *parser) checkColumns(t *Table, c *Cond) {
 	if c == nil {
 		return
@@ -194,7 +195,7 @@ func (p *parser) checkColumns(t *Table, c *Cond) {
 	}
 }
 
-// parseIndex czyta create [unique] index Nazwa on Tabela (kolumny); słowo index jest bieżącym tokenem.
+// parseIndex reads create [unique] index Name on Table (columns); the word index is the current token.
 func (p *parser) parseIndex(unique bool) {
 	p.advance()
 	x := &Index{Name: p.name("the name of an index"), Unique: unique}

@@ -1,4 +1,4 @@
-// Program „Kontrahenci”: lista z wyszukiwaniem i okno jednego kontrahenta. Baza SQLite.
+// The program „Kontrahenci” (customers): a list with search and the window of one customer. A SQLite database.
 
 program "Kontrahenci" version "0.1";
 language pl;

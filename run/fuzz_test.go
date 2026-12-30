@@ -12,7 +12,7 @@ import (
 	"github.com/polestorm/goslogicgo/form"
 )
 
-// emptyBase to baza bez wierszy: każde zapytanie się udaje i niczego nie znajduje.
+// emptyBase is a database without rows: every query succeeds and finds nothing.
 type emptyBase struct{}
 
 func (emptyBase) Begin() (Tx, error)                             { return emptyBase{}, nil }
@@ -36,9 +36,9 @@ func fuzzReader(name string, src []byte) (*form.Form, error) {
 	return f, err
 }
 
-// FuzzRun: program przyjęty przez sprawdzenie nie łamie niezmienników maszyny. Zdarzenie kończy się bez błędu,
-// komunikatem dla użytkownika albo błędem z kodem i miejscem, nigdy run.internal („sprawdzenie powinno było to
-// odrzucić”), a dwa przebiegi dają to samo okno i ten sam błąd.
+// FuzzRun: a program accepted by the check does not break the invariants of the machine. An event ends without an
+// error, with a message for the user, or with an error with a code and a place, never run.internal ("the check should
+// have rejected this"), and two runs give the same window and the same error.
 //
 // REQ: SAFE-004
 func FuzzRun(f *testing.F) {

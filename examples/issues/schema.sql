@@ -1,4 +1,4 @@
-/* Baza przykładu „Rejestr niezgodności”: wprawka do systemu jakości. */
+/* The database of the example „Rejestr niezgodności” (nonconformity register): an exercise for a quality system. */
 
 schema for sqlite;
 

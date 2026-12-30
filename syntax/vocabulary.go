@@ -102,7 +102,7 @@ var (
 )
 
 var words = []Word{
-	// instrukcje
+	// statements
 	{Name: "let", Kind: WordStatement, Files: inCode, Insert: "let $| = ;",
 		Doc: "Declares a variable. At the top of a window file, outside blocks, it is a variable of the window."},
 	{Name: "if", Kind: WordStatement, Files: inCode, Insert: "if | {\n  \n}",
@@ -138,7 +138,7 @@ var words = []Word{
 	{Name: "logout", Kind: WordStatement, Files: inWindow, Insert: "logout;|",
 		Doc: "Signs the user out; after it user.isEmpty is true."},
 
-	// bloki i deklaracje
+	// blocks and declarations
 	{Name: "function", Kind: WordBlock, Files: inCode, Insert: "function |(): {\n  \n}",
 		Doc: "Declares a function: function gross($net: decimal, $rate: decimal): decimal { … }. A function without a result has no type after the parentheses."},
 	{Name: "rules", Kind: WordBlock, Files: inWindow, Insert: "rules {\n  |\n}",
@@ -158,7 +158,7 @@ var words = []Word{
 	{Name: "as", Kind: WordClause, Files: inCode,
 		Doc: "Gives a name: to the record of the window (form … as $record), to the row or control of an event (as $row), to the window being opened (open … as $w { … })."},
 
-	// czynności na danych
+	// actions on data
 	{Name: "save", Kind: WordAction, Files: inWindow, Insert: "save;|",
 		Doc: "Saves the record of the window and the waiting rows of its detail grids in one transaction. It runs only when the form is valid and does not close the window."},
 	{Name: "delete", Kind: WordAction, Files: inWindow, Insert: "delete;|",
@@ -176,7 +176,7 @@ var words = []Word{
 	{Name: "last", Kind: WordAction, Files: inWindow, Insert: "last;|",
 		Doc: "Goes to the last record of the table of the window, in the order of the primary key."},
 
-	// operatory i wartości
+	// operators and values
 	{Name: "and", Kind: WordOperator, Files: inCode, Doc: "True when both sides are true."},
 	{Name: "or", Kind: WordOperator, Files: inCode, Doc: "True when at least one side is true."},
 	{Name: "not", Kind: WordOperator, Files: inCode, Doc: "Turns true into false and false into true."},
@@ -187,7 +187,7 @@ var words = []Word{
 	{Name: "user", Kind: WordValue, Files: inCode, Insert: "user.|",
 		Doc: "The person who is signed in: user.id, user.name, user.isSet, user.isEmpty."},
 
-	// typy
+	// types
 	{Name: "text", Kind: WordType, Files: inCode, Doc: "A text of any length."},
 	{Name: "int", Kind: WordType, Files: inCode, Doc: "A whole number."},
 	{Name: "decimal", Kind: WordType, Files: inCode, Doc: "An exact decimal number, for money and quantities."},
@@ -197,7 +197,7 @@ var words = []Word{
 	{Name: "file", Kind: WordType, Files: inCode,
 		Doc: "A document or a picture: a name and a content. It comes from a file field or a library and goes to a file field, a viewer or a library."},
 
-	// słowa znaczące w jednym miejscu
+	// words with a meaning in one place
 	{Name: "from", Kind: WordClause, Files: []string{InWindow, InShared, InProgram},
 		Doc: "In fill: the row the values come from. In a library line of app.slogic: where its Go package is, so that slogic can compile it in: library barcode from \"example.com/go/barcode\" version \"v1.0.0\"; or a directory: from \"../go/qms\"."},
 	{Name: "matching", Kind: WordClause, Files: inCode,

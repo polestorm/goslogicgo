@@ -1,5 +1,5 @@
-// Program z biblioteką w Go. Wiersz library mówi, gdzie leży jej pakiet, więc slogic sam kompiluje plik z tą
-// biblioteką (slogic compile, slogic build); wiersz binary nadaje mu nazwę. Zwykły slrun odmówi startu.
+// A program with a library in Go. The line library says where its package lies, so slogic itself compiles a file with this
+// library (slogic compile, slogic build); the line binary gives the file its name. A plain slrun will refuse to start.
 
 program "Etykiety" version "0.1";
 language pl;

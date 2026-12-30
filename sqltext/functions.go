@@ -2,9 +2,9 @@ package sqltext
 
 import "github.com/polestorm/goslogicgo/syntax"
 
-// call zapisuje funkcję wbudowaną tak, żeby na każdym silniku dała wynik ze specyfikacji (pkt 90, 91, 95).
-// Zapis dla MySQL i PostgreSQL pochodzi z dokumentacji silników i nie był jeszcze uruchomiony na żywej bazie;
-// zapis dla SQLite sprawdza docs/testing.md.
+// call writes a built-in function so that on every engine it gives the result from the specification (points 90, 91, 95).
+// The notation for MySQL and PostgreSQL comes from the documentation of the engines and has not been run on a live
+// database yet; the notation for SQLite is checked by docs/testing.md.
 func (r *renderer) call(n *syntax.SQLCall) {
 	switch n.Func {
 	case "upper", "lower", "trim", "replace", "substring", "length":
@@ -17,7 +17,7 @@ func (r *renderer) call(n *syntax.SQLCall) {
 			r.fail("%s with %d arguments", n.Func, len(n.Args))
 		}
 	}
-	// seq zapisuje szablon: tekst stały przeplatany argumentami o podanych numerach
+	// seq writes a template: constant text interleaved with the arguments of the given numbers
 	seq := func(parts ...any) {
 		for _, p := range parts {
 			switch p := p.(type) {
@@ -28,7 +28,7 @@ func (r *renderer) call(n *syntax.SQLCall) {
 			}
 		}
 	}
-	// plain: ta sama nazwa na każdym silniku, argumenty po przecinku
+	// plain: the same name on every engine, arguments separated by commas
 	plain := func(name string) {
 		r.w(name, "(")
 		for i := range n.Args {
@@ -95,7 +95,7 @@ func (r *renderer) call(n *syntax.SQLCall) {
 			seq("MOD(CAST(", 0, " AS BIGINT), NULLIF(CAST(", 1, " AS BIGINT), 0))")
 		}
 	case "today", "current_date":
-		// data przychodzi z zewnątrz jak w kodzie, żeby today() znaczyło wszędzie to samo
+		// the date comes from outside as in the code, so that today() means the same everywhere
 		r.param(Param{Kind: ParamToday})
 	case "current_timestamp":
 		r.param(Param{Kind: ParamNow})
@@ -112,7 +112,7 @@ func (r *renderer) call(n *syntax.SQLCall) {
 		unit := map[string]string{"adddays": "day", "addmonths": "month", "addyears": "year"}[n.Func]
 		switch d {
 		case SQLite:
-			// 'floor' daje ostatni dzień krótszego miesiąca (pkt 120); modyfikator jest w SQLite od 3.46
+			// 'floor' gives the last day of a shorter month (point 120); SQLite has the modifier since 3.46
 			if unit == "day" {
 				seq("DATE(", 0, ", CAST(", 1, " AS TEXT) || ' days')")
 			} else {
@@ -124,8 +124,8 @@ func (r *renderer) call(n *syntax.SQLCall) {
 			seq("CAST(", 0, " + (", 1, ") * INTERVAL '1 "+unit+"' AS DATE)")
 		}
 	case "date":
-		// data z roku, miesiąca i dnia (pkt 137); dla dnia, którego nie ma, silniki odpowiadają różnie: SQLite
-		// i MySQL dają pustą wartość, PostgreSQL przerywa zapytanie (znana różnica, pkt 175)
+		// a date from a year, a month and a day (point 137); for a day that does not exist the engines answer differently: SQLite
+		// and MySQL give an empty value, PostgreSQL interrupts the query (a known difference, point 175)
 		switch d {
 		case SQLite:
 			seq("DATE(PRINTF('%04d-%02d-%02d', ", 0, ", ", 1, ", ", 2, "))")
@@ -135,7 +135,7 @@ func (r *renderer) call(n *syntax.SQLCall) {
 			seq("MAKE_DATE(", 0, ", ", 1, ", ", 2, ")")
 		}
 	case "weekday":
-		// dzień tygodnia według ISO 8601: 1 to poniedziałek, 7 to niedziela
+		// the day of the week according to ISO 8601: 1 is Monday, 7 is Sunday
 		switch d {
 		case SQLite:
 			seq("((CAST(STRFTIME('%w', ", 0, ") AS INTEGER) + 6) % 7 + 1)")

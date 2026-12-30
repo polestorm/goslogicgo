@@ -19,13 +19,13 @@ func LikeEscape(pattern, text string, escape rune) bool {
 	return like(pattern, escape, []rune(text))
 }
 
-// sign to jeden znak wzorca: dosłowny albo % czy _ w znaczeniu wzorca.
+// sign is one character of the pattern: a literal one, or % or _ in the meaning of a pattern.
 type sign struct {
 	r   rune
-	any bool // % albo _ jako znak wzorca
+	any bool // % or _ as a character of the pattern
 }
 
-// like: dopasowanie z nawrotem tylko do ostatniego %, więc czas jest najwyżej iloczynem długości.
+// like: matching that goes back only to the last %, so the time is at most the product of the lengths.
 func like(pattern string, escape rune, s []rune) bool {
 	var p []sign
 	literal := false
@@ -63,5 +63,5 @@ func like(pattern string, escape rune, s []rune) bool {
 	return pi == len(p)
 }
 
-// fold: litera bez względu na wielkość; ToUpper przed ToLower zrównuje też litery o trzech postaciach.
+// fold: a letter regardless of case; ToUpper before ToLower also makes letters with three forms equal.
 func fold(r rune) rune { return unicode.ToLower(unicode.ToUpper(r)) }

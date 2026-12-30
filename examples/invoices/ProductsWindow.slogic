@@ -1,4 +1,4 @@
-// Towary edytuje się wprost w siatce: dodawanie, zmiana i usuwanie wierszy trafiają do bazy.
+// Products are edited directly in the grid: added, changed and deleted rows go to the database.
 
 form [ProductsWindow];
 

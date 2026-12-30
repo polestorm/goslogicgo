@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form name="ProductForm" caption="Produkt">
-  <!-- Pasek aplikacji bez zamykania: okno rekordu zamyka się własnymi przyciskami. -->
+  <!-- The application bar without closing: a record window is closed with its own buttons. -->
   <appbar>
     <user/>
     <themes/>
   </appbar>
   <edit name="Code" caption="Kod" required="true" maxlength="20"/>
   <edit name="Name" caption="Nazwa" required="true"/>
-  <!-- Pole nazywa się jak kolumna z kluczem obcym, więc listę kategorii daje baza. -->
+  <!-- The field is named like a column with a foreign key, so the database gives the list of categories. -->
   <lookup name="CategoryId" caption="Kategoria" required="true">
     <column field="Name" caption="Nazwa"/>
     <column field="Vat" caption="VAT %"/>
@@ -26,6 +26,6 @@
     <button name="Delete" caption="Usuń" type="delete" confirm="Usunąć produkt?"/>
     <button name="Cancel" caption="Anuluj" cancel="true"/>
   </buttons>
-  <!-- Dziennik debugowania: widać go tylko po uruchomieniu z -debug. -->
+  <!-- The debugging log: visible only after a start with -debug. -->
   <debug lines="8"/>
 </form>

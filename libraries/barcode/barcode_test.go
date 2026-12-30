@@ -14,7 +14,7 @@ import (
 	"github.com/polestorm/goslogicgo/library"
 )
 
-// samples: dla każdego rodzaju tekst, który przyjmuje, to, co ma odczytać czytnik, podpis i tekst, którego nie przyjmuje.
+// samples: for every kind a text it accepts, what the reader should read, the caption and a text it does not accept.
 var samples = map[string]struct{ text, read, caption, bad string }{
 	"qr":            {"Zażółć https://example.com/3", "Zażółć https://example.com/3", "", strings.Repeat("x", 3000)},
 	"dataMatrix":    {"F-31/2026", "F-31/2026", "", strings.Repeat("x", 3000)},
@@ -82,12 +82,13 @@ func TestKinds(t *testing.T) {
 	}
 }
 
-// Nazwa rodzaju i rozmiar pochodzą od autora programu: zła wartość to błąd programu, a nie odmowa danych.
+// The name of the kind and the size come from the author of the program: a wrong value is an error of the program, not a
+// refusal of the data.
 //
 // REQ: BAR-004
 func TestSizes(t *testing.T) {
 	v, err := call(t, "svg", "ean8", "9638507", decimal.MustParse("0.5"))
-	// 67 modułów i po 7 strefy ciszy z obu stron
+	// 67 modules and a quiet zone of 7 on both sides
 	if err != nil || !bytes.Contains(v.(library.File).Data, []byte(`width="40.5mm"`)) {
 		t.Errorf("%v %v", v, err)
 	}
@@ -119,8 +120,8 @@ func TestSizes(t *testing.T) {
 	}
 }
 
-// Obcy czytnik odczytuje to, co zapisano: pilnuje, że nazwa prowadzi do właściwego kodu. Bez zbar i dmtx
-// (brew install zbar dmtx-utils) test pomija te kody; PDF417 nie czyta żaden z nich.
+// A reader made by others reads what was written: this guards that the name leads to the right code. Without zbar and dmtx
+// (brew install zbar dmtx-utils) the test skips these codes; neither of them reads PDF417.
 //
 // REQ: BAR-005
 func TestReadBack(t *testing.T) {
@@ -149,7 +150,7 @@ func TestReadBack(t *testing.T) {
 		got := strings.Trim(string(out), "\r\n\x1d\xe8")
 		want := s.read
 		if k.element {
-			want = "010950600013435210AB-12" // bez nawiasów, jak czyta skaner
+			want = "010950600013435210AB-12" // without brackets, as a scanner reads it
 		}
 		if err != nil || got != want {
 			t.Errorf("%s: read %q, want %q (%v)", k.name, got, want, err)

@@ -1,4 +1,4 @@
-// Program „Rejestr niezgodności”: zgłoszenia z numerem nadawanym przez skrypt, terminem i zamknięciem.
+// The program „Rejestr niezgodności” (nonconformity register): issues with a number given by the script, a due date and closing.
 
 program "Zgłoszenia" version "0.1";
 language pl;

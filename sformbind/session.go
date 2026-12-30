@@ -16,7 +16,7 @@ import (
 // it as the value of sform.App.Owner; a program served without them runs no login, logout or user.
 type Session struct {
 	mu      sync.Mutex
-	key     any // int64 albo string; nil, gdy nikt nie jest zalogowany
+	key     any // int64 or string; nil when nobody is signed in
 	name    string
 	changed bool
 }
@@ -44,7 +44,7 @@ func (s *Session) set(key any, name string) {
 	s.mu.Unlock()
 }
 
-// session oddaje sesję przeglądarki, do której należy okno.
+// session returns the session of the browser the window belongs to.
 func (a *window) session() (*Session, error) {
 	s, ok := a.w.Owner().(*Session)
 	if !ok || s == nil {
@@ -84,8 +84,8 @@ func (a *window) User() (any, string) {
 	return s.User()
 }
 
-// signIn ustawia w aplikacji to, co wynika z osób: nazwę na pasku, właściciela ustawień i strażnika okien.
-// start i login to nazwy formularzy tak, jak stoją w plikach.
+// signIn sets in the application what follows from people: the name on the bar, the owner of the settings and the guard of
+// the windows. start and login are the names of the forms as they stand in the files.
 func signIn(app *sform.App, loaded *check.Loaded, start, login string) {
 	person := func(owner any) (any, string) {
 		if s, ok := owner.(*Session); ok && s != nil {
@@ -97,7 +97,7 @@ func signIn(app *sform.App, loaded *check.Loaded, start, login string) {
 		_, name := person(owner)
 		return name
 	}
-	// Ustawienia idą za osobą, nie za przeglądarką; bez osoby są wspólne, jak w programie bez logowania.
+	// The settings follow the person, not the browser; without a person they are shared, as in a program without signing in.
 	app.SettingsOwner = func(owner any) string {
 		if key, _ := person(owner); key != nil {
 			return fmt.Sprintf("user:%v", key)

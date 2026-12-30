@@ -1,4 +1,4 @@
-// Program „Faktury”: okno główne z menu, kartoteki klientów i towarów, faktury z pozycjami.
+// The program „Faktury” (invoices): a main window with a menu, files of customers and products, invoices with lines.
 
 program "Faktury" version "0.1";
 language pl;

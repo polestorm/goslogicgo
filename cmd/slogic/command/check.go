@@ -60,7 +60,7 @@ func Check(args []string, forms form.Reader, libraries *library.Set, stdout, std
 				fmt.Fprintln(stdout, filepath.Join(name, p.File)+":"+p.Error.Error())
 			}
 			for _, p := range problems {
-				failed = failed || !p.Warning // ostrzeżenie nie zmienia kodu wyjścia
+				failed = failed || !p.Warning // a warning does not change the exit code
 			}
 			continue
 		}

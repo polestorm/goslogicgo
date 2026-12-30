@@ -1,9 +1,9 @@
-// Przypadek 2: przegląd dużej tabeli.
+// Case 2: browsing a large table.
 
 form [ProductsWindow];
 
-// Tabela dopisuje do zapytania sortowanie, filtry kolumn i stronę, więc z bazy
-// przychodzi tylko 50 wierszy. Zapytanie przelicza się, gdy zmieni się [Search] albo [OnlyAvailable].
+// The table adds sorting, column filters and the page to the query, so only 50 rows
+// come from the database. The query runs again when [Search] or [OnlyAvailable] changes.
 grid [Products] for sql(
   select p.Id, p.Code, p.Name, c.Name as Category, p.Price, p.Stock
   from Products p
@@ -12,7 +12,7 @@ grid [Products] for sql(
     and (p.Withdrawn is null or not [OnlyAvailable])
 );
 
-// Zdarzeń nie deklaruje plik formularza; obsługa wskazuje kontrolkę po nazwie.
+// The form file does not declare events; a handler points to a control by its name.
 on open in [Products] as $row { open [ProductForm]($row.Id); }
 on click in [New]           { new [ProductForm]; }
 on click in [Categories]    { open [CategoriesWindow]; }

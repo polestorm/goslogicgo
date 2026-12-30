@@ -1,4 +1,4 @@
-/* Baza przykładu „Kartoteka”. */
+/* The database of the example „Kartoteka” (card file). */
 
 schema for sqlite;
 

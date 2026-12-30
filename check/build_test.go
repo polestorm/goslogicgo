@@ -5,7 +5,7 @@ import (
 	"testing/fstest"
 )
 
-// Wiersze library z from i wiersz binary: co wolno napisać i co z nich wynika.
+// Library lines with from, and the binary line: what may be written and what follows from it.
 //
 // REQ: LIB-011
 func TestReadBuild(t *testing.T) {
@@ -42,7 +42,7 @@ func TestReadBuild(t *testing.T) {
 			t.Errorf("%s: %v", c.line, problems)
 		}
 	}
-	// zwykłe sprawdzanie pokazuje to samo, a binary wolno napisać raz
+	// the ordinary check shows the same, and binary may be written once
 	problems, err := Program(libraryProgram("start [W];\nbinary \"a\";\nbinary \"b/\";", ""), Options{Forms: libraryForm})
 	if err != nil || len(problems) != 2 || problems[0].Code != ErrBinary || problems[1].Code != ErrBinary {
 		t.Errorf("%v %v", problems, err)
@@ -51,7 +51,7 @@ func TestReadBuild(t *testing.T) {
 	if len(problems) != 0 || loaded.Binary != "a" {
 		t.Errorf("%v", problems)
 	}
-	// biblioteka należąca do slogic nie potrzebuje from, a from wskazuje inną o tej samej nazwie
+	// a library that belongs to slogic does not need from, and from names another one with the same name
 	b, _ = read("library Barcode;\nlibrary other;\nlibrary barcode from \"./b\";")
 	if !b.Libraries[0].Included() || b.Libraries[1].Included() || b.Libraries[2].Included() {
 		t.Errorf("%+v", b.Libraries)

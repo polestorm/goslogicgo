@@ -6,7 +6,8 @@ import (
 	"testing"
 )
 
-// TestExamples: każdy plik .slogic z examples/ czyta się bez błędu. Przykłady są pierwszym korpusem parsera.
+// TestExamples: every .slogic file of examples/ reads without an error. The examples are the first corpus of the
+// parser.
 // REQ: SYN-001
 func TestExamples(t *testing.T) {
 	files, err := filepath.Glob("../examples/*/*.slogic")

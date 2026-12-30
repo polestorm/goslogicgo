@@ -58,11 +58,11 @@ func (e *Error) Error() string { return fmt.Sprintf("%s: %s: %s", e.Pos, e.Code,
 // DefaultMaxErrors is the number of errors reported for one file when [Options.MaxErrors] is zero.
 const DefaultMaxErrors = 20
 
-// errorList zbiera błędy leksera i parsera jednego pliku i pilnuje limitu.
+// errorList collects the errors of the lexer and the parser for one file and keeps the limit.
 type errorList struct {
 	errs     []*Error
 	max      int
-	overflow bool // był błąd ponad limit
+	overflow bool // there was an error above the limit
 }
 
 func (l *errorList) full() bool { return len(l.errs) >= l.max }
@@ -75,7 +75,7 @@ func (l *errorList) add(pos Pos, code, format string, args ...any) {
 	l.errs = append(l.errs, &Error{Code: code, Msg: fmt.Sprintf(format, args...), Pos: pos})
 }
 
-// finish porządkuje błędy według miejsca i dopisuje informację o limicie.
+// finish orders the errors by place and adds the note about the limit.
 func (l *errorList) finish() []*Error {
 	sort.SliceStable(l.errs, func(i, j int) bool { return l.errs[i].Pos.Offset < l.errs[j].Pos.Offset })
 	if l.overflow {

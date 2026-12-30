@@ -14,8 +14,8 @@ var (
 	placeholder = regexp.MustCompile(`\$\d+`)
 )
 
-// FuzzSQL: zapytanie, które przyjął parser, ma dla każdego silnika tekst albo błąd z kodem, a w tekście jest
-// tyle miejsc na wartości, ile parametrów. Tekst ze skryptu nie trafia do zapytania: stoi w nim tylko znacznik.
+// FuzzSQL: a query the parser accepted has for every engine a text or an error with a code, and the text has as many
+// places for values as there are parameters. Text from the script does not reach the query: only a mark stands in it.
 //
 // REQ: SQLT-002, SAFE-003
 func FuzzSQL(f *testing.F) {

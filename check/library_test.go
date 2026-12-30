@@ -74,7 +74,7 @@ func TestLibraries(t *testing.T) {
 			t.Errorf("%s: %q, want %q\n%v", c.name, got, c.want, problems)
 		}
 	}
-	// plik wspólny o nazwie biblioteki; biblioteka, której program nie nazwał, plikom nie przeszkadza
+	// a shared file with the name of a library; a library the program did not name does not get in the way of files
 	files := libraryProgram(app, "")
 	files["Doc.slogic"] = &fstest.MapFile{Data: []byte("function f() { }")}
 	if problems, _ := Program(files, Options{Forms: libraryForm, Libraries: set}); len(problems) != 1 || problems[0].Code != ErrLibrary {
@@ -85,12 +85,12 @@ func TestLibraries(t *testing.T) {
 	if problems, _ := Program(files, Options{Forms: libraryForm, Libraries: set}); len(problems) != 0 {
 		t.Errorf("a file with the name of a library the program does not use: %v", problems)
 	}
-	// program widzi tylko biblioteki, które nazwał
+	// a program sees only the libraries it named
 	loaded, _, _ := Load(libraryProgram(app, ""), Options{Forms: libraryForm, Libraries: set})
 	if len(loaded.Libraries) != 1 || loaded.Libraries[0].Name != "doc" {
 		t.Errorf("libraries of the program: %v", loaded.Libraries)
 	}
-	// plik nie wchodzi do zapytania
+	// a file does not go into a query
 	files = libraryProgram("database \"d.db\" schema \"s.sql\";\n"+app, block(`sql(insert into T (A) values ([Up]));`))
 	files["s.sql"] = &fstest.MapFile{Data: []byte("schema for sqlite;\ncreate table T (Id int primary key auto, A text);")}
 	if problems, _ := Program(files, Options{Forms: libraryForm, Libraries: set}); len(problems) == 0 || problems[0].Code != ErrTypeMismatch {

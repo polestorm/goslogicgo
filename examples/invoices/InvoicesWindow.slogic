@@ -1,8 +1,8 @@
-// Lista faktur z wyszukiwaniem. Wartość brutto i stan liczy baza.
+// The list of invoices with search. The database computes the gross value and the state.
 
 form [InvoicesWindow];
 
-// Zapytanie przelicza się, gdy zmieni się [Search] albo [OnlyUnpaid].
+// The query runs again when [Search] or [OnlyUnpaid] changes.
 grid [Invoices] for sql(
   select i.Id, i.Number, i.IssueDate, c.Name as Customer, i.DueDate,
          (select sum(round(l.Quantity * l.Price * (1 + l.VatRate / 100), 2))

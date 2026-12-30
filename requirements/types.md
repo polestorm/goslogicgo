@@ -1,27 +1,27 @@
-# Typy, zmienne i reguły
+# Types, variables and rules
 
-Źródło: [docs/spec.md](../docs/spec.md) rozdziały 5–11 i 14 oraz decyzje 54, 58, 61, 68, 105, 111, 112, 116, 127,
-131, 132 i 133 w ADR 0001.
+Source: [docs/spec.md](../docs/spec.md) chapters 5–11 and 14 and decisions 54, 58, 61, 68, 105, 111, 112, 116, 127,
+131, 132 and 133 in ADR 0001.
 
-Status: przyjęte
+Status: accepted
 
-| Id | Wymaganie |
+| Id | Requirement |
 |---|---|
-| TYPE-001 | Sprawdzanie typów zgłasza tylko to, czego jest pewne: poprawne programy (w tym przykłady) nie dają uwag, a wartość o nieznanym typie (pole bez czytnika formularzy, okno bez bazy) nie daje błędu. |
-| TYPE-002 | Tekst i liczba się nie mieszają, a liczba dziesiętna nie wchodzi do miejsca typu `int` (`type.mismatch`, `type.narrowing`); `int` obok `decimal` staje się `decimal`, a `/` zawsze daje `decimal`. Dotyczy przypisań, działań, porównań, argumentów i wyników funkcji, gałęzi `if` i komunikatu `fail`. |
-| TYPE-003 | Warunek `if` i `while` jest wartością logiczną (`type.condition`); `let $x = null;` wymaga typu (`type.null-needs-type`). |
-| TYPE-004 | Zmienna musi być zadeklarowana w zasięgu, w którym jest użyta, także wewnątrz zapytania (`name.unknown-variable`), i nie może być zadeklarowana dwa razy w jednym bloku (`name.duplicate-variable`). |
-| TYPE-005 | Kolumna po kropce musi istnieć: w rekordzie okna, wierszu siatki, wierszu zapytania, wierszu z `@Tabela(…)`, rekordzie wskazanym przez pole wyboru i w oknie nazwanym blokiem `as` (`name.unknown-column`, `name.unknown-control`); słowo języka na wierszu daje `name.unknown-property` z podpowiedzią cudzysłowu. Siatka `detail` wymaga jednego klucza obcego do tabeli okna albo `by` (`name.no-link`). |
-| TYPE-006 | Funkcja z typem wyniku kończy każdą drogę przez `return wartość;`, a funkcja bez typu nie oddaje wartości (`type.return`); wszystkie `close wartość;` okna mają ten sam typ (`type.close`), a wynik okna ma ten typ u otwierającego. |
-| TYPE-007 | Reguły: jedna na właściwość (`rule.duplicate`), bez polecenia dla tej samej właściwości (`rule.assigned`), bez zależności w kółko (`rule.cycle`), bez zapytania i otwierania okna (`rule.query`). Blok, który zmienił dane, nie czeka potem na wynik okna, także przez funkcję i w pętli (`run.write-before-window`). |
-| TYPE-008 | Siatka, której formularz pozwala zmieniać wiersze (`editable`, `insertable`, `deletable` równe `true`), a jej zapytanie łączy tabele albo nie zwraca klucza głównego, daje `grid.read-only` (pkt 119). |
-| TYPE-009 | Pole wyboru: `source` wskazujące inną tabelę niż klucz obcy daje `name.source-mismatch`, `source` spoza schematu `name.unknown-table`, a kolumna bez klucza obcego i bez `source` daje `name.no-list` (pkt 117). |
-| TYPE-010 | Reguła na wartości pola albo kolumny, którą użytkownik może zmienić, daje `rule.not-readonly` (pkt 58); pole w wyłączonym pojemniku i kolumna `readonly` są w porządku. Pole liczbowe z `decimals="0"` jest typu `int`, z innym `decimals` typu `decimal`. |
-| TYPE-011 | Wartość wpisywana przez `insert` i `update` pasuje do typu kolumny według tych samych reguł co przypisanie (`type.mismatch`, `type.narrowing`); tekst wpisywany do kolumny daty sprawdza baza. |
-| TYPE-012 | `ask` daje wartość logiczną; w regule daje `rule.query`, a po zmianie danych w tym samym bloku `run.write-before-window`, tak jak czekanie na okno (pkt 146). |
-| TYPE-020 | `login klucz as nazwa;` przyjmuje klucz `int` albo `text` i nazwę `text`; wszystkie `login` programu dają klucz tego samego typu i ten typ ma `user.id`; `user.name` to `text`, `user.isEmpty` i `user.isSet` to `bool`; `user.id` w programie bez `login` to `type.no-login`, a `login` albo `logout` w funkcji to `type.logout`. |
-| TYPE-021 | `fill` przyjmuje jako cel wiersz, grupę albo panel, albo okno, a jako źródło wiersz. Bez `matching` źródłem jest `sql(select …)` z listą kolumn (bez `*`), każda kolumna ma nazwę i pole w celu o zgodnym typie; inaczej `type.fill` albo `type.mismatch` (pkt 71). |
-| TYPE-022 | `div` i `mod` przyjmują tylko liczby całkowite: argument dziesiętny jest błędem typu w kodzie i w `sql( … )` (pkt 175). |
+| TYPE-001 | The type check reports only what it is sure of: correct programs (the examples among them) give no remarks, and a value of an unknown type (a field without a form reader, a window without a database) gives no error. |
+| TYPE-002 | A text and a number do not mix, and a decimal number does not go into a place of the type `int` (`type.mismatch`, `type.narrowing`); `int` next to `decimal` becomes `decimal`, and `/` always gives `decimal`. This applies to assignments, operations, comparisons, arguments and results of functions, branches of `if` and the message of `fail`. |
+| TYPE-003 | The condition of `if` and `while` is a logical value (`type.condition`); `let $x = null;` needs a type (`type.null-needs-type`). |
+| TYPE-004 | A variable must be declared in the scope where it is used, also inside a query (`name.unknown-variable`), and must not be declared twice in one block (`name.duplicate-variable`). |
+| TYPE-005 | A column after a dot must exist: in the record of the window, a row of a grid, a row of a query, a row from `@Table(…)`, the record a lookup field points to and the window named by an `as` block (`name.unknown-column`, `name.unknown-control`); a word of the language on a row gives `name.unknown-property` with a hint about quotes. A `detail` grid requires one foreign key to the table of the window, or `by` (`name.no-link`). |
+| TYPE-006 | A function with a result type ends every path with `return value;`, and a function without a type gives back no value (`type.return`); all the `close value;` of a window have the same type (`type.close`), and the result of the window has that type for the one who opens it. |
+| TYPE-007 | Rules: one for a property (`rule.duplicate`), no statement for the same property (`rule.assigned`), no circular dependencies (`rule.cycle`), no query and no opening of a window (`rule.query`). A block that has changed data does not wait afterwards for the result of a window, also through a function and in a loop (`run.write-before-window`). |
+| TYPE-008 | A grid whose form lets rows be changed (`editable`, `insertable`, `deletable` equal to `true`), while its query joins tables or does not return the primary key, gives `grid.read-only` (point 119). |
+| TYPE-009 | A lookup field: a `source` that points to a table other than the foreign key gives `name.source-mismatch`, a `source` outside the schema `name.unknown-table`, and a column without a foreign key and without `source` gives `name.no-list` (point 117). |
+| TYPE-010 | A rule on the value of a field or a column that the user can change gives `rule.not-readonly` (point 58); a field in a disabled container and a `readonly` column are fine. A number field with `decimals="0"` is of the type `int`, with another `decimals` of the type `decimal`. |
+| TYPE-011 | A value put in by `insert` and `update` fits the type of the column by the same rules as an assignment (`type.mismatch`, `type.narrowing`); a text put into a date column is checked by the database. |
+| TYPE-012 | `ask` gives a logical value; in a rule it gives `rule.query`, and after a change of data in the same block `run.write-before-window`, just like waiting for a window (point 146). |
+| TYPE-020 | `login key as name;` takes a key `int` or `text` and a name `text`; all the `login` of a program give a key of the same type, and `user.id` has that type; `user.name` is `text`, `user.isEmpty` and `user.isSet` are `bool`; `user.id` in a program without `login` is `type.no-login`, and `login` or `logout` in a function is `type.logout`. |
+| TYPE-021 | `fill` takes as its target a row, a group or a panel, or a window, and as its source a row. Without `matching` the source is `sql(select …)` with a list of columns (without `*`), and every column has a name and a field of a matching type in the target; otherwise `type.fill` or `type.mismatch` (point 71). |
+| TYPE-022 | `div` and `mod` take only whole numbers: a decimal argument is a type error in code and in `sql( … )` (point 175). |
 | TYPE-023 | A row cannot be taken by its number: `[Lines][0]`, read or set, also on the result of a query, is `type.row-number`, so the check stops it and not the running program (point 179). |
 | TYPE-024 | A grid filled from a variable and `detail … of [Grid]`, which the machine does not run yet, are `grid.not-supported` in the check (point 180). |
 | TYPE-025 | `.old` and `.changed` work on a field of the record of the window and on a column of that record; on another field, a variable or a row of a grid they are `name.unknown-property`, and they cannot be set (point 181). |

@@ -1,5 +1,5 @@
-// Najprostszy program: jedno okno i jedna reguła. Bez bazy, bez app.slogic, bez zdarzeń.
-// Reguła mówi, co ma być prawdą; przelicza się sama przy każdej zmianie pola [Name].
+// The simplest program: one window and one rule. No database, no app.slogic, no events.
+// A rule says what is to be true; it is computed again by itself at every change of the field [Name].
 
 form [Hello];
 

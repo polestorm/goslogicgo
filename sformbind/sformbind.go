@@ -82,7 +82,7 @@ func literals(f *form.Form, n *sform.Node, element string) map[string]string {
 func kinds() map[string]form.Kind {
 	out := map[string]form.Kind{}
 	for _, e := range sform.Vocabulary() {
-		// podgląd nie jest polem, ale program wpisuje do niego plik (ADR 0001 pkt 176)
+		// a preview is not a field, but the program writes a file into it (ADR 0001 point 176)
 		k := form.Kind{Value: e.Control || e.Name == "viewer", Rows: e.RowScope, Window: e.Root, Clickable: e.Clickable}
 		k.Types = map[string]string{}
 		for _, a := range e.Attributes {

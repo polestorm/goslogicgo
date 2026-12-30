@@ -26,7 +26,7 @@ func Seed(db *sql.DB, text string) error { return SeedFor(db, text, "sqlite") }
 // way of the engine, and true and false reach MySQL and PostgreSQL as logical values.
 func SeedFor(db *sql.DB, text, engine string) error { return seed(db, text, engine, nil) }
 
-// seed: ze schematem liczba 1 albo 0 w kolumnie logicznej idzie do MySQL i PostgreSQL jako wartość logiczna.
+// seed: with a schema, the number 1 or 0 in a logical column goes to MySQL and PostgreSQL as a logical value.
 func seed(db *sql.DB, text, engine string, tables *schema.Schema) error {
 	s := seedReader{src: text, line: 1, engine: strings.ToLower(engine), schema: tables}
 	for {
@@ -50,12 +50,12 @@ type seedReader struct {
 	src  string
 	pos  int
 	line int
-	// engine: "sqlite" albo pusty, "mysql", "postgresql"
+	// engine: "sqlite" or empty, "mysql", "postgresql"
 	engine string
 	schema *schema.Schema
 }
 
-// space pomija odstępy i komentarze „--” do końca wiersza.
+// space skips spaces and "--" comments up to the end of the line.
 func (s *seedReader) space() {
 	for s.pos < len(s.src) {
 		switch c := s.src[s.pos]; {
@@ -74,7 +74,7 @@ func (s *seedReader) space() {
 	}
 }
 
-// word czyta słowo z liter, cyfr i podkreśleń; puste, gdy go tu nie ma.
+// word reads a word of letters, digits and underscores; empty when there is none here.
 func (s *seedReader) word() string {
 	s.space()
 	start := s.pos
@@ -104,7 +104,7 @@ func (s *seedReader) take(c byte) bool {
 	return false
 }
 
-// quoted czyta resztę napisu po otwierającym znaku; podwojony znak to on sam.
+// quoted reads the rest of a text after the opening character; the character doubled is the character itself.
 func (s *seedReader) quoted(q byte) (string, error) {
 	var b strings.Builder
 	for s.pos < len(s.src) {
@@ -126,7 +126,7 @@ func (s *seedReader) quoted(q byte) (string, error) {
 	return "", fmt.Errorf("a quoted text does not end")
 }
 
-// name czyta nazwę tabeli albo kolumny i oddaje ją w cudzysłowie, gotową do zapytania.
+// name reads the name of a table or a column and returns it in quotes, ready for a query.
 func (s *seedReader) name() (string, error) {
 	var n string
 	if s.take('"') {
@@ -153,7 +153,7 @@ func (s *seedReader) table(quoted string) *schema.Table {
 	return s.schema.Table(plain(quoted))
 }
 
-// plain zdejmuje cudzysłów, w którym name oddało nazwę.
+// plain removes the quotes in which name returned the name.
 func plain(quoted string) string {
 	q := quoted[:1]
 	return strings.ReplaceAll(quoted[1:len(quoted)-1], q+q, q)
@@ -195,7 +195,7 @@ func (s *seedReader) value() (any, error) {
 	return nil, fmt.Errorf("expected a value: a text in single quotes, a number, null, true or false")
 }
 
-// statement czyta jeden insert i oddaje zapytanie z parametrami oraz wartości każdego wiersza.
+// statement reads one insert and returns the query with parameters and the values of every row.
 func (s *seedReader) statement() (string, [][]any, error) {
 	if err := s.keyword("insert"); err != nil {
 		return "", nil, err

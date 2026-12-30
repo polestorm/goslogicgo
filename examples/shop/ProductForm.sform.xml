@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form name="ProductForm" caption="Towar">
-  <!-- Pasek aplikacji bez zamykania: okno rekordu zamyka się własnymi przyciskami. -->
+  <!-- The application bar without closing: a record window is closed with its own buttons. -->
   <appbar>
     <user/>
     <themes/>
@@ -11,16 +11,16 @@
     <column field="Name" caption="Nazwa"/>
   </lookup>
   <number name="Price" caption="Cena" format="money" required="true" min="0"/>
-  <!-- var oddaje skryptowi wskazany atrybut; wszystko inne zapisane w pliku jest stałe. -->
+  <!-- var gives the script the listed attribute; everything else written in the file is fixed. -->
   <number name="Stock" caption="Stan" decimals="3" var="readonly"/>
   <date name="Withdrawn" caption="Wycofany od"/>
   <edit name="Notes" caption="Uwagi" lines="4"/>
   <buttons>
-    <!-- type nazywa czynność standardową, jak type="submit" w HTML.
-         Wersja bez tego atrybutu: onclick="SaveClick" tutaj i on SaveClick { save; } w skrypcie. -->
+    <!-- type names a standard action, like type="submit" in HTML.
+         The version without this attribute: onclick="SaveClick" here and on SaveClick { save; } in the script. -->
     <button name="Save" caption="Zapisz" default="true" type="save"/>
     <button name="Cancel" caption="Anuluj" cancel="true" result="cancelled"/>
   </buttons>
-  <!-- Dziennik debugowania: widać go tylko po uruchomieniu z -debug. -->
+  <!-- The debugging log: visible only after a start with -debug. -->
   <debug lines="8"/>
 </form>

@@ -1,5 +1,5 @@
-// Karta książki z przewijaniem. Słowo autosave sprawia, że przejście do innej karty zapisuje zmiany:
-// bez niego okno odmawia przejścia, dopóki zmian nie zapiszesz albo nie porzucisz.
+// The card of a book with navigation. The word autosave makes a move to another card save the changes:
+// without it the window refuses to move until you save or discard the changes.
 
 form [CardForm] for @Books autosave;
 
@@ -7,22 +7,22 @@ rules {
   [Position] = "Karta {[Id] ?? 0} z {[Count] ?? 0}";
 }
 
-// Okno startowe otwiera się na nowym rekordzie; first przenosi je na pierwszą kartę.
+// The start window opens on a new record; first moves it to the first card.
 on show {
   first;
 }
 
-// Zapis sprawdza kartę także wtedy, gdy uruchomiło go przejście: fail zatrzymuje i zapis, i przejście.
+// Saving also checks the card when a move started it: fail stops both the save and the move.
 before save {
   if [Year].isSet and [Year] > year(today()) {
     fail [Year], "Rok wydania nie może być z przyszłości";
   }
 }
 
-// Okno z przewijaniem po zapisie zostaje otwarte, więc after save nie ma close.
+// A window with navigation stays open after a save, so after save has no close.
 after save {
   [Count] = sql(select count(*) from Books);
 }
 
-// Przechwycenia nawigacji: after widzi już nową kartę.
+// Handlers of the navigation: after already sees the new card.
 after first { [Count] = sql(select count(*) from Books); }

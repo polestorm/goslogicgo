@@ -33,7 +33,7 @@ func runProgram(args []string) int {
 		fmt.Fprintln(os.Stderr, "slogic run: -runmode is browser, window or server")
 		return 2
 	}
-	declared := "" // tryb z app.slogic, z pierwszego udanego budowania
+	declared := "" // the mode from app.slogic, from the first successful build
 	dir := os.DirFS(flags.Arg(0))
 	var trace *sformbind.Debug
 	if *debugFlag {
@@ -57,25 +57,25 @@ func runProgram(args []string) int {
 		if declared == "" {
 			declared = loaded.RunMode
 		}
-		// zegar czyta polecenie, nie maszyna: maszyna dostaje datę z zewnątrz
+		// the command reads the clock, not the machine: the machine gets the date from outside
 		m := run.New(loaded, run.Options{Today: time.Now, Random: rand.Read})
 		app, err := sformbind.App(dir, loaded, m, *lang, trace)
 		if err != nil {
 			return nil, err
 		}
-		// program, który loguje osoby, rozróżnia przeglądarki po sesji (pkt 150)
+		// a program that signs people in tells browsers apart by the session (point 150)
 		store.Use(loaded.Sessions)
 		if loaded.Sessions {
 			app.Owner = store.Owner
 		}
 		if d := settingsDir(flags.Arg(0)); d != "" {
-			// zgody „nie pokazuj więcej” i układ tabel przetrwają zamknięcie programu
+			// the "do not show again" answers and the layout of tables outlive the program
 			app.Settings = sform.FileSettings(d)
 		}
 		if *modeFlag == "window" || *modeFlag == "" && loaded.RunMode == "window" {
-			// program biurkowy kończy się, gdy użytkownik zamknął jego ostatnie okno
+			// a desktop program ends when the user has closed its last window
 			app.LastPageClosed = func(any) { quit() }
-			// krzyżyk paska aplikacji zamyka okno; odpowiedź musi zdążyć wyjść, zanim proces się skończy
+			// the cross of the application bar closes the window; the answer must get out before the process ends
 			app.QuitCloses = true
 			app.Quit = func(any) { time.Sleep(300 * time.Millisecond); quit() }
 		}
@@ -87,7 +87,7 @@ func runProgram(args []string) int {
 	if *watch {
 		var w *sformbind.Watcher[http.Handler]
 		if w, err = sformbind.NewWatcher(dir, build, func(line string) { fmt.Fprintln(os.Stderr, line) }); err == nil {
-			mode = declared // przed startem obserwatora: jego budowania biegną już obok
+			mode = declared // before the watcher starts: its builds already run at the same time
 			go w.Run(500 * time.Millisecond)
 			go restartOnRebuild()
 			handler = http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) { w.Current().ServeHTTP(rw, r) })

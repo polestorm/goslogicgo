@@ -9,11 +9,11 @@ import (
 	"github.com/polestorm/goslogicgo/syntax"
 )
 
-// languageWords to słowa języka po kropce (ADR 0001 pkt 131); nazwę danych o takim brzmieniu pisze się
-// w cudzysłowie.
+// languageWords are the words of the language after a dot (ADR 0001 point 131); a data name that reads the same is
+// written in quotes.
 var languageWords = map[string]bool{"isset": true, "isempty": true, "old": true, "changed": true, "value": true, "count": true}
 
-// loadForms czyta pliki formularzy programu, gdy wywołujący podał czytnik.
+// loadForms reads the form files of the program when the caller gave a reader.
 func (p *program) loadForms(read form.Reader) {
 	if read == nil {
 		return
@@ -38,8 +38,8 @@ func (p *program) loadForms(read form.Reader) {
 	}
 }
 
-// control znajduje kontrolkę okna. Zwraca nil także wtedy, gdy formularzy nie czytamy albo gdy nazwa oznacza
-// samo okno; brak kontrolki zgłasza.
+// control finds a control of the window. It returns nil also when we do not read forms or when the name means the
+// window itself; it reports a missing control.
 func (c *fileCheck) control(name syntax.Name) *form.Control {
 	if c.p.forms == nil {
 		return nil
@@ -63,7 +63,7 @@ func (c *fileCheck) control(name syntax.Name) *form.Control {
 	return ctl
 }
 
-// grid sprawdza, że nazwa oznacza kontrolkę z wierszami (siatkę).
+// grid checks that the name means a control with rows (a grid).
 func (c *fileCheck) grid(name syntax.Name) {
 	ctl := c.control(name)
 	if ctl == nil {
@@ -74,13 +74,13 @@ func (c *fileCheck) grid(name syntax.Name) {
 	}
 }
 
-// handler sprawdza, do czego podłączony jest blok on, before albo after.
+// handler checks what an on, before or after block is attached to.
 func (c *fileCheck) handler(d *syntax.HandlerDecl) {
 	if c.p.forms == nil {
 		return
 	}
 	if d.When != "on" {
-		// czynności na danych: bez „in” dotyczą rekordu okna, z „in” wierszy siatki
+		// actions on data: without "in" they concern the record of the window, with "in" the rows of a grid
 		if d.In != nil {
 			c.grid(d.In.Name)
 		}
@@ -115,7 +115,7 @@ func (c *fileCheck) handler(d *syntax.HandlerDecl) {
 	}
 }
 
-// kind sprawdza rodzaj kontrolki w zapisie [Kontener].rodzaj.
+// kind checks the kind of control in the notation [Container].kind.
 func (c *fileCheck) kind(name syntax.Name) (form.Kind, bool) {
 	k, ok := c.form.Kind(name.Text)
 	if !ok {
@@ -124,7 +124,7 @@ func (c *fileCheck) kind(name syntax.Name) (form.Kind, bool) {
 	return k, ok
 }
 
-// controlsOf rozpoznaje źródło pętli po kontrolkach: [Kontener].rodzaj albo [Kontener].* (pkt 107).
+// controlsOf recognises the source of a loop over controls: [Container].kind or [Container].* (point 107).
 func (c *fileCheck) controlsOf(x syntax.Expr) bool {
 	m, ok := x.(*syntax.MemberExpr)
 	if !ok || m.Origin != "" || m.Name.Quoted {
@@ -139,15 +139,15 @@ func (c *fileCheck) controlsOf(x syntax.Expr) bool {
 			return false
 		}
 		if _, known := c.form.Kind(m.Name.Text); !known {
-			return false // zwykła właściwość, np. pętla po wierszach [Lines]
+			return false // an ordinary property, for example a loop over the rows of [Lines]
 		}
 	}
 	c.control(ref.Name)
 	return true
 }
 
-// property sprawdza słowo po kropce za kontrolką: słowo języka, atrybut tego rodzaju kontrolki albo, przy
-// polu wyboru, kolumna wskazanego rekordu.
+// property checks the word after the dot behind a control: a word of the language, an attribute of this kind of control
+// or, for a lookup field, a column of the record it points to.
 func (c *fileCheck) property(m *syntax.MemberExpr, assigned bool) {
 	ref, ok := m.X.(*syntax.FormRef)
 	if !ok {
@@ -170,14 +170,14 @@ func (c *fileCheck) property(m *syntax.MemberExpr, assigned bool) {
 				"[%s].%s cannot change while the form is open; name it in the form file: var=\"%s\"", ctl.Name, word, word)
 		}
 	case k.Rows && k.Value:
-		// kolumna rekordu, na który wskazuje pole wyboru; sprawdzi ją etap typów
+		// a column of the record the lookup field points to; the type stage will check it
 	default:
 		c.report(m.Name.Pos, ErrUnknownProperty, "[%s] (%s) has no %s", ctl.Name, ctl.Kind, m.Name.Text)
 	}
 }
 
-// idleButtons ostrzega o kontrolce do klikania, która nic nie robi: bez type, bez result i bez obsługi click,
-// także zbiorczej (ADR 0001 pkt 121).
+// idleButtons warns about a control to be clicked that does nothing: without type, without result and without a click
+// handler, also a group one (ADR 0001 point 121).
 func (c *fileCheck) idleButtons() {
 	d := c.f.form()
 	if c.form == nil || d == nil {

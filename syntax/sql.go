@@ -237,10 +237,10 @@ var SQLFunctions = map[string]SQLFunction{
 	"count": {1, 1, true}, "sum": {1, 1, true}, "min": {1, 1, true}, "max": {1, 1, true}, "avg": {1, 1, true},
 }
 
-// sqlReserved to słowa, które w zapytaniu nie mogą być nazwą tabeli, kolumny ani aliasem.
+// sqlReserved are the words that cannot be the name of a table, a column or an alias in a query.
 var sqlReserved = map[string]bool{}
 
-// sqlOutOfScope to słowa konstrukcji SQL poza zakresem pierwszej wersji, z nazwą do komunikatu.
+// sqlOutOfScope are the words of SQL constructs outside the scope of the first version, with a name for the message.
 var sqlOutOfScope = map[string]string{
 	"union": "union", "intersect": "intersect", "except": "except", "with": "with",
 	"over": "window functions", "window": "window functions",
@@ -262,10 +262,10 @@ func init() {
 	}
 }
 
-// parseQuery czyta zebrane tokeny zapytania osobnym parserem. Błąd porzuca całą instrukcję skryptu, tak jak
-// każdy inny błąd składni, więc jedno zapytanie daje najwyżej jeden błąd.
+// parseQuery reads the collected tokens of a query with a separate parser. An error drops the whole statement of the
+// script, like every other syntax error, so one query gives at most one error.
 func (p *parser) parseQuery(x *SQLExpr, kw Pos) {
-	end := p.toks[p.i-1] // nawias zamykający sql( … )
+	end := p.toks[p.i-1] // the closing parenthesis of sql( … )
 	toks := append(append([]Token{}, x.Tokens...), Token{Kind: EOF, Pos: end.Pos, End: end.Pos.Offset})
 	q := &parser{toks: toks, errs: p.errs, full: p.full, depth: p.depth, code: ErrSQLUnexpected, end: "the end of the query"}
 
@@ -297,8 +297,8 @@ func (p *parser) parseQuery(x *SQLExpr, kw Pos) {
 	}
 }
 
-// w: bieżący token jest podanym słowem SQL. Słowa SQL bywają też słowami slogic (in, not, for), więc liczy się
-// tekst, nie rodzaj tokenu.
+// w: the current token is the given SQL word. SQL words are sometimes slogic words too (in, not, for), so the text
+// counts, not the kind of the token.
 func (p *parser) w(word string) bool {
 	t := p.tok()
 	return (t.Kind == Ident || t.Kind == Keyword) && t.Word == word
@@ -316,7 +316,7 @@ func (p *parser) expectW(word string) Token {
 	return p.advance()
 }
 
-// sqlUnexpected zgłasza nieoczekiwany token; dla konstrukcji spoza zakresu podaje jej nazwę (pkt 74).
+// sqlUnexpected reports an unexpected token; for a construct out of scope it gives its name (point 74).
 func (p *parser) sqlUnexpected(want string) {
 	t := p.tok()
 	switch {
@@ -332,11 +332,11 @@ func (p *parser) sqlUnexpected(want string) {
 	p.unexpected(want)
 }
 
-// sqlName czyta nazwę tabeli, kolumny albo alias.
+// sqlName reads the name of a table or a column, or an alias.
 func (p *parser) sqlName(what string) Name {
 	t := p.tok()
 	if QuotedName(t) {
-		// nazwa w cudzysłowie może być słowem SQL (ADR 0001 pkt 131)
+		// a name in quotes may be an SQL word (ADR 0001 point 131)
 		p.advance()
 		return Name{Text: t.Text, Pos: t.Pos, Quoted: true}
 	}
@@ -482,7 +482,7 @@ func (p *parser) parseInsert() *InsertQuery {
 	p.expectW("into")
 	q.Table = p.sqlName("a table name")
 	if !p.at(LParen) {
-		// bez listy wartości zależałyby od kolejności kolumn w schemacie (ADR 0001 pkt 124)
+		// without the list the values would depend on the order of columns in the schema (ADR 0001 point 124)
 		p.fail(p.tok().Pos, ErrSQLColumnsRequired, "insert needs its columns: insert into %s (Column, …) values (…)", q.Table.Text)
 	}
 	p.advance()
@@ -529,8 +529,8 @@ func (p *parser) parseUpdate() *UpdateQuery {
 	return q
 }
 
-// parseRequiredWhere: update i delete bez where to błąd, żeby zgubiony warunek nie zmienił całej tabeli
-// (ADR 0001 pkt 109). Wszystkie wiersze zapisuje się wprost: where true.
+// parseRequiredWhere: update and delete without where are an error, so that a lost condition does not change the whole
+// table (ADR 0001 point 109). All rows are written explicitly: where true.
 func (p *parser) parseRequiredWhere(verb string) SQLNode {
 	if !p.w("where") {
 		if !p.at(EOF) {
@@ -562,8 +562,7 @@ func (p *parser) parseSQLList() []SQLNode {
 	}
 }
 
-// Pierwszeństwo w zapytaniu, od najsłabszego: or, and, not, porównania i like/in/between/is, ||, + -, * /,
-// minus jednoargumentowy.
+// Precedence in a query, from the weakest: or, and, not, comparisons and like/in/between/is, ||, + -, * /, unary minus.
 
 func (p *parser) parseSQLExpr() SQLNode { return p.parseSQLLogic("or") }
 
@@ -755,7 +754,7 @@ func (p *parser) parseSQLPrimary() SQLNode {
 	return nil
 }
 
-// parseScriptMembers czyta kropki po wartości ze skryptu: $row.ProductId, [Search].isEmpty.
+// parseScriptMembers reads the dots after a value from the script: $row.ProductId, [Search].isEmpty.
 func (p *parser) parseScriptMembers(x Expr) Expr {
 	for n := 0; p.at(Dot); n++ {
 		t := p.peekTok(1)
@@ -906,7 +905,7 @@ func (p *parser) parseSQLCast() SQLNode {
 	return c
 }
 
-// parseSQLExtract czyta extract(year from d) i oddaje je jako year(d): to zapis równoważny (pkt 95).
+// parseSQLExtract reads extract(year from d) and gives it as year(d): it is an equivalent notation (point 95).
 func (p *parser) parseSQLExtract() SQLNode {
 	p.enter()
 	defer p.leave()

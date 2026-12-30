@@ -1,8 +1,8 @@
-# Powtarzalność
+# Repeatability
 
-Status: przyjęte
+Status: accepted
 
-| Id | Wymaganie |
+| Id | Requirement |
 |---|---|
-| DET-001 | To samo wejście daje te same błędy w tej samej kolejności (według miejsca w pliku). |
-| DET-002 | Dziesięć przebiegów na tym samym programie daje te same problemy, słuchane zdarzenia i teksty zapytań (ADR 0002, K9). |
+| DET-001 | The same input gives the same errors in the same order (by place in the file). |
+| DET-002 | Ten runs on the same program give the same problems, events listened to and query texts (ADR 0002, K9). |

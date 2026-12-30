@@ -36,7 +36,7 @@ func TestPrograms(t *testing.T) {
 	writeProgram(t, filepath.Join(base, "invoices"), "Faktury")
 	writeProgram(t, filepath.Join(base, "plain"), "")
 	writeProgram(t, filepath.Join(base, ".hidden"), "Ukryty")
-	os.MkdirAll(filepath.Join(base, "notes"), 0o755) // katalog bez app.slogic nie jest programem
+	os.MkdirAll(filepath.Join(base, "notes"), 0o755) // a directory without app.slogic is not a program
 	got := programs(base)
 	want := []found{
 		{filepath.Join(base, "invoices"), "Faktury"},
@@ -51,7 +51,7 @@ func TestPrograms(t *testing.T) {
 			t.Errorf("program %d: %v, want %v", i, got[i], want[i])
 		}
 	}
-	// katalog, który sam jest programem, wygrywa z programami w środku
+	// a directory that is itself a program wins over the programs inside it
 	writeProgram(t, base, "Jedyny")
 	if got := programs(base); len(got) != 1 || got[0].Dir != base || got[0].Name != "Jedyny" {
 		t.Fatalf("program in the directory itself: %v", got)
@@ -156,20 +156,20 @@ func TestSessionCookiePerProgram(t *testing.T) {
 	a.Use(true)
 	b.Use(true)
 	a.For("3fa9c1")
-	b.For("77 b0/e2") // znaki spoza liter i cyfr wypadają z nazwy
+	b.For("77 b0/e2") // characters other than letters and digits are left out of the name
 	first := serve(a).Cookies()
 	second := serve(b).Cookies()
 	if len(first) != 1 || first[0].Name != "slogic-session-3fa9c1" || len(second) != 1 || second[0].Name != "slogic-session-77b0e2" {
 		t.Fatalf("cookies: %v, %v", first, second)
 	}
-	// przeglądarka niesie oba ciasteczka do obu programów: żaden nie zakłada nowej sesji
+	// the browser carries both cookies to both programs: neither starts a new session
 	if got := serve(a, first[0], second[0]).Cookies(); len(got) != 0 {
 		t.Errorf("the first program made a new session: %v", got)
 	}
 	if got := serve(b, first[0], second[0]).Cookies(); len(got) != 0 {
 		t.Errorf("the second program made a new session: %v", got)
 	}
-	// bez klucza nazwa zostaje, jak była
+	// without a key the name stays as it was
 	plain := program.NewSessions("/")
 	plain.Use(true)
 	plain.For("")

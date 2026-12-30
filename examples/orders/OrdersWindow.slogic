@@ -1,4 +1,4 @@
-// Lista zamówień z wartością liczoną przez bazę.
+// The list of orders with a value computed by the database.
 
 form [OrdersWindow];
 

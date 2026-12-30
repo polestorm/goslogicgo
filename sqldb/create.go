@@ -66,7 +66,7 @@ func Compare(ctx context.Context, db livedb.Queryer, s *schema.Schema, engine st
 	if err != nil {
 		return nil, err
 	}
-	// porównujemy tylko tabele programu: z odczytanej bazy zostają te, które zna schemat
+	// we compare only the tables of the program: from the database that was read, those the schema knows stay
 	old := &ds.Schema{Engine: e}
 	out := &Difference{Engine: string(e)}
 	for _, t := range live.Schema.Tables {
@@ -75,7 +75,7 @@ func Compare(ctx context.Context, db livedb.Queryer, s *schema.Schema, engine st
 			out.Tables++
 		}
 	}
-	// serwery przepisują warunki check po swojemu, a schemat programu nie zna porównań znaków
+	// servers rewrite check conditions in their own way, and the schema of the program does not know comparisons of characters
 	want := model(s, e)
 	out.State, out.Schema = sum(old.String(), 12), sum(want.String(), 12)
 	res := diff.Compare(old, want, diff.Options{Engine: e, CheckByName: e != ds.SQLite, KeepCollation: true})
@@ -95,7 +95,7 @@ func Compare(ctx context.Context, db livedb.Queryer, s *schema.Schema, engine st
 	}
 	out.Script = script.String()
 	out.Notes = script.Notes
-	// kroki: każda zmiana ze swoimi poleceniami; polecenie wspólne kilku zmianom stoi przy pierwszej z nich
+	// steps: every change with its statements; a statement shared by several changes stands at the first of them
 	steps := map[*diff.Change]*Step{}
 	for _, c := range res.Changes {
 		st := &Step{ID: sum(c.String(), 7), Class: c.Class.String(), Title: title(c), Code: c.Code, Table: c.Table, Object: c.Object,
@@ -119,7 +119,7 @@ func Compare(ctx context.Context, db livedb.Queryer, s *schema.Schema, engine st
 				owner = steps[st.Changes[0]]
 			}
 			if owner == nil {
-				// polecenie bez zmiany (np. przywrócenie klucza obcego po przebudowie) idzie do kroku przed nim
+				// a statement without a change (e.g. putting back a foreign key after a rebuild) goes to the step before it
 				for i := len(res.Changes) - 1; i >= 0 && owner == nil; i-- {
 					if len(steps[res.Changes[i]].SQL) > 0 {
 						owner = steps[res.Changes[i]]
@@ -139,9 +139,9 @@ func Compare(ctx context.Context, db livedb.Queryer, s *schema.Schema, engine st
 	return out, nil
 }
 
-// model przekłada schemat slogic na model gosqldiffgo dla danego silnika. Dla SQLite buduje go tak, jak
-// tabele zapisuje baza: typy składowania zamiast typów slogic, true jako 1, bieżąca data jako wyrażenie.
-// Inaczej każda baza „różniłaby się” od własnego schematu.
+// model translates a slogic schema into the model of gosqldiffgo for the given engine. For SQLite it builds it the way the
+// database writes tables: storage types instead of slogic types, true as 1, the current date as an expression. Otherwise
+// every database would "differ" from its own schema.
 func model(s *schema.Schema, engine ds.Engine) *ds.Schema {
 	out := &ds.Schema{Engine: engine}
 	for _, t := range s.Tables {
@@ -166,7 +166,7 @@ func model(s *schema.Schema, engine ds.Engine) *ds.Schema {
 				nc.Type = ds.Type{Kind: ds.DateTime}
 			}
 			if engine == ds.SQLite {
-				// sqldb.CreateSQLite pisze typy składowania SQLite: daty jako TEXT, bool jako INTEGER
+				// sqldb.CreateSQLite writes the storage types of SQLite: dates as TEXT, bool as INTEGER
 				nc.Type = ds.ParseNative(engine, map[schema.Kind]string{schema.Text: "TEXT", schema.Int: "INTEGER", schema.Decimal: "NUMERIC",
 					schema.Bool: "INTEGER", schema.Date: "TEXT", schema.DateTime: "TEXT"}[c.Type.Kind])
 			}
@@ -249,7 +249,7 @@ func colNames(cols []*schema.Column) []string {
 	return out
 }
 
-// cond pisze warunek check tak jak sqldb (nawiasy wokół każdego działania, nazwy w cudzysłowach silnika).
+// cond writes a check condition the way sqldb does (brackets around every operation, names in the quotes of the engine).
 func cond(c *schema.Cond, engine ds.Engine) string {
 	arg := func(i int) string { return cond(c.Args[i], engine) }
 	switch c.Op {
@@ -285,7 +285,7 @@ func cond(c *schema.Cond, engine ds.Engine) string {
 	return "(" + arg(0) + " " + strings.ToUpper(c.Op) + " " + arg(1) + ")"
 }
 
-// title mówi zmianę słowami, dla człowieka
+// title says a change in words, for a person
 func title(c *diff.Change) string {
 	t, o := c.Table, c.Object
 	col := "column " + o + " of " + t

@@ -13,7 +13,7 @@ import (
 	"github.com/polestorm/goslogicgo/syntax"
 )
 
-// labels to zestaw bibliotek przykładów.
+// labels is the set of libraries of the examples.
 func labels(t *testing.T) *library.Set {
 	t.Helper()
 	set, err := library.NewSet(label.Library)
@@ -23,7 +23,7 @@ func labels(t *testing.T) *library.Set {
 	return set
 }
 
-// TestExamples: każdy program z examples/ przechodzi sprawdzenie bez uwag.
+// TestExamples: every program of examples/ passes the check without remarks.
 // REQ: NAME-001
 func TestExamples(t *testing.T) {
 	dirs, _ := filepath.Glob("../examples/*")
@@ -34,7 +34,7 @@ func TestExamples(t *testing.T) {
 		}
 		n++
 		if b, _, _ := ReadBuild(os.DirFS(d)); slices.ContainsFunc(b.Libraries, LibrarySource.Included) {
-			continue // te biblioteki są w osobnym module; program sprawdza tools/slrun (TestIncludedLibrary)
+			continue // these libraries are in a separate module; tools/slrun checks the program (TestIncludedLibrary)
 		}
 		problems, err := Program(os.DirFS(d), Options{Libraries: labels(t)})
 		if err != nil {
@@ -56,8 +56,8 @@ create table Counters (Series text, Period int, Value int not null, primary key 
 create table Log (Line text);
 `
 
-// testProgram buduje katalog programu: okno Main z podanym kodem, okno OrderForm na tabeli Orders, okno Report bez
-// tabeli, plik wspólny Pricing i schemat.
+// testProgram builds a program directory: a window Main with the given code, a window OrderForm on the table Orders, a
+// window Report without a table, a shared file Pricing and a schema.
 func testProgram(code string) fstest.MapFS {
 	file := func(s string) *fstest.MapFile { return &fstest.MapFile{Data: []byte(s)} }
 	return fstest.MapFS{
@@ -89,7 +89,8 @@ func run(t *testing.T, fsys fstest.MapFS) string {
 	return strings.Join(out, "; ")
 }
 
-// TestNames: nazwy z bazy, okna i funkcje, których nie ma, dają błąd ze stałym kodem; poprawne przechodzą.
+// TestNames: names from the database, windows and functions that do not exist give an error with a stable code; correct
+// ones pass.
 // REQ: NAME-002, NAME-003, NAME-004, NAME-005
 func TestNames(t *testing.T) {
 	cases := []struct{ name, code, want string }{
@@ -151,7 +152,7 @@ func TestNames(t *testing.T) {
 	}
 }
 
-// TestProgramRules: reguły katalogu programu z ADR 0001 pkt 102.
+// TestProgramRules: the rules of the program directory from ADR 0001 point 102.
 // REQ: NAME-006
 func TestProgramRules(t *testing.T) {
 	file := func(s string) *fstest.MapFile { return &fstest.MapFile{Data: []byte(s)} }
@@ -240,8 +241,7 @@ func TestProgramRules(t *testing.T) {
 	}
 }
 
-// TestLimitAndOrder: błędy jednego pliku są ułożone według miejsca i ograniczone limitem; dwa przebiegi dają to
-// samo.
+// TestLimitAndOrder: the errors of one file are ordered by place and bounded by the limit; two runs give the same.
 // REQ: NAME-007, DET-001
 func TestLimitAndOrder(t *testing.T) {
 	code := strings.Repeat("let $a = @Clients(1);\n", 30)
@@ -263,7 +263,7 @@ func TestLimitAndOrder(t *testing.T) {
 }
 
 // REQ: NAME-006, NAME-012
-// TestAutosave: autosave stoi tylko w oknie rekordu tabeli.
+// TestAutosave: autosave stands only in a window of a table record.
 // REQ: NAME-013
 func TestAutosave(t *testing.T) {
 	file := func(s string) *fstest.MapFile { return &fstest.MapFile{Data: []byte(s)} }
@@ -341,7 +341,7 @@ func TestVocabularyFunctions(t *testing.T) {
 	}
 }
 
-// TestConnection: baza stoi w jednym miejscu, w app.slogic (SQLite) albo w pliku połączenia (serwer).
+// TestConnection: the database stands in one place, in app.slogic (SQLite) or in the connection file (a server).
 // REQ: NAME-014
 func TestConnection(t *testing.T) {
 	file := func(s string) *fstest.MapFile { return &fstest.MapFile{Data: []byte(s)} }
@@ -361,7 +361,7 @@ func TestConnection(t *testing.T) {
 		{"sqlite", withName, "", ""},
 		{"mysql", noName, "[connection]\nbase = shop\nuser = u\npass = p\n", ""},
 		{"postgresql", noName, "[connection]\nengine = postgresql\nbase = shop\n", ""},
-		{"mysql", noName, "", ""}, // plik należy do maszyny: jego brak wychodzi przy uruchomieniu
+		{"mysql", noName, "", ""}, // the file belongs to the machine: its absence shows up at start
 		{"sqlite", noName, "", "names its database file"},
 		{"mysql", withName, "[connection]\nbase = shop\n", "app.slogic names no database"},
 		{"sqlite", noName, "[connection]\nbase = shop\n", "has no connection file"},

@@ -1,4 +1,4 @@
-// Program „Kalendarz świąt”: święta wybranego roku liczone przez skrypt i licznik dni roboczych.
+// The program „Kalendarz świąt” (holiday calendar): the holidays of a year computed by the script, and a working day counter.
 
 program "Kalendarz świąt" version "0.1";
 language pl;

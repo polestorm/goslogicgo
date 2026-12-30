@@ -1,19 +1,19 @@
-// Faktura z pozycjami (master-detail). Powiązanie InvoiceLines.InvoiceId = Invoices.Id daje klucz obcy.
+// An invoice with its lines (master-detail). The relation InvoiceLines.InvoiceId = Invoices.Id comes from the foreign key.
 
 form   [InvoiceForm] for @Invoices;
 detail [Lines]       for @InvoiceLines;
 
-// Reguły obowiązują zawsze; program przelicza je sam.
+// Rules always hold; the program computes them again by itself.
 rules {
   [DueDate] = addDays([IssueDate], [PayDays]);
 
-  // Pozycji zapłaconej faktury nie można zmieniać.
+  // The lines of a paid invoice cannot be changed.
   [Lines].editable   = [PaidDate].isEmpty;
   [Lines].insertable = [PaidDate].isEmpty;
   [Lines].deletable  = [PaidDate].isEmpty;
 }
 
-// Kolumny „Netto” i „Brutto” nie istnieją w bazie. Pricing to plik z funkcjami wspólnymi.
+// The columns „Netto” (net) and „Brutto” (gross) do not exist in the database. Pricing is a file with shared functions.
 rules in [Lines] as $row {
   $row.Net   = $row.Quantity * $row.Price;
   $row.Gross = Pricing.gross($row.Net, $row.VatRate);
@@ -23,7 +23,7 @@ after new {
   [IssueDate] = today();
 }
 
-// Zapis faktury, pozycji i licznika numeracji to jedna transakcja: fail cofa wszystko.
+// Saving the invoice, the lines and the counter of numbers is one transaction: fail rolls back everything.
 before save {
   if [Lines].count == 0 {
     fail "Faktura musi mieć przynajmniej jedną pozycję";
@@ -31,14 +31,14 @@ before save {
   if [PaidDate].isSet and [PaidDate] < [IssueDate] {
     fail [PaidDate], "Data zapłaty nie może być wcześniejsza niż data wystawienia";
   }
-  // Pytanie w środku bloku, zależne od stanu: tego nie zapisze atrybut confirm na przycisku. Pytanie pada
-  // przed zmianą danych; skip dodaje pole „Nie pokazuj więcej tego komunikatu”, które pamięta samą zgodę.
+  // A question in the middle of a block that depends on the state: the attribute confirm on a button cannot express this. The
+  // question comes before the data change; skip adds the field „Nie pokazuj więcej tego komunikatu”, which remembers only a yes.
   if [PayDays] > 60 {
     if not ask "Termin płatności to {[PayDays]} dni. Zapisać mimo to?" yes "Zapisz" no "Popraw" skip {
       fail [PayDays], "Popraw termin płatności";
     }
   }
-  // Numer powstaje dopiero przy pierwszym zapisie, więc porzucona faktura nie zostawia luki.
+  // The number is made only at the first save, so an abandoned invoice leaves no gap.
   if [Number].isEmpty {
     [Number] = Numbering.nextNumber("FV", year([IssueDate]));
   }
@@ -46,7 +46,7 @@ before save {
 
 after save   { close; }
 
-// .old to wartość z bazy: liczy się, czy faktura była zapłacona, a nie co wpisano przed chwilą.
+// .old is the value from the database: what counts is whether the invoice was paid, not what was typed a moment ago.
 before delete {
   if [PaidDate].old.isSet {
     fail "Zapłaconej faktury nie można usunąć";
@@ -55,30 +55,30 @@ before delete {
 
 after delete { close; }
 
-// Klient podpowiada swój termin płatności; na fakturze można go zmienić. fill przepisuje wymienione kolumny
-// do pól okna o tych samych nazwach.
+// A customer suggests their payment term; it can be changed on the invoice. fill copies the listed columns
+// into the fields of the window with the same names.
 on change in [CustomerId] {
   if [CustomerId].isSet {
     fill [InvoiceForm] from sql(select PayDays from Customers where Id = [CustomerId]);
   }
 }
 
-// Nowego klienta zakłada się bez wychodzenia z faktury: okno oddaje jego klucz.
+// A new customer is added without leaving the invoice: the window returns their key.
 on click in [NewCustomer] {
   let $id = new [CustomerForm];
   if $id.isSet {
-    // Przypisanie z kodu nie zgłasza change (zdarzenia zgłasza tylko użytkownik), więc termin ustawiamy tutaj.
+    // An assignment from code does not raise change (only the user raises events), so we set the payment term here.
     [CustomerId] = $id;
     [PayDays] = @Customers($id).PayDays;
   }
 }
 
-// Towar podpowiada cenę i stawkę VAT.
+// A product suggests the price and the VAT rate.
 on change in [Lines] as $row {
   if $row.ProductId.isSet and $row.Price.isEmpty {
     fill $row from sql(select Price, VatRate from Products where Id = $row.ProductId);
   }
 }
 
-// Anuluj zamyka okno bez wyniku; niezapisane zmiany przepadają.
+// Cancel closes the window without a result; unsaved changes are lost.
 on click in [Cancel] { close; }

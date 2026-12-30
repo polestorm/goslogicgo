@@ -8,8 +8,8 @@ import (
 	"github.com/polestorm/goslogicgo/syntax"
 )
 
-// kind to rodzaj wartości w sprawdzaniu typów. kUnknown znaczy „nie wiadomo” i nigdy nie daje błędu:
-// sprawdzanie zgłasza tylko to, czego jest pewne.
+// kind is the kind of a value in the check of types. kUnknown means "not known" and never gives an error: the check
+// reports only what it is certain of.
 type kind int
 
 const (
@@ -17,17 +17,17 @@ const (
 	kText
 	kInt
 	kDecimal
-	kNumber // liczba z formularza bez kolumny w bazie: int albo decimal
+	kNumber // a number from a form without a column in the database: int or decimal
 	kBool
 	kDate
 	kDateTime
-	kFile // dokument albo obraz: nazwa i zawartość (pkt 176)
+	kFile // a document or an image: name and contents (point 176)
 	kNull
 	kRow
 	kRows
-	kControl // kontrolka bez wartości albo nadawca zdarzenia
-	kWindow  // okno nazwane w bloku as $w { … }
-	kNone    // wywołanie funkcji bez wyniku
+	kControl // a control without a value, or the sender of an event
+	kWindow  // a window named in the block as $w { … }
+	kNone    // a call of a function without a result
 )
 
 var kindNames = map[kind]string{
@@ -43,12 +43,12 @@ type column struct {
 
 type typ struct {
 	k     kind
-	table *schema.Table // wiersz albo wiersze tabeli
-	cols  []column      // kolumny spoza tabeli: wynik zapytania, kolumny siatki z formularza
-	open  bool          // lista kolumn może być niepełna
-	ctl   *form.Control // pole albo kontrolka, z której wartość pochodzi
-	win   string        // kWindow: nazwa okna małymi literami
-	name  string        // zmienna: pisownia z deklaracji
+	table *schema.Table // a row or rows of a table
+	cols  []column      // columns from outside the table: the result of a query, columns of a grid from the form
+	open  bool          // the list of columns may be incomplete
+	ctl   *form.Control // the field or control the value comes from
+	win   string        // kWindow: name of the window in lower case
+	name  string        // a variable: the spelling of its declaration
 	plain bool          // a property of a control: its type may be unknown, but it is one value and has no columns
 	saved bool          // the record of the window, one of its columns or a field of such a column: has .old and .changed
 }
@@ -106,7 +106,7 @@ var simpleTypes = map[string]kind{
 	"text": kText, "int": kInt, "decimal": kDecimal, "bool": kBool, "date": kDate, "datetime": kDateTime, "file": kFile,
 }
 
-// elementType: typ wartości kontrolki, gdy nie ma dla niej kolumny w bazie.
+// elementType: the type of the value of a control when there is no column in the database for it.
 func elementType(element string) typ {
 	switch strings.ToLower(element) {
 	case "edit":
@@ -123,7 +123,7 @@ func elementType(element string) typ {
 	return typ{}
 }
 
-// widen: wspólny typ dwóch liczb (ADR 0001 pkt 111).
+// widen: the common type of two numbers (ADR 0001 point 111).
 func widen(a, b typ) typ {
 	switch {
 	case a.k == kDecimal || b.k == kDecimal:
@@ -134,7 +134,7 @@ func widen(a, b typ) typ {
 	return typ{k: kInt}
 }
 
-// comparable: dwie wartości da się porównać albo połączyć w jeden typ.
+// comparable: two values can be compared or joined into one type.
 func comparable(a, b typ) bool {
 	switch {
 	case a.loose() || b.loose():
@@ -151,7 +151,7 @@ func comparable(a, b typ) bool {
 	return a.k == b.k
 }
 
-// assignable mówi, czy wartość from wchodzi do miejsca o typie to; narrowing: decimal do int.
+// assignable says whether a value from goes into a place of type to; narrowing: decimal to int.
 func assignable(to, from typ) (ok, narrowing bool) {
 	switch {
 	case to.loose() || from.loose():
@@ -168,7 +168,7 @@ func assignable(to, from typ) (ok, narrowing bool) {
 	return to.k == from.k, false
 }
 
-// findColumn szuka kolumny wiersza: najpierw w tabeli, potem wśród kolumn dodatkowych.
+// findColumn looks for a column of a row: first in the table, then among the additional columns.
 func (t typ) findColumn(name string) (typ, bool) {
 	if t.table != nil {
 		if c := t.table.Column(name); c != nil {
@@ -187,25 +187,25 @@ func (t typ) findColumn(name string) (typ, bool) {
 	return typ{}, false
 }
 
-// typeCheck sprawdza typy jednego pliku (ADR 0001 pkt 3, 54, 61, 68, 111, 116, 127, 132, 133).
+// typeCheck checks the types of one file (ADR 0001 points 3, 54, 61, 68, 111, 116, 127, 132, 133).
 type typeCheck struct {
 	c       *fileCheck
-	silent  bool                  // przebieg pomocniczy: tylko zbiera typy z close, nic nie zgłasza
-	quiet   bool                  // drugi obrót pętli: zgłasza tylko czekanie na okno po zmianie danych
-	ruled   map[syntax.Query]bool // zapytania, które przeszły już sqlRules
+	silent  bool                  // a helper pass: it only collects the types of close and reports nothing
+	quiet   bool                  // the second turn of a loop: it reports only waiting for a window after a change of data
+	ruled   map[syntax.Query]bool // queries that have already gone through sqlRules
 	scopes  []map[string]typ
-	table   *schema.Table  // tabela okna
-	record  typ            // rekord okna
-	grids   map[string]typ // siatka małymi literami → jej wiersze
+	table   *schema.Table  // the table of the window
+	record  typ            // the record of the window
+	grids   map[string]typ // grid in lower case → its rows
 	fn      *syntax.FuncDecl
 	closes  []typ
-	logins  []typ                      // typy kluczy z poleceń login tego pliku
-	written bool                       // blok zmienił już dane (pkt 133)
-	inRule  bool                       // sprawdzana jest wartość reguły (pkt 136)
-	waited  map[syntax.Pos]bool        // zgłoszone już czekania na okno
-	rules   map[string]syntax.Pos      // właściwości ustalane regułami
-	reads   map[string]map[string]bool // reguła → właściwości, które czyta
-	shown   map[string]string          // reguła → jej zapis do komunikatu
+	logins  []typ                      // types of the keys of the login statements of this file
+	written bool                       // the block has already changed data (point 133)
+	inRule  bool                       // the value of a rule is being checked (point 136)
+	waited  map[syntax.Pos]bool        // waits for a window already reported
+	rules   map[string]syntax.Pos      // properties set by rules
+	reads   map[string]map[string]bool // rule → the properties it reads
+	shown   map[string]string          // rule → its notation for the message
 }
 
 func (t *typeCheck) report(pos syntax.Pos, code, format string, args ...any) {
@@ -240,14 +240,14 @@ func (t *typeCheck) lookup(name syntax.Name) typ {
 	}
 	t.report(name.Pos, ErrUnknownVariable, "there is no variable $%s here", name.Text)
 	if !t.quiet && !t.silent {
-		// jedno zgłoszenie na nazwę; cichy przebieg niczego nie zgłosił, więc nie zostawia też śladu, który
-		// późniejsza deklaracja wzięłaby za drugą
+		// one report for a name; a silent pass reported nothing, so it does not leave a trace either, which a later
+		// declaration would take for a second one
 		t.scopes[len(t.scopes)-1][key] = typ{}
 	}
 	return typ{}
 }
 
-// named zamienia zapisany typ na typ sprawdzania: text, int, … albo @Tabela.
+// named turns a written type into a type of the check: text, int, … or @Table.
 func (t *typeCheck) named(name syntax.Name) typ {
 	if strings.HasPrefix(name.Text, "@") {
 		if s := t.c.p.schema; s != nil {
@@ -267,7 +267,7 @@ func (t *typeCheck) tableOf(name *syntax.Name) *schema.Table {
 	return t.c.p.schema.Table(name.Text)
 }
 
-// sourceRows: wiersze, które daje wiązanie.
+// sourceRows: the rows a binding gives.
 func (t *typeCheck) sourceRows(s *syntax.Source) typ {
 	switch {
 	case s == nil:
@@ -319,7 +319,7 @@ func (t *typeCheck) run() {
 			t.editable(b)
 		}
 	}
-	// zmienne okna są widoczne w całym pliku, także w funkcjach i regułach
+	// the variables of the window are visible in the whole file, also in functions and rules
 	for _, d := range f.tree.Decls {
 		if let, ok := d.(*syntax.LetStmt); ok {
 			t.let(let)
@@ -371,7 +371,7 @@ func (t *typeCheck) formControl(name string) *form.Control {
 	return t.c.form.Control(name)
 }
 
-// rowOf: wiersz siatki o podanej nazwie.
+// rowOf: a row of the grid with the given name.
 func (t *typeCheck) rowOf(grid string) typ {
 	rows, ok := t.grids[strings.ToLower(grid)]
 	if !ok {
@@ -406,7 +406,7 @@ func (t *typeCheck) handlerArg(d *syntax.HandlerDecl) typ {
 	return t.field(ctl)
 }
 
-// field: typ kontrolki użytej jako wartość.
+// field: the type of a control used as a value.
 func (t *typeCheck) field(ctl *form.Control) typ {
 	k, _ := t.c.form.Kind(ctl.Kind)
 	switch {
@@ -429,7 +429,8 @@ func (t *typeCheck) field(ctl *form.Control) typ {
 	return v
 }
 
-// controlType: typ wartości kontrolki bez kolumny w bazie; pole liczbowe mówi atrybutem decimals, czy jest całkowite.
+// controlType: the type of the value of a control without a column in the database; a number field says with the
+// attribute decimals whether it is whole.
 func controlType(ctl *form.Control) typ {
 	v := elementType(ctl.Kind)
 	if v.k == kNumber {
@@ -441,12 +442,12 @@ func controlType(ctl *form.Control) typ {
 		}
 	}
 	if v.k == kDate && strings.EqualFold(ctl.Set["as"], "datetime") {
-		return typ{k: kDateTime} // pole daty pokazujące także godzinę
+		return typ{k: kDateTime} // a date field that shows the time too
 	}
 	return v
 }
 
-// link sprawdza, że siatkę detail da się powiązać z rekordem okna kluczem obcym (pkt 48).
+// link checks that a detail grid can be linked to the record of the window by a foreign key (point 48).
 func (t *typeCheck) link(b *syntax.BindDecl) {
 	if !b.Detail || b.By != nil || b.Of != nil || t.table == nil {
 		return
@@ -491,7 +492,7 @@ func (t *typeCheck) function(d *syntax.FuncDecl) {
 	}
 }
 
-// returns: blok na każdej drodze kończy się przez return albo fail.
+// returns: the block ends with return or fail on every path.
 func returns(b *syntax.Block) bool {
 	if b == nil || len(b.Stmts) == 0 {
 		return false
@@ -586,7 +587,7 @@ func (t *typeCheck) let(s *syntax.LetStmt) {
 	t.declare(s.Name, v)
 }
 
-// value: typ wyrażenia użytego jako wartość; zapytanie o jednej kolumnie daje tę kolumnę, inne wiersz.
+// value: the type of an expression used as a value; a query with one column gives that column, another one a row.
 func (t *typeCheck) value(x syntax.Expr) typ {
 	v := t.expr(x)
 	if _, ok := unparen(x).(*syntax.SQLExpr); ok && v.k == kRows {
@@ -617,7 +618,7 @@ func unparen(x syntax.Expr) syntax.Expr {
 	}
 }
 
-// assign zgłasza wartość, która nie wchodzi do miejsca o podanym typie.
+// assign reports a value that does not go into a place of the given type.
 func (t *typeCheck) assign(pos syntax.Pos, to, from typ, what string) {
 	if from.k == kNone {
 		t.report(pos, ErrTypeMismatch, "the function gives no value")
@@ -753,8 +754,8 @@ func (t *typeCheck) stmt(s syntax.Stmt) {
 	}
 }
 
-// loop sprawdza ciało pętli dwa razy: drugi obrót zaczyna się po zmianach z pierwszego, więc pętla, która
-// zmienia dane i czeka na okno, jest zgłaszana (pkt 133). Zgłoszenia drugiego przebiegu poza tym są wyciszone.
+// loop checks the body of a loop twice: the second turn starts after the changes of the first, so a loop that changes
+// data and waits for a window is reported (point 133). Other reports of the second pass are silenced.
 func (t *typeCheck) loop(body func()) {
 	body()
 	if t.written {
@@ -781,7 +782,7 @@ func (t *typeCheck) returned(s *syntax.ReturnStmt) {
 	}
 }
 
-// loopItem: czym jest zmienna pętli for.
+// loopItem: what the variable of a for loop is.
 func (t *typeCheck) loopItem(in syntax.Expr) typ {
 	if m, ok := in.(*syntax.MemberExpr); ok && m.Origin == "" && !m.Name.Quoted {
 		if _, isForm := m.X.(*syntax.FormRef); isForm {
@@ -846,7 +847,7 @@ func (t *typeCheck) loopItem(in syntax.Expr) typ {
 	return typ{}
 }
 
-// target: typ miejsca, do którego trafia wartość, i jego opis do komunikatu.
+// target: the type of the place a value goes to, and its description for the message.
 func (t *typeCheck) target(x syntax.Expr) (typ, string) {
 	switch x := x.(type) {
 	case *syntax.VarRef:
@@ -978,8 +979,8 @@ func exprPos(x syntax.Expr) syntax.Pos {
 	return syntax.Pos{}
 }
 
-// editable: siatka z zapytaniem daje się edytować tylko wtedy, gdy zapytanie czyta jedną tabelę i zwraca jej
-// klucz główny (ADR 0001 pkt 119).
+// editable: a grid with a query can be edited only when the query reads one table and returns its primary key (ADR 0001
+// point 119).
 func (t *typeCheck) editable(b *syntax.BindDecl) {
 	ctl := t.formControl(b.Name.Text)
 	if ctl == nil || b.Source.SQL == nil {
@@ -1032,8 +1033,8 @@ func (t *typeCheck) editable(b *syntax.BindDecl) {
 	}
 }
 
-// lookups: pole wyboru bierze listę z klucza obcego albo z atrybutu source; jedno i drugie musi się zgadzać
-// (ADR 0001 pkt 117).
+// lookups: a lookup field takes its list from the foreign key or from the attribute source; the two have to agree (ADR
+// 0001 point 117).
 func (t *typeCheck) lookups() {
 	d := t.c.f.form()
 	if d == nil || t.c.form == nil || t.c.p.schema == nil {
@@ -1084,8 +1085,8 @@ func (t *typeCheck) lookups() {
 	}
 }
 
-// readonlyTarget: pole albo kolumna z regułą na wartości musi być tylko do odczytu, inaczej wpis użytkownika
-// byłby nadpisywany (ADR 0001 pkt 58).
+// readonlyTarget: a field or a column with a rule for its value has to be read-only, otherwise the user's entry would
+// be overwritten (ADR 0001 point 58).
 func (t *typeCheck) readonlyTarget(d *syntax.RulesDecl, r *syntax.AssignStmt) {
 	if t.c.form == nil {
 		return
@@ -1097,7 +1098,7 @@ func (t *typeCheck) readonlyTarget(d *syntax.RulesDecl, r *syntax.AssignStmt) {
 			return
 		}
 		if k, _ := t.c.form.Kind(ctl.Kind); !k.Value || k.Rows || !form.Has(k.Attributes, "readonly") {
-			return // podgląd pliku nie ma readonly, bo użytkownik i tak go nie zmienia
+			return // a file preview has no readonly, because the user does not change it anyway
 		}
 		for at, n := ctl, 0; at != nil && n < 1000; n++ {
 			if at.Set["readonly"] == "true" || at.Set["enabled"] == "false" {
@@ -1126,8 +1127,8 @@ func (t *typeCheck) readonlyTarget(d *syntax.RulesDecl, r *syntax.AssignStmt) {
 	}
 }
 
-// fill sprawdza przepisanie po nazwach (pkt 71): cel to wiersz, pojemnik albo okno; bez matching źródło ma
-// listę kolumn i każda ma pole w celu.
+// fill checks copying by names (point 71): the target is a row, a container or a window; without matching the source
+// has a list of columns and each of them has a field in the target.
 func (t *typeCheck) fill(s *syntax.FillStmt) {
 	source := t.expr(s.Source)
 	if _, ok := unparen(s.Source).(*syntax.FormRef); ok && source.k == kRows {
@@ -1137,7 +1138,8 @@ func (t *typeCheck) fill(s *syntax.FillStmt) {
 	if source.k != kRow && source.k != kRows && !source.loose() {
 		t.report(s.Pos, ErrFill, "fill takes a row: sql(select …) or @Table(key), not %s", source)
 	}
-	// field: typ pola celu o nazwie kolumny; known mówi, czy cel zna wszystkie swoje pola
+	// field: the type of the target's field with the name of the column; known says whether the target knows all its
+	// fields
 	var field func(name string) (typ, bool)
 	known, where := false, "the row"
 	if ref, isRef := unparen(s.Target).(*syntax.FormRef); isRef {
@@ -1146,7 +1148,7 @@ func (t *typeCheck) fill(s *syntax.FillStmt) {
 		}
 		box := t.formControl(ref.Name.Text)
 		if box == nil && !strings.EqualFold(ref.Name.Text, t.c.form.Name) {
-			return // nieznaną kontrolkę zgłasza sprawdzanie nazw
+			return // the check of names reports an unknown control
 		}
 		if box != nil {
 			if k, _ := t.c.form.Kind(box.Kind); k.Value || k.Rows || k.Clickable {

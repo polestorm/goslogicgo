@@ -7,8 +7,8 @@ import (
 	"testing"
 )
 
-// TestPassword: wektor PBKDF2-HMAC-SHA-256 z RFC 7914 §11 (hasło "passwd", sól "salt", 1 iteracja; pierwsze
-// 32 bajty klucza), zapis i sprawdzenie własnego zapisu, odrzucenie zapisów w złej postaci.
+// TestPassword: the PBKDF2-HMAC-SHA-256 vector of RFC 7914 §11 (password "passwd", salt "salt", 1 iteration; the first
+// 32 bytes of the key), writing a hash and verifying it, rejecting hashes in a wrong form.
 // REQ: RUN-023
 func TestPassword(t *testing.T) {
 	key, _ := hex.DecodeString("55ac046e56e3089fec1691c22544b605f94185216dde0465e68b9d57c20dacbc")
@@ -35,8 +35,8 @@ func TestPassword(t *testing.T) {
 	}
 }
 
-// W skrypcie: passwordHash bierze sól od programu uruchamiającego, puste hasło nie ma zapisu, a bez źródła
-// losowości maszyna się zatrzymuje; koszt liczenia idzie w limit kroków zdarzenia.
+// In a script: passwordHash takes the salt from the program that runs it, an empty password has no hash, and without a
+// source of randomness the machine stops; the cost of the computation counts towards the limit of steps of the event.
 // REQ: RUN-023
 func TestPasswordInScript(t *testing.T) {
 	fixed := func(b []byte) (int, error) {
@@ -58,13 +58,13 @@ func TestPasswordInScript(t *testing.T) {
 	if err := in.Handle("Go", "click", nil); err != nil || w.props["out.value"] != "false false true" {
 		t.Errorf("empty password: %v %v", w.props["out.value"], err)
 	}
-	// bez źródła losowości
+	// without a source of randomness
 	in, w, _ = start(t, `on click in [Go] { [Out] = passwordHash("x"); }`, Options{})
 	in.Handle("W", "create", nil)
 	if err := in.Handle("Go", "click", nil); err == nil || !strings.Contains(err.Error(), "random") {
 		t.Errorf("no source of random bytes: %v", err)
 	}
-	// limit kroków: jedno sprawdzenie kosztuje więcej, niż zdarzenie dostało
+	// the limit of steps: one verification costs more than the event was given
 	in, _, _ = start(t, `on click in [Go] { [Out] = "{passwordVerify("x", "y")}"; }`, Options{MaxSteps: 100})
 	in.Handle("W", "create", nil)
 	if err := in.Handle("Go", "click", nil); err == nil || !strings.Contains(err.Error(), "steps") {

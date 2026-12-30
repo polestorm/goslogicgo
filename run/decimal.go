@@ -10,7 +10,7 @@ import (
 // DivisionDecimals is the number of decimal places a division keeps (decision 113).
 const DivisionDecimals = 10
 
-// maxDigits ogranicza długość liczby: wynik dłuższy zatrzymuje uruchomienie błędem run.limit.
+// maxDigits limits the length of a number: a longer result stops the run with the error run.limit.
 const maxDigits = check.MaxNumberDigits
 
 // Decimal is an exact decimal number. The machine keeps its numbers without trailing zeros after the point, so
@@ -30,10 +30,10 @@ func ParseDecimal(s string) (Decimal, bool) {
 	return d.Normalize(), err == nil
 }
 
-// divide dzieli z dokładnością z pkt 113, połówka od zera; wywołujący sprawdza, że b nie jest zerem.
+// divide divides with the precision of point 113, a half away from zero; the caller checks that b is not zero.
 func divide(a, b Decimal) Decimal {
 	return a.Quo(b, DivisionDecimals, decimal.HalfAway).Normalize()
 }
 
-// round zaokrągla, połówka od zera; ujemna liczba miejsc zaokrągla do dziesiątek, setek i tak dalej.
+// round rounds, a half away from zero; a negative number of places rounds to tens, hundreds and so on.
 func round(d Decimal, places int) Decimal { return d.Round(places, decimal.HalfAway).Normalize() }

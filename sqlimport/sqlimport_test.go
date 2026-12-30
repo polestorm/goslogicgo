@@ -9,7 +9,7 @@ import (
 	"github.com/polestorm/goslogicgo/schema"
 )
 
-// read zamienia skrypt i sprawdza, że wynik jest poprawnym plikiem schematu slogic.
+// read converts a script and checks that the result is a correct slogic schema file.
 func read(t *testing.T, src []byte, dialect string) (*Result, *schema.Schema, string) {
 	t.Helper()
 	res := Convert(src, dialect)
@@ -24,7 +24,7 @@ func read(t *testing.T, src []byte, dialect string) (*Result, *schema.Schema, st
 	return res, parsed, text
 }
 
-// Ten sam schemat Chinook w trzech smakach SQL daje te same tabele, klucze i powiązania.
+// The same Chinook schema in three dialects of SQL gives the same tables, keys and relations.
 //
 // REQ: IMP-001, IMP-002
 func TestChinook(t *testing.T) {
@@ -65,8 +65,8 @@ func TestChinook(t *testing.T) {
 			if c := parsed.Table("Employee").Column("ReportsTo"); c == nil || c.References == nil || c.References.Table.Text != "Employee" {
 				t.Errorf("Employee.ReportsTo does not point to Employee")
 			}
-			// klucz INTEGER w SQLite nadaje baza; w pozostałych smakach skrypt tego nie mówi
-			// indeksy kluczy obcych: po jednym na każdy z jedenastu kluczy
+			// the database gives an INTEGER key in SQLite; in the other dialects the script does not say so
+			// indexes of foreign keys: one for each of the eleven keys
 			if len(parsed.Indexes) != 11 {
 				t.Errorf("%d indexes, want 11", len(parsed.Indexes))
 			}
@@ -77,7 +77,7 @@ func TestChinook(t *testing.T) {
 	}
 }
 
-// Zapis, jaki dają narzędzia zrzutu baz: pg_dump, mysqldump i .dump z sqlite3.
+// The notation given by the tools that dump databases: pg_dump, mysqldump and .dump of sqlite3.
 //
 // REQ: IMP-001, IMP-004
 func TestDumps(t *testing.T) {
@@ -195,7 +195,7 @@ COMMIT;
 				t.Errorf("Order.Id is not given by the database")
 			}
 			if dialect == "sqlite" {
-				// dwa proste warunki zostają (z nazwami slogic), warunek z funkcją wypada z uwagą; indeks też zostaje
+				// two simple conditions stay (with slogic names), a condition with a function is left out with a remark; the index stays too
 				if len(customer.Checks) != 2 || customer.Checks[1].Name.Text != "Positive" || len(parsed.Indexes) != 1 {
 					t.Errorf("%d checks, %d indexes\n%s", len(customer.Checks), len(parsed.Indexes), text)
 				}
@@ -221,7 +221,7 @@ COMMIT;
 	}
 }
 
-// Nazwa ze skryptu staje się nazwą slogic: wyrazy wielką literą, bez znaków spoza liter i cyfr.
+// A name from the script becomes a slogic name: words with a capital letter, without characters other than letters and digits.
 //
 // REQ: IMP-003
 func TestNames(t *testing.T) {
@@ -233,12 +233,14 @@ func TestNames(t *testing.T) {
 	}
 }
 
-// Sakila ma obok tabel widoki, wyzwalacze, funkcje, procedury, typy wyliczeniowe i partycje: czytnik bierze
-// same tabele, a wynik jest poprawnym schematem. Tabela tymczasowa z treści procedury nie jest tabelą bazy.
+// Sakila has views, triggers, functions, procedures, enumerated types and partitions next to its tables: the reader takes
+// only the tables, and the result is a correct schema. A temporary table from the body of a procedure is not a table of
+// the database.
 //
 // REQ: IMP-002, IMP-004
 func TestSakila(t *testing.T) {
-	// PostgreSQL: 15 tabel; sześć partycji tabeli payment nie ma własnych kolumn (inherits), więc nie są tabelami schematu
+	// PostgreSQL: 15 tables; six partitions of the table payment have no columns of their own (inherits), so they are not
+	// tables of the schema
 	for dialect, want := range map[string]int{"sqlite": 16, "mysql": 16, "postgresql": 15} {
 		t.Run(dialect, func(t *testing.T) {
 			src, err := os.ReadFile(filepath.Join("testdata", "sakila", dialect+".sql"))
@@ -265,11 +267,11 @@ func TestSakila(t *testing.T) {
 			if c := film.Column("RentalRate"); c == nil || c.Type.Kind != schema.Decimal || c.Type.Scale != 2 {
 				t.Errorf("Film.RentalRate: %+v", c)
 			}
-			// klucz nadaje baza w każdym smaku; w SQLite także wtedy, gdy klucz INTEGER stoi osobno pod kolumnami
+			// the database gives the key in every dialect; in SQLite also when the INTEGER key stands separately under the columns
 			if c := actor.Column("ActorId"); c == nil || !c.PrimaryKey || !c.Auto {
 				t.Errorf("Actor.ActorId: %+v", c)
 			}
-			// kolumna wyszukiwania pełnotekstowego i indeksy inne niż zwykłe nie wchodzą do schematu
+			// the column of the full-text search and indexes other than plain ones do not enter the schema
 			if film.Column("Fulltext") != nil {
 				t.Errorf("Film has the search column")
 			}
@@ -278,7 +280,7 @@ func TestSakila(t *testing.T) {
 					t.Errorf("the index %s is in the schema", ix.Name.Text)
 				}
 			}
-			// unique na jednej kolumnie stoi przy kolumnie
+			// unique on one column stands at the column
 			if c := parsed.Table("Store").Column("ManagerStaffId"); dialect == "mysql" && (c == nil || !c.Unique) {
 				t.Errorf("Store.ManagerStaffId: %+v", c)
 			}
@@ -286,7 +288,8 @@ func TestSakila(t *testing.T) {
 	}
 }
 
-// Napis w dolarach z PostgreSQL trafia do warunku ze swoją treścią; niedomknięty nie daje warunku z pustym napisem.
+// A dollar-quoted string from PostgreSQL reaches the condition with its content; one that is not closed does not give a
+// condition with an empty string.
 //
 // REQ: IMP-002
 func TestDollarQuotedCheck(t *testing.T) {
@@ -296,8 +299,8 @@ func TestDollarQuotedCheck(t *testing.T) {
 	}
 }
 
-// Nazwa kolumny w cudzysłowie trafia do warunku check, także gdy jest słowem SQL; podwojony cudzysłów jest
-// częścią nazwy, a nie jej końcem.
+// The name of a column in quotes reaches the check condition, also when it is a word of SQL; a doubled quote is a part of
+// the name, not its end.
 //
 // REQ: IMP-002
 func TestQuotedNamesInChecks(t *testing.T) {
@@ -318,7 +321,7 @@ func TestQuotedNamesInChecks(t *testing.T) {
 	}
 }
 
-// Podwojony cudzysłów w nazwie kolumny nie dzieli jej na nazwę i typ (gosqldiffgo v0.1.1).
+// A doubled quote in the name of a column does not split it into a name and a type (gosqldiffgo v0.1.1).
 //
 // REQ: IMP-002
 func TestDoubledQuoteInColumnName(t *testing.T) {
@@ -332,7 +335,8 @@ func TestDoubledQuoteInColumnName(t *testing.T) {
 	}
 }
 
-// TestDefaultLineBreak: wartość domyślna z końcem wiersza nie mieści się w tekście schematu, więc import pomija ją z uwagą.
+// TestDefaultLineBreak: a default value with a line break does not fit in a text of the schema, so the import skips
+// it with a remark.
 // REQ: IMP-001
 func TestDefaultLineBreak(t *testing.T) {
 	res := Convert([]byte("create table A (Id integer primary key, N text default 'a\nb', M text default 'c');"), "sqlite")
@@ -348,7 +352,8 @@ func TestDefaultLineBreak(t *testing.T) {
 	t.Errorf("no note: %+v", res.Notes)
 }
 
-// TestSizes: precyzja, skala i długość, których plik schematu nie przyjmuje, stają się typem, który mieści wartości, z uwagą.
+// TestSizes: a precision, scale or length that the schema file does not accept becomes a type that holds
+// the values, with a remark.
 // REQ: IMP-002, IMP-004
 func TestSizes(t *testing.T) {
 	for _, c := range []struct{ native, want string }{
@@ -381,7 +386,8 @@ func TestSizes(t *testing.T) {
 	}
 }
 
-// TestDefaultNumbers: liczba domyślna w każdym zapisie SQL daje schemat, który się czyta; zapis spoza pliku schematu znika z uwagą.
+// TestDefaultNumbers: a default number in every SQL notation gives a schema that can be read; a notation outside the schema
+// file disappears with a remark.
 // REQ: IMP-001, IMP-002, IMP-004
 func TestDefaultNumbers(t *testing.T) {
 	for _, c := range []struct{ typ, sql, want string }{
@@ -409,8 +415,8 @@ func TestDefaultNumbers(t *testing.T) {
 	}
 }
 
-// TestCaseVariants: nazwy różne tylko wielkością liter spoza ASCII są dla czytnika skryptu różne; klucze, powiązania
-// i indeksy trafiają do właściwej z nich.
+// TestCaseVariants: names that differ only in the case of letters outside ASCII are different for the reader of the script;
+// keys, relations and indexes go to the right one of them.
 // REQ: IMP-001, IMP-002
 func TestCaseVariants(t *testing.T) {
 	res := Convert([]byte(`create table "ż" ("ł" int primary key, "Ł" int not null);

@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form name="InvoiceForm" caption="Faktura" width="wide">
-  <!-- Pasek aplikacji bez zamykania: okno rekordu zamyka się własnymi przyciskami. -->
+  <!-- The application bar without closing: a record window is closed with its own buttons. -->
   <appbar>
     <user/>
     <themes/>
   </appbar>
-  <!-- Dwie kolumny pól: rząd dwóch obszarów. Tab schodzi w dół pierwszej kolumny, potem drugiej. -->
+  <!-- Two columns of fields: a row of two areas. Tab goes down the first column, then the second. -->
   <group as="area" layout="horizontal">
     <group as="area">
       <edit name="Number" caption="Numer" readonly="true" placeholder="nada się przy zapisie"/>
@@ -26,7 +26,7 @@
     </group>
   </group>
 
-  <!-- var oddaje skryptowi wskazane atrybuty: zapłaconej faktury nie da się zmieniać. -->
+  <!-- var gives the script the listed attributes: a paid invoice cannot be changed. -->
   <grid name="Lines" caption="Pozycje" editable="true" insertable="true" deletable="true" var="editable insertable deletable">
     <column field="ProductId" caption="Towar" width="fill" required="true" type="lookup">
       <column field="Code" caption="Kod"/>
@@ -44,6 +44,6 @@
     <button name="Delete" caption="Usuń" type="delete" confirm="Usunąć fakturę?"/>
     <button name="Cancel" caption="Anuluj" cancel="true"/>
   </buttons>
-  <!-- Dziennik debugowania: widać go tylko po uruchomieniu z -debug. -->
+  <!-- The debugging log: visible only after a start with -debug. -->
   <debug lines="8"/>
 </form>

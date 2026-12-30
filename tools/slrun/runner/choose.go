@@ -18,20 +18,22 @@ import (
 	"github.com/polestorm/goslogicgo/sformbind"
 )
 
-// appFile to plik, po którym poznajemy katalog programu.
+// appFile is the file by which we recognise the directory of a program.
 const appFile = "app.slogic"
 
-// listIdle: po tylu sekundach bez znaku życia strony z listą proces listy się kończy (okno zamknięto).
+// listIdle: after this many seconds without a sign of life from the page with the list, the process of the list ends
+// (the window was closed).
 const listIdle = 15 * time.Second
 
-// found to program znaleziony obok slrun: katalog i nazwa do pokazania.
+// found is a program found next to slrun: the directory and the name to show.
 type found struct {
 	Dir, Name string
 }
 
-// programs szuka programów dla slrun uruchomionego bez katalogu (ADR 0001 pkt 170). Gdy sam base jest
-// programem, oddaje tylko jego; inaczej jego podkatalogi z plikiem app.slogic, w kolejności nazw katalogów.
-// Nazwa to nazwa z wiersza program "…", a bez niej albo przy błędach programu nazwa katalogu.
+// programs looks for programs for an slrun started without a directory (ADR 0001 point 170). When base itself is a
+// program, it returns only that one; otherwise its subdirectories with a file app.slogic, in the order of directory
+// names. The name is the one from the line program "…"; without it, or when the program has errors, it is the name of
+// the directory.
 func programs(base string) []found {
 	if isProgram(base) {
 		return []found{{Dir: base, Name: title(base)}}
@@ -65,8 +67,8 @@ func title(dir string) string {
 	return loaded.Name
 }
 
-// choose rozstrzyga, co uruchomić bez podanego katalogu. Oddaje katalog jedynego programu, a przy kilku
-// pokazuje listę, uruchamia wybrany we własnym procesie (z tymi samymi flagami) i oddaje pusty tekst.
+// choose decides what to run when no directory was given. It returns the directory of the only program. With several it
+// shows the list, runs the chosen one in a process of its own (with the same flags) and returns an empty text.
 func choose(args []string) (string, error) {
 	exe, err := os.Executable()
 	if err != nil {
@@ -91,8 +93,8 @@ func choose(args []string) (string, error) {
 	return "", serveList(list, start)
 }
 
-// serveList pokazuje listę w oknie i kończy się po uruchomieniu wybranego programu albo gdy strona listy
-// przestała dawać znak życia.
+// serveList shows the list in a window and ends after the chosen program has started, or when the page of the list
+// has stopped giving a sign of life.
 func serveList(list []found, start func(dir string) error) error {
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -116,7 +118,7 @@ func serveList(list []found, start func(dir string) error) error {
 		seen = time.Now()
 		mu.Unlock()
 	}, func(err error) {
-		// odpowiedź musi zdążyć wyjść, zanim proces się skończy
+		// the answer must get out before the process ends
 		go func() { time.Sleep(300 * time.Millisecond); done <- err }()
 	})
 	go http.Serve(l, handler)
@@ -130,7 +132,7 @@ func serveList(list []found, start func(dir string) error) error {
 	return <-done
 }
 
-// listHandler: strona listy pod "/", znak życia pod "/alive", a POST na "/start/N" uruchamia program N.
+// listHandler: the page of the list at "/", the sign of life at "/alive", and a POST to "/start/N" starts program N.
 func listHandler(list []found, start func(dir string) error, alive func(), finish func(error)) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
@@ -143,7 +145,7 @@ func listHandler(list []found, start func(dir string) error, alive func(), finis
 		w.WriteHeader(http.StatusNoContent)
 	})
 	mux.HandleFunc("POST /start/{n}", func(w http.ResponseWriter, r *http.Request) {
-		// strona listy jest na tym samym adresie: żądanie z innej strony nie uruchamia programu
+		// the page of the list is at the same address: a request from another page does not start a program
 		if origin := r.Header.Get("Origin"); origin != "" && origin != "http://"+r.Host {
 			http.Error(w, "forbidden", http.StatusForbidden)
 			return

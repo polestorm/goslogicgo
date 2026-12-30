@@ -1,4 +1,4 @@
-/* Baza przykładu „Produkty”: towary z kategorią wybieraną z listy. */
+/* The database of the example „Produkty” (products): products with a category chosen from a list. */
 
 schema for sqlite;
 

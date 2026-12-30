@@ -7,7 +7,7 @@ import (
 	"github.com/polestorm/goslogicgo/syntax"
 )
 
-// newFileCheck przygotowuje sprawdzanie pliku razem z formularzem jego okna.
+// newFileCheck prepares the check of a file together with the form of its window.
 func (p *program) newFileCheck(f *sourceFile) *fileCheck {
 	c := &fileCheck{p: p, f: f}
 	if d := f.form(); d != nil && p.forms != nil {
@@ -16,8 +16,8 @@ func (p *program) newFileCheck(f *sourceFile) *fileCheck {
 	return c
 }
 
-// function znajduje funkcję autora, którą woła wyrażenie, i plik, w którym stoi; nil dla funkcji wbudowanej
-// i dla nieznanej (tę zgłasza sprawdzanie nazw).
+// function finds the author's function that the expression calls, and the file it stands in; nil for a built-in
+// function and for an unknown one (the check of names reports that one).
 func (p *program) function(from *sourceFile, x *syntax.CallExpr) (*sourceFile, *syntax.FuncDecl) {
 	name := strings.ToLower(x.Name.Text)
 	if x.File != nil {
@@ -30,10 +30,11 @@ func (p *program) function(from *sourceFile, x *syntax.CallExpr) (*sourceFile, *
 	return from, from.funcs[name]
 }
 
-// effect mówi, co funkcja robi poza oddaniem wartości (ADR 0001 pkt 133).
+// effect says what a function does besides giving a value (ADR 0001 point 133).
 type effect struct{ writes, waits bool }
 
-// effects liczy skutki funkcji razem z funkcjami, które woła; funkcja wołająca siebie nie dodaje nic.
+// effects works out the effects of a function together with the functions it calls; a function that calls itself adds
+// nothing.
 func (p *program) effects(file *sourceFile, fn *syntax.FuncDecl) effect {
 	if e, ok := p.effectOf[fn]; ok {
 		return e
@@ -133,7 +134,7 @@ func (p *program) effects(file *sourceFile, fn *syntax.FuncDecl) effect {
 	return e
 }
 
-// windowResult: typ, z którym okno się zamyka (pkt 116); liczony cichym przebiegiem po pliku okna.
+// windowResult: the type a window closes with (point 116); worked out by a silent pass over the file of the window.
 func (p *program) windowResult(name string) typ {
 	key := strings.ToLower(name)
 	if v, ok := p.results[key]; ok {
@@ -142,7 +143,7 @@ func (p *program) windowResult(name string) typ {
 	if p.results == nil {
 		p.results = map[string]typ{}
 	}
-	p.results[key] = typ{} // okna otwierające się nawzajem nie pętlą sprawdzania
+	p.results[key] = typ{} // windows that open each other do not make the check loop
 	f := p.files[key]
 	if f == nil || f.form() == nil {
 		return typ{}
@@ -157,7 +158,7 @@ func (p *program) windowResult(name string) typ {
 	return out
 }
 
-// windowField: typ pola albo kolumny innego okna, ustawianej w bloku as $w { … } (pkt 104).
+// windowField: the type of a field or a column of another window, set in the block as $w { … } (point 104).
 func (p *program) windowField(t *typeCheck, win string, name syntax.Name) typ {
 	f := p.files[win]
 	complete := p.forms != nil
@@ -187,7 +188,7 @@ func (p *program) windowField(t *typeCheck, win string, name syntax.Name) typ {
 	return typ{}
 }
 
-// ruleKey: właściwość, którą ustala przypisanie: [x].value albo [x].atrybut; pusty tekst dla innych celów.
+// ruleKey: the property that an assignment sets: [x].value or [x].attribute; an empty text for other targets.
 func ruleKey(target syntax.Expr) string {
 	switch x := target.(type) {
 	case *syntax.FormRef:
@@ -200,10 +201,10 @@ func ruleKey(target syntax.Expr) string {
 	return ""
 }
 
-// children: wyrażenia stojące wprost wewnątrz x, dla zapisów, które tylko składają inne wyrażenia: tekst ze
-// wstawkami, rekord po kluczu, wywołanie, warunek, działanie, nazwa po kropce, indeks, nawias. Każde przejście
-// po wyrażeniach bierze je stąd, żeby żadne nie pominęło któregoś z tych zapisów. Zapytanie, pytanie i okno
-// mają własne reguły w każdym przejściu, więc tu ich nie ma.
+// children: the expressions that stand directly inside x, for the notations that only combine other expressions: a text
+// with insertions, a record by key, a call, a condition, an operation, a name after a dot, an index, parentheses. Every
+// pass over expressions takes them from here, so that none leaves out one of these notations. A query, a question and a
+// window have their own rules in every pass, so they are not here.
 func children(x syntax.Expr) []syntax.Expr {
 	var out []syntax.Expr
 	add := func(list ...syntax.Expr) {
@@ -240,13 +241,13 @@ func children(x syntax.Expr) []syntax.Expr {
 	return out
 }
 
-// ruleReads zbiera właściwości, które wyrażenie czyta; row to nazwa wiersza reguły siatki (albo pusta).
+// ruleReads collects the properties that an expression reads; row is the name of the row of a grid rule (or empty).
 func ruleReads(x syntax.Expr, grid, row string, out map[string]bool) {
 	switch x := x.(type) {
 	case *syntax.FormRef:
 		out["["+strings.ToLower(x.Name.Text)+"].value"] = true
 	case *syntax.SQLExpr:
-		// pola użyte w zapytaniu reguły to też jej zależności
+		// the fields used in the query of a rule are its dependencies too
 		for _, ref := range x.Refs {
 			if ref.Form {
 				out["["+strings.ToLower(ref.Name.Text)+"].value"] = true
@@ -274,8 +275,9 @@ func ruleReads(x syntax.Expr, grid, row string, out map[string]bool) {
 	}
 }
 
-// ruleTraits: czy reguła czyta bazę i czy czyta coś, czego nie da się nazwać właściwością kontrolki
-// (zmienną, rekord okna, funkcję programu); taką regułę maszyna liczy po każdym zdarzeniu.
+// ruleTraits: whether a rule reads the database, and whether it reads something that cannot be named as a property of a
+// control (a variable, the record of the window, a function of the program); the machine counts such a rule after every
+// event.
 func (t *typeCheck) ruleTraits(x syntax.Expr) (database, always bool) {
 	var walk func(x syntax.Expr)
 	walk = func(x syntax.Expr) {
@@ -308,7 +310,7 @@ func (t *typeCheck) ruleTraits(x syntax.Expr) (database, always bool) {
 		case *syntax.VarRef:
 			always = true
 		default:
-			// literały nie zależą od niczego; każdy inny, nieznany tu zapis liczymy ostrożnie
+			// literals depend on nothing; any other notation, unknown here, is counted with caution
 			switch x.(type) {
 			case *syntax.NumberLit, *syntax.BoolLit, *syntax.NullLit:
 			default:
@@ -320,7 +322,7 @@ func (t *typeCheck) ruleTraits(x syntax.Expr) (database, always bool) {
 	return database, always
 }
 
-// hasQuery: wyrażenie sięga do bazy albo otwiera okno; reguła tego nie może (pkt 52).
+// hasQuery: the expression asks the database or opens a window; a rule must not do that (point 52).
 func hasQuery(x syntax.Expr) (syntax.Pos, bool) {
 	var pos syntax.Pos
 	found := false
@@ -331,7 +333,7 @@ func hasQuery(x syntax.Expr) (syntax.Pos, bool) {
 		}
 		switch x := x.(type) {
 		case *syntax.SQLExpr:
-			// reguła może czytać bazę (pkt 136); zmieniać jej nie może
+			// a rule may read the database (point 136); it must not change it
 			if x.Verb != "" && x.Verb != "select" {
 				pos, found = x.Pos, true
 			}
@@ -351,7 +353,7 @@ func hasQuery(x syntax.Expr) (syntax.Pos, bool) {
 	return pos, found
 }
 
-// collectRules zapisuje, które właściwości ustalają reguły, i zgłasza dwie reguły dla jednej (pkt 58).
+// collectRules records which properties are set by rules, and reports two rules for one property (point 58).
 func (t *typeCheck) collectRules() {
 	t.reads = map[string]map[string]bool{}
 	t.shown = map[string]string{}
@@ -405,7 +407,7 @@ func (t *typeCheck) collectRules() {
 	}
 }
 
-// rule sprawdza jedną regułę: typ wartości i brak zapytania.
+// rule checks one rule: the type of the value and that there is no query.
 func (t *typeCheck) rule(d *syntax.RulesDecl, r *syntax.AssignStmt) {
 	to, what := t.target(r.Target)
 	t.inRule = true
@@ -417,14 +419,15 @@ func (t *typeCheck) rule(d *syntax.RulesDecl, r *syntax.AssignStmt) {
 	}
 }
 
-// ruleCycles zgłasza reguły zależne w kółko, każde koło raz, ze wszystkimi regułami po drodze (pkt 58).
+// ruleCycles reports rules that depend on each other in a circle, every circle once, with all the rules on the way
+// (point 58).
 func (t *typeCheck) ruleCycles() {
 	var keys []string
 	for key := range t.rules {
 		keys = append(keys, key)
 	}
 	sort.Slice(keys, func(i, j int) bool { return t.rules[keys[i]].Offset < t.rules[keys[j]].Offset })
-	state := map[string]int{} // 1: w drodze, 2: sprawdzona
+	state := map[string]int{} // 1: on the way, 2: checked
 	var path []string
 	var visit func(key string)
 	visit = func(key string) {
@@ -464,13 +467,13 @@ func (t *typeCheck) ruleCycles() {
 	}
 }
 
-// userKey: typ klucza zalogowanej osoby, czyli user.id (pkt 150). Daje go polecenie login; wszystkie polecenia
-// programu muszą podawać ten sam typ. Liczony cichym przebiegiem po plikach, które mają login.
+// userKey: the type of the key of the person signed in, that is user.id (point 150). The login statement gives it; all
+// login statements of the program must give the same type. Worked out by a silent pass over the files that have login.
 func (p *program) userKey() typ {
 	if p.userKeyDone {
 		return p.userKeyType
 	}
-	p.userKeyDone = true // plik z login, który sam czyta user.id, nie pętli sprawdzania
+	p.userKeyDone = true // a file with login that itself reads user.id does not make the check loop
 	var out typ
 	for _, f := range p.order {
 		if !hasLogin(f.tree) {
@@ -486,7 +489,7 @@ func (p *program) userKey() typ {
 	return out
 }
 
-// hasLogin: plik zawiera polecenie login (szukane po drzewie, bez sprawdzania typów).
+// hasLogin: the file contains a login statement (looked for in the tree, without checking types).
 func hasLogin(tree *syntax.File) bool {
 	found := false
 	var block func(b *syntax.Block)

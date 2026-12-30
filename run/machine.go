@@ -185,7 +185,7 @@ func New(prog *check.Loaded, opts Options) *Machine {
 // Start returns the name of the start window in lower case, or "" when the program names none.
 func (m *Machine) Start() string { return m.prog.Start }
 
-// window: plik okna albo nil.
+// window: the file of a window, or nil.
 func (m *Machine) window(name string) *check.Unit {
 	u := m.prog.Unit(name)
 	if u == nil || u.Tree.Kind != syntax.WindowFile {
@@ -226,7 +226,7 @@ func (m *Machine) Listens(window string) []Listen {
 				}
 			}
 		case *syntax.BindDecl:
-			// wiersze siatki, którą można zapisać, przechodzą przez maszynę: bufor detail albo baza
+			// the rows of a grid that can be saved go through the machine: the detail buffer or the database
 			if ctl := u.Form.Control(d.Name.Text); ctl != nil && m.bindTable(d) != nil {
 				k, _ := u.Form.Kind(ctl.Kind)
 				for _, event := range []string{"newrow", "change", "post", "delete"} {
@@ -235,7 +235,7 @@ func (m *Machine) Listens(window string) []Listen {
 					}
 				}
 			}
-			// siatka z zapytaniem pokazuje nowe wiersze, gdy zmieni się pole użyte w zapytaniu (pkt 118)
+			// a grid with a query shows new rows when a field used in the query changes (point 118)
 			if d.Source.SQL == nil {
 				continue
 			}
@@ -264,7 +264,7 @@ func (m *Machine) Listens(window string) []Listen {
 	return out
 }
 
-// targets: kontrolki, których dotyczy „in [X]”, „in [X].*” albo „in [X].rodzaj”.
+// targets: the controls that "in [X]", "in [X].*" or "in [X].kind" concerns.
 func targets(f *form.Form, t *syntax.Target) []*form.Control {
 	if !t.All && t.Kind == nil {
 		if ctl := f.Control(t.Name.Text); ctl != nil {
@@ -279,8 +279,7 @@ func targets(f *form.Form, t *syntax.Target) []*form.Control {
 	return inside(f, t.Name.Text, kind)
 }
 
-// inside: kontrolki w pojemniku (także zagnieżdżone, pkt 128), wszystkie albo jednego rodzaju, w kolejności
-// pliku formularza.
+// inside: the controls in a container (also nested ones, point 128), all or of one kind, in the order of the form file.
 func inside(f *form.Form, box, kind string) []*form.Control {
 	var out []*form.Control
 	for i := range f.Controls {
@@ -307,7 +306,7 @@ func inside(f *form.Form, box, kind string) []*form.Control {
 	return out
 }
 
-// fieldsRead: nazwy pól formularza czytanych przez wyrażenie.
+// fieldsRead: the names of the form fields an expression reads.
 func fieldsRead(x syntax.Expr) []string {
 	var out []string
 	var walk func(x syntax.Expr)
@@ -355,34 +354,34 @@ func fieldsRead(x syntax.Expr) []string {
 
 // Instance is one open window: its variables and the window of the form library behind it.
 type Instance struct {
-	loaded    map[string]any  // rekord okna taki, jaki przyszedł z bazy (pkt 142)
-	ruleOrder []*rule         // reguły okna w porządku zależności
-	ordered   bool            // ruleOrder policzone
-	dirty     map[string]bool // kontrolki zmienione od ostatniego przeliczenia reguł
-	allDirty  bool            // wszystkie reguły do policzenia
-	dbDirty   bool            // baza mogła się zmienić: zapis albo powrót z okna, na które blok czekał
+	loaded    map[string]any  // the record of the window as it came from the database (point 142)
+	ruleOrder []*rule         // rules of the window in the order of their dependencies
+	ordered   bool            // ruleOrder has been worked out
+	dirty     map[string]bool // controls changed since the rules were last counted
+	allDirty  bool            // all rules are to be counted
+	dbDirty   bool            // the database may have changed: a save, or a return from a window the block waited for
 	m         *Machine
 	unit      *check.Unit
 	host      Window
-	vars      map[string]*variable // zmienne okna, nazwy małymi literami
+	vars      map[string]*variable // variables of the window, names in lower case
 	closed    bool
-	mu        sync.Mutex // jedno zdarzenie okna naraz
+	mu        sync.Mutex // one event of the window at a time
 
-	tx    Tx   // transakcja bieżącego zdarzenia albo nil
-	wrote bool // zdarzenie zmieniło dane
+	tx    Tx   // transaction of the current event, or nil
+	wrote bool // the event changed data
 
-	table    *schema.Table               // tabela rekordu okna albo nil
-	autosave bool                        // form … autosave: nawigacja zapisuje zmieniony rekord
-	recName  string                      // nazwa rekordu małymi literami ("" bez nazwy)
-	rec      *row                        // wartości rekordu, także kolumn bez pola
-	isNew    bool                        // rekordu nie ma jeszcze w bazie
-	grids    map[string]*syntax.BindDecl // siatki okna, nazwy małymi literami
-	shown    map[string]map[string]*row  // siatka → klucz → wiersz ostatnio pokazanej strony
-	pageKeys map[string][]string         // siatka → klucze tej strony w kolejności, w jakiej ją pokazano
-	details  map[string]*detail          // bufory wierszy siatek detail
-	nextRow  int                         // licznik kluczy tymczasowych nowych wierszy
-	ran      []Block                     // bloki wykonane przez ostatnie zdarzenie
-	messages []Message                   // komunikaty zdarzenia: pokażą się po zapisie danych
+	table    *schema.Table               // table of the window's record, or nil
+	autosave bool                        // form … autosave: navigation saves a changed record
+	recName  string                      // name of the record in lower case ("" without a name)
+	rec      *row                        // values of the record, also of columns without a field
+	isNew    bool                        // the record is not in the database yet
+	grids    map[string]*syntax.BindDecl // grids of the window, names in lower case
+	shown    map[string]map[string]*row  // grid → key → row of the page shown last
+	pageKeys map[string][]string         // grid → keys of that page in the order it was shown in
+	details  map[string]*detail          // row buffers of the detail grids
+	nextRow  int                         // counter of the temporary keys of new rows
+	ran      []Block                     // blocks run by the last event
+	messages []Message                   // messages of the event: they are shown after the data is saved
 }
 
 // Block names one block of the script that an event ran: a handler ("on click [Save]", "before save") or a
@@ -400,7 +399,7 @@ func (in *Instance) Ran() []Block {
 	return append([]Block(nil), in.ran...)
 }
 
-// note zapisuje blok wykonany przez bieżące zdarzenie; blok wykonany kilka razy (reguły wiersza) raz.
+// note records a block run by the current event; a block run several times (row rules) once.
 func (in *Instance) note(name string, pos syntax.Pos) {
 	for _, b := range in.ran {
 		if b.Line == pos.Line && b.Name == name {
@@ -410,7 +409,7 @@ func (in *Instance) note(name string, pos syntax.Pos) {
 	in.ran = append(in.ran, Block{Name: name, File: in.unit.File, Line: pos.Line})
 }
 
-// handlerName: nagłówek bloku tak, jak stoi w skrypcie, bez nazwy argumentu.
+// handlerName: the header of a block as it stands in the script, without the name of the argument.
 func handlerName(h *syntax.HandlerDecl) string {
 	name := h.When + " " + h.Event.Text
 	if h.In == nil {
@@ -476,8 +475,8 @@ func (in *Instance) Handle(element, event string, args map[string]any) (err erro
 			err = stop.err
 			in.end(false)
 			in.wrote = false
-			// fail zostawia to, co blok zdążył zmienić w oknie, więc reguły muszą policzyć się od nowa;
-			// błąd reguł nie zasłania komunikatu dla użytkownika
+			// fail keeps what the block managed to change in the window, so the rules have to be counted again; an
+			// error of the rules does not hide the message for the user
 			if _, user := err.(*UserError); user {
 				in.settle()
 			}
@@ -494,7 +493,7 @@ func (in *Instance) Handle(element, event string, args map[string]any) (err erro
 		in.wrote = false
 		return &Error{Code: ErrDatabase, Msg: err.Error(), File: in.unit.File}
 	}
-	// komunikaty dopiero teraz: dane są zapisane, a po fail nie byłoby czego ogłaszać (pkt 162)
+	// the messages only now: the data is saved, and after fail there would be nothing to announce (point 162)
 	for _, m := range in.messages {
 		if err := in.host.Message(m); err != nil {
 			return x.host(x.pos, err)
@@ -504,7 +503,7 @@ func (in *Instance) Handle(element, event string, args map[string]any) (err erro
 	if flow == flowClose {
 		in.closed = true
 		if x.gone {
-			return nil // po login i logout okna zamyka gospodarz
+			return nil // after login and logout the host closes the windows
 		}
 		return x.host(x.pos, in.host.Close(x.result))
 	}
@@ -538,13 +537,13 @@ func (in *Instance) Settle() {
 	}
 }
 
-// event wykonuje jedno zdarzenie: stan okna przy create, czynność albo bloki „on”.
+// event runs one event: the state of the window at create, an action or the "on" blocks.
 func (x *exec) event(element, event string, args map[string]any) flow {
 	in := x.in
 	window := strings.EqualFold(element, in.unit.Form.Name)
 	if window && event == "create" {
-		// zmienne istnieją, zanim policzy się pierwszą wartość: okno, którego create się nie udało, może dostać
-		// następne zdarzenie, a funkcja wołana w wartości może czytać zmienną zadeklarowaną niżej
+		// the variables exist before the first value is computed: a window whose create failed may get the next event,
+		// and a function called in a value may read a variable declared below
 		for _, d := range in.unit.Tree.Decls {
 			if let, ok := d.(*syntax.LetStmt); ok {
 				in.vars[strings.ToLower(let.Name.Text)] = &variable{}
@@ -577,8 +576,8 @@ func (x *exec) event(element, event string, args map[string]any) flow {
 	return x.handlers("on", event, element, arg)
 }
 
-// handlers wykonuje bloki skryptu dla zdarzenia: when to „on”, „before” albo „after”; element jest pusty
-// dla bloków okna.
+// handlers runs the blocks of the script for an event: when is "on", "before" or "after"; the element is empty for the
+// blocks of the window.
 func (x *exec) handlers(when, event, element string, arg any) flow {
 	in := x.in
 	window := element == "" || strings.EqualFold(element, in.unit.Form.Name)
@@ -615,7 +614,7 @@ func (x *exec) handlers(when, event, element string, arg any) flow {
 	return flowNext
 }
 
-// settle liczy reguły po przerwanym zdarzeniu, z własnym limitem kroków.
+// settle counts the rules after a stopped event, with its own limit of steps.
 func (in *Instance) settle() {
 	defer func() {
 		if r := recover(); r != nil {
@@ -624,30 +623,30 @@ func (in *Instance) settle() {
 			}
 		}
 	}()
-	// reguła może czytać bazę (pkt 136); poza zdarzeniem jej transakcja kończy się od razu
+	// a rule may read the database (point 136); outside an event its transaction ends at once
 	defer in.end(false)
 	in.allDirty = true
 	(&exec{in: in, unit: in.unit, left: in.m.opts.MaxSteps}).rules()
 }
 
-// rule to jedna reguła okna z tym, od czego zależy.
+// rule is one rule of the window with what it depends on.
 type rule struct {
 	decl     *syntax.RulesDecl
 	stmt     *syntax.AssignStmt
-	target   string   // nazwa kontrolki, którą reguła ustawia, małymi literami
-	reads    []string // nazwy kontrolek, które czyta, małymi literami
-	inputs   []input  // właściwości, które czyta
-	seen     []any    // ich wartości przy ostatnim przeliczeniu
-	database bool     // czyta bazę
-	always   bool     // czyta coś, czego sprawdzenie nie umie nazwać
+	target   string   // name of the control the rule sets, in lower case
+	reads    []string // names of the controls it reads, in lower case
+	inputs   []input  // properties it reads
+	seen     []any    // their values when the rule was last counted
+	database bool     // it reads the database
+	always   bool     // it reads something the check cannot name
 	last     any
 	counted  bool
 }
 
-// input to właściwość kontrolki, którą reguła czyta.
+// input is a property of a control that a rule reads.
 type input struct{ control, property string }
 
-// control wyjmuje nazwę kontrolki z zapisu "[nazwa].właściwość".
+// control takes the name of the control out of the notation "[name].property".
 func controlOf(key string) string {
 	if end := strings.Index(key, "]"); strings.HasPrefix(key, "[") && end > 0 {
 		return key[1:end]
@@ -655,8 +654,8 @@ func controlOf(key string) string {
 	return ""
 }
 
-// order ustawia reguły okna tak, żeby każda liczyła się po tych, których wynik czyta. Sprawdzanie odrzuca
-// zależności w kółko, więc taki porządek istnieje i jeden przebieg wystarcza.
+// order arranges the rules of the window so that each is counted after those whose result it reads. The check rejects
+// circular dependencies, so such an order exists and one pass is enough.
 func (in *Instance) order() []*rule {
 	var all []*rule
 	for _, d := range in.unit.Tree.Decls {
@@ -676,7 +675,7 @@ func (in *Instance) order() []*rule {
 					}
 					r.reads = append(r.reads, name)
 					property := read[strings.Index(read, "].")+2:]
-					// [Pole].Kolumna pola wyboru czyta rekord wskazany w polu, czyli bazę
+					// [Field].Column of a lookup field reads the record the field points to, that is the database
 					if property != "value" && in.lookupTable(name) != nil {
 						r.database, property = true, "value"
 					}
@@ -711,7 +710,7 @@ func (in *Instance) order() []*rule {
 			}
 		}
 		if !progress {
-			// koło, którego sprawdzanie nie widziało: reszta w kolejności zapisu, liczona zawsze
+			// a circle the check did not see: the rest in the order they are written in, always counted
 			for _, r := range all {
 				if !done[r] {
 					r.always = true
@@ -724,7 +723,7 @@ func (in *Instance) order() []*rule {
 	return out
 }
 
-// touch zapisuje, że właściwość kontrolki się zmieniła: reguły, które ją czytają, policzą się od nowa.
+// touch records that a property of a control has changed: the rules that read it are counted again.
 func (in *Instance) touch(control string) {
 	if in.dirty == nil {
 		in.dirty = map[string]bool{}
@@ -732,9 +731,10 @@ func (in *Instance) touch(control string) {
 	in.dirty[strings.ToLower(control)] = true
 }
 
-// rules liczy reguły okna, których wejście mogło się zmienić od poprzedniego przeliczenia: kontrolkę, którą
-// czytają, zmienił użytkownik, blok albo inna reguła; reguła czytająca bazę liczy się też po zapisie do bazy
-// i po powrocie z okna, na które blok czekał. Po otwarciu okna i po fail liczą się wszystkie.
+// rules counts the rules of the window whose input may have changed since they were last counted: a control they read
+// was changed by the user, a block or another rule; a rule that reads the database is also counted after a save to the
+// database and after a return from a window the block waited for. After the window opens and after fail all are
+// counted.
 func (x *exec) rules() {
 	in := x.in
 	if !in.ordered {
@@ -750,8 +750,8 @@ func (x *exec) rules() {
 	}
 	x.scopes = []map[string]*variable{{}}
 	for _, r := range in.ruleOrder {
-		// wejście reguły porównujemy z tym, co widziała ostatnio: zmianę pola przez użytkownika widać
-		// w oknie także wtedy, gdy okno nie przysłało o niej zdarzenia
+		// we compare the input of a rule with what it saw last: a change of a field by the user can be seen in the
+		// window also when the window sent no event about it
 		now := make([]any, len(r.inputs))
 		due := in.allDirty || r.always || !r.counted || r.database && in.dbDirty
 		for i, in2 := range r.inputs {
@@ -764,7 +764,7 @@ func (x *exec) rules() {
 			due = due || i >= len(r.seen) || !reflect.DeepEqual(r.seen[i], v)
 		}
 		r.seen = now
-		// cel ustawiony przez kogoś innego (np. wczytanie rekordu) trzeba ustawić ponownie
+		// a target set by someone else (for example by loading a record) has to be set again
 		touched := r.target != "" && in.dirty[r.target]
 		if !due && !touched {
 			continue
@@ -777,7 +777,7 @@ func (x *exec) rules() {
 		x.pos = r.stmt.Pos
 		x.assign(r.stmt.Target, v)
 		if !changed && !touched && r.target != "" {
-			delete(in.dirty, r.target) // wartość ta sama: reguły dalej nie mają czego liczyć
+			delete(in.dirty, r.target) // the value is the same: the rules further on still have nothing to count
 		}
 	}
 	x.scopes = nil

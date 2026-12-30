@@ -69,15 +69,15 @@ type Token struct {
 	End  int // byte offset just after the token
 }
 
-// keywords to słowa zastrzeżone: nie mogą być nazwą funkcji. Wielkość liter nie ma znaczenia (ADR 0001 pkt 67).
-// Słowa znaczące tylko w jednym miejscu (from, matching, readonly, database, schema, start, by, of) są zwykłymi
-// nazwami i parser rozpoznaje je po tekście.
+// keywords are the reserved words: they cannot be the name of a function. The case of letters does not matter (ADR 0001
+// point 67). Words that have a meaning in one place only (from, matching, readonly, database, schema, start, by, of)
+// are ordinary names, and the parser recognises them by their text.
 var keywords = map[string]bool{
 	"let": true, "if": true, "else": true, "for": true, "in": true, "while": true, "return": true, "fail": true,
 	"function": true, "form": true, "detail": true, "grid": true, "rules": true, "on": true, "before": true,
 	"after": true, "open": true, "close": true, "fill": true, "and": true, "or": true, "not": true, "null": true,
 	"true": true, "false": true, "sql": true, "as": true, "ask": true, "login": true, "logout": true, "log": true,
-	// czynności na danych (ADR 0001 pkt 36)
+	// actions on data (ADR 0001 point 36)
 	"save": true, "delete": true, "new": true, "cancel": true, "first": true, "prior": true, "next": true,
 	"last": true,
 }
@@ -99,7 +99,7 @@ var Actions = []string{"save", "delete", "new", "cancel", "first", "prior", "nex
 // Types lists the type names of the language.
 var Types = []string{"text", "int", "decimal", "bool", "date", "datetime", "file"}
 
-// castTypes to typy, na które cast zamienia wartość w zapytaniu: pliku baza nie zna.
+// castTypes are the types that cast converts a value to in a query: the database does not know file.
 var castTypes = Types[:len(Types)-1]
 
 func isAction(word string) bool {
@@ -113,7 +113,7 @@ func isAction(word string) bool {
 
 func isType(word string) bool { return slices.Contains(Types, word) }
 
-// describe zwraca opis tokenu do komunikatu.
+// describe returns the description of a token for a message.
 func (t Token) describe() string {
 	switch t.Kind {
 	case EOF:

@@ -35,7 +35,8 @@ func write(t *testing.T, files map[string]string) {
 	}
 }
 
-// slogic sam kompiluje plik z bibliotekami programu: jedną z katalogu, drugą z modułu w podanej wersji.
+// slogic itself compiles the file with the libraries of a program: one from a directory, the other from a module in
+// the given version.
 //
 // REQ: LIB-013
 func TestCompile(t *testing.T) {
@@ -46,7 +47,8 @@ func TestCompile(t *testing.T) {
 	}
 	t.Setenv("SLOGIC_SOURCE", source)
 
-	// moduł example.test/remote podaje katalog udający serwer modułów; reszta pochodzi z pamięci podręcznej tej maszyny
+	// the module example.test/remote comes from a directory that acts as a module server; the rest comes from the cache
+	// of this machine
 	out, err := exec.Command("go", "env", "GOMODCACHE").Output()
 	if err != nil {
 		t.Fatal(err)
@@ -104,7 +106,7 @@ func TestCompile(t *testing.T) {
 	if err != nil || set.Library("near") == nil || set.Library("remote").Function("twice") == nil {
 		t.Errorf("describe: %v\n%s", err, described)
 	}
-	// opis wystarcza do sprawdzenia programu bez kompilowania
+	// the description is enough to check the program without compiling
 	if code, text := call(func() int { return command.Check([]string{dir}, nil, set, &stdout, &stderr) }); code != 0 {
 		t.Errorf("check with the description: %d\n%s", code, text)
 	}
@@ -137,7 +139,7 @@ func TestCompile(t *testing.T) {
 		t.Errorf("a line without from: %d\n%s", code, text)
 	}
 
-	// ta sama wersja z inną zawartością nie przechodzi
+	// the same version with other content does not pass
 	write(t, map[string]string{filepath.Join(dir, "app.slogic"): app})
 	publish(remote + "\n// changed\n")
 	t.Setenv("GOMODCACHE", filepath.Join(root, "modcache2"))
@@ -155,7 +157,7 @@ func TestCompile(t *testing.T) {
 	}
 }
 
-// Biblioteka należąca do slogic nie potrzebuje from ani go.sum przy programie; zwykły slrun mówi, jak ją dołączyć.
+// A library that belongs to slogic needs neither from nor a go.sum next to the program; a plain slrun says how to add it.
 //
 // REQ: LIB-015
 func TestIncludedLibrary(t *testing.T) {

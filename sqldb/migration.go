@@ -58,7 +58,7 @@ type Step struct {
 
 const migrationHead = "-- slogic migration: "
 
-// sum skraca tekst do odcisku, który mieści się w wierszu nagłówka
+// sum shortens a text to a fingerprint that fits in the line of a heading
 func sum(text string, n int) string {
 	h := sha256.Sum256([]byte(text))
 	return hex.EncodeToString(h[:])[:n]
@@ -113,13 +113,13 @@ func (d *Difference) Migration(name string) string {
 	return b.String()
 }
 
-// statement to jedno polecenie pliku migracji z rodzajem, który nadał mu komentarz przed nim
+// statement is one statement of a migration file with the kind given to it by the comment before it
 type statement struct {
 	sql, kind string
-	step      string // identyfikator zmiany, pod której nagłówkiem stoi polecenie
+	step      string // the identifier of the change under whose heading the statement stands
 }
 
-// stepHead czyta nagłówek zmiany „change 1/3  id a6717b0  class safe” (bez kresek komentarza)
+// stepHead reads the heading of a change "change 1/3  id a6717b0  class safe" (without the dashes of the comment)
 func stepHead(note string) (id, class string, ok bool) {
 	f := strings.Fields(note)
 	if len(f) != 6 || f[0] != "change" || f[2] != "id" || f[4] != "class" {
@@ -128,11 +128,11 @@ func stepHead(note string) (id, class string, ok bool) {
 	return f[3], f[5], true
 }
 
-// splitMigration tnie tekst na polecenia przy średnikach, które nie stoją w tekście, nazwie ani komentarzu.
-// Komentarz „-- setting” albo „-- check:” przed poleceniem nadaje mu rodzaj; inne komentarze nic nie znaczą.
+// splitMigration cuts the text into statements at the semicolons that do not stand in a text, a name or a comment.
+// A comment "-- setting" or "-- check:" before a statement gives it a kind; other comments mean nothing.
 func splitMigration(text string) []statement {
-	// MySQL czyta w tekście znak po ukośniku dosłownie ('a\'b'); pozostałe silniki nie. Silnik stoi w pierwszym
-	// wierszu pliku: „-- slogic migration: nazwa (mysql), …”.
+	// MySQL reads the character after a backslash in a text literally ('a\'b'); the other engines do not. The engine stands in
+	// the first line of the file: "-- slogic migration: name (mysql), …".
 	head, _, _ := strings.Cut(text, "\n")
 	backslash := strings.Contains(head, "(mysql)")
 	var out []statement
@@ -233,7 +233,7 @@ func ReadMigration(text string) []Step {
 				st.Text = class + " " + note
 				st.Code, _, _ = strings.Cut(note, " ")
 			default:
-				n = 5 // dalej stoją już zakomentowane polecenia
+				n = 5 // from here on there are statements that are already commented out
 				continue
 			}
 			i++
@@ -278,7 +278,8 @@ func Migrate(ctx context.Context, db *sql.DB, s *schema.Schema, engine, text str
 	e, _ := ds.ParseEngine(strings.ToLower(engine))
 	sc := &ddl.Script{Engine: e}
 	stmts := splitMigration(text)
-	// ustawienia połączenia stoją poza transakcją: te przed pierwszym zwykłym poleceniem przed nią, reszta po niej
+	// settings of the connection stand outside the transaction: those before the first ordinary statement before it,
+	// the rest after it
 	first, last := len(stmts), -1
 	for i, st := range stmts {
 		if st.kind != ddl.Pragma {
@@ -289,9 +290,9 @@ func Migrate(ctx context.Context, db *sql.DB, s *schema.Schema, engine, text str
 		}
 	}
 	if last < 0 {
-		return now, nil // sam nagłówek i komentarze: nie ma czego wykonać
+		return now, nil // only a heading and comments: there is nothing to run
 	}
-	from := map[int]statement{} // numer polecenia w skrypcie -> polecenie pliku
+	from := map[int]statement{} // the number of the statement in the script -> the statement of the file
 	for i, st := range stmts {
 		if i == first && e != ds.MySQL {
 			sc.Statements = append(sc.Statements, ddl.Statement{SQL: "BEGIN", Kind: ddl.Begin})

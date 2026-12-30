@@ -49,7 +49,7 @@ func TestSeal(t *testing.T) {
 	if strings.Contains(string(out), "secret") {
 		t.Fatalf("the password is still in the file:\n%s", out)
 	}
-	// reszta pliku zostaje bajt w bajt
+	// the rest of the file stays byte for byte
 	before, after := strings.Split(sample, "\n"), strings.Split(string(out), "\n")
 	if len(before) != len(after) {
 		t.Fatalf("lines: %d, then %d", len(before), len(after))
@@ -72,7 +72,7 @@ func TestSeal(t *testing.T) {
 	if _, err := cfg.Reveal(bytes.Repeat([]byte{8}, KeySize)); err == nil || !strings.Contains(err.Error(), "another machine") {
 		t.Errorf("another key: %v", err)
 	}
-	// drugi raz niczego nie zmienia; plik bez hasła też nie
+	// the second time changes nothing; neither does a file without a password
 	if again, changed, _ := Seal(out, key, bytes.NewReader(nil)); changed || !bytes.Equal(again, out) {
 		t.Error("a sealed file was sealed again")
 	}

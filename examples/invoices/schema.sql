@@ -1,4 +1,4 @@
-/* Baza przykładu „Faktury”. Zapis neutralny wobec silnika; pierwszy wiersz podaje bazę, na której program działa. */
+/* The database of the example „Faktury” (invoices). Notation neutral to the engine; the first line names the database in use. */
 
 schema for sqlite;
 
@@ -38,7 +38,7 @@ create table InvoiceLines (
     VatRate   decimal(5,2)  not null
 );
 
-/* Liczniki numeracji dokumentów: jeden wiersz na serię i rok. */
+/* Counters of document numbers: one row per series and year. */
 create table Counters (
     Series text not null,
     Period int  not null,

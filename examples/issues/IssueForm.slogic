@@ -1,9 +1,9 @@
-// Jedno zgłoszenie. Stan zmieniają przyciski, nie użytkownik wprost: otwarta → w toku → zamknięta.
+// One issue. Buttons change the state, not the user directly: otwarta → w toku → zamknięta (open, in progress, closed).
 
 form [IssueForm] for @Issues as $record;
 
 rules {
-  // Reguły mówią, kiedy coś ma być prawdą; przeliczają się same po każdej zmianie.
+  // Rules say when something is to be true; they are computed again by themselves after every change.
   [DaysLeft]           = if [Status] == "zamknięta" { null } else { daysBetween(today(), [Due]) };
   [Start].visible      = [Status] == "otwarta" and [Number].isSet;
   [CloseIssue].visible = [Status] != "zamknięta" and [Number].isSet;
@@ -20,10 +20,10 @@ before save {
   if [Due].isSet and [Due] < [Reported] {
     fail [Due], "Termin nie może być wcześniejszy niż data zgłoszenia";
   }
-  // Numer nadaje się raz, przy pierwszym zapisie, w tej samej transakcji co zapis zgłoszenia.
+  // The number is given once, at the first save, in the same transaction as the save of the issue.
   if [Number].isEmpty {
     [Number] = Numbering.take("NC", year([Reported]));
-    // Wpis do dziennika debugowania; przy zwykłym uruchomieniu nic nie pokazuje.
+    // An entry in the debugging log; in an ordinary run it shows nothing.
     log "nadany numer {[Number]}, termin {[Due]}";
   }
 }
@@ -36,7 +36,7 @@ on click in [Start] {
   save;
 }
 
-// Zamknięcie wymaga przyczyny i działania; komunikat staje przy polu, którego brakuje.
+// Closing requires a cause and an action; the message stands at the field that is missing.
 on click in [CloseIssue] {
   if [RootCause].isEmpty {
     fail [RootCause], "Zamknięcie wymaga przyczyny źródłowej";

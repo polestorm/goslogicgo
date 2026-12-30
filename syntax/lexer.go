@@ -5,22 +5,22 @@ import (
 	"unicode/utf8"
 )
 
-// lexer dzieli tekst na tokeny. Pracuje na całym pliku albo na wycinku (wstawka w napisie); wtedy base podaje
-// miejsce wycinka w pliku, żeby błędy wskazywały właściwy wiersz i kolumnę.
+// lexer splits a text into tokens. It works on a whole file or on a part of it (an insertion in a text); base then
+// gives the place of the part in the file, so that errors point to the right line and column.
 type lexer struct {
 	src  string
-	off  int // bieżące przesunięcie w src
+	off  int // the current offset in src
 	line int
 	col  int
-	base int // przesunięcie wycinka w pliku
+	base int // the offset of the part in the file
 	errs *errorList
 
-	sqlComments bool // „-- do końca wiersza” jest komentarzem (plik schematu)
-	// W sql( … ) „--” jest zgłaszane jako błąd (pkt 25): sqlDepth to głębokość nawiasów zapytania (0 poza nim),
-	// sqlWord mówi, że poprzedni token to słowo sql.
+	sqlComments bool // "-- to the end of the line" is a comment (a schema file)
+	// In sql( … ) "--" is reported as an error (point 25): sqlDepth is the depth of parentheses of the query (0 outside
+	// it), sqlWord says that the previous token is the word sql.
 	sqlDepth int
 	sqlWord  bool
-	badUTF8  bool // zgłoszono już bajt spoza UTF-8
+	badUTF8  bool // a byte outside UTF-8 has already been reported
 }
 
 func newLexer(src string, start Pos, errs *errorList) *lexer {
@@ -29,7 +29,7 @@ func newLexer(src string, start Pos, errs *errorList) *lexer {
 
 func (l *lexer) pos() Pos { return Pos{Line: l.line, Col: l.col, Offset: l.base + l.off} }
 
-// peek zwraca znak na bieżącym miejscu albo -1 na końcu.
+// peek returns the character at the current place, or -1 at the end.
 func (l *lexer) peek() rune {
 	if l.off >= len(l.src) {
 		return -1
@@ -45,15 +45,15 @@ func (l *lexer) peekAt(n int) byte {
 	return l.src[l.off+n]
 }
 
-// next przesuwa się o jeden znak i pilnuje numeru wiersza i kolumny.
+// next moves by one character and keeps the numbers of the line and the column.
 func (l *lexer) next() rune {
 	if l.off >= len(l.src) {
 		return -1
 	}
 	r, size := utf8.DecodeRuneInString(l.src[l.off:])
 	if r == utf8.RuneError && size == 1 && !l.badUTF8 {
-		// bajt, który nie jest znakiem UTF-8, także w napisie i w komentarzu; jedno zgłoszenie na plik.
-		// Poprawnie zapisany znak U+FFFD ma trzy bajty i tu nie trafia.
+		// a byte that is not a UTF-8 character, also in a text and in a comment; one report for a file. A correctly
+		// written character U+FFFD has three bytes and does not get here.
 		l.badUTF8 = true
 		l.errs.add(l.pos(), ErrBadChar, "the file is not valid UTF-8 here")
 	}
@@ -71,8 +71,8 @@ func isIdentStart(r rune) bool { return r == '_' || unicode.IsLetter(r) }
 func isIdentPart(r rune) bool  { return r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r) }
 func isDigit(r rune) bool      { return r >= '0' && r <= '9' }
 
-// all zwraca wszystkie tokeny wycinka, zakończone tokenem EOF. Znaków, które nie zaczynają żadnego tokenu,
-// nie ma w wyniku: błąd jest zgłoszony raz, a parser czyta dalej, jakby ich nie było.
+// all returns all tokens of the part, ending with an EOF token. Characters that start no token are not in the result:
+// the error is reported once, and the parser reads on as if they were not there.
 func (l *lexer) all() []Token {
 	var toks []Token
 	for {
@@ -87,8 +87,8 @@ func (l *lexer) all() []Token {
 	}
 }
 
-// track pilnuje, czy lexer jest w sql( … ). Średnik i klamra kończą zapytanie także bez nawiasu, tak jak
-// w parserze, żeby niezamknięte zapytanie nie zmieniło czytania reszty pliku.
+// track keeps whether the lexer is in sql( … ). A semicolon and a brace end the query also without the parenthesis, as
+// in the parser, so that an unclosed query does not change how the rest of the file is read.
 func (l *lexer) track(t Token) {
 	word := l.sqlWord
 	l.sqlWord = l.sqlDepth == 0 && t.Kind == Keyword && t.Word == "sql"
@@ -106,7 +106,7 @@ func (l *lexer) track(t Token) {
 	}
 }
 
-// skipSpace pomija odstępy i komentarze. Znak BOM na początku pliku też jest odstępem.
+// skipSpace skips spaces and comments. A BOM at the start of the file is a space too.
 func (l *lexer) skipSpace() {
 	for {
 		r := l.peek()
@@ -114,8 +114,8 @@ func (l *lexer) skipSpace() {
 		case r == ' ' || r == '\t' || r == '\n' || r == '\r' || r == '\uFEFF':
 			l.next()
 		case l.sqlDepth > 0 && r == '-' && l.peekAt(1) == '-':
-			// komentarz SQL w zapytaniu jest pomyłką (pkt 25); bez zgłoszenia byłby odejmowaniem liczby ujemnej.
-			// Reszta wiersza wypada, żeby treść komentarza nie dała następnych błędów.
+			// an SQL comment in a query is a mistake (point 25); without the report it would subtract a negative
+			// number. The rest of the line is dropped, so that the text of the comment does not give more errors.
 			l.errs.add(l.pos(), ErrSQLComment, "-- does not start a comment in sql( … ): write // for a comment, or - - with a space to subtract a negative number")
 			for r := l.peek(); r != '\n' && r != -1; r = l.peek() {
 				l.next()
@@ -147,7 +147,7 @@ func (l *lexer) skipSpace() {
 	}
 }
 
-// scan czyta jeden token. Drugi wynik to false, gdy na tym miejscu stał znak, z którego token nie powstał.
+// scan reads one token. The second result is false when the character at this place gave no token.
 func (l *lexer) scan() (Token, bool) {
 	l.skipSpace()
 	start := l.pos()
@@ -265,28 +265,28 @@ func (l *lexer) scan() (Token, bool) {
 		}
 	}
 	if size := len(l.src[begin:l.off]); r == utf8.RuneError && size == 1 {
-		return Token{}, false // zgłosił to już next
+		return Token{}, false // next has already reported it
 	}
 	l.errs.add(start, ErrBadChar, "unexpected character %q", string(r))
 	return Token{}, false
 }
 
-// scanString czyta napis w cudzysłowach. Napis kończy się w tym samym wierszu. Wstawka { … } może zawierać
-// własne napisy i klamry, więc koniec napisu wyznacza się z ich uwzględnieniem.
+// scanString reads a text in double quotes. A text ends on the same line. An insertion { … } may hold its own texts and
+// braces, so they are taken into account when the end of the text is looked for.
 func (l *lexer) scanString(start Pos) (Token, bool) {
-	l.next() // otwierający cudzysłów
+	l.next() // the opening quote
 	begin := l.off
 	ok := l.skipStringBody()
 	text := l.src[begin:l.off]
 	if ok {
-		l.next() // zamykający cudzysłów
+		l.next() // the closing quote
 	} else {
 		l.errs.add(start, ErrUnterminated, "the text that starts here has no closing quote in this line")
 	}
 	return Token{Kind: String, Text: text, Pos: start, End: l.base + l.off}, true
 }
 
-// skipStringBody staje na zamykającym cudzysłowie i zwraca true albo na końcu wiersza i zwraca false.
+// skipStringBody stops at the closing quote and returns true, or at the end of the line and returns false.
 func (l *lexer) skipStringBody() bool {
 	for {
 		switch l.peek() {
@@ -310,7 +310,7 @@ func (l *lexer) skipStringBody() bool {
 	}
 }
 
-// skipInterpolation pomija wstawkę po jej klamrze otwierającej, razem z klamrą zamykającą.
+// skipInterpolation skips an insertion after its opening brace, together with the closing brace.
 func (l *lexer) skipInterpolation() bool {
 	depth := 1
 	for {
@@ -338,7 +338,7 @@ func (l *lexer) skipInterpolation() bool {
 	}
 }
 
-// scanSQLString czyta napis SQL w apostrofach; apostrof w środku zapisuje się podwójnie.
+// scanSQLString reads an SQL text in single quotes; a single quote inside is written twice.
 func (l *lexer) scanSQLString(start Pos) (Token, bool) {
 	l.next()
 	begin := l.off

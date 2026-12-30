@@ -14,7 +14,7 @@ func dec(t *testing.T, s string) Decimal {
 	return d
 }
 
-// TestDecimal: rachunek dziesiętny jest dokładny, dzielenie ma 10 miejsc, połówka idzie od zera (pkt 113).
+// TestDecimal: decimal arithmetic is exact, a division has 10 places, a half goes away from zero (point 113).
 // REQ: RUN-001
 func TestDecimal(t *testing.T) {
 	for _, c := range []struct{ got, want string }{

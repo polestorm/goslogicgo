@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// TestListenSpare: przy zajętym porcie tryb window bierze następny, a pozostałe tryby zgłaszają błąd.
+// TestListenSpare: when the port is taken, the mode window takes the next one, and the other modes report an error.
 func TestListenSpare(t *testing.T) {
 	taken, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -30,7 +30,7 @@ func TestListenSpare(t *testing.T) {
 	}
 }
 
-// TestInstance: plik instancji liczy się tylko wtedy, gdy zapisany adres odpowiada zapisanym żetonem.
+// TestInstance: the instance file counts only when the saved address answers with the saved token.
 func TestInstance(t *testing.T) {
 	app := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("app")) })
 	server := httptest.NewServer(withInstance(app, "secret"))

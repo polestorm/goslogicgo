@@ -14,8 +14,8 @@ import (
 	"github.com/polestorm/goslogicgo/sformbind"
 )
 
-// sessionCookie to nazwa ciasteczka z identyfikatorem sesji przeglądarki; sessionIdle to czas, po którym sesja
-// bez żądań przepada (osoba loguje się wtedy od nowa).
+// sessionCookie is the name of the cookie with the identifier of the browser session; sessionIdle is the time after
+// which a session without requests is lost (the person then signs in again).
 const (
 	sessionCookie = "slogic-session"
 	sessionIdle   = 12 * time.Hour
@@ -24,8 +24,8 @@ const (
 // Sessions keeps the browser sessions of a program that signs people in (ADR 0001 point 150): every browser has
 // one of its own, known by a cookie. They live in memory, so they end with the process.
 type Sessions struct {
-	// on: program loguje osoby; bez tego wrap przepuszcza żądania bez ciasteczka (program może zacząć logować
-	// po zmianie plików przy -watch)
+	// on: the program signs people in; without it wrap passes requests through with no cookie (a program may start to
+	// sign people in after its files change under -watch)
 	on   atomic.Bool
 	mu   sync.Mutex
 	byID map[string]*browser
@@ -104,7 +104,7 @@ func (s *Sessions) Wrap(app http.Handler) http.Handler {
 		}
 		fresh := b == nil
 		if fresh {
-			for old, o := range s.byID { // porządek przy okazji nowej sesji
+			for old, o := range s.byID { // clean up on the occasion of a new session
 				if now.Sub(o.seen) > sessionIdle {
 					delete(s.byID, old)
 				}
@@ -116,12 +116,12 @@ func (s *Sessions) Wrap(app http.Handler) http.Handler {
 		b.seen = now
 		s.mu.Unlock()
 		if fresh {
-			// żądanie niesie już nowe ciasteczko, żeby aplikacja zobaczyła właściciela od pierwszej strony
+			// the request already carries the new cookie, so that the application sees the owner from the first page
 			others := r.Cookies()
 			r = r.Clone(r.Context())
 			r.Header.Del("Cookie")
 			r.AddCookie(&http.Cookie{Name: s.name, Value: id})
-			for _, c := range others { // cudze ciasteczka zostają, nasze nieznane znika
+			for _, c := range others { // cookies of others stay, an unknown one of ours disappears
 				if c.Name != s.name {
 					r.AddCookie(c)
 				}
@@ -132,15 +132,15 @@ func (s *Sessions) Wrap(app http.Handler) http.Handler {
 	})
 }
 
-// rotating wymienia identyfikator sesji w odpowiedzi na żądanie, w którym osoba się zalogowała albo
-// wylogowała: nagłówki odpowiedzi jeszcze nie wyszły, więc ciasteczko da się ustawić.
+// rotating replaces the identifier of the session in the answer to the request in which a person signed in or
+// out: the headers of the answer have not gone out yet, so the cookie can be set.
 type rotating struct {
 	http.ResponseWriter
 	s    *Sessions
 	id   string
 	b    *browser
 	done bool
-	// secure: żądanie przyszło po HTTPS, więc nowe ciasteczko też ma wracać tylko po HTTPS
+	// secure: the request came over HTTPS, so the new cookie must also come back only over HTTPS
 	secure bool
 }
 
@@ -170,7 +170,7 @@ func (w *rotating) Write(p []byte) (int, error) {
 	return w.ResponseWriter.Write(p)
 }
 
-// Flush i Unwrap: strumienie zdarzeń aplikacji potrzebują prawdziwego zapisu pod spodem.
+// Flush and Unwrap: the event streams of the application need the real writer underneath.
 func (w *rotating) Flush() {
 	w.rotate()
 	if f, ok := w.ResponseWriter.(http.Flusher); ok {
@@ -184,10 +184,10 @@ func (s *Sessions) setCookie(w http.ResponseWriter, id string, secure bool) {
 	http.SetCookie(w, &http.Cookie{Name: s.name, Value: id, Path: s.path, HttpOnly: true, Secure: secure, SameSite: http.SameSiteLaxMode})
 }
 
-// secure mówi, czy przeglądarka rozmawia po HTTPS: wprost albo przez serwer pośredniczący, który zapisał to
-// w nagłówku X-Forwarded-Proto. Ciasteczko sesji dostaje wtedy znacznik Secure i nie wyjdzie zwykłym HTTP.
-// Po zwykłym HTTP (program na własnej maszynie) znacznika nie ma, bo przeglądarka nie odesłałaby ciasteczka.
-// Kto dopisze nagłówek sam, szkodzi tylko sobie: jego przeglądarka nie odda ciasteczka po HTTP.
+// secure says whether the browser talks over HTTPS: directly or through a proxy server that wrote it in the header
+// X-Forwarded-Proto. The session cookie then gets the mark Secure and will not go out over plain HTTP.
+// Over plain HTTP (a program on one's own machine) there is no mark, because the browser would not send the cookie
+// back. Whoever adds the header themselves harms only themselves: their browser will not give the cookie over HTTP.
 func secure(r *http.Request) bool {
 	return r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https")
 }
@@ -195,7 +195,7 @@ func secure(r *http.Request) bool {
 func newSessionID() string {
 	var raw [16]byte
 	if _, err := rand.Read(raw[:]); err != nil {
-		panic(err) // bez losowości nie ma bezpiecznej sesji
+		panic(err) // without randomness there is no safe session
 	}
 	return hex.EncodeToString(raw[:])
 }

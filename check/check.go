@@ -244,7 +244,8 @@ func Load(dir fs.FS, opts Options) (*Loaded, []Problem, error) {
 	for _, name := range fileNames {
 		errs := p.errs[name]
 		sort.SliceStable(errs, func(i, j int) bool { return errs[i].Pos.Offset < errs[j].Pos.Offset })
-		// parser mógł dojść do limitu sam; jego uwagę o tym zastępuje wspólna, po błędach ze wszystkich przejść
+		// the parser may have reached the limit itself; its note about that is replaced by a common one, after the
+		// errors of all passes
 		found := len(errs)
 		errs = slices.DeleteFunc(errs, func(e *syntax.Error) bool { return e.Code == syntax.ErrTooManyErrors })
 		if len(errs) >= max && (len(errs) > max || len(errs) < found) {
@@ -290,7 +291,7 @@ func Load(dir fs.FS, opts Options) (*Loaded, []Problem, error) {
 		loaded.Units = append(loaded.Units, u)
 	}
 	if windows != 1 {
-		loaded.Start = "" // przy kilku oknach okno startowe nazywa app.slogic (pkt 102)
+		loaded.Start = "" // with several windows app.slogic names the start window (point 102)
 	}
 	for _, f := range p.order {
 		for _, d := range f.tree.Decls {
@@ -323,7 +324,7 @@ type sourceFile struct {
 	funcs map[string]*syntax.FuncDecl
 }
 
-// form zwraca wiersz form pliku okna albo nil.
+// form returns the form line of a window file, or nil.
 func (f *sourceFile) form() *syntax.FormDecl {
 	for _, d := range f.tree.Decls {
 		if form, ok := d.(*syntax.FormDecl); ok {
@@ -336,29 +337,29 @@ func (f *sourceFile) form() *syntax.FormDecl {
 type program struct {
 	dir     fs.FS
 	max     int
-	windows map[string]string      // nazwa okna małymi literami → plik .sform.xml
-	files   map[string]*sourceFile // nazwa pliku bez rozszerzenia, małymi literami
+	windows map[string]string      // name of the window in lower case → .sform.xml file
+	files   map[string]*sourceFile // name of the file without its extension, in lower case
 	order   []*sourceFile
 	errs    map[string][]*syntax.Error
-	warns   map[string][]*syntax.Error // ostrzeżenia; nie liczą się do limitu błędów
+	warns   map[string][]*syntax.Error // warnings; they do not count towards the limit of errors
 
-	forms       map[string]*form.Form // nazwa okna małymi literami; nil, gdy formularzy nie czytamy
-	available   *library.Set          // biblioteki, z którymi zbudowano narzędzie
-	libraries   []*library.Entry      // biblioteki z app.slogic, które narzędzie ma
-	declared    map[string]bool       // nazwy z wierszy library, małymi literami, także nieznane
+	forms       map[string]*form.Form // name of the window in lower case; nil when we do not read forms
+	available   *library.Set          // the libraries the tool was built with
+	libraries   []*library.Entry      // the libraries of app.slogic that the tool has
+	declared    map[string]bool       // names from library lines, in lower case, also unknown ones
 	schema      *schema.Schema
-	schemaBad   bool                             // plik schematu ma błędy: tabelom może brakować tego, co w nim zapisano
-	effectOf    map[*syntax.FuncDecl]effect      // skutki funkcji (pkt 133)
-	results     map[string]typ                   // okno małymi literami → typ wyniku
-	userKeyDone bool                             // userKey już policzony albo właśnie liczony
-	userKeyType typ                              // typ klucza zalogowanej osoby (pkt 150)
-	hasDatabase bool                             // app.slogic ma wiersz database
-	connection  *connection.Config               // plik połączenia bez błędów
-	columns     map[*syntax.SelectQuery][]Column // typy kolumn wyniku każdego select (pkt 138)
-	rules       map[*syntax.AssignStmt]Rule      // zależności reguł okien
+	schemaBad   bool                             // the schema file has errors: the tables may lack something written in it
+	effectOf    map[*syntax.FuncDecl]effect      // effects of functions (point 133)
+	results     map[string]typ                   // window in lower case → type of the result
+	userKeyDone bool                             // userKey already worked out, or being worked out now
+	userKeyType typ                              // type of the key of the person signed in (point 150)
+	hasDatabase bool                             // app.slogic has a database line
+	connection  *connection.Config               // the connection file without errors
+	columns     map[*syntax.SelectQuery][]Column // types of the result columns of every select (point 138)
+	rules       map[*syntax.AssignStmt]Rule      // what the rules of the windows depend on
 }
 
-// warn zapisuje ostrzeżenie; to samo zgłasza raz.
+// warn records a warning; it reports the same thing once.
 func (p *program) warn(file string, pos syntax.Pos, code, format string, args ...any) {
 	if p.warns == nil {
 		p.warns = map[string][]*syntax.Error{}
@@ -372,7 +373,7 @@ func (p *program) warn(file string, pos syntax.Pos, code, format string, args ..
 	p.warns[file] = append(p.warns[file], &syntax.Error{Code: code, Msg: msg, Pos: pos})
 }
 
-// spelling ostrzega, gdy nazwa jest napisana inaczej niż w deklaracji (ADR 0001 pkt 67).
+// spelling warns when a name is written differently than in its declaration (ADR 0001 point 67).
 func (p *program) spelling(file string, used syntax.Name, declared, mark string) {
 	if used.Text != declared && strings.EqualFold(used.Text, declared) {
 		p.warn(file, used.Pos, WarnSpelling, "written %s%s, the name is %s%s", mark, used.Text, mark, declared)
@@ -386,7 +387,8 @@ func (p *program) report(file string, pos syntax.Pos, code, format string, args 
 // Languages are the languages a program can name in app.slogic; the first one is that of a program that names none.
 var Languages = []string{"en", "pl"}
 
-// readApp czyta app.slogic: bazę ze schematem i okno startowe, i pilnuje reguł z ADR 0001 pkt 102.
+// readApp reads app.slogic: the database with the schema and the start window, and keeps the rules of ADR 0001 point
+// 102.
 func (p *program) readApp() {
 	app := p.files["app"]
 	hasStart, hasProgram, hasRunMode, hasLanguage, hasLogin, hasBinary := false, false, false, false, false, false
@@ -398,7 +400,7 @@ func (p *program) readApp() {
 			case *syntax.StartDecl:
 				hasStart = true
 			case *syntax.ProgramDecl:
-				// nazwa i wersja to stałe teksty: program nie ma jeszcze danych, z których mógłby je złożyć
+				// the name and the version are constant texts: the program does not yet have data to compose them from
 				for _, text := range []*syntax.StringLit{d.Name, d.Version} {
 					if text != nil && literal(text) == "" {
 						p.report(app.name, text.Pos, ErrProgramName, "the name and the version of a program are plain texts, not empty and without {…}")
@@ -440,7 +442,7 @@ func (p *program) readApp() {
 				hasLogin = true
 			case *syntax.DatabaseDecl:
 				if p.hasDatabase {
-					// drugi schemat po cichu zastępowałby pierwszy
+					// a second schema would silently replace the first
 					p.report(app.name, d.Pos, ErrDatabaseTwice, "the program file names the database once")
 					continue
 				}
@@ -460,7 +462,7 @@ func (p *program) readApp() {
 		}
 	}
 	if app != nil {
-		// okno logowania nie może być oknem startowym: po zalogowaniu program zaczyna od startowego
+		// the login window cannot be the start window: after signing in the program begins with the start window
 		var start, login *syntax.Name
 		for _, d := range app.tree.Decls {
 			switch d := d.(type) {
@@ -484,7 +486,7 @@ func (p *program) readApp() {
 	}
 }
 
-// readLibrary dołącza do programu bibliotekę z wiersza library …; (ADR 0001 pkt 176).
+// readLibrary adds to the program the library from a line library …; (ADR 0001 point 176).
 func (p *program) readLibrary(app string, d *syntax.LibraryDecl) {
 	key := strings.ToLower(d.Name.Text)
 	if p.declared[key] {
@@ -508,7 +510,7 @@ func (p *program) readLibrary(app string, d *syntax.LibraryDecl) {
 	sort.Slice(p.libraries, func(i, j int) bool { return p.libraries[i].Name < p.libraries[j].Name })
 }
 
-// library oddaje bibliotekę, którą program nazwał w app.slogic, albo nil.
+// library gives the library that the program named in app.slogic, or nil.
 func (p *program) library(name string) *library.Entry {
 	for _, l := range p.libraries {
 		if strings.EqualFold(l.Name, name) {
@@ -518,7 +520,7 @@ func (p *program) library(name string) *library.Entry {
 	return nil
 }
 
-// libraryFunction oddaje funkcję biblioteki, którą woła wyrażenie, albo nil.
+// libraryFunction gives the library function that the expression calls, or nil.
 func (p *program) libraryFunction(x *syntax.CallExpr) *library.Signature {
 	if x.File == nil {
 		return nil
@@ -529,9 +531,10 @@ func (p *program) libraryFunction(x *syntax.CallExpr) *library.Signature {
 	return nil
 }
 
-// readConnection czyta plik połączenia i pilnuje, że to samo nie stoi w dwóch miejscach (ADR 0001 pkt 159):
-// program na SQLite nazywa plik bazy w app.slogic i pliku połączenia nie ma, program na serwerze odwrotnie.
-// Braku pliku połączenia tu nie zgłaszamy: plik należy do maszyny i nie wędruje z programem.
+// readConnection reads the connection file and makes sure that the same thing does not stand in two places (ADR 0001
+// point 159): a program on SQLite names the database file in app.slogic and has no connection file, a program on a
+// server the other way round. A missing connection file is not reported here: the file belongs to the machine and does
+// not travel with the program.
 func (p *program) readConnection(app string, d *syntax.DatabaseDecl, s *schema.Schema) {
 	src, err := fs.ReadFile(p.dir, connection.File)
 	if err != nil {
@@ -560,7 +563,7 @@ func (p *program) readConnection(app string, d *syntax.DatabaseDecl, s *schema.S
 	}
 }
 
-// literal zwraca tekst napisu bez wstawek albo pusty tekst.
+// literal returns the text of a string without insertions, or an empty text.
 func literal(s *syntax.StringLit) string {
 	if s == nil || len(s.Parts) != 1 || s.Parts[0].Expr != nil {
 		return ""
@@ -568,10 +571,10 @@ func literal(s *syntax.StringLit) string {
 	return s.Parts[0].Text
 }
 
-// codeFunctions to funkcje wbudowane dostępne w kodzie: lista zapytań bez funkcji zbiorczych i bez zapisów
-// istniejących tylko w SQL (docs/spec.md, rozdział 14).
+// codeFunctions are the built-in functions available in code: the list for queries without the aggregate functions and
+// without the notations that exist only in SQL (docs/spec.md, chapter 14).
 func codeFunction(name string) (syntax.SQLFunction, bool) {
-	// skróty istnieją tylko w kodzie: baza nie liczy ich tak samo na każdym silniku
+	// hashes exist only in code: the database does not compute them the same way on every engine
 	switch name {
 	case "sha256", "md5", "passwordhash":
 		return syntax.SQLFunction{MinArgs: 1, MaxArgs: 1}, true

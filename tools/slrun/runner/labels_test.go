@@ -17,7 +17,7 @@ import (
 	"github.com/polestorm/goslogicgo/tools/slrun/program"
 )
 
-// labels to zestaw z biblioteką przykładu w podanej wersji.
+// labels is a set with the library of the example in the given version.
 func labels(t *testing.T, version string) *library.Set {
 	t.Helper()
 	l := label.Library
@@ -29,7 +29,7 @@ func labels(t *testing.T, version string) *library.Set {
 	return set
 }
 
-// Paczka programu z biblioteką rusza tylko w slrun z tą samą wersją biblioteki.
+// The package of a program with a library starts only in an slrun with the same version of the library.
 //
 // REQ: LIB-008
 func TestPackageWithLibrary(t *testing.T) {
@@ -74,7 +74,7 @@ func TestPackageWithLibrary(t *testing.T) {
 	if err := start(src, labels(t, "v1.1.0")); err != nil {
 		t.Errorf("a directory that is not a package: %v", err)
 	}
-	// budowanie programu, który już nie używa bibliotek, zabiera stary spis
+	// building a program that no longer uses libraries removes the old list
 	hello := filepath.Join(t.TempDir(), "labels")
 	if err := os.CopyFS(hello, os.DirFS(filepath.Join("..", "..", "..", "examples", "hello"))); err != nil {
 		t.Fatal(err)
@@ -87,7 +87,7 @@ func TestPackageWithLibrary(t *testing.T) {
 	}
 }
 
-// Własny slrun aplikacji (../labels) sprawdza i pakuje program z biblioteką, której zwykły nie ma.
+// The application's own slrun (../labels) checks and packs a program with a library that the plain one does not have.
 //
 // REQ: LIB-009
 func TestOwnRunner(t *testing.T) {
@@ -106,7 +106,7 @@ func TestOwnRunner(t *testing.T) {
 	if out, err := exec.Command(built["labels"], "build", "-o", filepath.Join(bin, "pack"), src).CombinedOutput(); err != nil || !strings.Contains(string(out), deploy.LibrariesFile) {
 		t.Errorf("build: %v\n%s", err, out)
 	}
-	// edytor, który zniknął: wejście jest puste, więc program podaje adres i się kończy
+	// an editor that disappeared: the input is empty, so the program gives its address and ends
 	if out, err := exec.Command(built["labels"], "embed", src).Output(); err != nil || !strings.HasPrefix(string(out), `{"type":"ready"`) {
 		t.Errorf("embed: %v\n%s", err, out)
 	}

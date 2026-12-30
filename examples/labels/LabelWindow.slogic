@@ -1,13 +1,13 @@
-// Funkcje biblioteki woła się jak funkcje pliku wspólnego: nazwa biblioteki, kropka, nazwa funkcji.
+// Functions of a library are called like functions of a shared file: the name of the library, a dot, the name of the function.
 
 form [LabelWindow];
 
 rules {
-  // fits przyjmuje także puste pole
+  // fits also accepts an empty field
   [Draw].enabled = label.fits([Number]);
 }
 
-// Plik to wartość jak każda inna: ma nazwę i rozmiar, stoi w zmiennej i w podglądzie.
+// A file is a value like any other: it has a name and a size, and stands in a variable and in a preview.
 on click in [Draw] {
   let $label = label.draw([Number]);
   show($label);

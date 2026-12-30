@@ -2,10 +2,10 @@
 // a slogic schema file. The script is read by gosqldiffgo (package sqlread); this package turns the result into
 // slogic terms. Data (insert), views and everything else outside the tables are skipped.
 //
-// Pakiet bierze z odczytanego schematu tyle, ile mieści schemat slogic (sześć typów, klucz główny, klucz obcy
-// z jednej kolumny, unique, default, auto, proste warunki check, indeksy na kolumnach), a o wszystkim, co
-// pominął albo zmienił, mówi w Notes. Uwagi tego pakietu nie mają numeru wiersza: model gosqldiffgo ich nie
-// niesie; wiersz mają tylko uwagi samego czytnika.
+// The package takes from the schema it read as much as a slogic schema holds (six types, the primary key, a foreign key
+// of one column, unique, default, auto, simple check conditions, indexes on columns). It says in Notes everything it
+// skipped or changed. The remarks of this package have no line number: the model of gosqldiffgo does not carry them;
+// only the remarks of the reader itself have a line.
 package sqlimport
 
 import (
@@ -31,18 +31,18 @@ type Note struct {
 
 // Column is one column in slogic terms.
 type Column struct {
-	Name     string // nazwa w schemacie slogic
-	Source   string // nazwa w skrypcie
+	Name     string // the name in the slogic schema
+	Source   string // the name in the script
 	Type     string // text, varchar(n), int, decimal(p,s), bool, date, datetime
 	NotNull  bool
 	Unique   bool
 	Auto     bool
-	Default  string // gotowy zapis po słowie default; pusty, gdy brak
-	RefTable string // nazwa tabeli w skrypcie
+	Default  string // the ready notation after the word default; empty when there is none
+	RefTable string // the name of the table in the script
 	RefCol   string
 	OnDelete string
 	line     int
-	integer  bool // typ zapisany dokładnie jako INTEGER (SQLite: klucz taki nadaje baza)
+	integer  bool // the type written exactly as INTEGER (SQLite: the database gives such a key)
 	serial   bool
 }
 
@@ -51,14 +51,14 @@ type Table struct {
 	Name    string
 	Source  string
 	Columns []*Column
-	Key     []string   // nazwy kolumn klucza głównego (ze skryptu)
-	Unique  [][]string // unique z kilku kolumn
-	Checks  []string   // gotowy zapis: [constraint Nazwa] check ( … )
+	Key     []string   // the names of the columns of the primary key (from the script)
+	Unique  [][]string // unique of several columns
+	Checks  []string   // the ready notation: [constraint Name] check ( … )
 	line    int
 	checks  []rawCheck
 }
 
-// rawCheck to check ze skryptu: nazwa po constraint i tokeny warunku.
+// rawCheck is a check from the script: the name after constraint and the tokens of the condition.
 type rawCheck struct {
 	name string
 	cond []token
@@ -68,23 +68,23 @@ type rawCheck struct {
 // Index is an index written with create index (or key inside a MySQL table).
 type Index struct {
 	Name    string
-	Table   string   // nazwa tabeli w skrypcie
-	Columns []string // nazwy kolumn w skrypcie
+	Table   string   // the name of the table in the script
+	Columns []string // the names of the columns in the script
 	Unique  bool
 	line    int
 }
 
 // Result is what a script gave.
 type Result struct {
-	Dialect string // rozpoznany albo podany smak SQL
+	Dialect string // the dialect of SQL, recognised or given
 	Tables  []*Table
 	Indexes []*Index
 	Notes   []Note
-	Inserts int // pominięte polecenia insert
+	Inserts int // the insert statements that were skipped
 }
 
 type token struct {
-	kind byte // 'w' słowo, 'q' nazwa w cudzysłowie, 's' napis, 'n' liczba, 'p' znak
+	kind byte // 'w' a word, 'q' a name in quotes, 's' a string, 'n' a number, 'p' a character
 	text string
 	line int
 }
@@ -94,7 +94,7 @@ func (t token) is(word string) bool { return t.kind == 'w' && strings.EqualFold(
 // Detect guesses the flavour of a script from what only one engine writes; "" when nothing tells.
 func Detect(src []byte) string { return string(sqlread.Detect(src)) }
 
-// scan dzieli skrypt na polecenia zakończone średnikiem. Komentarze i polecenia klienta (\c, DELIMITER) znikają.
+// scan splits the script into statements ended with a semicolon. Comments and client commands (\c, DELIMITER) disappear.
 func scan(src string, dialect string) [][]token {
 	var out [][]token
 	var cur []token
@@ -113,7 +113,7 @@ func scan(src string, dialect string) [][]token {
 			i++
 			continue
 		case c == '\\' && startOfLine, startOfLine && len(cur) == 0 && hasFoldPrefix(src[i:], "delimiter "):
-			// polecenie klienta psql albo mysql: do końca wiersza
+			// a command of the psql or mysql client: up to the end of the line
 			for i < len(src) && src[i] != '\n' {
 				i++
 			}
@@ -166,7 +166,7 @@ func scan(src string, dialect string) [][]token {
 			if c == '[' {
 				closing = ']'
 			}
-			// podwojony znak zamykający jest częścią nazwy: "a""b" to nazwa a"b
+			// the closing character doubled is a part of the name: "a""b" is the name a"b
 			var name strings.Builder
 			end := -1
 			for j := i + 1; j < len(src) && src[j] != '\n'; j++ {
@@ -197,7 +197,7 @@ func scan(src string, dialect string) [][]token {
 				stop = i + len(tag) + end + len(tag)
 				emit('s', src[i+len(tag):i+len(tag)+end], at)
 			} else {
-				emit('p', "$", at) // niedomknięty napis: znak, którego warunek nie przyjmie, zamiast pustego tekstu
+				emit('p', "$", at) // a string that is not closed: a character the condition will not accept, instead of an empty text
 			}
 			line += strings.Count(src[i:stop], "\n")
 			i = stop
@@ -258,8 +258,8 @@ func (r *reader) note(line int, table, column, format string, args ...any) {
 	r.res.Notes = append(r.res.Notes, Note{line, table, column, fmt.Sprintf(format, args...)})
 }
 
-// column szuka kolumny po nazwie ze skryptu. Nazwy porównuje ta sama reguła co w czytniku skryptu (wielkość liter
-// nie liczy się tylko w ASCII), więc dwie kolumny, które czytnik uznał za różne, nie mylą się ze sobą.
+// column looks for a column by its name in the script. Names are compared by the same rule as in the reader of the script
+// (upper and lower case are the same only in ASCII), so two columns the reader took for different ones are not mixed up.
 func (t *Table) column(source string) *Column {
 	for _, c := range t.Columns {
 		if ds.SameName(c.Source, source) {
@@ -269,7 +269,7 @@ func (t *Table) column(source string) *Column {
 	return nil
 }
 
-// find szuka tabeli po nazwie ze skryptu, tak samo jak column
+// find looks for a table by its name in the script, the same way as column
 func find(tables []*Table, source string) *Table {
 	for _, t := range tables {
 		if ds.SameName(t.Source, source) {
@@ -279,11 +279,11 @@ func find(tables []*Table, source string) *Table {
 	return nil
 }
 
-// maxSize to największa liczba w nawiasie typu, jaką czyta plik schematu
+// maxSize is the largest number in the brackets of a type that the schema file reads
 const maxSize = 1000000
 
-// decimalType oddaje typ schematu, który mieści liczby kolumny o tej precyzji i skali. Bazy pozwalają na skalę
-// ujemną (numeric(5,-2)) i większą od precyzji (numeric(2,4)), plik schematu nie.
+// decimalType returns the type of the schema that holds the numbers of a column with this precision and scale. Databases
+// allow a negative scale (numeric(5,-2)) and one larger than the precision (numeric(2,4)), the schema file does not.
 func decimalType(precision, scale int) string {
 	if precision < 1 || precision > maxSize || scale > maxSize || scale < -maxSize {
 		return "decimal(18,4)"
@@ -298,8 +298,8 @@ func decimalType(precision, scale int) string {
 	return fmt.Sprintf("decimal(%d,%d)", precision, scale)
 }
 
-// typeWords: słowa, z których może składać się nazwa typu po pierwszym.
-// mapType ustawia typ slogic; false znaczy, że kolumny nie da się przenieść.
+// typeWords: the words that the name of a type can consist of after the first one.
+// mapType sets the slogic type; false means that the column cannot be carried over.
 func (r *reader) mapType(t *Table, c *Column, typ string, size []int) bool {
 	base := strings.TrimSpace(strings.NewReplacer(" unsigned", "", " signed", "", " zerofill", "").Replace(typ))
 	note := func(format string, args ...any) { r.note(c.line, t.Source, c.Source, format, args...) }

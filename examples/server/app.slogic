@@ -1,6 +1,6 @@
-// Program „Kartoteka na serwerze”: ta sama kartoteka co w przykładzie cards, ale na serwerze PostgreSQL.
-// Wiersz database nie nazywa bazy: wskazuje ją plik connection.ini, który należy do maszyny i nie wędruje
-// z programem. Wzór pliku: connection.example.ini.
+// The program „Kartoteka na serwerze” (card file on a server): the same card file as in the example cards, but on a
+// PostgreSQL server. The line database does not name the database: the file connection.ini does. That file belongs to the
+// machine and does not travel with the program. A sample of the file: connection.example.ini.
 
 program "Kartoteka na serwerze" version "0.1";
 language pl;

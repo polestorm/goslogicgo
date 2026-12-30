@@ -1,5 +1,5 @@
-// Program „Sklep”: jedna baza, trzy okna.
-// Dla SQLite wystarcza ścieżka; adres i hasło bazy na serwerze daje konfiguracja programu, nie skrypt.
+// The program „Sklep” (shop): one database, three windows. For SQLite a path is enough; the address and the password
+// of a database on a server come from the configuration of the program, not from the script.
 
 program "Sklep" version "0.1";
 language pl;

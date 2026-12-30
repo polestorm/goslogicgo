@@ -1,4 +1,4 @@
-/* Baza przykładu „Kontrahenci”: jedna tabela. */
+/* The database of the example „Kontrahenci” (customers): one table. */
 
 schema for sqlite;
 

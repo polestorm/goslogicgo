@@ -12,7 +12,7 @@ import (
 	"github.com/polestorm/goslogicgo/syntax"
 )
 
-// builtin liczy funkcję wbudowaną. Pusty argument daje pusty wynik, poza coalesce i nullif.
+// builtin computes a built-in function. An empty argument gives an empty result, except for coalesce and nullif.
 func (x *exec) builtin(e *syntax.CallExpr, args []any) any {
 	name := strings.ToLower(e.Name.Text)
 	arg := func(i int) any {
@@ -41,7 +41,7 @@ func (x *exec) builtin(e *syntax.CallExpr, args []any) any {
 		y, m, d := x.in.m.opts.Today().Date()
 		return time.Date(y, m, d, 0, 0, 0, 0, time.UTC)
 	case "passwordverify":
-		// odpowiedź jest zawsze tak albo nie: puste hasło i pusty zapis nie pasują do niczego
+		// the answer is always yes or no: an empty password and an empty hash match nothing
 		password, _ := arg(0).(string)
 		stored, _ := arg(1).(string)
 		if password == "" || stored == "" {
@@ -83,7 +83,7 @@ func (x *exec) builtin(e *syntax.CallExpr, args []any) any {
 	case "trim":
 		return strings.TrimSpace(str(0))
 	case "passwordhash":
-		// puste hasło nie ma zapisu: pusta wartość daje pustą
+		// an empty password has no hash: an empty value gives an empty one
 		if str(0) == "" {
 			return nil
 		}
@@ -101,11 +101,11 @@ func (x *exec) builtin(e *syntax.CallExpr, args []any) any {
 		}
 		return out
 	case "md5":
-		// skrót MD5 tekstu w UTF-8, 32 małe cyfry szesnastkowe (RFC 1321); tylko do czytania starych baz
+		// the MD5 hash of a text in UTF-8, 32 lower-case hexadecimal digits (RFC 1321); only for reading old databases
 		sum := md5.Sum([]byte(str(0)))
 		return hex.EncodeToString(sum[:])
 	case "sha256":
-		// skrót SHA-256 tekstu w UTF-8, 64 małe cyfry szesnastkowe (FIPS 180-4)
+		// the SHA-256 hash of a text in UTF-8, 64 lower-case hexadecimal digits (FIPS 180-4)
 		sum := sha256.Sum256([]byte(str(0)))
 		return hex.EncodeToString(sum[:])
 	case "length":
@@ -159,11 +159,11 @@ func (x *exec) builtin(e *syntax.CallExpr, args []any) any {
 			x.fail(ErrOverflow, "the result of div does not fit a whole number")
 		}
 		if name == "div" {
-			return a / b // ku zeru, jak w silnikach baz
+			return a / b // towards zero, as in database engines
 		}
 		return a % b
 	case "date":
-		// data z roku, miesiąca i dnia; dzień, którego nie ma w kalendarzu, to błąd, nie przesunięcie
+		// a date from a year, a month and a day; a day that is not in the calendar is an error, not a shift
 		y, mo, d := whole(0), whole(1), whole(2)
 		if y < 1 || y > 9999 || mo < 1 || mo > 12 || d < 1 || d > 31 {
 			x.fail(ErrOverflow, "there is no date %d-%d-%d", y, mo, d)
@@ -174,7 +174,7 @@ func (x *exec) builtin(e *syntax.CallExpr, args []any) any {
 		}
 		return out
 	case "weekday":
-		// ISO 8601: 1 to poniedziałek, 7 to niedziela
+		// ISO 8601: 1 is Monday, 7 is Sunday
 		return int64((int(day(0).Weekday())+6)%7 + 1)
 	case "year":
 		return int64(day(0).Year())
@@ -211,7 +211,7 @@ func (x *exec) builtin(e *syntax.CallExpr, args []any) any {
 	return nil
 }
 
-// addMonths przesuwa datę o miesiące; gdy miesiąc docelowy jest krótszy, daje jego ostatni dzień (pkt 120).
+// addMonths moves a date by months; when the target month is shorter, it gives its last day (point 120).
 func addMonths(t time.Time, months int) time.Time {
 	y, m, d := t.Date()
 	h, min, s := t.Clock()

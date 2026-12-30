@@ -67,7 +67,7 @@ func (t *typeCheck) expr(x syntax.Expr) typ {
 	case *syntax.SQLExpr:
 		t.sqlValues(x)
 		if x.Verb != "" && x.Verb != "select" {
-			t.written = true // także jako wartość: let $n = sql(delete …)
+			t.written = true // also as a value: let $n = sql(delete …)
 		}
 		if sel, ok := x.Query.(*syntax.SelectQuery); ok {
 			cols, open := t.selectColumns(sel)
@@ -139,12 +139,12 @@ func (t *typeCheck) expr(x syntax.Expr) typ {
 		}
 		return typ{}
 	case *syntax.ParenExpr:
-		return t.expr(x.X) // nawias nie zmienia tego, czym jest wyrażenie: zapytanie w nawiasie to dalej wiersze
+		return t.expr(x.X) // parentheses do not change what an expression is: a query in parentheses is still rows
 	}
 	return typ{}
 }
 
-// join: wspólny typ dwóch zgodnych wartości.
+// join: the common type of two compatible values.
 func join(a, b typ) typ {
 	a.ctl, b.ctl = nil, nil
 	switch {
@@ -202,7 +202,7 @@ func (t *typeCheck) binary(x *syntax.BinaryExpr) typ {
 		if !a.loose() && !a.numeric() || !b.loose() && !b.numeric() {
 			return mismatch(hint)
 		}
-		return typ{k: kDecimal} // pkt 112
+		return typ{k: kDecimal} // point 112
 	case "+", "-", "*":
 		switch {
 		case a.loose() && b.loose():
@@ -245,7 +245,7 @@ func (t *typeCheck) hasProperty(ref *syntax.FormRef, m *syntax.MemberExpr) bool 
 	return m.Name.Quoted || m.Origin != "" || languageWords[word] || form.Has(k.Attributes, word) || k.Rows && k.Value
 }
 
-// member: typ słowa po kropce (ADR 0001 pkt 131).
+// member: the type of the word after a dot (ADR 0001 point 131).
 func (t *typeCheck) member(m *syntax.MemberExpr) typ {
 	x := t.expr(m.X)
 	if _, isQuery := unparen(m.X).(*syntax.SQLExpr); isQuery {
@@ -334,7 +334,8 @@ func (t *typeCheck) member(m *syntax.MemberExpr) typ {
 			if k.Rows && k.Value {
 				return t.lookupColumn(x, m)
 			}
-			// słowo po [Kontrolka] sprawdził już etap nazw; po zmiennej, która wskazuje kontrolkę, nikt
+			// the word after [Control] was already checked by the name stage; after a variable that points to a
+			// control, by nobody
 			if _, direct := m.X.(*syntax.FormRef); !direct {
 				t.report(m.Name.Pos, ErrUnknownProperty, "[%s] (%s) has no %s", x.ctl.Name, x.ctl.Kind, m.Name.Text)
 			}
@@ -382,7 +383,7 @@ func (t *typeCheck) member(m *syntax.MemberExpr) typ {
 	case kText, kInt, kDecimal, kNumber, kBool, kDate, kDateTime:
 		if x.ctl != nil && t.c.form != nil {
 			if k, known := t.c.form.Kind(x.ctl.Kind); !known || k.Rows && k.Value {
-				return t.lookupColumn(x, m) // kolumny ma tylko rekord wskazany przez pole wyboru
+				return t.lookupColumn(x, m) // only the record a lookup field points to has columns
 			}
 		}
 		t.report(m.Name.Pos, ErrTypeMismatch, "%s has no %s", x, m.Name.Text)
@@ -428,8 +429,8 @@ func (t *typeCheck) hasRows(ctl *form.Control) bool {
 	return !known || k.Rows
 }
 
-// lookupColumn: kolumna rekordu, na który wskazuje pole wyboru; tabelę daje klucz obcy (pkt 117),
-// a bez niego atrybut source.
+// lookupColumn: a column of the record a lookup field points to; the table comes from the foreign key (point 117), and
+// without one from the attribute source.
 func (t *typeCheck) lookupColumn(x typ, m *syntax.MemberExpr) typ {
 	if t.c.p.schema == nil {
 		return typ{}
@@ -451,7 +452,7 @@ func (t *typeCheck) lookupColumn(x typ, m *syntax.MemberExpr) typ {
 	return typ{}
 }
 
-// open sprawdza blok as $w { … } przy open i new.
+// open checks the block as $w { … } of open and new.
 func (t *typeCheck) open(window syntax.Name, args []syntax.Expr, as *syntax.Name, body *syntax.Block) {
 	for _, a := range args {
 		t.value(a)
@@ -465,7 +466,7 @@ func (t *typeCheck) open(window syntax.Name, args []syntax.Expr, as *syntax.Name
 	t.pop()
 }
 
-// wait: wyrażenie czeka na zamknięcie okna; po zmianie danych w tym samym uruchomieniu to błąd (pkt 133).
+// wait: the expression waits for a window to close; after a change of data in the same run it is an error (point 133).
 func (t *typeCheck) wait(pos syntax.Pos, window syntax.Name) {
 	if !t.written || t.silent || t.waited[pos] {
 		return
@@ -475,8 +476,8 @@ func (t *typeCheck) wait(pos syntax.Pos, window syntax.Name) {
 		"the block has changed data and now waits for window %s; open the window before changing data", window.Text)
 }
 
-// asks: wyrażenie czeka na odpowiedź użytkownika; po zmianie danych to ten sam błąd co czekanie na okno,
-// bo transakcja nie może stać otwarta, kiedy człowiek się zastanawia (pkt 133 i 146).
+// asks: the expression waits for the user's answer; after a change of data it is the same error as waiting for a
+// window, because a transaction must not stay open while a person is thinking (points 133 and 146).
 func (t *typeCheck) asks(pos syntax.Pos) {
 	if !t.written || t.silent || t.waited[pos] {
 		return
@@ -486,7 +487,7 @@ func (t *typeCheck) asks(pos syntax.Pos) {
 		"the block has changed data and now waits for an answer; ask before changing data")
 }
 
-// builtinResult: typ wyniku funkcji wbudowanej i sprawdzenie jej argumentów.
+// builtinResult: the type of the result of a built-in function, and the check of its arguments.
 func (t *typeCheck) builtin(x *syntax.CallExpr, args []typ) typ {
 	arg := func(i int) typ {
 		if i < len(args) {
@@ -530,8 +531,9 @@ func (t *typeCheck) builtin(x *syntax.CallExpr, args []typ) typ {
 		}
 		return typ{k: kInt}
 	case "div", "mod":
-		// tylko liczby całkowite (pkt 175): ułamek każdy silnik bazy zamienia inaczej, więc zamianę pisze autor
-		// pole liczbowe formularza może być całkowite; czy jest, sprawdza maszyna przy liczeniu
+		// only whole numbers (point 175): every database engine converts a fraction differently, so the author writes
+		// the conversion
+		// a number field of the form may be whole; whether it is, the machine checks when it computes
 		whole := func(v typ) bool { return number(v) && v.k != kDecimal }
 		need(0, "a whole number (round(…) makes one of a decimal)", whole)
 		need(1, "a whole number (round(…) makes one of a decimal)", whole)
@@ -558,7 +560,7 @@ func (t *typeCheck) builtin(x *syntax.CallExpr, args []typ) typ {
 		need(1, "a date", day)
 		return typ{k: kInt}
 	case "coalesce", "nullif":
-		// coalesce bierze dwie wartości albo więcej; każda następna ma pasować do poprzednich
+		// coalesce takes two values or more; every next one has to fit the previous ones
 		if len(args) < 2 {
 			return typ{}
 		}
@@ -624,7 +626,7 @@ func (t *typeCheck) call(x *syntax.CallExpr) typ {
 	return t.named(*fn.Result)
 }
 
-// sqlValues sprawdza wartości skryptu użyte w zapytaniu: zmienne muszą istnieć.
+// sqlValues checks the values of the script used in a query: the variables must exist.
 func (t *typeCheck) sqlValues(x *syntax.SQLExpr) {
 	if x == nil {
 		return
@@ -638,7 +640,7 @@ func (t *typeCheck) sqlValues(x *syntax.SQLExpr) {
 	t.sqlRules(x.Query)
 }
 
-// sourcesOf: tabele zapytania pod nazwami, pod którymi zapytanie je widzi.
+// sourcesOf: the tables of a query under the names the query sees them by.
 func (t *typeCheck) sourcesOf(q *syntax.SelectQuery) []sqlSource {
 	var sources []sqlSource
 	add := func(src syntax.TableSource) {
@@ -657,8 +659,8 @@ func (t *typeCheck) sourcesOf(q *syntax.SelectQuery) []sqlSource {
 	return sources
 }
 
-// sqlRules sprawdza typy argumentów tam, gdzie silniki baz rozumieją je różnie (pkt 175), w każdym miejscu
-// zapytania: div i mod biorą liczby całkowite, a cast na bool liczbę albo wartość logiczną.
+// sqlRules checks the types of arguments where the database engines understand them differently (point 175), in every
+// place of a query: div and mod take whole numbers, and cast to bool takes a number or a boolean value.
 func (t *typeCheck) sqlRules(query syntax.Query) {
 	if t.quiet || t.silent || query == nil || t.ruled[query] {
 		return
@@ -683,7 +685,7 @@ func (t *typeCheck) sqlRules(query syntax.Query) {
 		switch n := n.(type) {
 		case *syntax.SQLCall:
 			if n.Func == "coalesce" || n.Func == "nullif" {
-				// wartości jednego typu, jak w skrypcie: liczba obok tekstu daje na każdym silniku co innego
+				// values of one type, as in the script: a number next to a text gives something else on every engine
 				var out typ
 				for i, a := range n.Args {
 					v := t.sqlNode(sources, a)
@@ -705,7 +707,7 @@ func (t *typeCheck) sqlRules(query syntax.Query) {
 			}
 		case *syntax.SQLCast:
 			if castTypes[strings.ToLower(n.Type.Text)] == "bool" {
-				// tekst każdy silnik czytał inaczej
+				// every engine read a text differently
 				if from := t.sqlNode(sources, n.X); !from.loose() && !from.numeric() && from.k != kBool {
 					t.report(n.Type.Pos, ErrTypeMismatch, "cast as bool takes a number, and this is %s; compare the value instead, as in Name = 'yes'", from)
 				}
@@ -746,7 +748,7 @@ func (t *typeCheck) sqlRules(query syntax.Query) {
 	}
 }
 
-// writtenValues: wartość wpisywana przez insert i update musi pasować do typu kolumny.
+// writtenValues: a value written by insert and update has to fit the type of the column.
 func (t *typeCheck) writtenValues(q syntax.Query) {
 	var table *schema.Table
 	var sources []sqlSource
@@ -757,7 +759,7 @@ func (t *typeCheck) writtenValues(q syntax.Query) {
 		}
 		to, from := schemaType(c.Type), t.sqlNode(sources, value)
 		if lit, ok := value.(*syntax.SQLLiteral); ok && lit.Kind == "text" && (to.k == kDate || to.k == kDateTime) {
-			return // data zapisana jako tekst: sprawdzi ją baza
+			return // a date written as a text: the database will check it
 		}
 		if from.loose() || from.k == kNull || from.k == kNone {
 			return
@@ -783,7 +785,7 @@ func (t *typeCheck) writtenValues(q syntax.Query) {
 	}
 }
 
-// selectColumns: nazwy i typy kolumn wyniku zapytania; open, gdy lista może być niepełna.
+// selectColumns: the names and types of the result columns of a query; open when the list may be incomplete.
 func (t *typeCheck) selectColumns(q *syntax.SelectQuery) ([]column, bool) {
 	sources := t.sourcesOf(q)
 	node := func(n syntax.SQLNode) typ { return t.sqlNode(sources, n) }
@@ -828,7 +830,7 @@ func (t *typeCheck) selectColumns(q *syntax.SelectQuery) ([]column, bool) {
 	return cols, open
 }
 
-// schemaKind: typ kolumny wyniku jako typ schematu; fałsz, gdy sprawdzenie go nie zna.
+// schemaKind: the type of a result column as a type of the schema; false when the check does not know it.
 func schemaKind(v typ) (schema.Kind, bool) {
 	switch v.k {
 	case kText:
@@ -852,13 +854,13 @@ var castTypes = map[string]string{
 	"bool": "bool", "boolean": "bool", "date": "date", "datetime": "datetime", "timestamp": "datetime",
 }
 
-// sqlSource: tabela zapytania pod nazwą, pod którą zapytanie ją widzi.
+// sqlSource: a table of the query under the name the query sees it by.
 type sqlSource struct {
 	name  string
 	table *schema.Table
 }
 
-// sqlNode: typ wyrażenia wewnątrz zapytania; nieznany, gdy nie da się go ustalić na pewno.
+// sqlNode: the type of an expression inside a query; unknown when it cannot be told for certain.
 func (t *typeCheck) sqlNode(sources []sqlSource, n syntax.SQLNode) typ {
 	node := func(n syntax.SQLNode) typ { return t.sqlNode(sources, n) }
 	switch n := n.(type) {

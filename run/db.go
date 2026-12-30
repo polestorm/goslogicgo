@@ -47,10 +47,10 @@ type Tx interface {
 	Rollback() error
 }
 
-// row to wiersz z bazy: wynik zapytania, rekord z @Tabela(…) albo wiersz siatki.
+// row is a row from the database: the result of a query, a record from @Table(…) or a row of a grid.
 type row struct {
-	names []string       // kolumny w kolejności wyniku
-	vals  map[string]any // nazwa małymi literami → wartość
+	names []string       // columns in the order of the result
+	vals  map[string]any // name in lower case → value
 }
 
 func (r *row) get(name string) (any, bool) {
@@ -58,7 +58,7 @@ func (r *row) get(name string) (any, bool) {
 	return v, ok
 }
 
-// tx zwraca transakcję zdarzenia, otwierając ją przy pierwszym użyciu.
+// tx returns the transaction of the event and opens it at first use.
 func (x *exec) tx() Tx {
 	if x.in.tx != nil {
 		return x.in.tx
@@ -75,7 +75,7 @@ func (x *exec) tx() Tx {
 	return tx
 }
 
-// end kończy transakcję zdarzenia.
+// end ends the transaction of the event.
 func (in *Instance) end(commit bool) error {
 	if in.tx == nil {
 		return nil
@@ -88,7 +88,7 @@ func (in *Instance) end(commit bool) error {
 	return tx.Rollback()
 }
 
-// toDB zamienia wartość maszyny na wartość dla sterownika.
+// toDB turns a value of the machine into a value for the driver.
 func (m *Machine) toDB(v any) any {
 	switch v := v.(type) {
 	case Decimal:
@@ -96,8 +96,8 @@ func (m *Machine) toDB(v any) any {
 			return n
 		}
 		if m.dialect != sqltext.SQLite {
-			// serwer czyta liczbę z tekstu dokładnie; liczba zmiennoprzecinkowa gubi cyfry po kilkunastej
-			// (pkt 113, 175). SQLite i tak przechowuje takie liczby binarnie.
+			// a server reads a number from a text exactly; a floating-point number loses digits after the first dozen
+			// or so (points 113, 175). SQLite stores such numbers in binary anyway.
 			return v.String()
 		}
 		f, _ := strconv.ParseFloat(v.String(), 64)
@@ -114,20 +114,20 @@ func (m *Machine) toDB(v any) any {
 	case control:
 		return v.name
 	case library.File:
-		// sprawdzanie tego nie przepuszcza; tu trafia tylko wartość o typie nieznanym przed uruchomieniem
+		// the check does not let this through; only a value whose type is not known before the run gets here
 		panic(stopped{&Error{Code: ErrNotSupported, Msg: "a file cannot go into a query"}})
 	}
 	return v
 }
 
-// badValue zatrzymuje zdarzenie: baza oddała wartość, której nie da się przeczytać jako typ kolumny. Bez tego
-// program liczyłby dalej z zerem zamiast z tym, co jest w bazie.
+// badValue stops the event: the database gave a value that cannot be read as the type of the column. Without this the
+// program would go on computing with zero instead of what is in the database.
 func badValue(v any, want string) {
 	panic(stopped{&Error{Code: ErrDatabase, Msg: fmt.Sprintf("the database returned %q, which is not %s", fmt.Sprint(v), want)}})
 }
 
-// fromDB zamienia wartość sterownika na wartość maszyny; kind to typ kolumny, gdy jest znany. Wartość, która
-// nie jest liczbą w kolumnie liczbowej, zatrzymuje zdarzenie (badValue).
+// fromDB turns a value of the driver into a value of the machine; kind is the type of the column when it is known. A
+// value that is not a number in a number column stops the event (badValue).
 func fromDB(v any, kind schema.Kind, known bool) any {
 	if b, ok := v.([]byte); ok {
 		v = string(b)
@@ -158,7 +158,7 @@ func fromDB(v any, kind schema.Kind, known bool) any {
 		case string:
 			n, err := strconv.ParseInt(strings.TrimSpace(v), 10, 64)
 			if err != nil {
-				// liczba całkowita zapisana z ułamkiem zerowym ("3.00") jest dalej liczbą całkowitą
+				// a whole number written with a zero fraction ("3.00") is still a whole number
 				d, parsed := ParseDecimal(strings.TrimSpace(v))
 				whole, ok := d.Int64()
 				if !parsed || !ok {
@@ -219,10 +219,10 @@ func fromDB(v any, kind schema.Kind, known bool) any {
 	return v
 }
 
-// params liczy wartości parametrów zapytania.
-// render pisze zapytanie dla bazy i liczy jego parametry. Liczba dziesiętna z ułamkiem idzie do MySQL
-// i PostgreSQL jako tekst (pkt 175); gdzie nie trafia wprost do kolumny, zapytanie dostaje przy niej rzutowanie
-// na liczbę, bo dwa takie parametry porównane ze sobą porównałyby się jak teksty.
+// params computes the values of the parameters of a query.
+// render writes a query for the database and computes its parameters. A decimal number with a fraction goes to MySQL
+// and PostgreSQL as a text (point 175); where it does not go straight into a column, the query gets a cast to a number
+// next to it, because two such parameters compared with each other would compare as texts.
 func (x *exec) render(q syntax.Query) (string, []any, error) {
 	m := x.in.m
 	text, err := sqltext.Render(q, m.dialect, m.prog.Schema)
@@ -247,7 +247,7 @@ func (x *exec) render(q syntax.Query) (string, []any, error) {
 	return text.SQL, args, nil
 }
 
-// params liczy parametry zapytania; decimal mówi, które z nich niosą liczbę dziesiętną.
+// params computes the parameters of a query; decimal says which of them carry a decimal number.
 func (x *exec) params(text sqltext.Text) (args []any, decimal []bool) {
 	args, decimal = make([]any, len(text.Params)), make([]bool, len(text.Params))
 	for i, p := range text.Params {
@@ -256,7 +256,7 @@ func (x *exec) params(text sqltext.Text) (args []any, decimal []bool) {
 			v := x.eval(p.Expr)
 			switch {
 			case v == nil && p.EmptyText:
-				v = "" // pusty tekst w kolumnie not null idzie do bazy jako '', tak jak przy save (pkt 135)
+				v = "" // an empty text in a not null column goes to the database as '', the same as with save (point 135)
 			case v == nil && !p.Stored:
 				v = x.emptyField(p.Expr)
 			}
@@ -284,8 +284,8 @@ func (x *exec) params(text sqltext.Text) (args []any, decimal []bool) {
 	return args, decimal
 }
 
-// emptyField: puste pole tekstowe wchodzi do zapytania jako pusty tekst, a puste pole zaznaczenia jako fałsz
-// (pkt 135); każda inna pusta wartość zostaje pusta.
+// emptyField: an empty text field goes into a query as an empty text, and an empty check box as false (point 135); any
+// other empty value stays empty.
 func (x *exec) emptyField(e syntax.Expr) any {
 	for {
 		p, ok := e.(*syntax.ParenExpr)
@@ -312,7 +312,7 @@ func (x *exec) emptyField(e syntax.Expr) any {
 	return nil
 }
 
-// kinds: typy kolumn wyniku select, tam gdzie wynikają ze schematu.
+// kinds: the types of the result columns of a select, where they follow from the schema.
 func (m *Machine) kinds(q *syntax.SelectQuery) map[string]schema.Kind {
 	out := map[string]schema.Kind{}
 	s := m.prog.Schema
@@ -367,7 +367,7 @@ func (m *Machine) kinds(q *syntax.SelectQuery) map[string]schema.Kind {
 				}
 			}
 			if !ok {
-				// wartość wyliczona: typ mówi cast, round daje liczbę dziesiętną, count całkowitą
+				// a computed value: cast tells the type, round gives a decimal number, count a whole one
 				if item.Alias == nil {
 					continue
 				}
@@ -396,7 +396,7 @@ func (m *Machine) kinds(q *syntax.SelectQuery) map[string]schema.Kind {
 			}
 		}
 	}
-	// typy policzone przez sprawdzenie programu mają pierwszeństwo: znają także kolumny wyliczane (pkt 138)
+	// the types worked out by the check of the program come first: they also know computed columns (point 138)
 	for _, c := range m.prog.Columns[q] {
 		if c.Known && c.Name != "" {
 			out[strings.ToLower(c.Name)] = c.Kind
@@ -408,7 +408,7 @@ func (m *Machine) kinds(q *syntax.SelectQuery) map[string]schema.Kind {
 var castKinds = map[string]schema.Kind{"text": schema.Text, "int": schema.Int, "decimal": schema.Decimal,
 	"bool": schema.Bool, "date": schema.Date, "datetime": schema.DateTime}
 
-// selectRows wykonuje select i oddaje wiersze z wartościami maszyny.
+// selectRows runs a select and gives rows with values of the machine.
 func (x *exec) selectRows(q *syntax.SelectQuery) []*row {
 	query, args, err := x.render(q)
 	if err != nil {
@@ -442,8 +442,8 @@ func (x *exec) queryRows(sql string, args []any, kinds map[string]schema.Kind) [
 	return out
 }
 
-// sql liczy wyrażenie sql( … ) użyte jako wartość: jedna kolumna daje wartość, kilka daje wiersz; zapytanie
-// zmieniające dane nie daje nic.
+// sql computes the expression sql( … ) used as a value: one column gives a value, several give a row; a query that
+// changes data gives nothing.
 func (x *exec) sql(e *syntax.SQLExpr) any {
 	x.pos = e.Pos
 	switch q := e.Query.(type) {
@@ -454,7 +454,7 @@ func (x *exec) sql(e *syntax.SQLExpr) any {
 		}
 		if len(rows[0].names) == 1 {
 			v := rows[0].vals[strings.ToLower(rows[0].names[0])]
-			// wartość wyliczona bez nazwy: typ zna sprawdzenie programu (pkt 138)
+			// a computed value without a name: the check of the program knows the type (point 138)
 			if cols := x.in.m.prog.Columns[q]; len(cols) == 1 && cols[0].Known && cols[0].Name == "" {
 				if d, isDecimal := v.(Decimal); isDecimal {
 					v = d.String()
@@ -489,7 +489,7 @@ func (x *exec) sql(e *syntax.SQLExpr) any {
 	return nil
 }
 
-// quote zapisuje nazwę w cudzysłowie silnika.
+// quote writes a name in the quotes of the engine.
 func (m *Machine) quote(name string) string {
 	if m.dialect == sqltext.MySQL {
 		return "`" + strings.ReplaceAll(name, "`", "``") + "`"
@@ -497,7 +497,7 @@ func (m *Machine) quote(name string) string {
 	return `"` + strings.ReplaceAll(name, `"`, `""`) + `"`
 }
 
-// hole: znak parametru o numerze n (od 1).
+// hole: the mark of parameter number n (from 1).
 func (m *Machine) hole(n int) string {
 	if m.dialect == sqltext.PostgreSQL {
 		return "$" + strconv.Itoa(n)
@@ -505,7 +505,7 @@ func (m *Machine) hole(n int) string {
 	return "?"
 }
 
-// tableKinds: typy kolumn tabeli.
+// tableKinds: the types of the columns of a table.
 func tableKinds(t *schema.Table) map[string]schema.Kind {
 	out := map[string]schema.Kind{}
 	for _, c := range t.Columns {
@@ -514,10 +514,10 @@ func tableKinds(t *schema.Table) map[string]schema.Kind {
 	return out
 }
 
-// byKey czyta jeden wiersz tabeli po kluczu głównym; nil, gdy go nie ma.
-// insertText pisze polecenie wstawiające nowy wiersz, dla rekordu okna i dla wiersza siatki tak samo (pkt 175):
-// pusta wartość zostawia kolumnę bazie, która wstawi wartość domyślną, numer albo NULL; pusty tekst w kolumnie
-// not null bez wartości domyślnej idzie jako ” (spec, rozdz. 12).
+// byKey reads one row of a table by its primary key; nil when there is none.
+// insertText writes the statement that inserts a new row, the same for the record of the window and for a row of a grid
+// (point 175): an empty value leaves the column to the database, which puts in the default value, a number or NULL; an
+// empty text in a not null column without a default value goes as an empty text (spec, chapter 12).
 func (m *Machine) insertText(t *schema.Table, get func(c *schema.Column) any) (string, []any) {
 	var cols, holes []string
 	var args []any
@@ -539,7 +539,7 @@ func (m *Machine) insertText(t *schema.Table, get func(c *schema.Column) any) (s
 	return "INSERT INTO " + m.quote(t.Name.Text) + " (" + strings.Join(cols, ", ") + ") VALUES (" + strings.Join(holes, ", ") + ")", args
 }
 
-// formatTime zapisuje datę; godzinę dopisuje tylko wtedy, gdy nie jest północą.
+// formatTime writes a date; it adds the time only when it is not midnight.
 func formatTime(v time.Time) string {
 	if h, m, s := v.Clock(); h == 0 && m == 0 && s == 0 {
 		return v.Format("2006-01-02")
@@ -547,8 +547,8 @@ func formatTime(v time.Time) string {
 	return v.Format("2006-01-02 15:04:05")
 }
 
-// keyWhere pisze warunek „klucz główny równy key” i jego parametry; from to liczba parametrów, które
-// polecenie ma już przed nim.
+// keyWhere writes the condition "the primary key equals key" and its parameters; from is the number of parameters the
+// statement already has before it.
 func (m *Machine) keyWhere(t *schema.Table, key []any, from int) (string, []any) {
 	var b strings.Builder
 	args := make([]any, 0, len(t.PrimaryKey))
@@ -566,7 +566,7 @@ func (m *Machine) keyWhere(t *schema.Table, key []any, from int) (string, []any)
 	return b.String(), args
 }
 
-// key: wartości klucza głównego tabeli t w tym wierszu.
+// key: the values of the primary key of the table t in this row.
 func (r *row) key(t *schema.Table) []any {
 	key := make([]any, len(t.PrimaryKey))
 	for i, c := range t.PrimaryKey {
@@ -577,8 +577,8 @@ func (r *row) key(t *schema.Table) []any {
 
 func (x *exec) byKey(t *schema.Table, key []any) *row { return x.byKeyLocked(t, key, false) }
 
-// byKeyLocked czyta wiersz po kluczu; z lock wiersz zostaje zablokowany do końca transakcji tam, gdzie silnik
-// to umie (SQLite i tak puszcza zapisy po kolei).
+// byKeyLocked reads a row by its key; with lock the row stays locked to the end of the transaction where the engine can
+// do it (SQLite lets writes through one after another anyway).
 func (x *exec) byKeyLocked(t *schema.Table, key []any, lock bool) *row {
 	if len(key) != len(t.PrimaryKey) {
 		x.fail(ErrInternal, "table %s has a key of %d columns, and %d values were given", t.Name.Text, len(t.PrimaryKey), len(key))
@@ -596,10 +596,10 @@ func (x *exec) byKeyLocked(t *schema.Table, key []any, lock bool) *row {
 	return rows[0]
 }
 
-// insert wstawia wiersz i oddaje klucz nadany przez bazę albo 0. PostgreSQL nie podaje klucza ostatniego
-// wiersza, więc tam pytamy o niego w samym poleceniu (returning).
-// newKey: klucz, który baza nadała nowemu wierszowi. Zero znaczy, że baza go nie podała; taki wiersz zostałby
-// w oknie „nowym” i następny zapis dopisałby go drugi raz, więc zdarzenie się zatrzymuje.
+// insert inserts a row and gives the key set by the database, or 0. PostgreSQL does not tell the key of the last row,
+// so there we ask for it in the statement itself (returning).
+// newKey: the key the database gave to a new row. Zero means that the database did not give one; such a row would stay
+// "new" in the window and the next save would add it a second time, so the event stops.
 func (x *exec) newKey(id int64) int64 {
 	if id == 0 {
 		x.fail(ErrDatabase, "the database gave no key for the new row")

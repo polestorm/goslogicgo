@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form name="CustomerForm" caption="Klient">
-  <!-- Pasek aplikacji bez zamykania: okno rekordu zamyka się własnymi przyciskami. -->
+  <!-- The application bar without closing: a record window is closed with its own buttons. -->
   <appbar>
     <user/>
     <themes/>
@@ -16,6 +16,6 @@
     <button name="Delete" caption="Usuń" type="delete" confirm="Usunąć klienta?"/>
     <button name="Cancel" caption="Anuluj" cancel="true"/>
   </buttons>
-  <!-- Dziennik debugowania: widać go tylko po uruchomieniu z -debug. -->
+  <!-- The debugging log: visible only after a start with -debug. -->
   <debug lines="8"/>
 </form>

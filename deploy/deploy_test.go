@@ -52,7 +52,7 @@ func TestPlanFiles(t *testing.T) {
 		t.Errorf("a package without a system: %+v", pkg)
 	}
 
-	// błąd w pliku, który jedzie, zatrzymuje pakiet; błąd w pliku, który zostaje, nie istnieje dla odbiorcy
+	// an error in a file that travels stops the package; an error in a file that stays does not exist for the recipient
 	_, problems, err = Plan(files(map[string]string{"Broken.slogic": "function ( {"}), Options{})
 	if code(err) != CodeProgram || len(problems) == 0 {
 		t.Fatalf("a program with errors: %v, %d problems", err, len(problems))
@@ -108,7 +108,7 @@ func TestPlanConnection(t *testing.T) {
 	if pkg.NeedsConnection || string(pkg.Connection) != string(client) {
 		t.Errorf("a server program with a connection file: %+v", pkg)
 	}
-	// także wtedy, gdy autor nie ma u siebie żadnego pliku połączenia
+	// also when the author has no connection file of their own
 	delete(server, "connection.ini")
 	if _, _, err := Plan(files(server), Options{Connection: client}); err != nil {
 		t.Errorf("no connection file at the author's: %v", err)
@@ -120,7 +120,7 @@ func TestPlanConnection(t *testing.T) {
 	if _, _, err := Plan(files(server), Options{Connection: []byte("[connection]\nuser = a\npass = sealed:1:AAAA\nbase = b\n")}); code(err) != CodeSealed {
 		t.Errorf("a sealed password: %v", err)
 	}
-	// program z bazą w pliku nie przyjmuje pliku połączenia: pakiet nie przeszedłby sprawdzenia u odbiorcy
+	// a program with its database in a file does not accept a connection file: the package would not pass the check at the recipient
 	local := map[string]string{
 		"app.slogic": "program \"Notes\" version \"2\";\ndatabase \"notes.db\" schema \"schema.sql\";\n",
 		"schema.sql": "schema for sqlite;\ncreate table Note (\n  Id integer primary key auto,\n  Text text not null\n);\n",

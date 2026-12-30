@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form name="HolidaysWindow" caption="Kalendarz świąt" width="full">
-  <!-- Pasek aplikacji: nazwa programu, wybór stylu i zamknięcie. -->
+  <!-- The application bar: the name of the program, the choice of the style and closing. -->
   <appbar>
     <user/>
     <themes/>
@@ -25,6 +25,6 @@
       <button name="Count" caption="Policz"/>
     </row>
   </group>
-  <!-- Dziennik debugowania: widać go tylko po uruchomieniu z -debug. -->
+  <!-- The debugging log: visible only after a start with -debug. -->
   <debug lines="8"/>
 </form>

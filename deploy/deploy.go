@@ -145,7 +145,7 @@ func Plan(dir fs.FS, opts Options) (*Package, []check.Problem, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	// program taki, jakim zobaczy go odbiorca: tylko pliki, które jadą, i plik połączenia z opcji
+	// the program as the recipient will see it: only the files that travel, and the connection file from the options
 	view := packed{FS: dir, conn: opts.Connection}
 	for _, e := range entries {
 		name := e.Name()
@@ -184,8 +184,8 @@ func Plan(dir fs.FS, opts Options) (*Package, []check.Problem, error) {
 	return p, problems, nil
 }
 
-// packed pokazuje katalog programu tak, jak będzie wyglądał w pakiecie: bez plików, które zostają, i z plikiem
-// połączenia z opcji zamiast pliku autora.
+// packed shows the directory of the program as it will look in the package: without the files that stay, and with the
+// connection file from the options instead of the author's file.
 type packed struct {
 	fs.FS
 	conn []byte
@@ -203,7 +203,7 @@ func (v packed) Open(name string) (fs.File, error) {
 		return nil, &fs.PathError{Op: "open", Path: name, Err: fs.ErrNotExist}
 	}
 	if name == connection.File {
-		return nil, &fs.PathError{Op: "open", Path: name, Err: fs.ErrInvalid} // czytany przez ReadFile
+		return nil, &fs.PathError{Op: "open", Path: name, Err: fs.ErrInvalid} // read by ReadFile
 	}
 	return v.FS.Open(name)
 }
@@ -239,7 +239,7 @@ func (v packed) ReadDir(name string) ([]fs.DirEntry, error) {
 	return out, nil
 }
 
-// connEntry to wpis katalogu dla pliku połączenia, którego w źródłach nie ma.
+// connEntry is the directory entry for a connection file that is not in the source.
 type connEntry struct{}
 
 func (connEntry) Name() string               { return connection.File }

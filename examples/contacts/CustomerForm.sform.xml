@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form name="CustomerForm" caption="Kontrahent">
-  <!-- Pasek aplikacji bez zamykania: okno rekordu zamyka się własnymi przyciskami. -->
+  <!-- The application bar without closing: a record window is closed with its own buttons. -->
   <appbar>
     <user/>
     <themes/>
@@ -17,7 +17,7 @@
   </row>
   <check name="Active" caption="Aktywny"/>
   <edit name="Notes" caption="Uwagi" lines="3"/>
-  <!-- Przejście do innego kontrahenta: czynności first, prior, next i last chodzą po tabeli w kolejności klucza. -->
+  <!-- Moving to another customer: the actions first, prior, next and last walk through the table in the order of the key. -->
   <row>
     <button name="First" caption="Pierwszy" type="first"/>
     <button name="Prior" caption="Poprzedni" type="prior"/>
@@ -29,6 +29,6 @@
     <button name="Delete" caption="Usuń" type="delete" confirm="Usunąć kontrahenta?"/>
     <button name="Cancel" caption="Anuluj" cancel="true"/>
   </buttons>
-  <!-- Dziennik debugowania: widać go tylko po uruchomieniu z -debug. -->
+  <!-- The debugging log: visible only after a start with -debug. -->
   <debug lines="8"/>
 </form>

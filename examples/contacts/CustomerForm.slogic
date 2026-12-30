@@ -1,5 +1,5 @@
-// Okno jednego kontrahenta. Wiersz form wiąże je z tabelą: pola o nazwach kolumn wypełniają się same,
-// a przycisk type="save" zapisuje rekord.
+// The window of one customer. The line form binds it to a table: fields named like columns fill themselves in,
+// and a button with type="save" saves the record.
 
 form [CustomerForm] for @Customers as $record;
 
@@ -16,7 +16,7 @@ before save {
   if [Discount] > 100 {
     fail [Discount], "Rabat nie może przekraczać 100%";
   }
-  // Ta sama nazwa u innego kontrahenta: komunikat przy polu zamiast błędu bazy.
+  // The same name at another customer: a message at the field instead of a database error.
   let $same = sql(select count(*) from Customers where Name = [Name] and Id != coalesce($record.Id, 0));
   if $same > 0 {
     fail [Name], "Jest już kontrahent o tej nazwie";

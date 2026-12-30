@@ -59,7 +59,7 @@ func (w *Watcher[T]) Check() bool {
 	}
 	h, err := w.build()
 	w.mu.Lock()
-	w.stamp = now // także po błędzie: te same pliki nie są budowane w kółko
+	w.stamp = now // also after an error: the same files are not built over and over
 	if err == nil {
 		w.current = h
 	}
@@ -90,7 +90,7 @@ func (w *Watcher[T]) Run(interval time.Duration) {
 // of one it no longer needs. Stop may be called more than once.
 func (w *Watcher[T]) Stop() { w.stopOnce.Do(func() { close(w.stopped) }) }
 
-// stamp opisuje pliki programu: nazwa, rozmiar i czas zmiany każdego skryptu, formularza i pliku SQL.
+// stamp describes the files of the program: the name, the size and the time of change of every script, form and SQL file.
 func stamp(dir fs.FS) string {
 	entries, err := fs.ReadDir(dir, ".")
 	if err != nil {
