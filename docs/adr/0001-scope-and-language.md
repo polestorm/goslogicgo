@@ -2642,3 +2642,5 @@ that the array changes. The rules, accepted with it:
 
 Rejected: `$days[] = "śr"` (`[]` already means the type), `$days.add("śr")` (values have no methods) and `$days = append($days, "śr")`
 (a forgotten `$days =` does nothing, in silence).
+- **[P]** An array is a value: `let $b = $a;` makes a copy, and a function that adds to its parameter changes its own copy. This follows
+  from point 123, which has no parameters by reference. A function that fills an array gives it back as its result (`: text[]`).
