@@ -1,6 +1,6 @@
 # Sketches of programs
 
-As of 2026-12-18. Sketches for judging the syntax. There is no compiler, so nothing has checked them. The forms come
+As of 2026-12-18. Sketches for judging the syntax. There was no compiler then, so nothing has checked them. The forms come
 from `gosformgo/docs/examples.md` (9.1 customer, 9.2 invoice, 9.3 list of customers). Part 1 shows whole
 programs in one working notation. Parts 2 and 3 show the same lines in the variants that we choose between.
 

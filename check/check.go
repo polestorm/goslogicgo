@@ -69,7 +69,7 @@ const (
 	ErrRuleDuplicate     = "rule.duplicate"          // two rules for one property
 	ErrRuleAssigned      = "rule.assigned"           // a command that sets a property a rule sets
 	ErrRuleCycle         = "rule.cycle"              // rules that depend on each other in a circle
-	ErrRuleQuery         = "rule.query"              // a rule that asks the database or opens a window
+	ErrRuleQuery         = "rule.query"              // a rule that changes the database, opens a window or asks
 	ErrWriteBeforeWindow = "run.write-before-window" // a block that changes data and then waits for a window
 	ErrReadOnlyGrid      = "grid.read-only"          // a grid the form lets edit over a query that cannot be edited
 	ErrGridNotSupported  = "grid.not-supported"      // a grid filled from a variable, or with rows of a row of another grid

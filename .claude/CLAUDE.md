@@ -8,7 +8,7 @@ from `~/.claude/CLAUDE.md` apply (we do not repeat them here).
   functions; with a form reader also controls, events and properties; types, variables, rules) and the command
   `slogic check` (errors and `warn.*` warnings). The machine (package `run`) runs programs with a database
   (queries, the record of the window, `save`/`delete`, grids with editing of rows, lookup fields, opening windows). `sqltext` writes queries for
-  three engines (only SQLite has been run), `sqldb` connects the machine with `database/sql`. The examples `hello`, `calculator`,
+  three engines (all three run in the tests of `tools/slrun`), `sqldb` connects the machine with `database/sql`. The examples `hello`, `calculator`,
   `contacts`, `holidays`, `issues`, `products`, `login`, `shop`, `orders`, `invoices` work in a browser through `tools/slrun` (a separate module with the
   SQLite driver; described in `examples/README.md`). Editing of grid rows is described in ADR 0001 point 144. The binding with sform (`sformbind`) is behind the build tag `sform`
   and requires `.work/go.work` (described in `docs/testing.md`); the full tests: `GOWORK=$PWD/.work/go.work go test -tags sform ./...`. The plan: `docs/roadmap.md`. The language is described in `docs/spec.md` (with links

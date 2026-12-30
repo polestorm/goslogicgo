@@ -41,7 +41,7 @@ Where it is weaker, by design or for now:
 - a query keeps to what the three engines share;
 - libraries written in Go are compiled in, so their author needs the Go compiler (the user of the program does not);
 - rows that belong to a row of another grid are not supported;
-- the language may still change in 0.x, and its specification is in Polish.
+- the language may still change in 0.x.
 
 ## Contents
 
@@ -96,12 +96,12 @@ Nothing is compared: there is no similar language to measure against (ADR 0002).
 
 ## Documentation
 
-- [docs/spec.md](docs/spec.md): the language (in Polish), with links to the decisions in `docs/adr/`;
+- [docs/spec.md](docs/spec.md): the language, with links to the decisions in `docs/adr/`;
 - [examples/](examples/README.md): programs from `hello` to `invoices`;
 - [docs/libraries.md](docs/libraries.md): libraries written in Go; [libraries/README.md](libraries/README.md): those of slogic;
 - [docs/deployment.md](docs/deployment.md): giving a program to its users;
 - [docs/errors.md](docs/errors.md): error codes; [docs/CHANGELOG.md](docs/CHANGELOG.md): changes;
-- [docs/testing.md](docs/testing.md): what the tests check (in Polish); [docs/provenance.md](docs/provenance.md): what the code is
+- [docs/testing.md](docs/testing.md): what the tests check; [docs/provenance.md](docs/provenance.md): what the code is
   written from;
 - `syntax.Vocab()`: the words, functions, events and properties of the language with descriptions, for editors.
 

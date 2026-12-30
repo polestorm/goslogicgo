@@ -54,7 +54,7 @@ room.
 The database file is created next to the program on the first run, from `schema.sql` and `seed.sql` (rows only: `insert into … values …` with plain values); delete it
 to start again.
 The form files pass `sform check`.
-Comments inside the files are in Polish for now.
+Comments inside the files are in English; the texts the user sees are in Polish.
 
 ## Giving a program to someone
 

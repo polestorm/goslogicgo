@@ -3,8 +3,8 @@ package sqltext
 import "github.com/polestorm/goslogicgo/syntax"
 
 // call writes a built-in function so that on every engine it gives the result from the specification (points 90, 91, 95).
-// The notation for MySQL and PostgreSQL comes from the documentation of the engines and has not been run on a live
-// database yet; the notation for SQLite is checked by docs/testing.md.
+// The notation for MySQL and PostgreSQL comes from the documentation of the engines; the examples run on live servers of
+// both in the tests of tools/slrun (docs/testing.md).
 func (r *renderer) call(n *syntax.SQLCall) {
 	switch n.Func {
 	case "upper", "lower", "trim", "replace", "substring", "length":

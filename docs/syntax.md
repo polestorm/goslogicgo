@@ -34,7 +34,7 @@ Status: **U** is a decision by the owner, **P** is a proposal to be confirmed.
 | Property after a dot | `[Lines].count` | all | U |
 | Function call | `today()` | all | U |
 | Insertion in a string | `"ma {$used} towarów"` | Rust, Python, C# | U |
-| Names of types | `text`, `int`, `decimal`, `bool`, `date`, `datetime` | SQL | U |
+| Names of types | `text`, `int`, `decimal`, `bool`, `date`, `datetime`, `file` | SQL | U |
 
 **SQL takes precedence where data is concerned** (ADR 0001 point 62): it is not one of several equal models,
 but a part of the language. Hence the names of types and the words `and`, `or`, `not`.

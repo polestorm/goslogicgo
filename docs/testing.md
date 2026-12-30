@@ -12,7 +12,7 @@ barcodes. Neither of them reads PDF417.
 |---|---|---|
 | requirements | `requirements/*.md`, `TestRequirementsCovered` | every accepted requirement has a test; every `REQ:` points to an existing requirement |
 | repository layout | `TestRootFiles`, `TestGoVersion` | the files of the root directory, the skeleton of `docs/`, `go 1.26`, the Go versions in CI |
-| dependencies | `TestDependencies`, `TestImports` | one dependency: a released tag of `gosqldiffgo` (only in `sqldb` and `sqlimport`); a library without `os`, network, processes, `unsafe` |
+| dependencies | `TestDependencies`, `TestImports` | two dependencies, both released tags: `gosqldiffgo` (only in `sqldb` and `sqlimport`) and `godecimalgo`; a library without `os`, network, processes, `unsafe` |
 | error codes | `TestErrorCodesDocumented` | the codes in `syntax/errors.go` and in `docs/errors.md` are the same |
 | examples | `syntax`: `TestExamples` | all the files `examples/*/*.slogic` are read without an error |
 | syntax errors | `syntax`: `TestErrors`, `TestForeignFile`, `TestErrorLimit`, `TestPositions` | the kind of an error, one error for a statement, a foreign file, the limit, line and column |
@@ -28,7 +28,7 @@ barcodes. Neither of them reads PDF417.
 | machine | `run`: `TestDecimal`, `TestExpressions`, `TestStatements`, `TestRules`, `TestErrors`, `TestLimits` | running on a mock window: arithmetic, statements, rules, error codes, counted limits |
 | sform program | `sformbind`: `TestCalculatorOpens` (build tag `sform`) | the example `calculator` as a sform program, a page with the values of the rules |
 | query texts | `sqltext`: `TestGolden`, `TestNoSplicedValues` | a fixed text for three engines, values and texts as parameters |
-| examples with a database | `tools/slrun`: `TestContacts`, `TestHolidays`, `TestIssues`, `TestProducts`, `TestLogin`, `TestOrders`, `TestInvoices`, `TestShopCategories` (a separate module, build tag `sform`) | five examples on SQLite in memory, without a browser: saving, refusal, transaction, grids, windows |
+| examples with a database | `tools/slrun`: `TestContacts`, `TestHolidays`, `TestIssues`, `TestProducts`, `TestLogin`, `TestOrders`, `TestInvoices`, `TestShopCategories` (a separate module, build tag `sform`) | the examples on SQLite in memory, without a browser: saving, refusal, transaction, grids, windows |
 | sform binding | `sformbind`: `TestExamples`, `TestModel` (only with `-tags sform`) | the examples with real sform files, the model of a form |
 | hostile input | `syntax`: `TestHostile`, `TestTruncated`, `FuzzParse` | deep nesting, truncated files, arbitrary bytes |
 

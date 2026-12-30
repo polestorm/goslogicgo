@@ -7,7 +7,7 @@ the owner has not confirmed yet.
 Questions without an answer are in [`adr/open-questions.md`](adr/open-questions.md), an overview of the notation
 is in [`syntax.md`](syntax.md), and programs that work on paper are in [`../examples/`](../examples/).
 
-There is no compiler yet. This specification is what it will be built from and what its tests will be checked against ([13](adr/0001-scope-and-language.md#13)).
+The check and the machine are built from this specification, and their tests are checked against it ([13](adr/0001-scope-and-language.md#13)).
 
 ## 1. What the language is for
 
@@ -427,7 +427,7 @@ after the window opens, after every event and action, and on reading.
 
 - Rules stand only in a `rules` block; only assignments are allowed inside. The order of the lines does not matter,
   and there can be several blocks ([52](adr/0001-scope-and-language.md#52)).
-- A rule is only an expression: it does not save, does not ask, does not report an error and **contains no query to the database** ([52](adr/0001-scope-and-language.md#52)).
+- A rule is only an expression: it does not save, does not ask, does not report an error and **does not change the database** ([52](adr/0001-scope-and-language.md#52)). It may read the database ([136](adr/0001-scope-and-language.md#136)).
 - A rule can set an attribute of a control or the value of a field; a field with a rule on its value must be read-only ([58](adr/0001-scope-and-language.md#58)).
 - `rules in [Grid] as $row` is a rule for every row; this is how a computed column is made ([77](adr/0001-scope-and-language.md#77)).
 - A rule can read the fields of the window and the window variables ([77](adr/0001-scope-and-language.md#77), [80](adr/0001-scope-and-language.md#80)).
@@ -627,7 +627,7 @@ dates ([120](adr/0001-scope-and-language.md#120)).
 - a type mismatch; a condition that is not a logical value;
 - an event that the control does not raise;
 - an assignment to an attribute outside `var`; a command for a property that has a rule;
-- two rules for one property; rules that depend on each other in a circle; a query in a rule;
+- two rules for one property; rules that depend on each other in a circle; a rule that changes the database, opens a window or asks;
 - a rule on the value of a field that is not read-only;
 - a query that changes data where a value is expected; a `select` whose result is not used;
 - an SQL construct outside the scope;
