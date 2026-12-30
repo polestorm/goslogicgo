@@ -2543,3 +2543,13 @@ saved in several ways, and can be added without breaking programs).
   a new record; a function cannot end the event of a window, so `close`, `delete`, `cancel` and an action whose `before` or `after`
   block closes the window are `type.close` there, as `login` is `type.logout`; a value put into a row that was not found is
   `run.no-record`.
+
+#### 182
+
+**[U] A part of a text is taken with `substring(text, start, length)`, counted from 1; the length may be left out** (Michał, 2026-12-30:
+„A”). Decided for the first work after v0.1.0 (stage 5a of the plan), not built yet. `substring($code, 1, 3)` gives `MON` from `MON-04`,
+and `substring($code, 5)` gives `04`. The same notation will be allowed in a query, beside `substring(t from 1 for 3)`, which stays.
+Rejected: only the notation of SQL (the one function in code with words in place of commas) and `$code[1..3]` (a new notation, not
+available in a query and easy to confuse with arrays).
+
+- **[P]** Positions count characters, not bytes. A part outside the text gives what there is of it, possibly an empty text, and is no error.
