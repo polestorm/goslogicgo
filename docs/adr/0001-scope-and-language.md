@@ -2594,3 +2594,15 @@ accepted with it:
 
 Rejected: `break` alone (skipping an element would mean the rest of the loop in an `if`) and a name of the loop after the word, to leave
 several loops at once (rarely needed, a function with `return` does it; it can be added later without breaking programs).
+
+#### 186
+
+**[U] There is one kind of array and it can grow: the type is `decimal[]`, and `list(…)` makes one** (Michał, 2026-12-30: „A”). Decided
+for the first work after v0.1.0 (stage 5a of the plan), not built yet. It changes point 123, which left arrays out until they were needed.
+`let $names: text[] = list();` is an empty one, `let $days = list("pn", "wt", "śr");` has three texts. All elements have the same type
+and the compiler checks it. The values stand in `list(…)` and not in square brackets, because `[Name]` is a control (point 16).
+Rejected: a fixed length, like `DIM` of BASIC (no good for splitting a text or for collecting rows), and both kinds side by side (two
+sets of rules and messages).
+
+- **[P]** A second way makes an array of equal values, for example twelve zeros for the sums of months: `listOf(0.00, 12)`. The name is
+  not decided.
