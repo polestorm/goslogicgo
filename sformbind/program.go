@@ -1,5 +1,3 @@
-//go:build sform
-
 package sformbind
 
 import (

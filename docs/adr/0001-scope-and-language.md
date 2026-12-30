@@ -2425,7 +2425,8 @@ one such file, and the names in two files may drift apart) and a hand-written `g
 - **[P]** The checksums of modules lie in `go.sum` next to `app.slogic` and do not go into the package.
 - **[P]** Only `slogic` compiles (`compile`, `check`, `build`); the ordinary `slrun`, also at the user's, does not.
 - **[P]** Until the first release of goslogicgo and gosformgo the tool takes the slogic sources from a directory (`-source` or
-  `SLOGIC_SOURCE`); later it will take them from the tag.
+  `SLOGIC_SOURCE`); later it will take them from the tag. **Done 2026-12-30:** without a directory it takes the release from which
+  `slogic` itself was built; `gosformgo` comes from the version in the `go.mod` of slogic.
 - **[P]** Studio runs a program with the command `embed` of the compiled file: the address and the debugging log go through standard
   output as JSON, and the process ends with the end of standard input (this also works on Windows and after a crash of Studio).
 

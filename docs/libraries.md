@@ -60,8 +60,9 @@ slogic compile DIR                      writes dist/run/qms for this machine and
 slogic build -os windows,linux DIR      makes the packages, each with a file compiled for its system
 ```
 
-The author needs the Go compiler and the source of slogic, whose directory is named by `-source` or the variable
-`SLOGIC_SOURCE` (with `gosformgo` next to it). The person who uses the program needs neither. A program without libraries
+The author needs the Go compiler. The source of slogic is the release from which the command `slogic` was built, and Go fetches it
+by itself. A command built from a directory has no release; then `-source` or the variable `SLOGIC_SOURCE` names the directory with
+the source. The person who uses the program needs neither. A program without libraries
 needs no compiler.
 
 When a library comes from a module, the checksums of the modules stay in `go.sum` next to `app.slogic`. Keep this file with the

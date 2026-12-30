@@ -37,7 +37,7 @@ func Licenses(dir string, env []string, flags ...string) ([]byte, error) {
 	roots := map[string]string{}
 	const format = `{{with .Module}}{{.Path}} {{.Version}}{{"\t"}}{{.Dir}}{{"\t"}}{{$.Dir}}{{range $.EmbedFiles}}{{"\t"}}{{.}}{{end}}{{end}}`
 	for _, system := range []string{"windows", "darwin", "linux"} {
-		args := append([]string{"list", "-deps", "-tags", "sform", "-f", format}, flags...)
+		args := append([]string{"list", "-deps", "-f", format}, flags...)
 		list, err := goTool([]string{"GOOS=" + system, "GOARCH=amd64", "CGO_ENABLED=0"}, append(args, ".")...)
 		if err != nil {
 			return nil, err

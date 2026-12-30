@@ -5,6 +5,9 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 
 ## Unreleased
 
+- 2026-12-30: the module depends on gosformgo v0.1.0; the build tag `sform` is gone, so `go build ./cmd/slogic` gives the whole
+  command. It also requires gomdgo and gomermaidgo, which only that command uses. `slogic compile` takes the source of slogic from
+  the release it was built from; `-source` and `SLOGIC_SOURCE` still name a directory, and gosformgo no longer has to lie next to it.
 - 2026-12-30: the column filter works in a `detail` grid; before, the grid showed all rows whatever the user asked for. Rows whose
   rules read a field of the window are computed again when that field changes, also when a script changes it, and a grid with a query
   shows new rows when a script changes a field the query uses.

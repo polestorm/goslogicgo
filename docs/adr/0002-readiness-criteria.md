@@ -35,7 +35,9 @@ and a comparison of results with databases run as black boxes.
    tests are in separate modules in `tools/`. Thanks to this the main module depends only on `gosformgo`. Since 2026-12-23 also on `gosqldiffgo`
    (a released tag of the family, ADR 0001 point 163).
 3. **[U] The dependency on `gosformgo`** (Michał, 2026-12-20) only from its released, signed tag. Until then local work goes through
-   `go.work`, and K10 waits for the release of sform.
+   `go.work`, and K10 waits for the release of sform. **Done 2026-12-30** with gosformgo v0.1.0; the build tag `sform` is gone.
+   **[P]** The module also requires `gomdgo` and `gomermaidgo` (released, signed tags): only the command `cmd/slogic` uses them, to
+   draw the notes of a program. The library packages do not import them (`TestImports`).
 
 4. **[U] The number of reported errors is limited** (Michał, 2026-12-20, after the question what the compiler will do
    with a long file in Pascal, C++ or XML). By default at most 20 errors for a file, then the message "too many

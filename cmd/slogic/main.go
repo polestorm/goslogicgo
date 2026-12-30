@@ -10,12 +10,11 @@
 //
 // run serves a program as a web application, without a database: programs with one are run by slrun
 // (tools/slrun). build makes the package of a program for the person who will use it: the checked files of the
-// program in DIR/dist and, with -os, the slrun of that system next to them. Both need a build with the form
-// library (-tags sform).
+// program in DIR/dist and, with -os, the slrun of that system next to them.
 //
 // slogic has no libraries written in Go. When app.slogic says from where to take them (library barcode from "…"
-// version "…";), check, build and compile put them into an slrun of the program; that needs the Go compiler and the
-// source of slogic (SLOGIC_SOURCE). Otherwise the slrun of the application checks and builds the program.
+// version "…";), check, build and compile put them into an slrun of the program; that needs the Go compiler. The
+// source of slogic comes from the release this command was built from, or from the directory in SLOGIC_SOURCE. Otherwise the slrun of the application checks and builds the program.
 package main
 
 import (

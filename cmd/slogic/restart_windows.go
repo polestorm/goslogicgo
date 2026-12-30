@@ -1,4 +1,4 @@
-//go:build sform && windows
+//go:build windows
 
 package main
 

@@ -1,5 +1,3 @@
-//go:build sform
-
 package main
 
 import "github.com/polestorm/goslogicgo/sformbind"

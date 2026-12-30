@@ -10,21 +10,21 @@ from `~/.claude/CLAUDE.md` apply (we do not repeat them here).
   (queries, the record of the window, `save`/`delete`, grids with editing of rows, lookup fields, opening windows). `sqltext` writes queries for
   three engines (all three run in the tests of `tools/slrun`), `sqldb` connects the machine with `database/sql`. The examples `hello`, `calculator`,
   `contacts`, `holidays`, `issues`, `products`, `login`, `shop`, `orders`, `invoices` work in a browser through `tools/slrun` (a separate module with the
-  SQLite driver; described in `examples/README.md`). Editing of grid rows is described in ADR 0001 point 144. The binding with sform (`sformbind`) is behind the build tag `sform`
-  and requires `.work/go.work` (described in `docs/testing.md`); the full tests: `GOWORK=$PWD/.work/go.work go test -tags sform ./...`. The plan: `docs/roadmap.md`. The language is described in `docs/spec.md` (with links
+  SQLite driver; described in `examples/README.md`). Editing of grid rows is described in ADR 0001 point 144. The binding with sform is the package `sformbind`
+  (gosformgo from its release tag). Tests: `go test ./...` in the root directory; `tools/slrun` and `libraries` need `.work/go.work` (`docs/testing.md`). The plan: `docs/roadmap.md`. The language is described in `docs/spec.md` (with links
   to the decisions in `docs/adr/0001`), the readiness criteria in `docs/adr/0002`, a review of the notation in `docs/syntax.md`. Examples:
   `examples/` (the largest is `invoices/`). We judge the syntax on them and correct them after every decision, and
   `TestExamples` makes sure that they can be read. `docs/sketches.md` holds older sketches from before those decisions.
 - Since 2026-12-21 the project editor has had its own repository, `../gostudiogo` (the STUDIO session; before that `tools/studio`
   and ADR 0003). It runs programs through our package `tools/slrun/program` and reads our `examples/` in its tests,
   so before committing a change of the API or of the examples we also run its tests:
-  `cd ../gostudiogo && GOWORK=$PWD/.work/go.work GOPROXY=off go test -tags sform ./...`. We do not change its code:
+  `cd ../gostudiogo && GOWORK=$PWD/.work/go.work GOPROXY=off go test -tags sform ./...` (the editor still has that tag). We do not change its code:
   we report to the STUDIO session.
 - A new error code is added in `syntax/errors.go`, `schema/schema.go` or `check/check.go` and in `docs/errors.md` (a test makes sure of it).
 - Libraries in Go (ADR 0001 point 176, `docs/libraries.md`): the set and the signatures are in `library`, the program `slrun` is the package
   `tools/slrun/runner`, the own `slrun` of the example `labels` is built by `tools/slrun/labels`; `check` and `build`, common to `slogic`
-  and `slrun`, are in `cmd/slogic/command`, and compiling the libraries from `library … from` lines in `cmd/slogic/compile` (until the first
-  release from the sources named by `SLOGIC_SOURCE`). Thin layers over go*go modules are in `libraries/<name>` (a separate module;
+  and `slrun`, are in `cmd/slogic/command`, and compiling the libraries from `library … from` lines in `cmd/slogic/compile` (the source of
+  slogic comes from its release, or from the directory in `SLOGIC_SOURCE`). Thin layers over go*go modules are in `libraries/<name>` (a separate module;
   tests: `cd libraries && GOWORK=$PWD/../.work/go.work go test ./...`). A new one gets an entry in `check.IncludedLibraries`, a chapter in
   `libraries/README.md`, requirements, and codes in `docs/errors.md`. The go*go modules know nothing about slogic.
 - Session: "SLOGIC" (earlier "XFORM").

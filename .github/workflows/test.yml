@@ -30,6 +30,14 @@ jobs:
         run: CGO_ENABLED=0 go build ./...
       - run: go vet ./...
       - run: go test ./...
+      # The program with the database drivers and the libraries are separate modules (docs/testing.md).
+      - name: slrun and libraries
+        shell: bash
+        run: |
+          mkdir -p .work && (cd .work && go work init .. ../libraries ../tools/slrun)
+          export GOWORK="$PWD/.work/go.work"
+          (cd tools/slrun && go vet ./... && go test ./...)
+          (cd libraries && go vet ./... && go test ./...)
       - name: race detector
         if: matrix.os == 'ubuntu-latest' && matrix.go == 'stable'
         run: go test -race -short ./...

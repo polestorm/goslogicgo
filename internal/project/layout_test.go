@@ -86,7 +86,9 @@ func TestGoVersion(t *testing.T) {
 // REQ: SAFE-001
 func TestDependencies(t *testing.T) {
 	allowed := map[string]bool{"github.com/polestorm/gosformgo": true, "github.com/polestorm/gosqldiffgo": true,
-		"github.com/polestorm/godecimalgo": true}
+		"github.com/polestorm/godecimalgo": true,
+		// only the command cmd/slogic, which draws the notes of a program (ADR 0002 point 3)
+		"github.com/polestorm/gomdgo": true, "github.com/polestorm/gomermaidgo": true}
 	for _, line := range strings.Split(readFile(t, "go.mod"), "\n") {
 		f := strings.Fields(line)
 		if len(f) >= 2 && f[0] == "require" && f[1] != "(" {

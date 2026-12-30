@@ -64,7 +64,7 @@ func build(out string, targets []string) error {
 	}
 	for _, t := range targets {
 		name, system, arch, _ := fileName(t)
-		cmd := exec.Command("go", "build", "-tags", "sform", "-trimpath", "-ldflags=-s -w", "-o", filepath.Join(out, name), ".")
+		cmd := exec.Command("go", "build", "-trimpath", "-ldflags=-s -w", "-o", filepath.Join(out, name), ".")
 		cmd.Env = append(os.Environ(), "GOOS="+goos[system], "GOARCH="+arch, "CGO_ENABLED=0")
 		cmd.Stdout, cmd.Stderr = os.Stderr, os.Stderr
 		if err := cmd.Run(); err != nil {

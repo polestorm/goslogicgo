@@ -13,6 +13,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"runtime/debug"
 	"slices"
 	"strconv"
 	"strings"
@@ -30,7 +31,6 @@ const SumFile = "go.sum"
 const (
 	mainModule   = "github.com/polestorm/goslogicgo"
 	runnerModule = mainModule + "/tools/slrun"
-	formModule   = "github.com/polestorm/gosformgo"
 	libsModule   = mainModule + "/libraries" // the libraries that belong to slogic
 )
 
@@ -69,7 +69,8 @@ type Compiler struct {
 }
 
 // New prepares the Go program for the program in dir. source is the directory with the source of slogic; empty means
-// the variable SourceVariable. What the Go compiler says goes to log. Close removes the temporary files.
+// the variable SourceVariable, and without it the release of slogic this program was built from. What the Go compiler
+// says goes to log. Close removes the temporary files.
 func New(dir string, b check.Build, source string, log io.Writer) (*Compiler, error) {
 	if _, err := exec.LookPath("go"); err != nil {
 		return nil, ErrNoCompiler
@@ -77,37 +78,37 @@ func New(dir string, b check.Build, source string, log io.Writer) (*Compiler, er
 	if source == "" {
 		source = os.Getenv(SourceVariable)
 	}
+	version := ""
 	if source == "" {
-		return nil, fmt.Errorf("the source of slogic is needed to compile libraries in: name its directory with -source or in %s", SourceVariable)
+		if version = release(); version == "" {
+			return nil, fmt.Errorf("the source of slogic is needed to compile libraries in, because this program was not built from a release of slogic: name its directory with -source or in %s", SourceVariable)
+		}
 	}
 	dir, err := real(dir)
 	if err != nil {
 		return nil, err
 	}
-	if source, err = real(source); err != nil {
-		return nil, err
-	}
 	c := &Compiler{dir: dir, log: log}
-	replaced := map[string]string{
-		mainModule:   source,
-		runnerModule: filepath.Join(source, "tools", "slrun"),
-		formModule:   filepath.Join(filepath.Dir(source), "gosformgo"),
-	}
-	order := []string{mainModule, runnerModule, formModule}
+	order := []string{mainModule, runnerModule}
 	if slices.ContainsFunc(b.Libraries, check.LibrarySource.Included) {
-		replaced[libsModule] = filepath.Join(source, "libraries")
 		order = append(order, libsModule)
 	}
-	for _, m := range order {
-		if name, err := moduleName(replaced[m]); err != nil {
-			return nil, fmt.Errorf("the source of slogic: %w", err)
-		} else if name != m {
-			return nil, fmt.Errorf("the source of slogic: %s holds the module %s, not %s", replaced[m], name, m)
-		}
-	}
+	replaced := map[string]string{}
 	var sums [][]byte
-	for _, m := range order {
-		sums = append(sums, readSum(replaced[m]))
+	if version == "" {
+		if source, err = real(source); err != nil {
+			return nil, err
+		}
+		for _, m := range order {
+			root := filepath.Join(source, filepath.FromSlash(strings.TrimPrefix(m, mainModule)))
+			if name, err := moduleName(root); err != nil {
+				return nil, fmt.Errorf("the source of slogic: %w", err)
+			} else if name != m {
+				return nil, fmt.Errorf("the source of slogic: %s holds the module %s, not %s", root, name, m)
+			}
+			replaced[m] = root
+			sums = append(sums, readSum(root))
+		}
 	}
 	c.base = bytes.Join(sums, nil)
 
@@ -146,10 +147,7 @@ func New(dir string, b check.Build, source string, log io.Writer) (*Compiler, er
 		fmt.Fprintf(&values, "lib%d.Library, ", i)
 	}
 
-	mod := "module slogic.local/binary\n\ngo 1.26\n\n"
-	for _, m := range order {
-		mod += fmt.Sprintf("require %s v0.0.0\nreplace %s => %s\n", m, m, strconv.Quote(filepath.ToSlash(replaced[m])))
-	}
+	mod := moduleFile(order, replaced, version)
 	main := "// Written by slogic compile.\npackage main\n\nimport (\n" + imports.String() + "\t\"" + runnerModule + "/runner\"\n)\n\nfunc main() { runner.Main(" + strings.TrimSuffix(values.String(), ", ") + ") }\n"
 	if c.work, err = os.MkdirTemp("", "slogic-compile-"); err != nil {
 		return nil, err
@@ -168,6 +166,40 @@ func New(dir string, b check.Build, source string, log io.Writer) (*Compiler, er
 		}
 	}
 	return c, nil
+}
+
+// moduleFile writes the go.mod of the Go program: a module with a directory is taken from it, any other in the given
+// version. All modules of slogic are released together under one version.
+func moduleFile(order []string, replaced map[string]string, version string) string {
+	mod := "module slogic.local/binary\n\ngo 1.26\n\n"
+	for _, m := range order {
+		if root, ok := replaced[m]; ok {
+			mod += fmt.Sprintf("require %s v0.0.0\nreplace %s => %s\n", m, m, strconv.Quote(filepath.ToSlash(root)))
+		} else {
+			mod += fmt.Sprintf("require %s %s\n", m, version)
+		}
+	}
+	return mod
+}
+
+// release is the version of slogic this program was built from; empty when it was built from a directory.
+func release() string {
+	info, ok := debug.ReadBuildInfo()
+	if !ok {
+		return ""
+	}
+	return releaseIn(info)
+}
+
+var released = regexp.MustCompile(`^v[0-9]+\.[0-9]+\.[0-9]+$`)
+
+func releaseIn(info *debug.BuildInfo) string {
+	for _, m := range append([]*debug.Module{&info.Main}, info.Deps...) {
+		if m.Path == mainModule && m.Replace == nil && released.MatchString(m.Version) {
+			return m.Version
+		}
+	}
+	return ""
 }
 
 // Close removes the temporary files.
@@ -193,7 +225,7 @@ func (c *Compiler) Build(out string, t Target) error {
 	if err := os.MkdirAll(filepath.Dir(out), 0o755); err != nil {
 		return err
 	}
-	if err := c.run(env, "build", "-mod=mod", "-tags", "sform", "-trimpath", "-ldflags=-s -w", "-o", out, "."); err != nil {
+	if err := c.run(env, "build", "-mod=mod", "-trimpath", "-ldflags=-s -w", "-o", out, "."); err != nil {
 		return fmt.Errorf("the libraries were not compiled in: %w", err)
 	}
 	return c.keepSum()

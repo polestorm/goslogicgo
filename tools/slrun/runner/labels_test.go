@@ -95,7 +95,7 @@ func TestOwnRunner(t *testing.T) {
 	built := map[string]string{}
 	for name, dir := range map[string]string{"plain": "..", "labels": "../labels"} {
 		built[name] = filepath.Join(bin, name+".exe")
-		if out, err := exec.Command("go", "build", "-tags", "sform", "-o", built[name], dir).CombinedOutput(); err != nil {
+		if out, err := exec.Command("go", "build", "-o", built[name], dir).CombinedOutput(); err != nil {
 			t.Fatalf("%v\n%s", err, out)
 		}
 	}

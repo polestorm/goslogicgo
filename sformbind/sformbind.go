@@ -1,9 +1,4 @@
-//go:build sform
-
 // Package sformbind reads sform files (*.sform.xml) with gosformgo and gives the compiler their model.
-//
-// Until gosformgo has a released, signed tag the package is built only with the build tag "sform" and a Go
-// workspace that holds both modules (docs/testing.md); the module does not require gosformgo yet.
 package sformbind
 
 import (

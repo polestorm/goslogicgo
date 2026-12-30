@@ -26,10 +26,10 @@ barcodes. Neither of them reads PDF417.
 | fuzzers | `FuzzParse` (`syntax`, `schema`, `connection`), `FuzzSQL` (`sqltext`), `FuzzCompile` (`check`), `FuzzRun` (`run`), `FuzzConvert` (`sqlimport`) | no panic, limits, repeatability; as many places for values as parameters; a program accepted by the check never gives `run.internal`; a schema from an import is read without an error |
 | repeatability | `run`: `TestDeterministic` | ten runs on the examples, also with errors: the same problems, events and query texts |
 | machine | `run`: `TestDecimal`, `TestExpressions`, `TestStatements`, `TestRules`, `TestErrors`, `TestLimits` | running on a mock window: arithmetic, statements, rules, error codes, counted limits |
-| sform program | `sformbind`: `TestCalculatorOpens` (build tag `sform`) | the example `calculator` as a sform program, a page with the values of the rules |
+| sform program | `sformbind`: `TestCalculatorOpens` | the example `calculator` as a sform program, a page with the values of the rules |
 | query texts | `sqltext`: `TestGolden`, `TestNoSplicedValues` | a fixed text for three engines, values and texts as parameters |
-| examples with a database | `tools/slrun`: `TestContacts`, `TestHolidays`, `TestIssues`, `TestProducts`, `TestLogin`, `TestOrders`, `TestInvoices`, `TestShopCategories` (a separate module, build tag `sform`) | the examples on SQLite in memory, without a browser: saving, refusal, transaction, grids, windows |
-| sform binding | `sformbind`: `TestExamples`, `TestModel` (only with `-tags sform`) | the examples with real sform files, the model of a form |
+| examples with a database | `tools/slrun`: `TestContacts`, `TestHolidays`, `TestIssues`, `TestProducts`, `TestLogin`, `TestOrders`, `TestInvoices`, `TestShopCategories` (a separate module) | the examples on SQLite in memory, without a browser: saving, refusal, transaction, grids, windows |
+| sform binding | `sformbind`: `TestExamples`, `TestModel` | the examples with real sform files, the model of a form |
 | hostile input | `syntax`: `TestHostile`, `TestTruncated`, `FuzzParse` | deep nesting, truncated files, arbitrary bytes |
 
 The examples are checked as whole programs: syntax, names of tables and columns, windows and functions, and with the sform
@@ -43,9 +43,9 @@ The tests of `tools/slrun` run by default on SQLite in memory. The same tests on
 ```
 cd tools/slrun
 SLOGIC_TEST_ENGINE=postgresql SLOGIC_TEST_POSTGRES=postgres://localhost/postgres \
-  GOWORK=$PWD/../../.work/go.work go test -count=1 -tags sform ./runner
+  GOWORK=$PWD/../../.work/go.work go test -count=1 ./runner
 SLOGIC_TEST_ENGINE=mysql SLOGIC_TEST_MYSQL='root@tcp(127.0.0.1:3306)/' \
-  GOWORK=$PWD/../../.work/go.work go test -count=1 -tags sform ./runner
+  GOWORK=$PWD/../../.work/go.work go test -count=1 ./runner
 ```
 
 The address of the server is given only by the environment variable. It is not in the repository. Every test program gets a
@@ -59,28 +59,17 @@ that the variable `SLOGIC_DATABASE_PASSWORD` comes first, that the tables are cr
 database with some of the tables and the refusal with the key of another machine. The test keeps the key of the machine in a
 temporary directory, not in the directory of the user's settings.
 
-### The check with sform before its release
+### The modules of the repository
 
-The module does not depend on `gosformgo` yet (ADR 0002 point 3: only from a released, signed tag). The package
-`sformbind` and its use in `cmd/slogic` are therefore behind the build tag `sform` and need a local Go workspace
-with both repositories next to each other. The file `.work/go.work` (outside git):
-
-```
-go 1.26
-
-use (
-	..
-	../../gosformgo
-)
-```
+The main module depends on `gosformgo` from its release tag (since 2026-12-30), so `go test ./...` in the root directory covers the
+package `sformbind` and the command `slogic` too. `tools/slrun` and `libraries` are separate modules. Until this repository has a
+release they find the main module through a local Go workspace, the file `.work/go.work` (outside git):
 
 ```
-GOWORK=$PWD/.work/go.work go test -tags sform ./...
-GOWORK=$PWD/.work/go.work go run -tags sform ./cmd/slogic check examples/invoices
+mkdir -p .work && cd .work && go work init .. ../libraries ../tools/slrun
 ```
 
-Without the build tag `slogic check` does not read the content of forms, and CI does not run the tests of `sformbind`. After
-the release of `gosformgo` the build tag goes away, and `go.mod` gets the dependency.
+To work on `gosformgo` at the same time, add its directory: `go work use ../../gosformgo`.
 
 ## Measurements
 
@@ -91,10 +80,10 @@ the release of `gosformgo` the build tag goes away, and `go.mod` gets the depend
 | 2026-12-20 | working tree on `6fe3610` (the parser of queries and of the schema before the commit) | `TestExamples` in `syntax` and `schema` | 16 `.slogic` files with 15 queries and 3 `schema.sql` files, 0 errors | `go test ./...` |
 | 2026-12-20 | as above | a short check with `FuzzParse` in `syntax` and in `schema` (not a campaign) | 50 s each, 2 processes, 0 errors | MacBook Air M4, go1.26.6, `go test ./<package>/ -run xxx -fuzz FuzzParse -fuzztime 50s -parallel 2` |
 | 2026-12-20 | working tree on `6662e9b` (the package `check` before the commit) | `TestExamples` in `check` | 4 programs from `examples/`, 0 remarks; the forms, after the move to the sform layout `805fdb6`, pass `sform check` | `go test ./check/`; `go run ./cmd/sform check FILE` in `gosformgo` |
-| 2026-12-20 | working tree on `99d9f1f` (controls before the commit) | `TestExamples` in `sformbind` | 4 programs from `examples/` with real forms, 0 remarks; on a broken copy of `invoices` 10 planted errors found | gosformgo `515555f`; `GOWORK=$PWD/.work/go.work go test -tags sform ./...` |
-| 2026-12-20 | working tree on `4b7ed15` (types before the commit) | `TestExamples` in `check` and in `sformbind` after types were added | 4 programs from `examples/`, 0 remarks; on a broken copy of `invoices` 30 planted errors of types, variables and rules found | gosformgo `515555f`; `GOWORK=$PWD/.work/go.work go test -tags sform ./...` |
-| 2026-12-20 | working tree on `32a748f` (stage 3c before the commit) | `slogic check` on the examples with real forms | 4 programs, 0 errors and 0 warnings after a handler for `[Cancel]` was added in `invoices` (the warning found two buttons that did nothing) | gosformgo `515555f`; `GOWORK=$PWD/.work/go.work go run -tags sform ./cmd/slogic check DIRECTORY` |
-| 2026-12-20 | working tree on `d771c96` (stage 4a before the commit) | `slogic run examples/calculator` in Chrome, by hand | net 123,45 → VAT 28,39 and gross 151,84; rate 8 → VAT 9,88 and gross 133,33; "Wyczyść" → fields empty, VAT and gross 0,00 | gosformgo `f0ebf9a` with the uncommitted step 3 of the SFORM session; `GOWORK=$PWD/.work/go.work go build -tags sform ./cmd/slogic` |
+| 2026-12-20 | working tree on `99d9f1f` (controls before the commit) | `TestExamples` in `sformbind` | 4 programs from `examples/` with real forms, 0 remarks; on a broken copy of `invoices` 10 planted errors found | gosformgo `515555f`; `GOWORK=$PWD/.work/go.work go test ./...` |
+| 2026-12-20 | working tree on `4b7ed15` (types before the commit) | `TestExamples` in `check` and in `sformbind` after types were added | 4 programs from `examples/`, 0 remarks; on a broken copy of `invoices` 30 planted errors of types, variables and rules found | gosformgo `515555f`; `GOWORK=$PWD/.work/go.work go test ./...` |
+| 2026-12-20 | working tree on `32a748f` (stage 3c before the commit) | `slogic check` on the examples with real forms | 4 programs, 0 errors and 0 warnings after a handler for `[Cancel]` was added in `invoices` (the warning found two buttons that did nothing) | gosformgo `515555f`; `GOWORK=$PWD/.work/go.work go run ./cmd/slogic check DIRECTORY` |
+| 2026-12-20 | working tree on `d771c96` (stage 4a before the commit) | `slogic run examples/calculator` in Chrome, by hand | net 123,45 → VAT 28,39 and gross 151,84; rate 8 → VAT 9,88 and gross 133,33; "Wyczyść" → fields empty, VAT and gross 0,00 | gosformgo `f0ebf9a` with the uncommitted step 3 of the SFORM session; `GOWORK=$PWD/.work/go.work go build ./cmd/slogic` |
 | 2026-12-20 | working tree on `d771c96` (the package `sqltext` before the commit) | the SQLite texts from `TestGolden` run by hand in `sqlite3` 3.54.0 on a database with 2 customers and 3 orders, parameters typed by hand | agree with the machine: `/` (3,3333333333; -3,5; 0,625), `div(-7, 2)` = -3, `mod(-7, 2)` = -1, `round(2.5)` = 3, `round(-2.5)` = -3, 31 January + a month = 28 February, 29 February 2024 + a year = 28 February 2025, `.isEmpty` catches an empty text. **Do not agree:** `round(2.675, 2)` gives 2,67 in SQLite and 2,68 in the machine, because SQLite computes on binary fractions; `round(Total, 1)` gives a real number (`10.0`) | the text for MySQL and PostgreSQL comes from the documentation of the engines and was not run on a live database |
 | 2026-12-20 | working tree on `57beedf` (stage 4b2 before the commit) | `tools/demo` on `examples/contacts`, `holidays`, `issues` in Chrome, by hand | contacts: the list, searching for "ań", the filter of active ones, editing, the message "NIP ma 10 cyfr" at the field, a new record with default values; holidays: 14 holidays in 2026, Easter on 5 April, Corpus Christi on 4 June, the counter of working days; the register: counters, the rules for the visibility of buttons, closing refused without a cause, the number NC/2026/004 from the counter | gosformgo `f0ebf9a` with the uncommitted steps 3 and 4 of the SFORM session; the driver `modernc.org/sqlite` v1.56.0 from the local module cache |
 | 2026-12-20 | working tree on `0a26656` | `tools/demo` on `examples/products` in Chrome, by hand | the list with a join and a gross price; the product window shows the category in a lookup field; changing the category to "Książki" changes VAT from 23 to 5 and the gross price from 306,27 to 261,45; saving returns to the list with the new category. Found and fixed: an empty date field was not empty for the script | as above |
@@ -110,13 +99,12 @@ the release of `gosformgo` the build tag goes away, and `go.mod` gets the depend
 ### Examples with a database
 
 The SQLite driver is not a dependency of the module (ADR 0002 point 2), so the program that runs the examples is
-a separate module, `tools/slrun`. The local workspace must cover it: `.work/go.work` gets one more line,
-`../tools/slrun`. The tests and a run:
+a separate module, `tools/slrun`. The tests and a run:
 
 ```
 cd tools/slrun
-GOWORK=$PWD/../../.work/go.work go test -tags sform ./runner
-GOWORK=$PWD/../../.work/go.work go run -tags sform . ../../examples/issues
+GOWORK=$PWD/../../.work/go.work go test ./runner
+GOWORK=$PWD/../../.work/go.work go run . ../../examples/issues
 ```
 
 ### The `slrun` files for `slogic build`
@@ -131,7 +119,7 @@ GOWORK=$PWD/../../.work/go.work go run ./release -o RUNNERS linux-arm64 macos-am
 ```
 
 Without names it makes `windows-amd64`, `macos-arm64` and `linux-amd64`. The directory also gets `SHA256SUMS` and `LICENSES.txt` (the licences of the modules in these files). The command
-calls `go build -tags sform -trimpath -ldflags="-s -w"` with `CGO_ENABLED=0` for every target.
+calls `go build -trimpath -ldflags="-s -w"` with `CGO_ENABLED=0` for every target.
 
 The size on 2026-12-23 on `fac9c1d` with gosformgo `a7da0f9`: 23,4 MB (Windows), 22,0 MB (macOS), 22,8 MB (Linux).
 2026-12-23, working tree on `5ee6865` with the `Secure` mark: a package from `slogic build -os linux` with the examples

@@ -11,7 +11,7 @@ syntax while the language is being designed, and later the material for learning
 | [`contacts/`](contacts/) | **runs with SQLite**: a list with search and a filter (`CustomersWindow`), a record window with defaults, checks before saving and deleting, buttons that go to the first, previous, next and last record (`CustomerForm`) |
 | [`server/`](server/) | **runs with PostgreSQL**: the program of `cards/` on a database server. `app.slogic` says `database schema "schema.sql";` and names no database; `connection.ini` on the machine does (copy `connection.example.ini`). The first start makes the tables in the database the file names |
 | [`barcodes/`](barcodes/) | **runs with a file `slogic compile` makes** (it needs the Go compiler): a barcode for a typed text, with a library that comes with slogic (`library barcode;`). A text the barcode does not take gives a message to the user. The functions are listed in [libraries/README.md](../libraries/README.md) |
-| [`labels/`](labels/) | **runs with a file `slogic compile` makes** (it needs the Go compiler; by hand: `go run -tags sform ./labels ../../examples/labels` in `tools/slrun`): a program that calls functions written in Go. `app.slogic` names the library and its place (`library label from "./label";`), `label.draw(…)` gives a picture as a value of the type `file`, `<viewer>` shows it, and `<file>` gives the script a file of the user. The library is [`labels/label/label.go`](labels/label/label.go); how to write one is in [docs/libraries.md](../docs/libraries.md) |
+| [`labels/`](labels/) | **runs with a file `slogic compile` makes** (it needs the Go compiler; by hand: `go run ./labels ../../examples/labels` in `tools/slrun`): a program that calls functions written in Go. `app.slogic` names the library and its place (`library label from "./label";`), `label.draw(…)` gives a picture as a value of the type `file`, `<viewer>` shows it, and `<file>` gives the script a file of the user. The library is [`labels/label/label.go`](labels/label/label.go); how to write one is in [docs/libraries.md](../docs/libraries.md) |
 | [`cards/`](cards/) | **runs with SQLite**: one record window that walks the rows of its table with `first`, `prior`, `next` and `last` (`CardForm`); `autosave` saves a changed card on the way, a cell of the status bar says that the card was saved (`[Info].text = …`, a text that does not stop the work), `message` warns about a card without a year, and `before save` can stop the move |
 | [`holidays/`](holidays/) | **runs with SQLite**: Polish public holidays of a year computed in the script, with Easter by whole-number arithmetic (`Calendar`), inserts in a loop, a counter of working days between two dates |
 | [`issues/`](issues/) | **runs with SQLite**: a register of nonconformities, a first exercise for a quality system: numbers from a counter inside the save transaction (`Numbering`), states changed by buttons, rules for what is visible, a `log` line for the debugging log, a list that waits for the record window and then recounts, a Markdown note with a Mermaid diagram of the flow |
@@ -31,7 +31,7 @@ module of its own, `tools/slrun`; it needs the local workspace described in [doc
 
 ```
 cd tools/slrun
-GOWORK=$PWD/../../.work/go.work go run -tags sform . ../../examples/contacts
+GOWORK=$PWD/../../.work/go.work go run . ../../examples/contacts
 ```
 
 With `-watch` (before the directory, also in `slogic run`) the tool reads the program again when a script, a
@@ -43,7 +43,7 @@ itself, at the same address (not on Windows).
 A database whose tables differ from `schema.sql` (the schema changed after the database was made) stops the
 start: the tool lists the changes and writes them to `migration.sql` in the directory of the program, every
 change with its statements and the ones that lose data as comments. Read the file, correct it if needed, and
-run it with `go run -tags sform . migrate ../../examples/contacts`; the tool compares again and says what is
+run it with `go run . migrate ../../examples/contacts`; the tool compares again and says what is
 left. A file that ran is kept in `migrations/`, named by date and time. `-schema apply` makes the changes that lose no data without asking, and `-schema ignore` starts the
 program on the database as it is.
 
@@ -90,5 +90,5 @@ work on a copy of an example. How to build it is in its `docs/testing.md`.
 
 Every form has a `*.sdata.xml` file next to it: the values of its window, as a form data document of gosformgo.
 An editor shows a form with them without running the program; the running program does not read them. They are
-written from the example's own database: `SLOGIC_WRITE_SDATA=1 go test -tags sform -run TestExampleData ./runner` in
+written from the example's own database: `SLOGIC_WRITE_SDATA=1 go test -run TestExampleData ./runner` in
 `tools/slrun`, and the same test checks that every file fits its form.

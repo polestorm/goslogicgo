@@ -65,9 +65,8 @@ go run ./cmd/slogic check examples/invoices
 checked as a whole program; a single `.slogic` or `.sql` file is checked for its syntax only. In Go these are
 `check.Program`, `syntax.Parse` and `schema.Parse`.
 
-Until gosformgo has a release, names of controls are compared with the form files only when the command is built with the tag
-`sform` and [gosformgo](https://github.com/polestorm/gosformgo) next to this repository; how to do that, and how to run the
-examples, is in [docs/testing.md](docs/testing.md) and [examples/README.md](examples/README.md).
+The forms are read by [gosformgo](https://github.com/polestorm/gosformgo). How to run the examples is in
+[examples/README.md](examples/README.md), how to run the tests in [docs/testing.md](docs/testing.md).
 
 `slogic build` makes the package of a program for the person who will use it: the checked files and, on request, the one file
 that runs them on Windows, macOS or Linux. Installing a program, running it as a server and keeping copies of its database are
@@ -75,8 +74,8 @@ described in [docs/deployment.md](docs/deployment.md).
 
 ## Status
 
-No release yet. The language is designed and all examples run in a browser. The first release, v0.1.0, waits for the
-first release of gosformgo and for tests on three systems in CI. Not done yet from the [readiness criteria](docs/adr/0002-readiness-criteria.md): a
+No release yet. The language is designed and all examples run in a browser. The first release, v0.1.0, waits for tests on three
+systems in CI. Not done yet from the [readiness criteria](docs/adr/0002-readiness-criteria.md): a
 list of every rule of the language with its test, a systematic comparison of results between the engines, a snapshot of the public API
 and measured speed.
 

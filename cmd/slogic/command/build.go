@@ -1,5 +1,3 @@
-//go:build sform
-
 package command
 
 import (
