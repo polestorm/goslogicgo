@@ -2606,3 +2606,10 @@ sets of rules and messages).
 
 - **[P]** A second way makes an array of equal values, for example twelve zeros for the sums of months: `listOf(0.00, 12)`. The name is
   not decided.
+
+#### 187
+
+**[U] The elements of an array are numbered from 1** (Michał, 2026-12-30: „Tak”). Decided for the first work after v0.1.0 (stage 5a of the
+plan), not built yet. Texts are counted from 1 as well (points 182 and 183), and the number of a month or of a weekday is an index at
+once: `$sums[$m]`, `for $i = 1 to $sums.count { … }`. `.count` gives the number of elements, as for a grid, and
+`for $sum in $sums { … }` walks them without a number. Rejected: numbering from 0 (two ways of counting in one language).
