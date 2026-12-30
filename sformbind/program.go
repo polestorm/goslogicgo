@@ -24,6 +24,8 @@ type Program struct {
 	m    *run.Machine
 	mu   sync.Mutex
 	open map[*sform.Window]*run.Instance
+	// touched holds the windows whose controls a script has set since the end of the last event
+	touched map[*sform.Window]bool
 	// debug writes events in the log of the window; nil when debugging is off
 	debug *Debug
 	intro func(w *sform.Window)
@@ -31,7 +33,7 @@ type Program struct {
 
 // NewProgram wraps a machine for sform.
 func NewProgram(m *run.Machine) *Program {
-	return &Program{m: m, open: map[*sform.Window]*run.Instance{}}
+	return &Program{m: m, open: map[*sform.Window]*run.Instance{}, touched: map[*sform.Window]bool{}}
 }
 
 // Listens lists the events the script handles, and "create" of the form, where the window gets its state.
@@ -74,12 +76,16 @@ func (p *Program) Handle(w *sform.Window, element, event string, args sform.Args
 	if p.debug != nil {
 		p.debug.event(w, in.Window(), element, event, args, in.Ran(), err)
 	}
+	p.mu.Lock()
+	touched := p.touched[w]
+	delete(p.touched, w)
+	p.mu.Unlock()
 	switch {
 	case in.Wrote():
 		p.refresh()
-	case event == "change":
+	case event == "change" || touched:
 		for _, grid := range in.Grids() {
-			w.Refresh(grid) // the query of a grid may have read the changed field (point 118)
+			w.Refresh(grid) // the query of a grid or a rule of its rows may have read the changed field (points 118, 77)
 		}
 	}
 	return userError(err)
@@ -326,6 +332,7 @@ func (a *window) SetCell(grid, key, column string, value any) error {
 
 func (p *Program) forget(w *sform.Window) {
 	p.mu.Lock()
+	delete(p.touched, w)
 	delete(p.open, w)
 	p.mu.Unlock()
 }
@@ -440,6 +447,9 @@ func (a *window) Set(control, property string, value any) error {
 	if err != nil {
 		return err
 	}
+	a.p.mu.Lock()
+	a.p.touched[a.w] = true
+	a.p.mu.Unlock()
 	return a.w.Set(control, property, v)
 }
 

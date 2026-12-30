@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"unicode"
 
 	"github.com/polestorm/goslogicgo/check"
 	"github.com/polestorm/goslogicgo/schema"
@@ -567,9 +568,12 @@ func (x *exec) saveDetails() {
 
 // detailPage gives a page of rows from the buffer of a detail grid, in the order the grid asks for.
 func (x *exec) detailPage(grid string, buf *detail, q RowsQuery) ([]GridRow, int) {
-	rows := append([]*gridRow(nil), buf.rows...)
-	for _, g := range rows {
+	rows := make([]*gridRow, 0, len(buf.rows))
+	for _, g := range buf.rows {
 		x.rowRules(grid, g.r)
+		if passes(g.r, q.Filters) {
+			rows = append(rows, g)
+		}
 	}
 	for i := len(q.Sort) - 1; i >= 0; i-- {
 		s := q.Sort[i]
@@ -593,6 +597,34 @@ func (x *exec) detailPage(grid string, buf *detail, q RowsQuery) ([]GridRow, int
 		out[i] = GridRow{Key: g.key, Values: x.cells(grid, g.r)}
 	}
 	return out, total
+}
+
+// passes says whether a row meets every condition of the filter, as the database would say it about a stored row: an
+// empty condition is no condition, and "contains" ignores the case of letters in every alphabet.
+func passes(r *row, filters []Filter) bool {
+	for _, f := range filters {
+		want := fromHost(f.Value)
+		if empty(want) {
+			continue
+		}
+		v, _ := r.get(f.Column)
+		if v == nil {
+			return false
+		}
+		if f.Op == "contains" {
+			if !strings.Contains(foldCase(text(v)), foldCase(text(want))) {
+				return false
+			}
+		} else if !same(v, want) {
+			return false
+		}
+	}
+	return true
+}
+
+// foldCase: the text regardless of the case of letters, like the function like of sqldb.
+func foldCase(s string) string {
+	return strings.Map(func(r rune) rune { return unicode.ToLower(unicode.ToUpper(r)) }, s)
 }
 
 // order compares values for sorting: an empty one before any other, incomparable ones as equal.

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sync"
 	"testing"
 )
@@ -33,7 +34,7 @@ func TestMachineKeyCreatedOnce(t *testing.T) {
 	if err != nil || len(files) != 1 || files[0].Name() != "machine.key" {
 		t.Errorf("files left in the directory: %v %v", files, err)
 	}
-	if info, err := os.Stat(filepath.Join(dir, "machine.key")); err != nil || info.Mode().Perm() != 0o600 {
+	if info, err := os.Stat(filepath.Join(dir, "machine.key")); err != nil || runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
 		t.Errorf("the key file: %v %v", info, err)
 	}
 }

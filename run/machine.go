@@ -247,9 +247,7 @@ func (m *Machine) Listens(window string) []Listen {
 				}
 			}
 		case *syntax.RulesDecl:
-			if d.In != nil {
-				continue
-			}
+			// also the rules of a grid row: the rows are shown again after the event, with their rules counted anew
 			for _, r := range d.Rules {
 				for _, name := range fieldsRead(r.Value) {
 					if ctl := u.Form.Control(name); ctl != nil {

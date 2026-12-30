@@ -1597,7 +1597,7 @@ An empty number and date in a cell are an empty value in both directions (gosfor
 `$row.Price.isEmpty` means the same as for a field of the window; the earlier guessing of "a zero that was empty"
 was removed the same day.
 What remains: a row rule that reads a field of the window does not recompute the rows shown after that field changes;
-`before`/`after save` for a row; the column filter in a `detail` grid.
+`before`/`after save` for a row; the column filter in a `detail` grid. **Done 2026-12-30** except `before`/`after save` for a row.
 
 #### 145
 

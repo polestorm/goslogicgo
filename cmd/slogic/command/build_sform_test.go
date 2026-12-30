@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -122,7 +123,7 @@ func TestBuildAddsTheRunner(t *testing.T) {
 		t.Fatalf("build -o: %d\n%s%s", code, out, errs)
 	}
 	info, err := os.Stat(filepath.Join(outDir, "slrun"))
-	if err != nil || info.Mode().Perm()&0o100 == 0 {
+	if err != nil || runtime.GOOS != "windows" && info.Mode().Perm()&0o100 == 0 { // Windows has no such bit
 		t.Fatalf("runner for linux: %v, %v", info, err)
 	}
 	if !exists(outDir, "cards", "app.slogic") {

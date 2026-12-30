@@ -5,6 +5,9 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 
 ## Unreleased
 
+- 2026-12-30: the column filter works in a `detail` grid; before, the grid showed all rows whatever the user asked for. Rows whose
+  rules read a field of the window are computed again when that field changes, also when a script changes it, and a grid with a query
+  shows new rows when a script changes a field the query uses.
 - 2026-12-30: a new test writes every name with every word in every place of a statement and runs what the check accepts. It found,
   and the check now rejects: the value of a button, a group or a grid (`[Go].isSet`, `let $x = [Box];`), `.count` of anything but a
   grid, a column of a counted value, a loop over a property, `fill` into a row nobody holds, and in a function `close`, `delete`,

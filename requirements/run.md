@@ -60,4 +60,6 @@ Status: accepted
 | RUN-051 | `.old` gives the value a field of the record, or a column of it (`$record.Name`), had when it was last read or saved, empty in a new record; `.changed` says whether the value differs from it, and an empty text and no value are the same; a rule that reads them is counted again after a save (points 57, 181). |
 | RUN-052 | A field the user has not touched leaves the value in the database as it was, also where the field cannot show it: `NULL` in a check box and an empty text in a column that may be `NULL` (points 56, 181). |
 | RUN-053 | A property read from a control taken from `[Group].*` that has no such property stops the event with `run.no-property`, which names the control (point 181). |
+| RUN-055 | A `detail` grid applies every filter of the user to the rows of the window, as the database does for other grids: "contains" ignores the case of letters in every alphabet, "equals" compares values, an empty condition is none (point 144). |
+| RUN-056 | A field read by the rule of a grid row (`rules in [Grid] as $row`) is listened to; the grids of the window show their rows again after a change of a field by the user or by a script (points 77, 118). |
 | RUN-054 | A value put into a row that was not found stops the event with `run.no-record`; `.isSet` of the record of the window is true and `.isEmpty` false (point 181). |
