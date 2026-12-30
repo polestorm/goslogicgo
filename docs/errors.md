@@ -136,6 +136,7 @@ is a message for the user, shown as the script wrote it.
 | `run.overflow` | A whole number or a date that does not fit. |
 | `run.window` | The window refused to read or to set a property, or the machine was given no date for `today()`. |
 | `run.not-supported` | A part of the language the machine does not run yet and the check did not stop. Also `login`, `logout` and `user` in a host that does not know who is signed in. |
+| `run.no-property` | A control taken from `[Group].*` has no such property, for example `.enabled` of a number field. Walk one kind instead: `[Group].button`. |
 | `run.login` | `login` with an empty key. |
 | `run.library` | A function of a library failed for a reason the user cannot correct; the message names the function and gives its error. A library reports data the user can correct with a code of its own, such as `label.text`. |
 | `run.no-value` | A function of a library needs a value and got an empty one. A message for the user, at the field when the value comes straight from one. |

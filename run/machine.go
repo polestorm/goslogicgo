@@ -27,6 +27,7 @@ const (
 	ErrOverflow     = "run.overflow"       // a whole number that does not fit
 	ErrHost         = "run.window"         // the window refused to read or to set something
 	ErrNotSupported = "run.not-supported"  // a part of the language this machine does not run yet
+	ErrNoProperty   = "run.no-property"    // a control taken from [Group].* has no such property
 	ErrLogin        = "run.login"          // login with an empty key
 	ErrLibrary      = "run.library"        // a function of a library failed
 	ErrNoValue      = "run.no-value"       // an empty value where a function of a library needs one; the user sees it

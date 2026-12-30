@@ -2512,3 +2512,7 @@ saved in several ways, and can be added without breaking programs).
   `.value` of a plain value (`name.unknown-property`).
 - **[P]** For a check box no value and false are the same in `.changed`, because the box shows them alike. A save writes back what the
   database had in every untouched column, as point 56 says; before, `NULL` became false and an empty text became `NULL`.
+- **[P]** The name of the window stands only for the container of its controls (`[W].edit`, `[W].*`) and for the target of `fill`; as a
+  value, with a property or in `fail` it is `type.mismatch`. A property no control of the form has is `name.unknown-property` also in
+  `[Group].*`; one that only some controls have stops the event with `run.no-property`, because the check does not know which control
+  the loop has reached.

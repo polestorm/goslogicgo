@@ -645,8 +645,14 @@ func (x *exec) member(e *syntax.MemberExpr) any {
 			x.fail(ErrNotSupported, "this machine does not give .%s yet", e.Name.Text)
 		}
 		if ctl := x.in.unit.Form.Control(c.name); ctl != nil && plain {
-			if k, _ := x.in.unit.Form.Kind(ctl.Kind); form.Has(k.Attributes, word) {
+			k, _ := x.in.unit.Form.Kind(ctl.Kind)
+			if form.Has(k.Attributes, word) {
 				return x.get(c, word)
+			}
+			if _, isVar := bare(e.X).(*syntax.VarRef); isVar && !(k.Rows && k.Value) {
+				// one of the controls of [Group].*: the check cannot know which one it is
+				x.pos = e.Name.Pos
+				x.fail(ErrNoProperty, "[%s] (%s) has no %s", c.name, ctl.Kind, e.Name.Text)
 			}
 		}
 		// kolumna rekordu wskazanego przez pole wyboru: [CustomerId].City

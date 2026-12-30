@@ -119,3 +119,13 @@ func TestUntouched(t *testing.T) {
 		}
 	}
 }
+
+// TestNoProperty: a control of [Group].* without the property is named in the error.
+// REQ: RUN-053
+func TestNoProperty(t *testing.T) {
+	in, _, _ := start(t, `on click in [Go] { for $c in [Box].* { let $x = $c.enabled; } }`, Options{})
+	err := in.Handle("Go", "click", nil)
+	if err == nil || !strings.Contains(err.Error(), ErrNoProperty) || !strings.Contains(err.Error(), "[A] (number) has no enabled") {
+		t.Errorf("got %v", err)
+	}
+}

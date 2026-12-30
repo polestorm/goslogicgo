@@ -748,6 +748,15 @@ func (t *typeCheck) loopItem(in syntax.Expr) typ {
 			}
 		}
 	}
+	const inPlace = "for needs the rows or the controls named in place: [Grid], [Group].kind or sql(select …)"
+	if m, ok := unparen(in).(*syntax.MemberExpr); ok && t.c.form != nil && m.Origin == "" && !m.Name.Quoted {
+		if base, isVar := unparen(m.X).(*syntax.VarRef); isVar && t.lookup(base.Name).k == kControl {
+			if _, known := t.c.form.Kind(m.Name.Text); known {
+				t.report(exprPos(in), ErrTypeMismatch, inPlace)
+				return typ{}
+			}
+		}
+	}
 	v := t.expr(in)
 	switch x := unparen(in).(type) {
 	case *syntax.FormRef:
@@ -764,7 +773,7 @@ func (t *typeCheck) loopItem(in syntax.Expr) typ {
 			_, direct = member.X.(*syntax.FormRef) // a wrong kind of controls is reported with the names
 		}
 		if (v.k == kRows || v.k == kControl || v.k == kUnknown) && !direct {
-			t.report(exprPos(in), ErrTypeMismatch, "for needs the rows or the controls named in place: [Grid], [Group].kind or sql(select …)")
+			t.report(exprPos(in), ErrTypeMismatch, inPlace)
 			return typ{}
 		}
 	}

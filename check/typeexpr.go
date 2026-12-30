@@ -45,6 +45,10 @@ func (t *typeCheck) expr(x syntax.Expr) typ {
 		if ctl := t.formControl(x.Name.Text); ctl != nil {
 			return t.field(ctl)
 		}
+		if t.c.form != nil && strings.EqualFold(x.Name.Text, t.c.form.Name) {
+			// the window holds controls; the machine reads and sets nothing on it (ADR 0001 point 181)
+			t.report(x.Name.Pos, ErrTypeMismatch, "[%s] is the window itself: it has no value and no properties; name one of its controls", x.Name.Text)
+		}
 		return typ{}
 	case *syntax.TableRef:
 		for _, k := range x.Key {
@@ -276,6 +280,11 @@ func (t *typeCheck) member(m *syntax.MemberExpr) typ {
 		t.report(m.Name.Pos, ErrTypeMismatch, "a property of a control has no %s", m.Name.Text)
 		return typ{}
 	}
+	if !plain && (x.k == kControl || x.k == kRows && x.ctl != nil) {
+		// a name in quotes is always a column, and only a field that points to a record has columns
+		t.report(m.Name.Pos, ErrTypeMismatch, "this control does not point to a record, so it has no column %s", m.Name.Text)
+		return typ{}
+	}
 	if plain && x.ctl != nil && t.c.form != nil {
 		if k, ok := t.c.form.Kind(x.ctl.Kind); ok {
 			if name, known := k.Types[word]; known {
@@ -315,7 +324,12 @@ func (t *typeCheck) member(m *syntax.MemberExpr) typ {
 	case kWindow:
 		return t.c.p.windowField(t, x.win, m.Name)
 	case kControl:
-		if plain && (word == "name" || word == "caption" || word == "kind") {
+		// one of the controls of [Group].*: which one it is only the running program knows
+		if t.c.form != nil && !t.anyHas(word) {
+			t.report(m.Name.Pos, ErrUnknownProperty, "no control of the form has %s", m.Name.Text)
+			return typ{}
+		}
+		if word == "name" || word == "caption" {
 			return typ{k: kText}
 		}
 		return typ{plain: true}
@@ -336,6 +350,19 @@ func (t *typeCheck) member(m *syntax.MemberExpr) typ {
 		t.report(m.Name.Pos, ErrTypeMismatch, "%s has no %s", x, m.Name.Text)
 	}
 	return typ{}
+}
+
+// anyHas: some kind of control has the attribute.
+func (t *typeCheck) anyHas(word string) bool {
+	if word == "name" {
+		return true
+	}
+	for _, k := range t.c.form.Kinds {
+		if !k.Window && form.Has(k.Attributes, word) {
+			return true
+		}
+	}
+	return false
 }
 
 // bound reports a grid whose rows the script asks for although it never says where they come from.
