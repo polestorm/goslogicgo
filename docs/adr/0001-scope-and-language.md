@@ -2565,3 +2565,19 @@ would then never be true, although it looks right.
 - **[P]** An empty text holds nothing, so the result is 0 also when the searched text is in a field with no value; in a query as well,
   where the databases give `NULL`.
 - **[P]** The documentation shows that `substring($t, position($t, "-") + 1)` without a check gives the whole text when there is no `-`.
+
+#### 184
+
+**[U] A counting loop is written `for $i = 1 to 10 { … }`, with an optional `step`** (Michał, 2026-12-30: „tak, A jest najlepsze oraz
+zasady są dobre” (yes, A is the best and the rules are good)). Decided for the first work after v0.1.0 (stage 5a of the plan), not built
+yet. Counting down: `for $i = 10 to 1 step -1 { … }`. The rules, accepted with it:
+
+- both bounds belong to the loop; the bounds and the step are computed once, at the start, so the loop always ends;
+- when the start already lies beyond the end (`for $i = 5 to 1`), the loop does not run even once, and that is no error;
+- a step of 0 is an error;
+- `$i` is a whole number, lives only in the loop and cannot be changed in it.
+
+Rejected: a range `for $i in 1..10` (it does not show whether 10 belongs to it, and a step and counting down need a notation of their
+own) and the loop of C (long, easy to get wrong; `while` already does the same).
+
+- **[P]** An empty bound or step stops the event with an error, because there is no telling how many times the loop should run.
