@@ -58,7 +58,8 @@ Where it is weaker, by design or for now:
 ## Usage
 
 ```
-go run ./cmd/slogic check examples/invoices
+go install github.com/polestorm/goslogicgo/cmd/slogic@v0.1.0
+slogic check examples/invoices
 ```
 
 `slogic check [-max-errors N] FILE|DIR...` prints every problem as `file:line:col: code: message`. A directory is
@@ -74,7 +75,7 @@ described in [docs/deployment.md](docs/deployment.md).
 
 ## Status
 
-No release yet. The language is designed and all examples run in a browser. CI tests every change of the code on Linux, macOS and
+The first release is v0.1.0 (2026-12-30, [changes](docs/CHANGELOG.md)); the tags are signed. All examples run in a browser. CI tests every change of the code on Linux, macOS and
 Windows. Not done yet from the [readiness criteria](docs/adr/0002-readiness-criteria.md): a
 list of every rule of the language with its test, a systematic comparison of results between the engines, a snapshot of the public API
 and measured speed.

@@ -4,7 +4,9 @@ For every release: its date and commit, every fuzzing campaign on its code and e
 Entries are appended, never corrected; a later finding about an earlier entry is a new entry that points back.
 The dated measurements are in [docs/testing.md](testing.md).
 
-There is no release yet.
+| Release | Date | Commit | Fuzzing of its code | Modules of the family |
+|---|---|---|---|---|
+| v0.1.0 | 2026-12-30 | the tag `v0.1.0` | each of the seven fuzzers at least 24 core hours without a finding; 556 core hours in all, see below | godecimalgo v0.1.1, gosformgo v0.1.0, gosqldiffgo v0.1.1, gomdgo v0.2.1, gomermaidgo v0.3.3 |
 
 ## Fuzzing
 

@@ -1,9 +1,15 @@
 # Changelog
 
 Versions follow semantic versioning. In 0.x the API may change; an incompatible change needs a decision record in
-`docs/adr/`. Release tags will be signed from the first one on.
+`docs/adr/`. Release tags are signed from the first one on. The modules `tools/slrun` and
+`libraries` have the same version number and tags of their own (`tools/slrun/v0.1.0`, `libraries/v0.1.0`).
 
 ## Unreleased
+
+## v0.1.0 – 2026-12-30
+
+The first release. What the language is, is in [spec.md](spec.md); what is still missing before 1.0, in the README. The entries below
+are the changes made on the way to it, the newest first.
 
 - 2026-12-30: the module depends on gosformgo v0.1.0; the build tag `sform` is gone, so `go build ./cmd/slogic` gives the whole
   command. It also requires gomdgo and gomermaidgo, which only that command uses. `slogic compile` takes the source of slogic from
