@@ -68,6 +68,37 @@ code of the tested packages themselves (`run`, `sqlimport`, `sqltext`, `schema`,
 change: `syntax`, which all of them but `connection` use, and for `FuzzRun` also `check` (the line `language` in
 `app.slogic`), and godecimalgo from v0.1.0 to v0.1.1, which the run of `FuzzRun` on e348731 already has.
 
+### Before the first release: 2026-12-29 to 2026-12-30, after decisions 179 to 181
+
+The same two stations, Go 1.26.6, binaries built on the station with `-fuzz`. Since 718af44 `FuzzRun` has a stricter rule: a program
+that the check accepts must not end with `run.not-supported` either. The numbers of the findings go on from the list above.
+
+| Fuzzer | Commit | Station | From – to | Wall clock | Processes | Core hours | Executions | New inputs | Findings |
+|---|---|---|---|---|---|---|---|---|---|
+| `FuzzCompile` (`check`) | 58fd709 | M5 Pro | 2026-12-29 22:34 – 2026-12-30 00:34 | 2.0 h | 12 | 24 | 436.3 million | 1647 | none |
+| `FuzzRun` (`run`) | 718af44 | M6 | 2026-12-29 22:51 – 23:22 | 0.5 h | 6 | 3.1 | 199.5 million | 1413 | 9 |
+| `FuzzRun` (`run`) | 4b69f0d | M6 | 2026-12-29 23:29 – 2026-12-30 02:43 | 3.2 h | 3 | 9.7 | 609.3 million | 1819 | 10 |
+| `FuzzCompile` (`check`) | 4b69f0d | M6 | 2026-12-29 23:29 – 2026-12-30 02:50 | 3.3 h | 3 | 10 | 225.1 million | 1486 | none, stopped by hand |
+| `FuzzRun` (`run`) | cfc7ff1 | M6 | 2026-12-30 02:50 – 07:29 | 4.6 h | 3 | 13.9 | 873.6 million | 1902 | 11 |
+| `FuzzCompile` (`check`) | cfc7ff1 | M6 | 2026-12-30 02:50 – 07:38 | 4.8 h | 3 | 14.4 | 311.8 million | 1658 | none, stopped by hand |
+| `FuzzRun` (`run`) | 53392dd | M6 | 2026-12-30 07:38 – 15:38 | 8.0 h | 3 | 24 | 1478.6 million | 2113 | none |
+| `FuzzCompile` (`check`) | 53392dd | M6 | 2026-12-30 07:38 – 15:38 | 8.0 h | 3 | 24 | 526.0 million | 1703 | none |
+| `FuzzRun` (`run`) | 4f9b780 | M5 Pro | 2026-12-30 12:40 – 16:40 | 4.0 h | 6 | 24 | 1221.2 million | 2140 | none |
+| `FuzzCompile` (`check`) | 4f9b780 | M5 Pro | 2026-12-30 12:40 – 16:40 | 4.0 h | 6 | 24 | 423.8 million | 1899 | none |
+
+9. The check let through a column of a property of a control (`[Name].Name.A`), and the machine stopped with `run.not-supported`.
+   Fixed in 4b69f0d, seed `9d803e5f52abc252`.
+10. The check let through a property of the window itself (`[W].X`). Fixed in cfc7ff1, seed `58f3bbf12e92de34`.
+11. `.isEmpty` on the record of the window (`$rec.isEmpty`) stopped with `run.internal`. Fixed in 53392dd, seed `1f5518b3f9f60fa8`.
+    Since then `TestCheckAgreesWithMachine` writes names and words in every place of a statement and runs what the check accepts;
+    it found more of the same kind, fixed in the same commit.
+
+Together 171 core hours, with the campaigns above 556; the longest run without a break took 8 hours. The code of `syntax`, `schema`,
+`connection` and `sqltext` is that of faaeade, and of `sqlimport` that of b837758 (compared token by token without comments), so their
+runs above still hold. `FuzzRun` and `FuzzCompile` ran on 4f9b780, the first commit on the released gosformgo v0.1.0; later commits
+change only tests, documents, CI and sample data. Family modules: godecimalgo v0.1.1, gosformgo v0.1.0, gosqldiffgo v0.1.1, gomdgo v0.2.1,
+gomermaidgo v0.3.3.
+
 Not covered: the event server and the form parser, which are in gosformgo and have their own log there.
 
 Short local checks are listed in [docs/testing.md](testing.md) and do not count as campaigns.

@@ -2644,3 +2644,18 @@ Rejected: `$days[] = "śr"` (`[]` already means the type), `$days.add("śr")` (v
 (a forgotten `$days =` does nothing, in silence).
 - **[P]** An array is a value: `let $b = $a;` makes a copy, and a function that adds to its parameter changes its own copy. This follows
   from point 123, which has no parameters by reference. A function that fills an array gives it back as its result (`: text[]`).
+
+#### 190
+
+**[U] `split($text, ";")` gives an array of texts and `join($parts, ", ")` puts one together** (Michał, 2026-12-30: „split i join jest
+ok” (split and join are ok)). Decided for the first work after v0.1.0 (stage 5a of the plan), not built yet. Both work only in code,
+because a query has no arrays. The rules, accepted with it:
+
+- empty pieces stay: `split("a;;b", ";")` gives three elements, so the numbers of columns do not move;
+- an empty text gives an empty array;
+- `split` does not remove spaces, `trim` does;
+- an empty separator is an error;
+- `join` takes only `text[]`.
+
+Rejected: `concat` for joining (in SQL it joins texts, not an array) and `split` alone (joining with commas in a loop is a usual place
+for a mistake).
