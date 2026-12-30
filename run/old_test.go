@@ -129,3 +129,38 @@ func TestNoProperty(t *testing.T) {
 		t.Errorf("got %v", err)
 	}
 }
+
+// TestNoRecord: a row that was not found takes no value, and the record of the window is always there.
+// REQ: RUN-054
+func TestNoRecord(t *testing.T) {
+	file := func(s string) *fstest.MapFile { return &fstest.MapFile{Data: []byte(s)} }
+	handle := func(body string) (*fakeWindow, error) {
+		loaded, problems, err := check.Load(fstest.MapFS{
+			"app.slogic": file("database \"x\" schema \"schema.sql\";\nstart [W];\n"), "schema.sql": file(fuzzSchema),
+			"W.sform.xml": file("<form/>"),
+			"W.slogic":    file("form [W] for @Customers as $rec;\non click in [Go] { let $c = @Customers(1); " + body + " }\n"),
+		}, check.Options{Forms: fuzzReader})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, p := range problems {
+			if !p.Warning {
+				t.Fatal(p)
+			}
+		}
+		w := &fakeWindow{props: map[string]any{}}
+		in, err := New(loaded, Options{Database: emptyBase{}}).Open("W", w)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return w, in.Handle("Go", "click", nil)
+	}
+	for _, body := range []string{`$c.Name = "x";`, `fill matching $c from sql(select Id, Name from Customers);`} {
+		if _, err := handle(body); err == nil || !strings.Contains(err.Error(), ErrNoRecord) {
+			t.Errorf("%s: %v", body, err)
+		}
+	}
+	if w, err := handle(`[Out] = "{$rec.isSet} {$rec.isEmpty}";`); err != nil || w.props["out.value"] != "true false" {
+		t.Errorf("the record of the window: %v, %v", w.props["out.value"], err)
+	}
+}

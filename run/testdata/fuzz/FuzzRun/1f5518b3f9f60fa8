@@ -1,0 +1,2 @@
+go test fuzz v1
+string("form[W]for@Customers As$ReC;on CliCk in[Go]{if$reC.isEmptY{}}")

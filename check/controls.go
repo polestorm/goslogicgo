@@ -161,7 +161,7 @@ func (c *fileCheck) property(m *syntax.MemberExpr, assigned bool) {
 	k, _ := c.form.Kind(ctl.Kind)
 	word := strings.ToLower(m.Name.Text)
 	switch {
-	case word == "count" && !k.Rows, word == "value" && !k.Value:
+	case word == "count" && !k.Rows, (word == "value" || word == "isset" || word == "isempty") && !k.Value:
 		c.report(m.Name.Pos, ErrUnknownProperty, "[%s] (%s) has no %s", ctl.Name, ctl.Kind, m.Name.Text)
 	case languageWords[word]:
 	case form.Has(k.Attributes, word):

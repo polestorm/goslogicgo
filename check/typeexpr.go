@@ -159,7 +159,16 @@ func join(a, b typ) typ {
 }
 
 func (t *typeCheck) binary(x *syntax.BinaryExpr) typ {
-	a, b := t.value(x.X), t.value(x.Y)
+	operand := t.value
+	if x.Op == "==" || x.Op == "!=" {
+		// $b == [Save] asks which control it is, so there the name of a control is not its value (point 82)
+		_, av := unparen(x.X).(*syntax.VarRef)
+		_, bv := unparen(x.Y).(*syntax.VarRef)
+		if (av || bv) && t.isControl(x.X) && t.isControl(x.Y) {
+			operand = t.expr
+		}
+	}
+	a, b := operand(x.X), operand(x.Y)
 	mismatch := func(what string) typ {
 		t.report(x.Pos, ErrTypeMismatch, "%s cannot take %s and %s%s", x.Op, a, b, what)
 		return typ{}
@@ -213,9 +222,35 @@ func (t *typeCheck) binary(x *syntax.BinaryExpr) typ {
 	return typ{}
 }
 
+// isControl: the expression names a control or is a variable that holds one.
+func (t *typeCheck) isControl(x syntax.Expr) bool {
+	switch x := unparen(x).(type) {
+	case *syntax.FormRef:
+		return true
+	case *syntax.VarRef:
+		v := t.lookup(x.Name)
+		return v.k == kControl || v.ctl != nil
+	}
+	return false
+}
+
+// hasProperty: the word after a control is a property, a word of the language or a column of the record it points to.
+func (t *typeCheck) hasProperty(ref *syntax.FormRef, m *syntax.MemberExpr) bool {
+	ctl := t.formControl(ref.Name.Text)
+	if ctl == nil {
+		return false
+	}
+	k, _ := t.c.form.Kind(ctl.Kind)
+	word := strings.ToLower(m.Name.Text)
+	return m.Name.Quoted || m.Origin != "" || languageWords[word] || form.Has(k.Attributes, word) || k.Rows && k.Value
+}
+
 // member: typ słowa po kropce (ADR 0001 pkt 131).
 func (t *typeCheck) member(m *syntax.MemberExpr) typ {
 	x := t.expr(m.X)
+	if _, isQuery := unparen(m.X).(*syntax.SQLExpr); isQuery {
+		x = t.value(m.X) // a query is its one row, or the value of its one column
+	}
 	word := strings.ToLower(m.Name.Text)
 	plain := !m.Name.Quoted && m.Origin == ""
 	if plain && languageWords[word] {
@@ -260,7 +295,8 @@ func (t *typeCheck) member(m *syntax.MemberExpr) typ {
 			}
 			return typ{k: x.k}
 		case "count":
-			if x.k != kRows && named && !(ref && x.ctl != nil && !t.hasRows(x.ctl)) {
+			_, direct := unparen(m.X).(*syntax.FormRef) // a control without rows is reported with the names
+			if !direct || x.k != kRows && named && !(x.ctl != nil && !t.hasRows(x.ctl)) {
 				t.report(m.Name.Pos, ErrUnknownProperty, ".count is the number of rows of a grid, and this is %s", x)
 			}
 			t.bound(m.X)
@@ -341,6 +377,8 @@ func (t *typeCheck) member(m *syntax.MemberExpr) typ {
 			return typ{k: kInt}
 		}
 		t.report(m.Name.Pos, ErrTypeMismatch, "a file has no %s; it has name, size, isSet and isEmpty", m.Name.Text)
+	case kRows:
+		t.report(m.Name.Pos, ErrTypeMismatch, "rows have no %s; walk them with for $row in … { … }", m.Name.Text)
 	case kText, kInt, kDecimal, kNumber, kBool, kDate, kDateTime:
 		if x.ctl != nil && t.c.form != nil {
 			if k, known := t.c.form.Kind(x.ctl.Kind); !known || k.Rows && k.Value {

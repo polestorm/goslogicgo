@@ -107,7 +107,7 @@ Reported by package `check` (`slogic check DIR`), together with the errors of ev
 | `type.condition` | A condition of `if` or `while` that is not true or false. |
 | `type.null-needs-type` | `let $x = null;` without a type. |
 | `type.return` | `return` that does not fit the function, or a function with a result that may end without `return`. |
-| `type.close` | A window that closes with values of different types. |
+| `type.close` | A window that closes with values of different types. Also `close`, `delete`, `cancel` or an action after which a block closes the window, inside a function: a function cannot end the event of a window. |
 | `type.no-login` | `user.id` in a program where no `login` statement says what the key of a person is. |
 | `type.logout` | `login` or `logout` inside a function; they end the event of a window. |
 | `type.fill` | `fill` that cannot work: the target is one control and not a row, a group or the window; the source is not a row; without `matching` the source has no list of columns (`*`, `@Table(key)`), a column has no name or no field in the target. |
@@ -137,6 +137,7 @@ is a message for the user, shown as the script wrote it.
 | `run.window` | The window refused to read or to set a property, or the machine was given no date for `today()`. |
 | `run.not-supported` | A part of the language the machine does not run yet and the check did not stop. Also `login`, `logout` and `user` in a host that does not know who is signed in. |
 | `run.no-property` | A control taken from `[Group].*` has no such property, for example `.enabled` of a number field. Walk one kind instead: `[Group].button`. |
+| `run.no-record` | A value put into a row that was not found: `let $c = @Customers(7); $c.Name = "x";` when there is no customer 7. Ask `$c.isSet` first. |
 | `run.login` | `login` with an empty key. |
 | `run.library` | A function of a library failed for a reason the user cannot correct; the message names the function and gives its error. A library reports data the user can correct with a code of its own, such as `label.text`. |
 | `run.no-value` | A function of a library needs a value and got an empty one. A message for the user, at the field when the value comes straight from one. |

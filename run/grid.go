@@ -640,7 +640,7 @@ func (x *exec) gridRows(grid string) ([]*row, bool) {
 // fill przepisuje kolumny wiersza źródłowego do celu po nazwach (spec, rozdz. 12): do wiersza siatki albo do
 // pól pojemnika czy okna. Klucza celu nie nadpisuje.
 func (x *exec) fill(s *syntax.FillStmt) {
-	if box, isRef := s.Target.(*syntax.FormRef); isRef {
+	if box, isRef := bare(s.Target).(*syntax.FormRef); isRef {
 		source := x.fillSource(s.Source)
 		if source == nil {
 			return // zapytanie nie znalazło wiersza: nie ma czego przepisać
@@ -658,7 +658,11 @@ func (x *exec) fill(s *syntax.FillStmt) {
 		}
 		return
 	}
-	target, ok := x.eval(s.Target).(*row)
+	to := x.eval(s.Target)
+	if to == nil {
+		x.fail(ErrNoRecord, "there is no record to fill")
+	}
+	target, ok := to.(*row)
 	if !ok {
 		x.fail(ErrInternal, "fill needs a row, a group or the window")
 	}

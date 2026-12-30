@@ -60,3 +60,4 @@ Status: przyjęte
 | RUN-051 | `.old` gives the value a field of the record, or a column of it (`$record.Name`), had when it was last read or saved, empty in a new record; `.changed` says whether the value differs from it, and an empty text and no value are the same; a rule that reads them is counted again after a save (points 57, 181). |
 | RUN-052 | A field the user has not touched leaves the value in the database as it was, also where the field cannot show it: `NULL` in a check box and an empty text in a column that may be `NULL` (points 56, 181). |
 | RUN-053 | A property read from a control taken from `[Group].*` that has no such property stops the event with `run.no-property`, which names the control (point 181). |
+| RUN-054 | A value put into a row that was not found stops the event with `run.no-record`; `.isSet` of the record of the window is true and `.isEmpty` false (point 181). |

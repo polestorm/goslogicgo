@@ -507,6 +507,47 @@ func returns(b *syntax.Block) bool {
 	return false
 }
 
+// actionInFunction reports an action that closes the window, because a function cannot end the event of a window:
+// delete and cancel always do, the others when a block before or after an action does.
+func (t *typeCheck) actionInFunction(s *syntax.ActionStmt) {
+	if s.Action == "delete" || s.Action == "cancel" {
+		t.report(s.Pos, ErrClose, "%s closes the window, so it does not stand in a function", s.Action)
+		return
+	}
+	for _, d := range t.c.f.tree.Decls {
+		if h, ok := d.(*syntax.HandlerDecl); ok && h.When != "on" && ends(h.Body) {
+			t.report(s.Pos, ErrClose, "%s does not stand in a function here, because the block %s %s closes the window or ends its event", s.Action, h.When, h.Event.Text)
+			return
+		}
+	}
+}
+
+// ends: the statement can end the event of the window: close, delete, cancel, login or logout.
+func ends(s syntax.Stmt) bool {
+	switch s := s.(type) {
+	case *syntax.CloseStmt, *syntax.LoginStmt, *syntax.LogoutStmt:
+		return true
+	case *syntax.ActionStmt:
+		return s.Action == "delete" || s.Action == "cancel"
+	case *syntax.Block:
+		if s == nil {
+			return false
+		}
+		for _, one := range s.Stmts {
+			if ends(one) {
+				return true
+			}
+		}
+	case *syntax.IfStmt:
+		return ends(s.Then) || ends(s.Else)
+	case *syntax.ForStmt:
+		return ends(s.Body)
+	case *syntax.WhileStmt:
+		return ends(s.Body)
+	}
+	return false
+}
+
 func elseReturns(s syntax.Stmt) bool {
 	switch s := s.(type) {
 	case *syntax.Block:
@@ -556,6 +597,11 @@ func (t *typeCheck) value(x syntax.Expr) typ {
 			v.k = kRow
 			return v
 		}
+		return typ{}
+	}
+	if ref, ok := unparen(x).(*syntax.FormRef); ok && (v.k == kControl || v.k == kRows) {
+		// the machine asks the window for the value of the control, and a button, a group and a grid have none
+		t.report(ref.Name.Pos, ErrTypeMismatch, "[%s] holds no value", ref.Name.Text)
 		return typ{}
 	}
 	return v
@@ -677,6 +723,9 @@ func (t *typeCheck) stmt(s syntax.Stmt) {
 			t.report(s.Pos, ErrLogout, "logout ends the event of a window, so it does not stand in a function")
 		}
 	case *syntax.CloseStmt:
+		if t.fn != nil {
+			t.report(s.Pos, ErrClose, "close ends the event of a window, so it does not stand in a function")
+		}
 		if s.Value != nil {
 			v := t.value(s.Value)
 			v.ctl = nil
@@ -691,6 +740,9 @@ func (t *typeCheck) stmt(s syntax.Stmt) {
 			}
 		}
 	case *syntax.ActionStmt:
+		if t.fn != nil {
+			t.actionInFunction(s)
+		}
 		if s.Action == "save" || s.Action == "delete" {
 			t.written = true
 		}
@@ -761,6 +813,10 @@ func (t *typeCheck) loopItem(in syntax.Expr) typ {
 	switch x := unparen(in).(type) {
 	case *syntax.FormRef:
 		t.bound(x)
+		if ctl := t.formControl(x.Name.Text); ctl != nil && v.k != kRows {
+			t.report(exprPos(in), ErrTypeMismatch, "for goes over rows or over the controls of a container, and [%s] has none", ctl.Name)
+			return typ{}
+		}
 	case *syntax.SQLExpr:
 		if x.Verb != "" && x.Verb != "select" {
 			t.report(exprPos(in), ErrTypeMismatch, "for goes over the rows of a select, and %s gives none", x.Verb)
@@ -770,7 +826,9 @@ func (t *typeCheck) loopItem(in syntax.Expr) typ {
 		member, isMember := x.(*syntax.MemberExpr)
 		direct := false
 		if isMember {
-			_, direct = member.X.(*syntax.FormRef) // a wrong kind of controls is reported with the names
+			// a wrong kind of controls is reported with the names, a property is not
+			ref, isRef := member.X.(*syntax.FormRef)
+			direct = isRef && !t.hasProperty(ref, member)
 		}
 		if (v.k == kRows || v.k == kControl || v.k == kUnknown) && !direct {
 			t.report(exprPos(in), ErrTypeMismatch, inPlace)
@@ -1072,6 +1130,10 @@ func (t *typeCheck) readonlyTarget(d *syntax.RulesDecl, r *syntax.AssignStmt) {
 // listę kolumn i każda ma pole w celu.
 func (t *typeCheck) fill(s *syntax.FillStmt) {
 	source := t.expr(s.Source)
+	if _, ok := unparen(s.Source).(*syntax.FormRef); ok && source.k == kRows {
+		t.report(s.Pos, ErrFill, "fill takes one row: sql(select …), @Table(key) or a row of the grid held in a variable")
+		return
+	}
 	if source.k != kRow && source.k != kRows && !source.loose() {
 		t.report(s.Pos, ErrFill, "fill takes a row: sql(select …) or @Table(key), not %s", source)
 	}
@@ -1118,7 +1180,14 @@ func (t *typeCheck) fill(s *syntax.FillStmt) {
 		}
 	} else {
 		target := t.expr(s.Target)
+		_, isVar := unparen(s.Target).(*syntax.VarRef)
 		switch {
+		case target.k == kRow && target.saved:
+			t.report(s.Pos, ErrFill, "to fill the record of the window, fill its fields: fill [%s] from …", t.c.f.form().Name.Text)
+			return
+		case !isVar && !target.loose(), !isVar && target.plain, target.loose() && target.ctl != nil:
+			t.report(s.Pos, ErrFill, "fill needs a row in a variable, a group or the window to fill")
+			return
 		case target.k == kRow:
 			known, field = !target.open, target.findColumn
 			if target.table != nil {

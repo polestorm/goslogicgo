@@ -2516,3 +2516,8 @@ saved in several ways, and can be added without breaking programs).
   value, with a property or in `fail` it is `type.mismatch`. A property no control of the form has is `name.unknown-property` also in
   `[Group].*`; one that only some controls have stops the event with `run.no-property`, because the check does not know which control
   the loop has reached.
+- **[P]** The test `TestCheckAgreesWithMachine` holds this point: what the check accepts never stops with `run.internal` or
+  `run.not-supported`. From it: a button, a group and a grid hold no value; `.isSet` of the record of the window is always true, also for
+  a new record; a function cannot end the event of a window, so `close`, `delete`, `cancel` and an action whose `before` or `after`
+  block closes the window are `type.close` there, as `login` is `type.logout`; a value put into a row that was not found is
+  `run.no-record`.

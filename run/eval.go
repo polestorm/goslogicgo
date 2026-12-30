@@ -406,6 +406,9 @@ func (x *exec) assign(target syntax.Expr, v any) {
 			case *row:
 				target.vals[strings.ToLower(t.Name.Text)] = v
 				return
+			case nil:
+				x.pos = t.Name.Pos
+				x.fail(ErrNoRecord, "$%s holds no record, so %s cannot be set", base.Name.Text, t.Name.Text)
 			}
 		}
 		if c, ok := x.ref(t.X); ok && !t.Name.Quoted {
@@ -592,6 +595,9 @@ func (x *exec) member(e *syntax.MemberExpr) any {
 	if base, isVar := e.X.(*syntax.VarRef); isVar {
 		switch target := x.lookup(base.Name.Text).v.(type) {
 		case record:
+			if !e.Name.Quoted && e.Origin == "" && (word == "isset" || word == "isempty") {
+				return word == "isset" // the window always has its record, also a new one
+			}
 			return x.recordGet(e.Name.Text)
 		case windowRef:
 			v, err := target.host.Get(e.Name.Text, "value")
@@ -691,8 +697,8 @@ func (x *exec) binary(e *syntax.BinaryExpr) any {
 		// [Pole] obok zmiennej z kontrolką znaczy kontrolkę, nie jej wartość
 		if a, ok := x.ref(e.X); ok {
 			if b, ok := x.ref(e.Y); ok {
-				_, av := e.X.(*syntax.VarRef)
-				_, bv := e.Y.(*syntax.VarRef)
+				_, av := bare(e.X).(*syntax.VarRef)
+				_, bv := bare(e.Y).(*syntax.VarRef)
 				if av || bv {
 					return strings.EqualFold(a.name, b.name) == (e.Op == "==")
 				}

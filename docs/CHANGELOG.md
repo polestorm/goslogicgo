@@ -5,6 +5,12 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 
 ## Unreleased
 
+- 2026-12-30: a new test writes every name with every word in every place of a statement and runs what the check accepts. It found,
+  and the check now rejects: the value of a button, a group or a grid (`[Go].isSet`, `let $x = [Box];`), `.count` of anything but a
+  grid, a column of a counted value, a loop over a property, `fill` into a row nobody holds, and in a function `close`, `delete`,
+  `cancel` and an action after which a block closes the window (`type.close`). `save` and the other actions stand only in the file of a
+  window. `$record.isSet` and `$record.isEmpty` work; before, the event stopped with `run.internal`. A value put into a row that was
+  not found stops with the new code `run.no-record`.
 - 2026-12-30: the check rejects the name of the window used as a value or with a property (`[W].Foo`), a column in quotes of a control
   that points to no record (`[Save]."Qty"`), and in `[Group].*` a property that no control of the form has. A property that only some
   of the controls have stops the event with the new code `run.no-property`; before, it was `run.not-supported`. Found by fuzzing.

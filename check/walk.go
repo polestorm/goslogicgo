@@ -197,7 +197,9 @@ func (c *fileCheck) stmt(s syntax.Stmt) {
 		c.expr(s.Key)
 		c.expr(s.Name)
 	case *syntax.ActionStmt:
-		if d := c.f.form(); s.Action != "cancel" && d != nil && (d.Source == nil || d.Source.Table == nil) {
+		if d := c.f.form(); d == nil {
+			c.report(s.Pos, ErrNoRecord, "%s works on the record of a window, so it stands only in the file of a window", s.Action)
+		} else if s.Action != "cancel" && (d.Source == nil || d.Source.Table == nil) {
 			c.report(s.Pos, ErrNoRecord, "%s needs a window of one record: form [%s] for @Table;", s.Action, d.Name.Text)
 		}
 	case *syntax.FillStmt:
