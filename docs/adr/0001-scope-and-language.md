@@ -2603,8 +2603,10 @@ and the compiler checks it. The values stand in `list(…)` and not in square br
 Rejected: a fixed length, like `DIM` of BASIC (no good for splitting a text or for collecting rows), and both kinds side by side (two
 sets of rules and messages).
 
-- **[P]** A second way makes an array of equal values, for example twelve zeros for the sums of months: `repeated(0.00, 12)`
-  (`listOf` was too close to `list(0.00, 12)`, which has two elements).
+- **[U]** A second way makes an array of equal values, for example twelve zeros for the sums of months: `repeated(0.00, 12)`
+  (Michał, 2026-12-30: „niech będzie repeated” (let it be repeated), confirmed with „tak” after the verbs were compared).
+  Rejected: `listOf` (too close to `list(0.00, 12)`, which has two elements), `fillwith` (reads as filling an array that exists,
+  while the function makes a new one) and `repeat` (a loop in Pascal, a function that repeats a text in MySQL and PostgreSQL).
 
 #### 187
 
