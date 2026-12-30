@@ -76,7 +76,8 @@ func TestGoVersion(t *testing.T) {
 			t.Errorf("%s: want the line \"go 1.26\"", m)
 		}
 	}
-	if !strings.Contains(readFile(t, ".github/workflows/test.yml"), `go: ["1.26", "stable"]`) {
+	// The full matrix; a private repository runs a lean subset of it (global CLAUDE.md).
+	if !strings.Contains(readFile(t, ".github/workflows/test.yml"), `["1.26", "stable"]`) {
 		t.Error(`CI does not test on ["1.26", "stable"]`)
 	}
 }
