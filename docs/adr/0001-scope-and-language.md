@@ -2553,3 +2553,15 @@ Rejected: only the notation of SQL (the one function in code with words in place
 available in a query and easy to confuse with arrays).
 
 - **[P]** Positions count characters, not bytes. A part outside the text gives what there is of it, possibly an empty text, and is no error.
+
+#### 183
+
+**[U] `position(text, searched)` gives the place of the first occurrence, counted from 1, and 0 when there is none** (Michał, 2026-12-30:
+„tak, position zwraca 0, gdy nie ma szukanego tekstu” (yes, position returns 0 when the searched text is not there)). Decided for the
+first work after v0.1.0 (stage 5a of the plan), not built yet. SQLite, MySQL and PostgreSQL give 0 as well (checked the same day), and so
+do `Pos` of Pascal and `INSTR` of BASIC, so the code and a query agree. Rejected: an empty value, because `position($t, "-") == 0`
+would then never be true, although it looks right.
+
+- **[P]** An empty text holds nothing, so the result is 0 also when the searched text is in a field with no value; in a query as well,
+  where the databases give `NULL`.
+- **[P]** The documentation shows that `substring($t, position($t, "-") + 1)` without a check gives the whole text when there is no `-`.
