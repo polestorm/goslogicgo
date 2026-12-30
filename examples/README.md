@@ -27,7 +27,7 @@ Every example passes `slogic check DIR`: syntax, names against the schema and th
 
 All the examples run in a browser; `hello` and `calculator` need no database. The tool that serves the others links
 a SQLite driver and is a
-module of its own, `tools/slrun`; it needs the local workspace described in [docs/testing.md](../docs/testing.md):
+module of its own, `tools/slrun`:
 
 ```
 cd tools/slrun

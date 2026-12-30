@@ -6,6 +6,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime/debug"
+	"slices"
 	"strings"
 	"testing"
 
@@ -147,14 +149,25 @@ func TestCompile(t *testing.T) {
 		t.Errorf("a changed module: %d\n%s", code, text)
 	}
 
-	t.Setenv("SLOGIC_SOURCE", "")
-	if code, text := build(); code == 0 || !strings.Contains(text, "SLOGIC_SOURCE") {
-		t.Errorf("without the source: %d\n%s", code, text)
+	// without a directory the source comes from the release this test was built from; in a workspace there is none
+	if !builtFromRelease() {
+		t.Setenv("SLOGIC_SOURCE", "")
+		if code, text := build(); code == 0 || !strings.Contains(text, "SLOGIC_SOURCE") {
+			t.Errorf("without the source: %d\n%s", code, text)
+		}
 	}
 	t.Setenv("PATH", "")
 	if code, text := build(); code == 0 || !strings.Contains(text, "go.dev/dl") {
 		t.Errorf("without the compiler: %d\n%s", code, text)
 	}
+}
+
+// builtFromRelease: slogic is here a dependency in a version, not the directory of a workspace.
+func builtFromRelease() bool {
+	info, ok := debug.ReadBuildInfo()
+	return ok && slices.ContainsFunc(info.Deps, func(m *debug.Module) bool {
+		return m.Path == "github.com/polestorm/goslogicgo" && m.Replace == nil && strings.HasPrefix(m.Version, "v")
+	})
 }
 
 // A library that belongs to slogic needs neither from nor a go.sum next to the program; a plain slrun says how to add it.
