@@ -7,6 +7,8 @@ require (
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/polestorm/gomdgo v0.2.1
 	github.com/polestorm/gomermaidgo v0.3.3
+	github.com/polestorm/gosformgo v0.1.0
+	github.com/polestorm/goslogicgo v0.1.0
 	modernc.org/sqlite v1.56.0
 )
 
@@ -19,6 +21,8 @@ require (
 	github.com/jackc/puddle/v2 v2.2.3 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/ncruces/go-strftime v1.0.0 // indirect
+	github.com/polestorm/godecimalgo v0.1.1 // indirect
+	github.com/polestorm/gosqldiffgo v0.1.1 // indirect
 	github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec // indirect
 	golang.org/x/sync v0.22.0 // indirect
 	golang.org/x/sys v0.47.0 // indirect

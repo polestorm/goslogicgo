@@ -62,6 +62,8 @@ go install github.com/polestorm/goslogicgo/cmd/slogic@v0.1.0
 slogic check examples/invoices
 ```
 
+`slrun` runs programs with a database: `go install github.com/polestorm/goslogicgo/tools/slrun@v0.1.0`, then `slrun examples/contacts`.
+
 `slogic check [-max-errors N] FILE|DIR...` prints every problem as `file:line:col: code: message`. A directory is
 checked as a whole program; a single `.slogic` or `.sql` file is checked for its syntax only. In Go these are
 `check.Program`, `syntax.Parse` and `schema.Parse`.

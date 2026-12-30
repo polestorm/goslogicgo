@@ -62,8 +62,9 @@ temporary directory, not in the directory of the user's settings.
 ### The modules of the repository
 
 The main module depends on `gosformgo` from its release tag (since 2026-12-30), so `go test ./...` in the root directory covers the
-package `sformbind` and the command `slogic` too. `tools/slrun` and `libraries` are separate modules. Until this repository has a
-release they find the main module through a local Go workspace, the file `.work/go.work` (outside git):
+package `sformbind` and the command `slogic` too. `tools/slrun` and `libraries` are separate modules that depend on a
+released main module. To test them with the main module of the working tree, use a local Go workspace, the file `.work/go.work`
+(outside git):
 
 ```
 mkdir -p .work && cd .work && go work init .. ../libraries ../tools/slrun

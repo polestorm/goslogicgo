@@ -31,7 +31,7 @@ module of its own, `tools/slrun`; it needs the local workspace described in [doc
 
 ```
 cd tools/slrun
-GOWORK=$PWD/../../.work/go.work go run . ../../examples/contacts
+go run . ../../examples/contacts
 ```
 
 With `-watch` (before the directory, also in `slogic run`) the tool reads the program again when a script, a
