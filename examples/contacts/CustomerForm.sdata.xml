@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <data xmlns="urn:polestorm:sform:data" form="CustomerForm" at="2026-12-20">
   <value name="Name">Alfa Sp. z o.o.</value>
-  <value name="TaxId">5260001246</value>
+  <value name="TaxId">5260001247</value>
   <value name="City">Warszawa</value>
   <value name="Email">biuro@alfa.example</value>
   <value name="Discount">5</value>

@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <data xmlns="urn:polestorm:sform:data" form="CustomersWindow" at="2026-12-20">
   <value name="Customers">
-    <row><field name="Name">Alfa Sp. z o.o.</field><field name="City">Warszawa</field><field name="TaxId">5260001246</field><field name="Discount">5</field><field name="Since">2021-03-15</field><field name="Active">true</field></row>
-    <row><field name="Name">Beta Serwis</field><field name="City">Poznań</field><field name="TaxId">7792433421</field><field name="Discount">0</field><field name="Since">2023-11-02</field><field name="Active">true</field></row>
+    <row><field name="Name">Alfa Sp. z o.o.</field><field name="City">Warszawa</field><field name="TaxId">5260001247</field><field name="Discount">5</field><field name="Since">2021-03-15</field><field name="Active">true</field></row>
+    <row><field name="Name">Beta Serwis</field><field name="City">Poznań</field><field name="TaxId">7792433422</field><field name="Discount">0</field><field name="Since">2023-11-02</field><field name="Active">true</field></row>
     <row><field name="Name">Gamma Handel</field><field name="City">Łódź</field><field name="Discount">12.5</field><field name="Since">2019-06-30</field><field name="Active">true</field></row>
-    <row><field name="Name">Delta Transport</field><field name="City">Katowice</field><field name="TaxId">9542583988</field><field name="Discount">0</field><field name="Since">2018-01-10</field></row>
+    <row><field name="Name">Delta Transport</field><field name="City">Katowice</field><field name="TaxId">9542583989</field><field name="Discount">0</field><field name="Since">2018-01-10</field></row>
     <row><field name="Name">Epsilon Studio</field><field name="City">Gdańsk</field><field name="Discount">3</field><field name="Since">2026-05-20</field><field name="Active">true</field></row>
   </value>
 </data>
