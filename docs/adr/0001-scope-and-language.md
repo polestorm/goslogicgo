@@ -2613,3 +2613,18 @@ sets of rules and messages).
 plan), not built yet. Texts are counted from 1 as well (points 182 and 183), and the number of a month or of a weekday is an index at
 once: `$sums[$m]`, `for $i = 1 to $sums.count { … }`. `.count` gives the number of elements, as for a grid, and
 `for $sum in $sums { … }` walks them without a number. Rejected: numbering from 0 (two ways of counting in one language).
+
+#### 188
+
+**[U] Reading or setting an element that is not there stops the event with an error** (Michał, 2026-12-30: „Tak”). Decided for the first
+work after v0.1.0 (stage 5a of the plan), not built yet. A wrong number is nearly always a mistake of the program, and it is better seen
+where it was made than in a wrong report. The rules, accepted with it:
+
+- the message names the number and the count of elements, with the place in the file;
+- an empty index is an error too;
+- a constant index that is always wrong (`$sums[0]`) is reported by the compiler;
+- an array grows only when an element is added to it, never by setting an element beyond its end.
+
+An element that may be missing is asked about directly: `if $parts.count >= 2 { $parts[2] } else { "" }`. Rejected: an empty value when
+reading (a mistake by one gives an empty field in silence) and an array that lengthens itself (a slip in the index makes hundreds of
+empty places).
