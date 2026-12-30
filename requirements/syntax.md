@@ -17,3 +17,4 @@ Status: accepted
 | SYN-009 | A word of the language used as the name of a function gives a message that says so directly (point 140). |
 | SYN-010 | The question `ask "…"` is an expression with the options `answers yesno\|okcancel`, `yes "…"`, `no "…"` and `skip` in any order; the question and the texts of the answers are texts in quotes, and `ask "…";` alone, without using the result, is an error (point 146). |
 | SYN-011 | In `sql( … )` two minus signs next to each other give the error `syntax.sql-comment` (there are no SQL comments, point 25) and the rest of the line gives no further errors; outside a query they are two minus signs. |
+| SYN-012 | The words `to`, `step`, `break`, `continue` and `add` are not reserved: a function may have such a name, and `add (1) to $a;` is told apart from the call `add(1);`. `break` and `continue` outside a loop are `syntax.outside-loop` (points 184, 185, 189). |

@@ -28,6 +28,8 @@ const (
 	ErrHost         = "run.window"         // the window refused to read or to set something
 	ErrNotSupported = "run.not-supported"  // a part of the language this machine does not run yet
 	ErrNoProperty   = "run.no-property"    // a control taken from [Group].* has no such property
+	ErrIndex        = "run.index"          // an element of an array that is not there
+	ErrLoop         = "run.loop"           // a counting loop without a bound, or with a step of 0
 	ErrNoRecord     = "run.no-record"      // a value put into a row that was not found
 	ErrLogin        = "run.login"          // login with an empty key
 	ErrLibrary      = "run.library"        // a function of a library failed
@@ -544,7 +546,11 @@ func (x *exec) event(element, event string, args map[string]any) flow {
 		// and a function called in a value may read a variable declared below
 		for _, d := range in.unit.Tree.Decls {
 			if let, ok := d.(*syntax.LetStmt); ok {
-				in.vars[strings.ToLower(let.Name.Text)] = &variable{}
+				var v any
+				if let.Type != nil && strings.HasSuffix(let.Type.Text, "[]") {
+					v = &array{elem: strings.TrimSuffix(let.Type.Text, "[]")} // an array is never null
+				}
+				in.vars[strings.ToLower(let.Name.Text)] = &variable{v}
 			}
 		}
 		for _, d := range in.unit.Tree.Decls {

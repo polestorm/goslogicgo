@@ -27,6 +27,9 @@ func (p *program) function(from *sourceFile, x *syntax.CallExpr) (*sourceFile, *
 		}
 		return file, file.funcs[name]
 	}
+	if x.Builtin {
+		return from, nil
+	}
 	return from, from.funcs[name]
 }
 
@@ -98,6 +101,14 @@ func (p *program) effects(file *sourceFile, fn *syntax.FuncDecl) effect {
 		case *syntax.ForStmt:
 			expr(s.In)
 			block(s.Body)
+		case *syntax.CountStmt:
+			expr(s.From)
+			expr(s.To)
+			expr(s.Step)
+			block(s.Body)
+		case *syntax.AddStmt:
+			expr(s.Value)
+			expr(s.Target)
 		case *syntax.WhileStmt:
 			expr(s.Cond)
 			block(s.Body)
@@ -509,6 +520,8 @@ func hasLogin(tree *syntax.File) bool {
 					block(&syntax.Block{Stmts: []syntax.Stmt{s.Else}})
 				}
 			case *syntax.ForStmt:
+				block(s.Body)
+			case *syntax.CountStmt:
 				block(s.Body)
 			case *syntax.WhileStmt:
 				block(s.Body)

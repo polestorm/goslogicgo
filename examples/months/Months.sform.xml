@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form name="Months" caption="Sumy miesięczne">
+  <appbar>
+    <user/>
+    <themes/>
+    <close/>
+  </appbar>
+  <!-- One entry in a line: the number of the month, a colon and an amount in whole złoty. -->
+  <edit name="Entries" caption="Wpisy (miesiąc: kwota)" lines="8"/>
+  <number name="Wanted" caption="Miesiąc" decimals="0" min="1" max="12"/>
+  <buttons>
+    <button name="Count" caption="Policz"/>
+  </buttons>
+  <edit name="Result" caption="Sumy" lines="12" readonly="true"/>
+  <edit name="Skipped" caption="Pominięte wiersze" readonly="true"/>
+  <!-- The debugging log: visible only after a start with -debug. -->
+  <debug lines="8"/>
+</form>

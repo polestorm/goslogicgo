@@ -87,7 +87,7 @@ func TestTypesAccepted(t *testing.T) {
 }
 
 // TestTypes: mistakes in types, variables, functions, windows and rules give an error with a stable code.
-// REQ: TYPE-002, TYPE-003, TYPE-004, TYPE-005, TYPE-006, TYPE-007, TYPE-011, TYPE-012, TYPE-021, TYPE-023, TYPE-024, TYPE-025, TYPE-026
+// REQ: TYPE-002, TYPE-003, TYPE-004, TYPE-005, TYPE-006, TYPE-007, TYPE-011, TYPE-012, TYPE-021, TYPE-023, TYPE-024, TYPE-025, TYPE-026, TYPE-027, TYPE-028, TYPE-029
 func TestTypes(t *testing.T) {
 	// REQ: NAME-015
 	for body, want := range map[string]string{"save;": "name.no-record", "first;": "name.no-record", "cancel;": ""} {
@@ -153,6 +153,33 @@ func TestTypes(t *testing.T) {
 		{"delete in a function", `function f() { delete; }`, "type.close"},
 		{"save in a function", `function f() { save; }`, ""},
 		{"save in a function that meets close", `function f() { save; } after save { if true { close; } }`, "type.close"},
+		{"array of two types", block(`let $a = list(1, "a");`), "type.mismatch"},
+		{"empty array without a type", block(`let $a = list();`), "type.null-needs-type"},
+		{"array that is null", block(`let $a: text[] = null;`), "type.mismatch"},
+		{"null into an array", block(`let $a: text[]; $a = null;`), "type.mismatch"},
+		{"array of whole numbers and a decimal", block(`let $a = repeated(0, 12); $a[1] = 1.5;`), "type.narrowing"},
+		{"decimal array into a whole one", block(`let $a: int[] = list(1.5);`), "type.mismatch"},
+		{"text added to numbers", block(`let $a = list(1); add "x" to $a;`), "type.mismatch"},
+		{"add to a number", block(`let $n = 1; add 1 to $n;`), "type.mismatch"},
+		{"add to a field", block(`add 1 to [Net];`), "type.mismatch"},
+		{"element 0", block(`let $a = list(1); let $x = $a[0];`), "type.index"},
+		{"element with a text number", block(`let $a = list(1); let $x = $a["1"];`), "type.mismatch"},
+		{"element of a number", block(`let $n = 1; let $x = $n[1];`), "type.mismatch"},
+		{"array in a text", block(`let $a = list(1); let $t = "{$a}";`), "type.mismatch"},
+		{"array into a field", block(`[Name] = list("a");`), "type.mismatch"},
+		{"array in a query", block(`let $a = list(1); let $n = sql(select count(*) from Free where A = $a);`), "type.mismatch"},
+		{"arrays compared", block(`let $a = list(1); if $a == $a { }`), "type.mismatch type.mismatch"},
+		{"array of arrays", block(`let $a = list(1); let $b = list($a);`), "type.mismatch"},
+		{"word of an array", block(`let $a = list(1); let $x = $a.size;`), "type.mismatch"},
+		{"join of numbers", block(`let $t = join(list(1), ",");`), "type.mismatch"},
+		{"array as an argument", `function f($a: text[]) { } ` + block(`f(list(1));`), "type.mismatch"},
+		{"array as a result", `function f(): text[] { return "a"; }`, "type.mismatch"},
+		{"bound that is a decimal", block(`for $i = 1 to 2.5 { }`), "type.mismatch"},
+		{"step of 0", block(`for $i = 1 to 2 step 0 { }`), "type.step"},
+		{"variable of the loop changed", block(`for $i = 1 to 2 { $i = 5; }`), "type.mismatch"},
+		{"variable of the loop outside", block(`for $i = 1 to 2 { } let $x = $i;`), "name.unknown-variable"},
+		{"code after break", block(`while true { break; let $x = 1; }`), "warn.unreachable"},
+		{"code after continue", block(`for $i = 1 to 2 { if $i == 1 { continue; } let $x = 1; }`), ""},
 		{"window as a value", block(`let $x = [W];`), "type.mismatch"},
 		{"property of the window", block(`let $x = [W].caption;`), "type.mismatch"},
 		{"value into the window", block(`[W] = 1;`), "type.mismatch"},

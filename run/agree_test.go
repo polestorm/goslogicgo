@@ -81,14 +81,15 @@ func TestCheckAgreesWithMachine(t *testing.T) {
 	const head = "form [W] for @Customers as $rec;\ngrid [List] for @Customers;\nfunction f($p: int): int { return 1; }\n"
 	names := []string{"[W]", "[Box]", "[Go]", "[Name]", "[A]", "[Day]", "[Customer]", "[List]", "$rec", "@Customers(1)", "@Customers",
 		"sql(select Id, Name from Customers)", "sql(select count(*) from Orders)", "null", "1", `"a"`, "user"}
-	local := []string{"$line", "$found", "$one", "$any", "$edit", "$n", "$s", "$z"}
+	local := []string{"$texts", "$numbers", "$texts[1]", "$numbers[$n]", "$i", "list(1, 2)", `split("a;b", ";")`, "$line", "$found", "$one", "$any", "$edit", "$n", "$s", "$z"}
 	places := []struct {
 		names          []string
 		before, after  string
 		element, event string
 	}{
 		{append(local, names...), `on click in [Go] { let $n = 1; let $s = "a"; let $z: text = null; let $one = @Customers(1);
-for $line in [List] { for $found in sql(select Id, Name from Customers) { for $any in [Box].* { for $edit in [Box].edit { `, " } } } } }", "Go", "click"},
+let $texts: text[]; add "a" to $texts; let $numbers = repeated(1.5, 3); for $i = 1 to 2 {
+for $line in [List] { for $found in sql(select Id, Name from Customers) { for $any in [Box].* { for $edit in [Box].edit { `, " } } } } } }", "Go", "click"},
 		{[]string{"$arg"}, "on change in [Name] as $arg { ", " }", "Name", "change"},
 		{[]string{"$arg"}, "on change in [Customer] as $arg { ", " }", "Customer", "change"},
 		{[]string{"$arg", "$any"}, "on click in [W].button as $arg { let $any = $arg; ", " }", "Go", "click"},
@@ -99,7 +100,11 @@ for $line in [List] { for $found in sql(select Id, Name from Customers) { for $a
 	statements := []string{"let $v = %s;", "if %s { }", "for $i in %s { }", "%s = null;", `%s = "x";`, "%s = 1;", `fail %s, "x";`, `log "{%s}";`,
 		"fill matching [Box] from %s;", "fill matching %s from @Customers(1);", "let $v = %s == null;", "let $v = %s ?? null;", "let $v = %s == [Go];",
 		"close %s;", "let $v = f(%s);", "let $v = sql(select Id from Customers where Id = %s);", "let $v = %s; let $w = $v.Name;", "let $v = %s; let $w = $v.isSet;",
-		"let $v = (%s) == [Go];", "let $v = %s == [Name];"}
+		"let $v = (%s) == [Go];", "let $v = %s == [Name];",
+		"add %s to $texts;", "add 1 to %s;", `add "x" to %s;`, "let $v = %s[1];", "%s[1] = 2;", `%s[1] = "x";`, "let $v = $texts[%s];",
+		"let $v: decimal[] = %s;", "let $v: text[] = %s;", "$numbers = %s;", "for $k = 1 to %s { break; }", "for $k = 3 to 1 step %s { continue; }",
+		`let $v = join(%s, ",");`, `let $v = split(%s, ",");`, "let $v = list(%s, %s);", "let $v = repeated(%s, 2);", "let $v = repeated(1, %s);",
+		"let $v = substring(%s, 1);", `let $v = substring("abc", %s, %s);`, `let $v = position(%s, "a");`, "let $v = if true { %s } else { $texts };"}
 
 	file := func(s string) *fstest.MapFile { return &fstest.MapFile{Data: []byte(s)} }
 	accepted, failures := 0, 0

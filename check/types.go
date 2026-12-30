@@ -1,6 +1,7 @@
 package check
 
 import (
+	"strconv"
 	"strings"
 
 	"github.com/polestorm/goslogicgo/form"
@@ -27,6 +28,7 @@ const (
 	kRows
 	kControl // a control without a value, or the sender of an event
 	kWindow  // a window named in the block as $w { … }
+	kArray   // an array; the type of its elements is in elem (point 186)
 	kNone    // a call of a function without a result
 )
 
@@ -47,6 +49,8 @@ type typ struct {
 	cols  []column      // columns from outside the table: the result of a query, columns of a grid from the form
 	open  bool          // the list of columns may be incomplete
 	ctl   *form.Control // the field or control the value comes from
+	elem  kind          // kArray: the type of the elements; kUnknown in list() without values
+	fixed bool          // the variable of a counting loop, which the loop alone changes (point 184)
 	win   string        // kWindow: name of the window in lower case
 	name  string        // a variable: the spelling of its declaration
 	plain bool          // a property of a control: its type may be unknown, but it is one value and has no columns
@@ -56,6 +60,12 @@ type typ struct {
 func (t typ) String() string {
 	if t.k == kRow && t.table != nil {
 		return "a row of " + t.table.Name.Text
+	}
+	if t.k == kArray {
+		if t.elem == kUnknown {
+			return "an empty array"
+		}
+		return "an array " + kindNames[t.elem] + "[]"
 	}
 	switch n := kindNames[t.k]; {
 	case t.k == kNone, t.k == kRows, t.k == kNull:
@@ -137,6 +147,9 @@ func widen(a, b typ) typ {
 // comparable: two values can be compared or joined into one type.
 func comparable(a, b typ) bool {
 	switch {
+	case a.k == kArray || b.k == kArray:
+		// only the branches of a conditional expression put two arrays side by side
+		return a.k == b.k && (a.elem == b.elem || a.elem == kUnknown || b.elem == kUnknown)
 	case a.loose() || b.loose():
 		return true
 	case a.numeric() && b.numeric():
@@ -154,6 +167,11 @@ func comparable(a, b typ) bool {
 // assignable says whether a value from goes into a place of type to; narrowing: decimal to int.
 func assignable(to, from typ) (ok, narrowing bool) {
 	switch {
+	case to.k == kArray && from.k == kArray:
+		ok, _ = assignable(typ{k: to.elem}, typ{k: from.elem})
+		return ok, false
+	case to.k == kArray || from.k == kArray:
+		return false, false // an array is never null (point 191), and nothing else holds one
 	case to.loose() || from.loose():
 		return true, false
 	case to.k == kInt && from.k == kDecimal:
@@ -256,6 +274,9 @@ func (t *typeCheck) named(name syntax.Name) typ {
 			}
 		}
 		return typ{k: kRow, open: true}
+	}
+	if elem, isArray := strings.CutSuffix(name.Text, "[]"); isArray {
+		return typ{k: kArray, elem: simpleTypes[strings.ToLower(elem)]}
 	}
 	return typ{k: simpleTypes[strings.ToLower(name.Text)]}
 }
@@ -543,6 +564,8 @@ func ends(s syntax.Stmt) bool {
 		return ends(s.Then) || ends(s.Else)
 	case *syntax.ForStmt:
 		return ends(s.Body)
+	case *syntax.CountStmt:
+		return ends(s.Body)
 	case *syntax.WhileStmt:
 		return ends(s.Body)
 	}
@@ -571,7 +594,7 @@ func (t *typeCheck) block(b *syntax.Block) {
 }
 
 func (t *typeCheck) let(s *syntax.LetStmt) {
-	v := t.value(s.Value)
+	v := t.any(s.Value)
 	if s.Type != nil {
 		declared := t.named(*s.Type)
 		t.assign(exprPos(s.Value), declared, v, "$"+s.Name.Text)
@@ -579,16 +602,29 @@ func (t *typeCheck) let(s *syntax.LetStmt) {
 	} else if v.k == kNull {
 		t.report(s.Name.Pos, ErrNullNeedsType, "an empty variable needs its type: let $%s: text = null;", s.Name.Text)
 		v = typ{}
+	} else if v.k == kArray && v.elem == kUnknown && !v.open {
+		t.report(s.Name.Pos, ErrNullNeedsType, "an empty array needs its type: let $%s: text[];", s.Name.Text)
+		v = typ{}
 	} else if v.k == kNone {
 		t.report(exprPos(s.Value), ErrTypeMismatch, "the function gives no value")
 		v = typ{}
 	}
-	v.ctl, v.saved = nil, false
+	v.ctl, v.saved, v.fixed = nil, false, false
 	t.declare(s.Name, v)
 }
 
-// value: the type of an expression used as a value; a query with one column gives that column, another one a row.
+// value: the type of an expression used as one value; an array is not one.
 func (t *typeCheck) value(x syntax.Expr) typ {
+	v := t.any(x)
+	if v.k == kArray {
+		t.report(exprPos(x), ErrTypeMismatch, "%s cannot stand here; take an element ($a[1]), .count or join(…)", v)
+		return typ{}
+	}
+	return v
+}
+
+// any: the type of an expression used as a value or an array; a query with one column gives that column, another one a row.
+func (t *typeCheck) any(x syntax.Expr) typ {
 	v := t.expr(x)
 	if _, ok := unparen(x).(*syntax.SQLExpr); ok && v.k == kRows {
 		if len(v.cols) == 1 && !v.open {
@@ -626,6 +662,8 @@ func (t *typeCheck) assign(pos syntax.Pos, to, from typ, what string) {
 	}
 	ok, narrowing := assignable(to, from)
 	switch {
+	case !ok && to.k == kArray && from.k == kNull:
+		t.report(pos, ErrTypeMismatch, "%s is an array, and an array is never null; an empty one is list()", what)
 	case narrowing:
 		t.report(pos, ErrNarrowing, "%s is an int and the value is a decimal; write round(…) or div(…, …)", what)
 	case !ok && to.numeric() && from.k == kText, !ok && to.k == kText && from.numeric():
@@ -652,7 +690,7 @@ func (t *typeCheck) stmt(s syntax.Stmt) {
 		t.let(s)
 	case *syntax.AssignStmt:
 		to, what := t.target(s.Target)
-		t.assign(exprPos(s.Value), to, t.value(s.Value), what)
+		t.assign(exprPos(s.Value), to, t.any(s.Value), what)
 		if key := ruleKey(s.Target); key != "" {
 			if _, ruled := t.rules[key]; ruled {
 				t.report(exprPos(s.Target), ErrRuleAssigned, "%s is set by a rule, so a command cannot set it", what)
@@ -676,6 +714,34 @@ func (t *typeCheck) stmt(s syntax.Stmt) {
 			t.block(s.Body)
 			t.pop()
 		})
+	case *syntax.CountStmt:
+		for _, bound := range []syntax.Expr{s.From, s.To, s.Step} {
+			if bound == nil {
+				continue
+			}
+			if v := t.value(bound); v.k == kNull || !v.loose() && (!v.numeric() || v.k == kDecimal) {
+				t.report(exprPos(bound), ErrTypeMismatch, "a counting loop takes whole numbers, and this is %s", v)
+			}
+		}
+		if n, constant := wholeConstant(s.Step); constant && n == 0 {
+			t.report(exprPos(s.Step), ErrStep, "a step of 0 would never reach the end")
+		}
+		t.loop(func() {
+			t.push()
+			t.declare(s.Var, typ{k: kInt, fixed: true})
+			t.block(s.Body)
+			t.pop()
+		})
+	case *syntax.AddStmt:
+		v := t.any(s.Value)
+		if ref, ok := unparen(s.Target).(*syntax.VarRef); !ok {
+			t.expr(s.Target)
+			t.report(exprPos(s.Target), ErrTypeMismatch, "add takes an array kept in a variable: add … to $names;")
+		} else if to := t.lookup(ref.Name); to.k == kArray {
+			t.assign(exprPos(s.Value), typ{k: to.elem}, v, "an element of $"+ref.Name.Text)
+		} else {
+			t.report(ref.Name.Pos, ErrTypeMismatch, "add takes an array, and $%s is %s", ref.Name.Text, to)
+		}
 	case *syntax.WhileStmt:
 		t.loop(func() {
 			t.condition(s.Cond)
@@ -778,7 +844,7 @@ func (t *typeCheck) returned(s *syntax.ReturnStmt) {
 	case t.fn.Result != nil && s.Value == nil:
 		t.report(s.Pos, ErrReturn, "function %s gives %s; return needs a value", t.fn.Name.Text, article(t.fn.Result.Text))
 	case s.Value != nil:
-		t.assign(exprPos(s.Value), t.named(*t.fn.Result), t.value(s.Value), "the result of "+t.fn.Name.Text)
+		t.assign(exprPos(s.Value), t.named(*t.fn.Result), t.any(s.Value), "the result of "+t.fn.Name.Text)
 	}
 }
 
@@ -811,6 +877,9 @@ func (t *typeCheck) loopItem(in syntax.Expr) typ {
 		}
 	}
 	v := t.expr(in)
+	if v.k == kArray {
+		return typ{k: v.elem}
+	}
 	switch x := unparen(in).(type) {
 	case *syntax.FormRef:
 		t.bound(x)
@@ -852,6 +921,10 @@ func (t *typeCheck) target(x syntax.Expr) (typ, string) {
 	switch x := x.(type) {
 	case *syntax.VarRef:
 		v := t.lookup(x.Name)
+		if v.fixed {
+			t.report(x.Name.Pos, ErrTypeMismatch, "$%s counts the turns of its loop and cannot be changed; use break or continue, or while", x.Name.Text)
+			return typ{}, "$" + x.Name.Text
+		}
 		if v.k == kRow && v.saved {
 			t.report(x.Name.Pos, ErrTypeMismatch, "$%s is the record of the window and cannot be replaced; set its columns: $%s.Name = …", x.Name.Text, x.Name.Text)
 			return typ{}, "$" + x.Name.Text
@@ -879,7 +952,13 @@ func (t *typeCheck) target(x syntax.Expr) (typ, string) {
 		}
 		return v, describeTarget(x)
 	case *syntax.IndexExpr:
-		return t.expr(x), "a row"
+		if base, isVar := unparen(x.X).(*syntax.VarRef); isVar {
+			return t.expr(x), "an element of $" + base.Name.Text
+		}
+		if v := t.expr(x); v.k != kUnknown {
+			t.report(exprPos(x.X), ErrTypeMismatch, "only an element of an array kept in a variable can be set")
+		}
+		return typ{}, "an element"
 	}
 	return t.expr(x), "the target"
 }
@@ -1235,4 +1314,19 @@ func (t *typeCheck) fill(s *syntax.FillStmt) {
 			t.report(s.Pos, ErrFill, "%s has no field %s; fill matching skips such columns", where, c.name)
 		}
 	}
+}
+
+// wholeConstant: the value of a whole number written in the script, also with a minus.
+func wholeConstant(x syntax.Expr) (int64, bool) {
+	switch x := x.(type) {
+	case *syntax.ParenExpr:
+		return wholeConstant(x.X)
+	case *syntax.UnaryExpr:
+		n, ok := wholeConstant(x.X)
+		return -n, ok && x.Op == "-"
+	case *syntax.NumberLit:
+		n, err := strconv.ParseInt(x.Text, 10, 64)
+		return n, err == nil && !x.Decimal
+	}
+	return 0, false
 }

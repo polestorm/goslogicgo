@@ -2547,7 +2547,7 @@ saved in several ways, and can be added without breaking programs).
 #### 182
 
 **[U] A part of a text is taken with `substring(text, start, length)`, counted from 1; the length may be left out** (Michał, 2026-12-30:
-„A”). Decided for the first work after v0.1.0 (stage 5a of the plan), not built yet. `substring($code, 1, 3)` gives `MON` from `MON-04`,
+„A”). Decided for the first work after v0.1.0 (stage 5a of the plan). `substring($code, 1, 3)` gives `MON` from `MON-04`,
 and `substring($code, 5)` gives `04`. The same notation will be allowed in a query, beside `substring(t from 1 for 3)`, which stays.
 Rejected: only the notation of SQL (the one function in code with words in place of commas) and `$code[1..3]` (a new notation, not
 available in a query and easy to confuse with arrays).
@@ -2558,7 +2558,7 @@ available in a query and easy to confuse with arrays).
 
 **[U] `position(text, searched)` gives the place of the first occurrence, counted from 1, and 0 when there is none** (Michał, 2026-12-30:
 „tak, position zwraca 0, gdy nie ma szukanego tekstu” (yes, position returns 0 when the searched text is not there)). Decided for the
-first work after v0.1.0 (stage 5a of the plan), not built yet. SQLite, MySQL and PostgreSQL give 0 as well (checked the same day), and so
+first work after v0.1.0 (stage 5a of the plan). SQLite, MySQL and PostgreSQL give 0 as well (checked the same day), and so
 do `Pos` of Pascal and `INSTR` of BASIC, so the code and a query agree. Rejected: an empty value, because `position($t, "-") == 0`
 would then never be true, although it looks right.
 
@@ -2569,8 +2569,7 @@ would then never be true, although it looks right.
 #### 184
 
 **[U] A counting loop is written `for $i = 1 to 10 { … }`, with an optional `step`** (Michał, 2026-12-30: „tak, A jest najlepsze oraz
-zasady są dobre” (yes, A is the best and the rules are good)). Decided for the first work after v0.1.0 (stage 5a of the plan), not built
-yet. Counting down: `for $i = 10 to 1 step -1 { … }`. The rules, accepted with it:
+zasady są dobre” (yes, A is the best and the rules are good)). Decided for the first work after v0.1.0 (stage 5a of the plan). Counting down: `for $i = 10 to 1 step -1 { … }`. The rules, accepted with it:
 
 - both bounds belong to the loop; the bounds and the step are computed once, at the start, so the loop always ends;
 - when the start already lies beyond the end (`for $i = 5 to 1`), the loop does not run even once, and that is no error;
@@ -2585,7 +2584,7 @@ own) and the loop of C (long, easy to get wrong; `while` already does the same).
 #### 185
 
 **[U] `break` leaves a loop and `continue` goes to its next turn** (Michał, 2026-12-30: „tak, break i continue z tymi zasadami” (yes,
-break and continue with these rules)). Decided for the first work after v0.1.0 (stage 5a of the plan), not built yet. The rules,
+break and continue with these rules)). Decided for the first work after v0.1.0 (stage 5a of the plan). The rules,
 accepted with it:
 
 - both work in every loop, `for … in`, `for … to` and `while`, and always concern the nearest one;
@@ -2598,26 +2597,25 @@ several loops at once (rarely needed, a function with `return` does it; it can b
 #### 186
 
 **[U] There is one kind of array and it can grow: the type is `decimal[]`, and `list(…)` makes one** (Michał, 2026-12-30: „A”). Decided
-for the first work after v0.1.0 (stage 5a of the plan), not built yet. It changes point 123, which left arrays out until they were needed.
+for the first work after v0.1.0 (stage 5a of the plan). It changes point 123, which left arrays out until they were needed.
 `let $names: text[] = list();` is an empty one, `let $days = list("pn", "wt", "śr");` has three texts. All elements have the same type
 and the compiler checks it. The values stand in `list(…)` and not in square brackets, because `[Name]` is a control (point 16).
 Rejected: a fixed length, like `DIM` of BASIC (no good for splitting a text or for collecting rows), and both kinds side by side (two
 sets of rules and messages).
 
-- **[P]** A second way makes an array of equal values, for example twelve zeros for the sums of months: `listOf(0.00, 12)`. The name is
-  not decided.
+- **[P]** A second way makes an array of equal values, for example twelve zeros for the sums of months: `repeated(0.00, 12)`
+  (`listOf` was too close to `list(0.00, 12)`, which has two elements).
 
 #### 187
 
-**[U] The elements of an array are numbered from 1** (Michał, 2026-12-30: „Tak”). Decided for the first work after v0.1.0 (stage 5a of the
-plan), not built yet. Texts are counted from 1 as well (points 182 and 183), and the number of a month or of a weekday is an index at
+**[U] The elements of an array are numbered from 1** (Michał, 2026-12-30: „Tak”). Decided for the first work after v0.1.0 (stage 5a of the plan). Texts are counted from 1 as well (points 182 and 183), and the number of a month or of a weekday is an index at
 once: `$sums[$m]`, `for $i = 1 to $sums.count { … }`. `.count` gives the number of elements, as for a grid, and
 `for $sum in $sums { … }` walks them without a number. Rejected: numbering from 0 (two ways of counting in one language).
 
 #### 188
 
 **[U] Reading or setting an element that is not there stops the event with an error** (Michał, 2026-12-30: „Tak”). Decided for the first
-work after v0.1.0 (stage 5a of the plan), not built yet. A wrong number is nearly always a mistake of the program, and it is better seen
+work after v0.1.0 (stage 5a of the plan). A wrong number is nearly always a mistake of the program, and it is better seen
 where it was made than in a wrong report. The rules, accepted with it:
 
 - the message names the number and the count of elements, with the place in the file;
@@ -2632,7 +2630,7 @@ empty places).
 #### 189
 
 **[U] `add "śr" to $days;` adds an element at the end of an array** (Michał, 2026-12-30: „Ok”). Decided for the first work after v0.1.0
-(stage 5a of the plan), not built yet. It reads like the statements the language has (`fill $row from …`, `login $id as …`) and shows
+(stage 5a of the plan). It reads like the statements the language has (`fill $row from …`, `login $id as …`) and shows
 that the array changes. The rules, accepted with it:
 
 - the new element always comes last;
@@ -2648,7 +2646,7 @@ Rejected: `$days[] = "śr"` (`[]` already means the type), `$days.add("śr")` (v
 #### 190
 
 **[U] `split($text, ";")` gives an array of texts and `join($parts, ", ")` puts one together** (Michał, 2026-12-30: „split i join jest
-ok” (split and join are ok)). Decided for the first work after v0.1.0 (stage 5a of the plan), not built yet. Both work only in code,
+ok” (split and join are ok)). Decided for the first work after v0.1.0 (stage 5a of the plan). Both work only in code,
 because a query has no arrays. The rules, accepted with it:
 
 - empty pieces stay: `split("a;;b", ";")` gives three elements, so the numbers of columns do not move;
@@ -2659,3 +2657,26 @@ because a query has no arrays. The rules, accepted with it:
 
 Rejected: `concat` for joining (in SQL it joins texts, not an array) and `split` alone (joining with commas in a loop is a usual place
 for a mistake).
+
+#### 191
+
+**[U] An array may be declared without a value and is then empty: `let $names: text[];`** (Michał, 2026-12-30: „poproszę o regułę z wyjątkiem
+dla tablic; dopisanie =list() to utrudnienie” (a rule with an exception for arrays, please; adding =list() is a nuisance)). For every other
+variable point 61 stays: a missing value could mean zero or "not given", while an array without elements has one meaning.
+
+- **[P]** An array is never `null`: `let $a: text[] = null;` is an error, so there is one kind of emptiness to ask about.
+- **[P]** The elements have a simple type; arrays of rows and of arrays wait for a program that needs them. An array does not go into
+  a query, so `where Id in $ids` is not possible yet.
+- **[P]** One array has at most 100 000 elements, like the result of a query, and 64 MB, like a file.
+
+**Built 2026-12-30: points 182 to 191.** The places that a new element of the language touches, in the order in which they were changed; the list
+is meant to make the next one (records, for example) cheaper:
+
+1. `syntax`: the node in `ast.go`, reading it in `parser.go` (a new word is not reserved, so older programs keep their names), the word or
+   the function in `vocabulary.go` (the editor and the documentation read it from there), `sql.go` when it works in a query;
+2. `check`: the type in `types.go`, statements in `types.go` and expressions in `typeexpr.go`, and every walk over statements: `walk.go`,
+   `effects`, `ends` and `hasLogin`;
+3. `run`: `eval.go` and `builtins.go`, with a cost in steps and a limit of size; `sqltext/functions.go` for three engines when it works in a query;
+4. tests: `TestCheckAgreesWithMachine` (the new names and statements in its lists find what the check forgets), the seeds of `FuzzRun`,
+   one test on live engines in `tools/slrun/runner`;
+5. documents: `spec.md`, `syntax.md`, `errors.md`, requirements, the changelog, an example in `examples/`, and a word to the editor's session.

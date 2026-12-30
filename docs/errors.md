@@ -25,7 +25,8 @@ file, and `program.` and `name.` for the check of a whole program directory. The
 | `syntax.rule-not-assignment` | Something other than an assignment inside `rules { … }`. |
 | `syntax.else-required` | A conditional expression without `else`. |
 | `syntax.as-needs-block` | `new [Window] as $name` without the block that uses the name. |
-| `syntax.let-needs-value` | `let` without an initial value. |
+| `syntax.let-needs-value` | `let` without an initial value. Only an array may leave it out: `let $names: text[];`. |
+| `syntax.outside-loop` | `break` or `continue` outside a loop. The block `as $w { … }` of a window belongs to no loop around it. |
 | `syntax.not-statement` | An expression whose value is not used. |
 | `syntax.bad-target` | An assignment to something that cannot hold a value. |
 | `syntax.too-deep` | Nesting deeper than 100 levels, or more than 5000 operations in one chain. |
@@ -105,7 +106,9 @@ Reported by package `check` (`slogic check DIR`), together with the errors of ev
 | `type.row-number` | A row taken by its number: `[Lines][0]`. Walk the rows with `for $row in [Lines] { … }`, or take the row the event gives. |
 | `type.narrowing` | A decimal where an int is needed; the message suggests `round(…)` or `div(…, …)`. |
 | `type.condition` | A condition of `if` or `while` that is not true or false. |
-| `type.null-needs-type` | `let $x = null;` without a type. |
+| `type.null-needs-type` | `let $x = null;` or `let $x = list();` without a type. |
+| `type.step` | A counting loop with `step 0`. |
+| `type.index` | A constant number of an element that no array has, such as `$a[0]`: the elements are numbered from 1. |
 | `type.return` | `return` that does not fit the function, or a function with a result that may end without `return`. |
 | `type.close` | A window that closes with values of different types. Also `close`, `delete`, `cancel` or an action after which a block closes the window, inside a function: a function cannot end the event of a window. |
 | `type.no-login` | `user.id` in a program where no `login` statement says what the key of a person is. |
@@ -122,6 +125,7 @@ Reported by package `check` (`slogic check DIR`), together with the errors of ev
 | `name.source-mismatch` | `source` of a lookup names another table than the foreign key of its column. |
 | `name.no-list` | A lookup on a column that has no foreign key, in a form that gives no `source`. |
 | `warn.idle-button` | Warning: a button with no `type`, no `result` and no `on click`. |
+| `warn.unreachable` | Warning: statements right after `break` or `continue` in the same block, which never run. |
 | `warn.spelling` | Warning: a name written in other letter case than where it is declared. |
 
 ## Errors of a running program
@@ -138,6 +142,8 @@ is a message for the user, shown as the script wrote it.
 | `run.not-supported` | A part of the language the machine does not run yet and the check did not stop. Also `login`, `logout` and `user` in a host that does not know who is signed in. |
 | `run.no-property` | A control taken from `[Group].*` has no such property, for example `.enabled` of a number field. Walk one kind instead: `[Group].button`. |
 | `run.no-record` | A value put into a row that was not found: `let $c = @Customers(7); $c.Name = "x";` when there is no customer 7. Ask `$c.isSet` first. |
+| `run.index` | An element of an array that is not there, an empty number of an element, `repeated` with a count that is empty or below 0, or `split` with an empty separator. |
+| `run.loop` | A counting loop with an empty bound or step, one that is not a whole number, or a step of 0. |
 | `run.login` | `login` with an empty key. |
 | `run.library` | A function of a library failed for a reason the user cannot correct; the message names the function and gives its error. A library reports data the user can correct with a code of its own, such as `label.text`. |
 | `run.no-value` | A function of a library needs a value and got an empty one. A message for the user, at the field when the value comes straight from one. |

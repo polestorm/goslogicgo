@@ -1,0 +1,45 @@
+// Text functions, a counting loop and arrays, without a database: amounts typed as lines "month: amount" are added up
+// by month.
+
+form [Months];
+
+// The digits of a whole number; a text does not become a number by itself.
+function number($t: text): int {
+  let $n = 0;
+  if $t.isEmpty { return -1; }
+  for $i = 1 to length($t) {
+    let $digit = position("0123456789", substring($t, $i, 1));
+    if $digit == 0 { return -1; }             // position gives 0 when the text is not there
+    $n = $n * 10 + $digit - 1;
+  }
+  return $n;
+}
+
+on create {
+  [Entries] = "1: 120\n3: 80\n1: 30\nstyczeń: 5\n12: 200";
+}
+
+on click in [Count] {
+  let $sums = repeated(0, 12);                // twelve zeros, one for a month
+  let $skipped: text[];                       // an empty array
+
+  for $line in split([Entries], "\n") {
+    if trim($line).isEmpty { continue; }
+    let $colon = position($line, ":");
+    let $month = number(trim(substring($line, 1, $colon - 1)));
+    let $amount = number(trim(substring($line, $colon + 1)));
+    if $colon == 0 or $month < 1 or $month > 12 or $amount < 0 {
+      add trim($line) to $skipped;
+      continue;
+    }
+    $sums[$month] = $sums[$month] + $amount;  // the elements are numbered from 1, like the months
+  }
+
+  let $lines: text[];
+  for $m = 1 to $sums.count {
+    if [Wanted].isSet and [Wanted] != $m { continue; }
+    if $sums[$m] > 0 { add "{$m}: {$sums[$m]}" to $lines; }
+  }
+  [Result] = join($lines, "\n");
+  [Skipped] = join($skipped, ", ");
+}

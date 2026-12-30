@@ -69,6 +69,8 @@ const (
 	ErrRuleDuplicate     = "rule.duplicate"          // two rules for one property
 	ErrRuleAssigned      = "rule.assigned"           // a command that sets a property a rule sets
 	ErrRuleCycle         = "rule.cycle"              // rules that depend on each other in a circle
+	ErrStep              = "type.step"               // a counting loop with a step of 0
+	ErrIndex             = "type.index"              // a number of an element that no array has
 	ErrRuleQuery         = "rule.query"              // a rule that changes the database, opens a window or asks
 	ErrWriteBeforeWindow = "run.write-before-window" // a block that changes data and then waits for a window
 	ErrReadOnlyGrid      = "grid.read-only"          // a grid the form lets edit over a query that cannot be edited
@@ -76,6 +78,7 @@ const (
 	ErrRuleNotReadonly   = "rule.not-readonly"       // a rule for the value of a field the user can change
 	ErrSourceMismatch    = "name.source-mismatch"    // source of a lookup that differs from the foreign key
 	ErrNoList            = "name.no-list"            // a lookup with neither a foreign key nor source
+	WarnUnreachable      = "warn.unreachable"        // a statement right after break or continue
 	WarnIdleButton       = "warn.idle-button"        // a button with no type, no result and no click handler
 	WarnSpelling         = "warn.spelling"           // a name written in other letter case than its declaration
 )
@@ -580,9 +583,13 @@ func codeFunction(name string) (syntax.SQLFunction, bool) {
 		return syntax.SQLFunction{MinArgs: 1, MaxArgs: 1}, true
 	case "passwordverify":
 		return syntax.SQLFunction{MinArgs: 2, MaxArgs: 2}, true
+	case "split", "join", "repeated": // a query has no arrays
+		return syntax.SQLFunction{MinArgs: 2, MaxArgs: 2}, true
+	case "list":
+		return syntax.SQLFunction{MinArgs: 0, MaxArgs: -1}, true
 	}
 	fn, ok := syntax.SQLFunctions[name]
-	if !ok || fn.Aggregate || name == "substring" || name == "current_date" || name == "current_timestamp" {
+	if !ok || fn.Aggregate || name == "current_date" || name == "current_timestamp" {
 		return fn, false
 	}
 	return fn, true

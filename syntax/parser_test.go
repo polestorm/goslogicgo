@@ -1,6 +1,7 @@
 package syntax
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -25,6 +26,10 @@ func TestErrors(t *testing.T) {
 		{"bare variable in let", window + "on click in [B] { let x = 1; }", "dollar"},
 		{"bare name as value", window + "on click in [B] { [A] = total; }", "bare-name"},
 		{"single quotes", window + "on click in [B] { [A] = 'x'; }", "single-quote"},
+		{"break outside a loop", window + "on click in [B] { break; }", "outside-loop"},
+		{"continue in a window block", window + "on click in [B] { while true { new [F] as $w { continue; } } }", "outside-loop"},
+		{"loop without to", window + "on click in [B] { for $i = 1 { } }", "unexpected"},
+		{"add without to", window + "on click in [B] { add 1; }", "unexpected"},
 		{"let without value", window + "on click in [B] { let $x; }", "let-needs-value"},
 		{"missing semicolon", window + "on click in [B] { [A] = 1 [C] = 2; }", "unexpected"},
 		{"assignment in condition", window + "on click in [B] { if [A] = 1 { save; } }", "unexpected"},
@@ -513,5 +518,30 @@ func TestLibraryLine(t *testing.T) {
 	}
 	if _, errs := Parse([]byte("function f() { let $x = sql(select cast(A as file) from T); }"), Options{}); len(errs) != 1 || errs[0].Code != ErrUnknownType {
 		t.Error(errs)
+	}
+}
+
+// TestNewWords: the words of loops and arrays start a statement only in their place, so functions of these names from
+// older programs still work.
+// REQ: SYN-012
+func TestNewWords(t *testing.T) {
+	tree, errs := Parse([]byte(`function add($a: int): int { return $a; }
+function break() { }
+function continue($to: int, $step: int) { }
+function g($a: text[]): decimal[] {
+  add(1); break(); continue(1, 2); add (1) to $a; add ($a + 1) * 2 to $a; add f(1, 2) to $a;
+  for $i = 1 to 10 step 2 { break; }
+  let $n: int[];
+}
+`), Options{})
+	if len(errs) != 0 {
+		t.Fatal(errs)
+	}
+	body := tree.Decls[3].(*FuncDecl).Body.Stmts
+	want := []string{"*syntax.ExprStmt", "*syntax.ExprStmt", "*syntax.ExprStmt", "*syntax.AddStmt", "*syntax.AddStmt", "*syntax.AddStmt", "*syntax.CountStmt", "*syntax.LetStmt"}
+	for i, s := range body {
+		if got := fmt.Sprintf("%T", s); i >= len(want) || got != want[i] {
+			t.Errorf("statement %d is %s", i+1, got)
+		}
 	}
 }

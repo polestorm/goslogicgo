@@ -63,3 +63,10 @@ Status: accepted
 | RUN-055 | A `detail` grid applies every filter of the user to the rows of the window, as the database does for other grids: "contains" ignores the case of letters in every alphabet, "equals" compares values, an empty condition is none (point 144). |
 | RUN-056 | A field read by the rule of a grid row (`rules in [Grid] as $row`) is listened to; the grids of the window show their rows again after a change of a field by the user or by a script (points 77, 118). |
 | RUN-054 | A value put into a row that was not found stops the event with `run.no-record`; `.isSet` of the record of the window is true and `.isEmpty` false (point 181). |
+| RUN-057 | `substring(text, start, count)` counts characters from 1, without `count` to the end; what lies outside the text is left out and is no error (point 182). |
+| RUN-058 | `position(text, searched)` gives the place of the first occurrence, from 1, and 0 when there is none, also for an empty text or an empty searched text; upper and lower case differ (point 183). |
+| RUN-059 | `for $i = a to b step c` computes the bounds and the step once, includes both bounds, does not run when the start lies beyond the end, and stops with `run.loop` for an empty or fractional bound and a step of 0 (point 184). |
+| RUN-060 | `break` leaves the nearest loop and `continue` goes to its next turn, in every kind of loop (point 185). |
+| RUN-061 | An array starts empty, grows with `add … to`, gives `.count`, `.isSet` and `.isEmpty`, is walked by `for … in`, and takes a whole number as a decimal when its elements are decimal (points 186, 189, 191). |
+| RUN-062 | An element that is not there, read or set, stops the event with `run.index`; an array has at most 100 000 elements and 64 MB, above that `run.limit` (points 187, 188, 189). |
+| RUN-063 | An array kept in a second variable, a parameter or a result is a copy; a loop walks the elements as they were at its start (point 189). `split` keeps empty pieces and gives no elements for an empty text, `join` puts texts together (point 190). |

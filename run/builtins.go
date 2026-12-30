@@ -49,6 +49,23 @@ func (x *exec) builtin(e *syntax.CallExpr, args []any) any {
 		}
 		x.spend(passwordSteps)
 		return verifyPassword(password, stored)
+	case "list":
+		return x.list(args)
+	case "repeated":
+		return x.repeated(e, arg(0), arg(1))
+	case "split":
+		return x.split(arg(0), arg(1))
+	case "join":
+		return x.join(arg(0), arg(1))
+	case "position":
+		// an empty text holds nothing and nothing is found by an empty one (point 183)
+		t, _ := arg(0).(string)
+		searched, _ := arg(1).(string)
+		i := strings.Index(t, searched)
+		if searched == "" || i < 0 {
+			return int64(0)
+		}
+		return int64(utf8.RuneCountInString(t[:i]) + 1)
 	}
 	for _, a := range args {
 		if a == nil {
@@ -56,16 +73,11 @@ func (x *exec) builtin(e *syntax.CallExpr, args []any) any {
 		}
 	}
 	whole := func(i int) int64 {
-		switch v := arg(i).(type) {
-		case int64:
-			return v
-		case Decimal:
-			if n, ok := v.Int64(); ok {
-				return n
-			}
+		n, ok := wholeOf(arg(i))
+		if !ok {
+			x.fail(ErrOverflow, "%s takes a whole number here", e.Name.Text)
 		}
-		x.fail(ErrOverflow, "%s takes a whole number here", e.Name.Text)
-		return 0
+		return n
 	}
 	day := func(i int) time.Time {
 		t, _ := arg(i).(time.Time)
@@ -108,6 +120,12 @@ func (x *exec) builtin(e *syntax.CallExpr, args []any) any {
 		// the SHA-256 hash of a text in UTF-8, 64 lower-case hexadecimal digits (FIPS 180-4)
 		sum := sha256.Sum256([]byte(str(0)))
 		return hex.EncodeToString(sum[:])
+	case "substring":
+		count := int64(math.MaxInt64)
+		if len(args) > 2 {
+			count = whole(2)
+		}
+		return substring(str(0), whole(1), count)
 	case "length":
 		return int64(utf8.RuneCountInString(str(0)))
 	case "replace":
@@ -221,4 +239,30 @@ func addMonths(t time.Time, months int) time.Time {
 		d = last
 	}
 	return time.Date(first.Year(), first.Month(), d, h, min, s, 0, t.Location())
+}
+
+// substring gives count characters from the place start, counted from 1. What lies outside the text is left out, so the
+// places before the first character count too: substring("abc", 0, 2) is "a" (point 182).
+func substring(t string, start, count int64) string {
+	if start < 1 {
+		if count != math.MaxInt64 {
+			if start < -(1 << 62) {
+				return ""
+			}
+			count += start - 1
+		}
+		start = 1
+	}
+	if count <= 0 {
+		return ""
+	}
+	from, place := len(t), int64(0)
+	for i := range t {
+		if place++; place == start {
+			from = i
+		} else if place > start && place-start == count {
+			return t[from:i]
+		}
+	}
+	return t[from:]
 }

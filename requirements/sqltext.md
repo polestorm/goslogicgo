@@ -13,3 +13,4 @@ Status: accepted
 | SQLT-004 | A parameter saved directly in a column by `insert` or `update` is marked (`Param.Stored`), and when the column is a `not null` text, also `Param.EmptyText`, so that the machine saves an empty value as `save` does (point 135). |
 | SQLT-005 | `cast(x as bool)` and `cast(x as date)` mean the same on every engine: a number other than zero (also a negative one) is true, and a date with a time loses the time (point 175). |
 | SQLT-006 | Division by zero in a query (`/`, `div`, `mod`) gives an empty value on every engine, also when saving, and does not stop the query (point 175). |
+| SQLT-007 | `substring` and `position` in a query give the same as in code on every engine, also for a start below 1, a negative count and an empty value (points 182, 183). |

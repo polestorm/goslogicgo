@@ -228,7 +228,7 @@ type SQLFunction struct {
 var SQLFunctions = map[string]SQLFunction{
 	"coalesce": {2, -1, false}, "nullif": {2, 2, false},
 	"upper": {1, 1, false}, "lower": {1, 1, false}, "trim": {1, 1, false}, "length": {1, 1, false},
-	"substring": {2, 3, false}, "replace": {3, 3, false},
+	"substring": {2, 3, false}, "position": {2, 2, false}, "replace": {3, 3, false},
 	"abs": {1, 1, false}, "round": {1, 2, false}, "div": {2, 2, false}, "mod": {2, 2, false},
 	"today": {0, 0, false}, "current_date": {0, 0, false}, "current_timestamp": {0, 0, false},
 	"year": {1, 1, false}, "month": {1, 1, false}, "day": {1, 1, false},
@@ -818,8 +818,12 @@ func (p *parser) parseSQLCall() SQLNode {
 				p.advance()
 				call.Args = append(call.Args, p.parseSQLExpr())
 			}
+		} else if p.at(Comma) {
+			// the notation of code: substring(text, 1, 3) (ADR 0001 point 182)
+			p.advance()
+			call.Args = append(call.Args, p.parseSQLList()...)
 		} else {
-			p.sqlUnexpected("\"from\": substring(text from 1 for 3)")
+			p.sqlUnexpected("\"from\" or a comma: substring(text from 1 for 3)")
 		}
 	case !p.at(RParen):
 		if fn.Aggregate && p.w("distinct") {

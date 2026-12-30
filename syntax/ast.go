@@ -231,6 +231,27 @@ type ForStmt struct {
 	Body *Block
 }
 
+// CountStmt is a counting loop: for $i = 1 to 10 step 2 { … } (ADR 0001 point 184). Step is nil when it is not written.
+type CountStmt struct {
+	Pos            Pos
+	Var            Name
+	From, To, Step Expr
+	Body           *Block
+}
+
+// BreakStmt leaves the nearest loop: break;
+type BreakStmt struct{ Pos Pos }
+
+// ContinueStmt goes to the next turn of the nearest loop: continue;
+type ContinueStmt struct{ Pos Pos }
+
+// AddStmt adds an element at the end of an array: add "x" to $names;
+type AddStmt struct {
+	Pos    Pos
+	Value  Expr
+	Target Expr
+}
+
 // WhileStmt is a loop with a condition.
 type WhileStmt struct {
 	Pos  Pos
@@ -295,22 +316,26 @@ type ExprStmt struct {
 	X   Expr
 }
 
-func (*Block) stmtNode()       {}
-func (*LetStmt) stmtNode()     {}
-func (*AssignStmt) stmtNode()  {}
-func (*IfStmt) stmtNode()      {}
-func (*ForStmt) stmtNode()     {}
-func (*WhileStmt) stmtNode()   {}
-func (*ReturnStmt) stmtNode()  {}
-func (*FailStmt) stmtNode()    {}
-func (*LogStmt) stmtNode()     {}
-func (*MessageStmt) stmtNode() {}
-func (*CloseStmt) stmtNode()   {}
-func (*LoginStmt) stmtNode()   {}
-func (*LogoutStmt) stmtNode()  {}
-func (*ActionStmt) stmtNode()  {}
-func (*FillStmt) stmtNode()    {}
-func (*ExprStmt) stmtNode()    {}
+func (*Block) stmtNode()        {}
+func (*LetStmt) stmtNode()      {}
+func (*AssignStmt) stmtNode()   {}
+func (*IfStmt) stmtNode()       {}
+func (*ForStmt) stmtNode()      {}
+func (*CountStmt) stmtNode()    {}
+func (*BreakStmt) stmtNode()    {}
+func (*ContinueStmt) stmtNode() {}
+func (*AddStmt) stmtNode()      {}
+func (*WhileStmt) stmtNode()    {}
+func (*ReturnStmt) stmtNode()   {}
+func (*FailStmt) stmtNode()     {}
+func (*LogStmt) stmtNode()      {}
+func (*MessageStmt) stmtNode()  {}
+func (*CloseStmt) stmtNode()    {}
+func (*LoginStmt) stmtNode()    {}
+func (*LogoutStmt) stmtNode()   {}
+func (*ActionStmt) stmtNode()   {}
+func (*FillStmt) stmtNode()     {}
+func (*ExprStmt) stmtNode()     {}
 
 // NumberLit is a number as written. Decimal is true when it has a fraction part.
 type NumberLit struct {
@@ -354,9 +379,10 @@ type TableRef struct {
 
 // CallExpr is a function call: gross($net), Pricing.gross($net).
 type CallExpr struct {
-	File *Name // the shared file, or nil for a function of this file or a built-in one
-	Name Name
-	Args []Expr
+	File    *Name // the shared file, or nil for a function of this file or a built-in one
+	Name    Name
+	Args    []Expr
+	Builtin bool // the built-in function even when the file has its own of that name: the empty array of let $a: int[];
 }
 
 // SQLRef is a value from the script used inside a query.

@@ -104,10 +104,13 @@ func (t *typeCheck) expr(x syntax.Expr) typ {
 		return t.c.p.windowResult(x.Window.Text)
 	case *syntax.CondExpr:
 		t.condition(x.Cond)
-		a, b := t.value(x.Then), t.value(x.Else)
+		a, b := t.any(x.Then), t.any(x.Else)
 		if !comparable(a, b) {
 			t.report(exprPos(x.Else), ErrTypeMismatch, "the branches of if give %s and %s; both must give the same type", a, b)
 			return typ{}
+		}
+		if a.k == kArray && a.elem == kUnknown {
+			return b
 		}
 		return join(a, b)
 	case *syntax.UnaryExpr:
@@ -130,7 +133,15 @@ func (t *typeCheck) expr(x syntax.Expr) typ {
 		return t.member(x)
 	case *syntax.IndexExpr:
 		v := t.expr(x.X)
-		t.value(x.Index)
+		index := t.value(x.Index)
+		if v.k == kArray {
+			if n, constant := wholeConstant(x.Index); constant && n < 1 {
+				t.report(exprPos(x.Index), ErrIndex, "the elements of an array are numbered from 1, so there is no element %d", n)
+			} else if index.k == kNull || !index.loose() && (!index.numeric() || index.k == kDecimal) {
+				t.report(exprPos(x.Index), ErrTypeMismatch, "the number of an element is a whole number, and this is %s", index)
+			}
+			return typ{k: v.elem}
+		}
 		if v.k == kRows || v.loose() {
 			// the machine takes no row by its number (ADR 0001 point 179), so nothing here may pass in silence
 			t.report(exprPos(x.X), ErrRowNumber, "a row cannot be taken by its number; walk the rows with for $row in … { … }")
@@ -268,6 +279,10 @@ func (t *typeCheck) member(m *syntax.MemberExpr) typ {
 		case word == "isset" || word == "isempty":
 			return typ{k: kBool}
 		}
+		if x.k == kArray && word != "count" {
+			t.report(m.Name.Pos, ErrUnknownProperty, "an array has no %s; it has count, isSet and isEmpty", m.Name.Text)
+			return typ{}
+		}
 		// the other words work on a field, or on a variable that stands for one, not on any value
 		ref, named := false, true
 		switch base := unparen(m.X).(type) {
@@ -295,6 +310,9 @@ func (t *typeCheck) member(m *syntax.MemberExpr) typ {
 			}
 			return typ{k: x.k}
 		case "count":
+			if x.k == kArray {
+				return typ{k: kInt}
+			}
 			_, direct := unparen(m.X).(*syntax.FormRef) // a control without rows is reported with the names
 			if !direct || x.k != kRows && named && !(x.ctl != nil && !t.hasRows(x.ctl)) {
 				t.report(m.Name.Pos, ErrUnknownProperty, ".count is the number of rows of a grid, and this is %s", x)
@@ -378,6 +396,8 @@ func (t *typeCheck) member(m *syntax.MemberExpr) typ {
 			return typ{k: kInt}
 		}
 		t.report(m.Name.Pos, ErrTypeMismatch, "a file has no %s; it has name, size, isSet and isEmpty", m.Name.Text)
+	case kArray:
+		t.report(m.Name.Pos, ErrTypeMismatch, "an array has no %s; it has count, isSet and isEmpty, and its elements are $a[1], $a[2] …", m.Name.Text)
 	case kRows:
 		t.report(m.Name.Pos, ErrTypeMismatch, "rows have no %s; walk them with for $row in … { … }", m.Name.Text)
 	case kText, kInt, kDecimal, kNumber, kBool, kDate, kDateTime:
@@ -489,6 +509,13 @@ func (t *typeCheck) asks(pos syntax.Pos) {
 
 // builtinResult: the type of the result of a built-in function, and the check of its arguments.
 func (t *typeCheck) builtin(x *syntax.CallExpr, args []typ) typ {
+	name := strings.ToLower(x.Name.Text)
+	for i, v := range args {
+		if v.k == kArray && !(name == "join" && i == 0) {
+			t.report(exprPos(x.Args[i]), ErrTypeMismatch, "%s takes no array here, and this is %s", x.Name.Text, v)
+			args[i] = typ{}
+		}
+	}
 	arg := func(i int) typ {
 		if i < len(args) {
 			return args[i]
@@ -504,7 +531,52 @@ func (t *typeCheck) builtin(x *syntax.CallExpr, args []typ) typ {
 	number := func(v typ) bool { return v.numeric() }
 	day := func(v typ) bool { return v.k == kDate || v.k == kDateTime }
 	plain := func(v typ) typ { v.ctl = nil; return v }
-	switch strings.ToLower(x.Name.Text) {
+	// a number field of the form may be whole; whether it is, the machine checks when it computes
+	whole := func(v typ) bool { return number(v) && v.k != kDecimal }
+	switch name {
+	case "split":
+		need(0, "a text", text)
+		need(1, "a text", text)
+		if arg(1).k == kNull {
+			t.report(exprPos(x.Args[1]), ErrTypeMismatch, "split needs a separator")
+		}
+		return typ{k: kArray, elem: kText}
+	case "join":
+		if v := arg(0); len(args) > 0 && !(v.k == kArray && (v.elem == kText || v.elem == kUnknown)) {
+			t.report(exprPos(x.Args[0]), ErrTypeMismatch, "join takes an array of texts, text[], and this is %s", v)
+		}
+		need(1, "a text", text)
+		return typ{k: kText}
+	case "list":
+		out := typ{}
+		for i, v := range args {
+			if !v.loose() && !v.scalar() {
+				t.report(exprPos(x.Args[i]), ErrTypeMismatch, "an array holds simple values, and this is %s", v)
+				return typ{k: kArray, open: true}
+			}
+			if !comparable(out, v) {
+				t.report(exprPos(x.Args[i]), ErrTypeMismatch, "the values of an array have one type, and these are %s and %s", out, v)
+				return typ{k: kArray, elem: out.k}
+			}
+			out = join(out, v)
+		}
+		return arrayOf(out, args)
+	case "repeated":
+		if v := arg(0); !v.loose() && !v.scalar() {
+			t.report(exprPos(x.Args[0]), ErrTypeMismatch, "an array holds simple values, and this is %s", v)
+			return typ{k: kArray, open: true}
+		}
+		need(1, "a whole number", whole)
+		if arg(1).k == kNull {
+			t.report(exprPos(x.Args[1]), ErrTypeMismatch, "repeated needs to know how many times")
+		}
+		if len(args) < 2 {
+			return arrayOf(arg(0), args[:min(1, len(args))])
+		}
+		if n, constant := wholeConstant(x.Args[1]); constant && n < 0 {
+			t.report(exprPos(x.Args[1]), ErrTypeMismatch, "a value cannot be repeated %d times", n)
+		}
+		return arrayOf(arg(0), args[:min(1, len(args))])
 	case "passwordverify":
 		need(0, "a text", text)
 		need(1, "a text", text)
@@ -517,6 +589,15 @@ func (t *typeCheck) builtin(x *syntax.CallExpr, args []typ) typ {
 		need(1, "a text", text)
 		need(2, "a text", text)
 		return typ{k: kText}
+	case "substring":
+		need(0, "a text", text)
+		need(1, "a whole number", whole)
+		need(2, "a whole number", whole)
+		return typ{k: kText}
+	case "position":
+		need(0, "a text", text)
+		need(1, "a text", text)
+		return typ{k: kInt}
 	case "length":
 		need(0, "a text", text)
 		return typ{k: kInt}
@@ -533,8 +614,6 @@ func (t *typeCheck) builtin(x *syntax.CallExpr, args []typ) typ {
 	case "div", "mod":
 		// only whole numbers (point 175): every database engine converts a fraction differently, so the author writes
 		// the conversion
-		// a number field of the form may be whole; whether it is, the machine checks when it computes
-		whole := func(v typ) bool { return number(v) && v.k != kDecimal }
 		need(0, "a whole number (round(…) makes one of a decimal)", whole)
 		need(1, "a whole number (round(…) makes one of a decimal)", whole)
 		return typ{k: kInt}
@@ -577,10 +656,23 @@ func (t *typeCheck) builtin(x *syntax.CallExpr, args []typ) typ {
 	return typ{}
 }
 
+// arrayOf: an array made of the given values, whose common type is v. The type of the elements stays not known when all
+// values are null; open says that it is a value the check cannot name.
+func arrayOf(v typ, values []typ) typ {
+	out := typ{k: kArray, elem: v.k}
+	if v.k == kNull {
+		out.elem = kUnknown
+	}
+	for _, value := range values {
+		out.open = out.open || out.elem == kUnknown && value.k == kUnknown
+	}
+	return out
+}
+
 func (t *typeCheck) call(x *syntax.CallExpr) typ {
 	var args []typ
 	for _, a := range x.Args {
-		args = append(args, t.value(a))
+		args = append(args, t.any(a))
 	}
 	if sig := t.c.p.libraryFunction(x); sig != nil {
 		for i, p := range sig.Params {
@@ -928,7 +1020,7 @@ func (t *typeCheck) sqlNode(sources []sqlSource, n syntax.SQLNode) typ {
 			return typ{k: kInt}
 		case "date":
 			return typ{k: kDate}
-		case "count", "length", "year", "month", "day", "weekday", "daysbetween":
+		case "count", "length", "position", "year", "month", "day", "weekday", "daysbetween":
 			return typ{k: kInt}
 		case "avg":
 			return typ{k: kDecimal}

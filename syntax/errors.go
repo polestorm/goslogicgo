@@ -33,6 +33,7 @@ const (
 	ErrRuleNotAssignment = "syntax.rule-not-assignment" // something other than an assignment in rules { … }
 	ErrElseRequired      = "syntax.else-required"       // a conditional expression without else
 	ErrAsNeedsBlock      = "syntax.as-needs-block"      // new [Window] as $name without a block
+	ErrOutsideLoop       = "syntax.outside-loop"        // break or continue outside a loop
 	ErrLetNeedsValue     = "syntax.let-needs-value"     // let without an initial value
 	ErrNotStatement      = "syntax.not-statement"       // an expression whose value is not used
 	ErrBadTarget         = "syntax.bad-target"          // an assignment to something that cannot hold a value

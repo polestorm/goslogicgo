@@ -86,6 +86,9 @@ less than anything, and arithmetic with empty gives empty. Inside `sql( … )` t
 | Window with values from the opener | `open [SalesReport] as $r { $r.From = $start; }`, `open [CustomerReport]($id) as $r { … }` | own | U |
 | Composite key | `@Counters("FV", 2026)`, `open [CounterForm]("FV", 2026)` | own | U |
 | Loop over the controls of a container | `for $e in [Inputs].number { $e.value = null; }` | own | U |
+| Counting loop | `for $i = 1 to 10 step 2 { … }` | BASIC, Pascal | U |
+| Leaving a loop, its next turn | `break;`, `continue;` | Pascal, C, PHP, JavaScript | U |
+| Array | `let $a: text[];`, `list("x", "y")`, `$a[1]`, `add "z" to $a;` | the type as in C# and TypeScript, numbering as in SQL and BASIC | U |
 | Question to the user | `if ask "Usunąć?" { … }`, `ask "…" answers okcancel`, `ask "…" yes "Usuń" no "Anuluj" skip` | `MessageDlg` in Delphi; options as in the attribute `confirm` in sform | U |
 | Logged-in person | `login $u.Id as $u.Name;`, `logout;`, `user.id`, `user.name`, `user.isEmpty`; in `app.slogic` `login [LoginWindow];` | user session in web applications | U |
 | Result of a window | `let $id = open [CustomerPicker];`, in the window: `close $row.Id;` | function call, `ModalResult` in Delphi | U |

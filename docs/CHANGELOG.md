@@ -6,6 +6,16 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 
 ## Unreleased
 
+- 2026-12-30: arrays (decisions 186 to 191): the types `text[]`, `int[]`, `decimal[]` and so on, `let $names: text[];`, `list(…)`,
+  `repeated(value, count)`, `$names[1]`, `add … to $names;`, `.count`, `for $name in $names`; `split` and `join`. New codes
+  `type.index` and `run.index`.
+- 2026-12-30: the counting loop `for $i = 1 to 10 step 2 { … }`, `break` and `continue` in every loop (decisions 184, 185). New codes
+  `syntax.outside-loop`, `type.step`, `run.loop` and the warning `warn.unreachable`.
+- 2026-12-30: `substring(text, start, count)` in code, also with commas in a query, and `position(text, searched)` in both (decisions
+  182, 183). In a query a start below 1 or a negative count now means the same on every engine as in code; before, SQLite and MySQL
+  counted from the end and PostgreSQL refused.
+- The new words are not reserved, so programs written for v0.1.0 keep working, also with functions of these names. New example `months`.
+
 ## v0.1.0 – 2026-12-30
 
 The first release. What the language is, is in [spec.md](spec.md); what is still missing before 1.0, in the README. The entries below

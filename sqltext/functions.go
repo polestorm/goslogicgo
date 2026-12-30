@@ -1,13 +1,17 @@
 package sqltext
 
-import "github.com/polestorm/goslogicgo/syntax"
+import (
+	"strconv"
+
+	"github.com/polestorm/goslogicgo/syntax"
+)
 
 // call writes a built-in function so that on every engine it gives the result from the specification (points 90, 91, 95).
 // The notation for MySQL and PostgreSQL comes from the documentation of the engines; the examples run on live servers of
 // both in the tests of tools/slrun (docs/testing.md).
 func (r *renderer) call(n *syntax.SQLCall) {
 	switch n.Func {
-	case "upper", "lower", "trim", "replace", "substring", "length":
+	case "upper", "lower", "trim", "replace", "substring", "position", "length":
 		r.text(n.Args...)
 	}
 	arg := func(i int) {
@@ -58,11 +62,51 @@ func (r *renderer) call(n *syntax.SQLCall) {
 			plain("CHAR_LENGTH")
 		}
 	case "substring":
+		name := "SUBSTRING"
 		if d == SQLite {
-			plain("SUBSTR")
-		} else {
-			plain("SUBSTRING")
+			name = "SUBSTR"
 		}
+		if atLeast(n.Args, 1, 1) && atLeast(n.Args, 2, 0) {
+			plain(name)
+			break
+		}
+		// SQLite and MySQL count a start below 1 from the end, and PostgreSQL refuses a negative count; here such places
+		// lie outside the text, as in code (point 182)
+		number := func(i int) []any {
+			if d == PostgreSQL {
+				return []any{"CAST(", i, " AS INTEGER)"}
+			}
+			return []any{i}
+		}
+		join := func(parts ...any) (out []any) {
+			for _, p := range parts {
+				if list, ok := p.([]any); ok {
+					out = append(out, list...)
+				} else {
+					out = append(out, p)
+				}
+			}
+			return out
+		}
+		start := join("CASE WHEN ", number(1), " < 1 THEN 1 ELSE ", number(1), " END")
+		all := join(name, "(", 0, ", ", start)
+		if len(n.Args) > 2 {
+			count := join("(", number(2), " + CASE WHEN ", number(1), " < 1 THEN ", number(1), " - 1 ELSE 0 END)")
+			all = join(all, ", CASE WHEN ", count, " < 0 THEN 0 ELSE ", count, " END")
+		}
+		seq(join(all, ")")...)
+	case "position":
+		// an empty text holds nothing and nothing is found by an empty one (point 183); upper and lower case differ, as in code
+		seq("CASE WHEN COALESCE(", 1, ", '') = '' THEN 0 ELSE COALESCE(")
+		switch d {
+		case SQLite:
+			seq("INSTR(", 0, ", ", 1, ")")
+		case MySQL:
+			seq("INSTR(", 0, " COLLATE "+MySQLExactCollation+", ", 1, ")")
+		default:
+			seq("STRPOS(", 0, ", ", 1, ")")
+		}
+		r.w(", 0) END")
 	case "round":
 		switch {
 		case len(n.Args) > 1 && d == PostgreSQL:
@@ -156,4 +200,17 @@ func (r *renderer) call(n *syntax.SQLCall) {
 	default:
 		r.fail("the function %s", n.Name.Text)
 	}
+}
+
+// atLeast: the argument is left out or is a whole number written in the query that is not below the limit.
+func atLeast(args []syntax.SQLNode, i, limit int) bool {
+	if i >= len(args) {
+		return true
+	}
+	lit, ok := args[i].(*syntax.SQLLiteral)
+	if !ok {
+		return false
+	}
+	n, err := strconv.Atoi(lit.Text)
+	return err == nil && n >= limit
 }

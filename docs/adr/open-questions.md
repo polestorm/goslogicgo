@@ -62,7 +62,7 @@ as a whole (`docs/syntax.md`). What is left below are questions about behaviour 
      not handed over with `var` (point 51: a general function would work only where the form file allows
      it); on the side of sform, changes of the layout at run time and possibly of the look (colours).
 20b. **One-dimensional arrays** (Michał's remark, ADR 0001 point 123): they will probably be useful when slogic does
-     more locally, outside the database. Not for the MVP. Michał decided on 2026-12-30 that they are in the first work after v0.1.0 (stage 5a in `docs/roadmap.md`), with text functions and a counting loop; the notation is not decided.
+     more locally, outside the database. Not for the MVP. Michał decided on 2026-12-30 that they are in the first work after v0.1.0 (stage 5a in `docs/roadmap.md`), with text functions and a counting loop. **Built 2026-12-30** (points 186 to 191).
 10a. **The connection file and passwords** (ADR 0001 point 125): the name and the layout of the file (INI as the model), which fields (address, port, database,
      user, password), what the password is encrypted with after the first successful connection and where the key lies; whether
      `gosettingsgo` is suitable for this.

@@ -144,7 +144,15 @@ func (c *fileCheck) block(b *syntax.Block) {
 	if b == nil {
 		return
 	}
-	for _, s := range b.Stmts {
+	for i, s := range b.Stmts {
+		if i > 0 {
+			switch before := b.Stmts[i-1].(type) {
+			case *syntax.BreakStmt:
+				c.p.warn(c.f.name, before.Pos, WarnUnreachable, "the statements after break in this block never run")
+			case *syntax.ContinueStmt:
+				c.p.warn(c.f.name, before.Pos, WarnUnreachable, "the statements after continue in this block never run")
+			}
+		}
 		c.stmt(s)
 	}
 }
@@ -176,6 +184,14 @@ func (c *fileCheck) stmt(s syntax.Stmt) {
 			c.expr(s.In)
 		}
 		c.block(s.Body)
+	case *syntax.CountStmt:
+		c.expr(s.From)
+		c.expr(s.To)
+		c.expr(s.Step)
+		c.block(s.Body)
+	case *syntax.AddStmt:
+		c.expr(s.Value)
+		c.expr(s.Target)
 	case *syntax.WhileStmt:
 		c.expr(s.Cond)
 		c.block(s.Body)
@@ -358,7 +374,7 @@ func (c *fileCheck) call(x *syntax.CallExpr) {
 			return
 		}
 		c.p.spelling(c.f.name, x.Name, fn.Name.Text, "")
-	case c.f.funcs[name] != nil:
+	case c.f.funcs[name] != nil && !x.Builtin:
 		fn = c.f.funcs[name]
 		c.p.spelling(c.f.name, x.Name, fn.Name.Text, "")
 	default:

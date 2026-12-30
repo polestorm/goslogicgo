@@ -29,6 +29,9 @@ const (
 // letters with and without a mark are not, as with ILIKE on PostgreSQL. It needs a utf8mb4 connection.
 const MySQLLikeCollation = "utf8mb4_0900_as_ci"
 
+// MySQLExactCollation is the collation position names on MySQL: letters differ by case and by their marks, as in code.
+const MySQLExactCollation = "utf8mb4_0900_as_cs"
+
 func DialectOf(name string) (Dialect, bool) {
 	switch name {
 	case "sqlite":

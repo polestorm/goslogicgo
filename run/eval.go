@@ -32,6 +32,8 @@ const (
 	flowNext flow = iota
 	flowReturn
 	flowClose
+	flowBreak    // break: the nearest loop ends
+	flowContinue // continue: the nearest loop goes to its next turn
 )
 
 // exec is one run: the handling of one event together with the rules.
@@ -116,6 +118,13 @@ func (x *exec) lookup(name string) *variable {
 
 // typed fits a value to the declared type: a whole number in the place of a decimal becomes a decimal.
 func (x *exec) typed(v any, typ *syntax.Name) any {
+	if a, ok := v.(*array); ok {
+		elem := ""
+		if typ != nil {
+			elem = strings.TrimSuffix(typ.Text, "[]")
+		}
+		return x.kept(a, elem)
+	}
 	if n, ok := v.(int64); ok && typ != nil && typ.Text == "decimal" {
 		return NewDecimal(n, 0)
 	}
@@ -171,10 +180,21 @@ func (x *exec) stmt(s syntax.Stmt) flow {
 			if !truth(x.eval(s.Cond)) {
 				break
 			}
-			if f := x.block(s.Body); f != flowNext {
+			if f := x.block(s.Body); f == flowBreak {
+				break
+			} else if f != flowNext && f != flowContinue {
 				return f
 			}
 		}
+	case *syntax.CountStmt:
+		return x.count(s)
+	case *syntax.BreakStmt:
+		return flowBreak
+	case *syntax.ContinueStmt:
+		return flowContinue
+	case *syntax.AddStmt:
+		x.pos = s.Pos
+		x.add(s)
 	case *syntax.ForStmt:
 		x.pos = s.Pos
 		for _, item := range x.items(s.In) {
@@ -182,7 +202,10 @@ func (x *exec) stmt(s syntax.Stmt) flow {
 			x.scopes = append(x.scopes, map[string]*variable{strings.ToLower(s.Var.Text): {item}})
 			f := x.block(s.Body)
 			x.scopes = x.scopes[:len(x.scopes)-1]
-			if f != flowNext {
+			if f == flowBreak {
+				break
+			}
+			if f != flowNext && f != flowContinue {
 				return f
 			}
 		}
@@ -316,6 +339,10 @@ func (x *exec) items(in syntax.Expr) []any {
 			return out
 		}
 	}
+	if a, ok := x.eval(in).(*array); ok {
+		a.shared = true // the loop goes over the elements as they are now, also when its block adds more
+		return a.items
+	}
 	x.fail(ErrNotSupported, "this machine does not run a loop over the rows of a grid yet")
 	return nil
 }
@@ -375,8 +402,19 @@ func (x *exec) assign(target syntax.Expr, v any) {
 	case *syntax.ParenExpr:
 		x.assign(t.X, v)
 		return
+	case *syntax.IndexExpr:
+		x.setElement(t, v)
+		return
 	case *syntax.VarRef:
 		slot := x.lookup(t.Name.Text)
+		if a, ok := v.(*array); ok {
+			elem := ""
+			if was, isArray := slot.v.(*array); isArray {
+				elem = was.elem
+			}
+			slot.v = x.kept(a, elem)
+			return
+		}
 		if c, ok := slot.v.(control); ok {
 			x.set(c, "value", v)
 			return
@@ -466,6 +504,12 @@ func (x *exec) eval(e syntax.Expr) any {
 		return x.get(c, "value")
 	case *syntax.MemberExpr:
 		return x.member(e)
+	case *syntax.IndexExpr:
+		a, ok := x.eval(e.X).(*array)
+		if !ok {
+			x.fail(ErrInternal, "only an array has numbered elements")
+		}
+		return a.items[x.place(e, a)]
 	case *syntax.UnaryExpr:
 		v := x.eval(e.X)
 		x.pos = e.Pos
@@ -616,6 +660,10 @@ func (x *exec) member(e *syntax.MemberExpr) any {
 			case *row:
 				v, _ := target.get(e.Name.Text)
 				return v
+			case *array:
+				if word == "count" {
+					return int64(len(target.items))
+				}
 			case library.File:
 				switch word {
 				case "name":
@@ -808,6 +856,9 @@ func truth(v any) bool {
 
 // empty: "empty in any form" (point 88).
 func empty(v any) bool {
+	if a, isArray := v.(*array); isArray {
+		return len(a.items) == 0
+	}
 	s, isText := v.(string)
 	return v == nil || isText && s == ""
 }

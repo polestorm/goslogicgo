@@ -119,6 +119,7 @@ Simple types ([62](adr/0001-scope-and-language.md#62)): `text`, `int`, `decimal`
 `decimal` is exact. In addition there are a row and a list of rows ([7](adr/0001-scope-and-language.md#7)). The type of a row of a table is written with the name of
 the table, `$c: @Customers`, and it accepts the record of the window, a row of a grid bound to that table and a row from the
 database ([105](adr/0001-scope-and-language.md#105)). A row from `sql( … )` has no type name.
+**An array** is written with `[]` after the type of its elements: `text[]`, `decimal[]` ([186](adr/0001-scope-and-language.md#186)). Its elements have one simple type.
 The author does not declare types of their own.
 
 Types are strict ([3](adr/0001-scope-and-language.md#3)): there are no silent conversions between text and number. An `int` used next to a `decimal` becomes
@@ -133,6 +134,29 @@ the full precision, and a field without a number of decimal places in the form f
 accepted by a `<file>` field, a `<viewer>` preview and a library function. A variable with a file has `$file.name`, `$file.size` (in
 bytes), `.isSet` and `.isEmpty`. Two files are equal when they have the same name and content. A file does not go into a text or into
 a query. After a form field `.name` means the name of the control, so the file must first be taken into a variable.
+
+### Arrays
+
+```
+let $names: text[];                    // an empty array
+let $days = list("pn", "wt", "śr");    // three texts
+let $sums = repeated(0.00, 12);        // twelve zeros
+add "czw" to $days;                    // a new element, always at the end
+$sums[3] = $sums[3] + 150;             // the third element
+let $first = $days[1];
+for $day in $days { … }                // every element
+for $i = 1 to $sums.count { … }        // every element with its number
+```
+
+- The elements are numbered from 1 ([187](adr/0001-scope-and-language.md#187)). A number that no element has stops the event with `run.index`, when reading and when setting;
+  a constant one below 1 is a compile error ([188](adr/0001-scope-and-language.md#188)).
+- Only an array may be declared without a value; it starts empty ([191](adr/0001-scope-and-language.md#191)). An array is never `null`: without elements `.isEmpty` is true and
+  `.count` is 0.
+- A whole number put into a `decimal[]` becomes a decimal. An element itself may be empty.
+- An array is a value: `let $b = $a;` makes a copy, and a function changes only its own copy; it gives an array back as its result
+  ([189](adr/0001-scope-and-language.md#189)). A loop walks the elements as they were when it started.
+- An array does not go into a field, a text, a comparison or a query. `join` makes a text of it.
+- An array has at most 100 000 elements and 64 MB; beyond that the event stops with `run.limit`.
 
 ### The empty value
 
@@ -159,7 +183,7 @@ let $limit: decimal = null;      // empty, with an explicit type
 ```
 
 - `let` introduces a variable; one variable per `let` ([61](adr/0001-scope-and-language.md#61)).
-- An initial value is always required. The type follows from it and is set once ([61](adr/0001-scope-and-language.md#61)).
+- An initial value is always required, except for an array, which starts empty ([191](adr/0001-scope-and-language.md#191)). The type follows from it and is set once ([61](adr/0001-scope-and-language.md#61)).
 - A variable can be changed: `$total = $total + 1;`. A second `let` of the same name in the same scope is an error.
 - A variable in a block lives until the end of the block. **A window variable** is a `let` at the top of the file, outside blocks: it
   lives from the opening to the closing of the window, every open window has its own, and rules can read it ([80](adr/0001-scope-and-language.md#80)).
@@ -202,12 +226,21 @@ is written in double quotes: `$row."Count"`, `[CustomerId]."Value"` ([131](adr/0
 if $a > $b { … } else { … }                  // condition
 for $row in [Lines] { … }                    // loop over rows
 for $e in [Inputs].number { … }              // loop over the controls of a container, by kind ([107](adr/0001-scope-and-language.md#107))
+for $x in $names { … }                       // loop over the elements of an array ([186](adr/0001-scope-and-language.md#186))
+for $i = 1 to 10 { … }                       // counting loop; also: for $i = 10 to 1 step -1 { … } ([184](adr/0001-scope-and-language.md#184))
 while $a > $b { … }                          // loop with a condition
+break;                                       // leave the nearest loop ([185](adr/0001-scope-and-language.md#185))
+continue;                                    // go to its next turn
+add $name to $names;                         // a new element of an array ([189](adr/0001-scope-and-language.md#189))
 return $net * 2;                             // result of a function
 fail "Komunikat";                            // stop with a message
 fail [Price], "Komunikat przy polu";         // stop with a message at a field
 log "cena = {$row.Price}";                   // entry in the debug log ([161](adr/0001-scope-and-language.md#161))
 ```
+
+In a counting loop both bounds belong to the loop. The bounds and the step are computed once, at the start. When the start already lies
+beyond the end, the loop does not run at all. The variable of the loop is a whole number and only the loop changes it. An empty bound
+or a step of 0 stops the event with `run.loop`.
 
 `fail` stops the current run and undoes everything that the run changed in the database ([72](adr/0001-scope-and-language.md#72)). `log` writes a line to the debug log (the `<debug>` control, the log tab in the editor) together with the file
 and the line of the statement. In a run without debugging it shows nothing, so it can stay in the code. It stands
@@ -609,7 +642,8 @@ The list with descriptions and the number of arguments is given to tools by `syn
 | Group | Functions |
 |---|---|
 | Empty values | `coalesce(a, b)`, `nullif(a, b)` |
-| Text | `upper(t)`, `lower(t)`, `trim(t)`, `length(t)`, `replace(t, a, b)`; in a query also `substring(t from 1 for 3)` |
+| Text | `upper(t)`, `lower(t)`, `trim(t)`, `length(t)`, `replace(t, a, b)`, `substring(t, 1, 3)`: three characters from the first one, without the last number to the end ([182](adr/0001-scope-and-language.md#182)), in a query also `substring(t from 1 for 3)`; `position(t, searched)`: the place of the first occurrence, 0 when there is none ([183](adr/0001-scope-and-language.md#183)) |
+| Arrays, only in code | `list(a, b, …)`, `repeated(value, count)` ([186](adr/0001-scope-and-language.md#186)); `split(t, ";")` gives the pieces of a text, `join(texts, ", ")` puts them together ([190](adr/0001-scope-and-language.md#190)) |
 | Numbers | `abs(n)`, `round(n, 2)`, `div(a, b)`, `mod(a, b)` (integers only, [175](adr/0001-scope-and-language.md#175)); `/` always gives a decimal number ([112](adr/0001-scope-and-language.md#112)), with 10 decimal places ([113](adr/0001-scope-and-language.md#113)); division by zero stops the event in a script, and in a query it gives an empty value ([175](adr/0001-scope-and-language.md#175)) |
 | Dates | `today()`, `date(year, month, day)`, `weekday(d)` (1 = Monday, 7 = Sunday; [137](adr/0001-scope-and-language.md#137)), `year(d)`, `month(d)`, `day(d)`, `addDays(d, n)`, `addMonths(d, n)`, `addYears(d, n)`, `daysBetween(a, b)`; a day that does not exist is an error in a script, and in a query it gives an empty value on SQLite and MySQL and an error on PostgreSQL ([175](adr/0001-scope-and-language.md#175)) |
 | Only in code | `passwordHash(password)`: the form of a password to keep in a column; `passwordVerify(password, hash)`: yes or no ([143](adr/0001-scope-and-language.md#143)); `sha256(t)`: the SHA-256 digest of a text in UTF-8, 64 lower-case hexadecimal digits, for checksums and old databases; `md5(t)`: the MD5 digest, 32 digits, only for reading old databases |
@@ -652,7 +686,7 @@ only what the user can change now ([122](adr/0001-scope-and-language.md#122)).
 ## 16. What the language does not have
 
 Classes, pointers, own types and records, floating-point numbers, parameters by reference, files,
-a console, dynamic execution of code, arrays and dictionaries, exceptions (`try` / `catch`; there is only `fail`) or
+a console, dynamic execution of code, dictionaries, exceptions (`try` / `catch`; there is only `fail`) or
 variables shared by several windows ([123](adr/0001-scope-and-language.md#123)). The supported databases are SQLite, MariaDB/MySQL and PostgreSQL ([22](adr/0001-scope-and-language.md#22), [98](adr/0001-scope-and-language.md#98)).
 
 **Postponed**, with an entry in the open questions or in the ADR: an explicit transaction block; a list of field and column pairs

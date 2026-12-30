@@ -117,6 +117,7 @@ type parser struct {
 	errs  *errorList
 	full  string // the whole file; the text of queries is cut out of it
 	depth int
+	loops int // the number of loops around the current statement in its block
 
 	eofReported bool
 
@@ -425,6 +426,11 @@ func (p *parser) parseType() Name {
 	if !isType(t.Word) {
 		p.report(t.Pos, ErrUnknownType, "unknown type %q; the types are %s", t.Text, strings.Join(Types, ", "))
 	}
+	if p.at(LBracket) { // an array: text[] (ADR 0001 point 186)
+		p.advance()
+		p.expect(RBracket)
+		return Name{Text: t.Word + "[]", Pos: t.Pos}
+	}
 	return Name{Text: t.Word, Pos: t.Pos}
 }
 
@@ -518,6 +524,12 @@ func (p *parser) parseLet() *LetStmt {
 		p.advance()
 		typ := p.parseType()
 		s.Type = &typ
+	}
+	if p.at(Semicolon) && s.Type != nil && strings.HasSuffix(s.Type.Text, "[]") {
+		// an array begins without elements, so it needs no value (ADR 0001 point 191)
+		s.Value = &CallExpr{Name: Name{Text: "list", Pos: s.Type.Pos}, Args: []Expr{}, Builtin: true}
+		p.advance()
+		return s
 	}
 	if p.at(Semicolon) {
 		p.fail(p.tok().Pos, ErrLetNeedsValue,
@@ -645,7 +657,11 @@ func (p *parser) parseStmt() Stmt {
 			return p.parseIf()
 		case "for":
 			p.advance()
-			s := &ForStmt{Pos: t.Pos, Var: p.parseVarName()}
+			name := p.parseVarName()
+			if p.at(Assign) {
+				return p.parseCount(t.Pos, name)
+			}
+			s := &ForStmt{Pos: t.Pos, Var: name}
 			p.expectKw("in")
 			s.In = p.parseExpr()
 			// for $e in [Box].*: every control of the container (ADR 0001 point 107); the asterisk only here
@@ -654,12 +670,12 @@ func (p *parser) parseStmt() Stmt {
 				star := p.advance()
 				s.In = &MemberExpr{X: s.In, Name: Name{Text: "*", Pos: star.Pos}}
 			}
-			s.Body = p.parseBlock()
+			s.Body = p.parseLoop()
 			return s
 		case "while":
 			p.advance()
 			s := &WhileStmt{Pos: t.Pos, Cond: p.parseCond()}
-			s.Body = p.parseBlock()
+			s.Body = p.parseLoop()
 			return s
 		case "return":
 			p.advance()
@@ -736,6 +752,28 @@ func (p *parser) parseStmt() Stmt {
 	if p.atMessage() {
 		return p.parseMessage()
 	}
+	if (t.Word == "break" || t.Word == "continue") && t.Kind == Ident && (p.peekTok(1).Kind == Semicolon || p.peekTok(1).Kind == RBrace) {
+		p.advance()
+		if p.loops == 0 {
+			p.report(t.Pos, ErrOutsideLoop, "%s stands only in a loop", t.Word)
+		}
+		p.expect(Semicolon)
+		if t.Word == "break" {
+			return &BreakStmt{Pos: t.Pos}
+		}
+		return &ContinueStmt{Pos: t.Pos}
+	}
+	if p.atAdd() {
+		p.advance()
+		s := &AddStmt{Pos: t.Pos, Value: p.parseExpr()}
+		if !p.atWord("to") {
+			p.unexpected("\"to\" and the array: add $name to $names;")
+		}
+		p.advance()
+		s.Target = p.parseExpr()
+		p.expect(Semicolon)
+		return s
+	}
 
 	x := p.parseExpr()
 	if p.at(Assign) {
@@ -764,6 +802,56 @@ func (p *parser) parseStmt() Stmt {
 	}
 	p.expect(Semicolon)
 	return &ExprStmt{Pos: t.Pos, X: x}
+}
+
+// parseLoop reads the block of a loop, where break and continue may stand.
+func (p *parser) parseLoop() *Block {
+	p.loops++
+	defer func() { p.loops-- }()
+	return p.parseBlock()
+}
+
+// parseCount reads a counting loop from the = on: for $i = 1 to 10 step 2 { … }.
+func (p *parser) parseCount(pos Pos, name Name) Stmt {
+	p.advance()
+	s := &CountStmt{Pos: pos, Var: name, From: p.parseExpr()}
+	if !p.atWord("to") {
+		p.unexpected("\"to\" and the last number: for $" + name.Text + " = 1 to 10")
+	}
+	p.advance()
+	s.To = p.parseExpr()
+	if p.atWord("step") {
+		p.advance()
+		s.Step = p.parseExpr()
+	}
+	s.Body = p.parseLoop()
+	return s
+}
+
+// atAdd: the word add starts a statement unless it is a call of a function of that name. After "add (" only the word to
+// further on in the statement tells them apart: add ($a + 1) to $list;
+func (p *parser) atAdd() bool {
+	if !p.atWord("add") || p.peekTok(1).Kind == Dot {
+		return false
+	}
+	if p.peekTok(1).Kind != LParen {
+		return true
+	}
+	depth := 0
+	for n := 1; ; n++ {
+		switch t := p.peekTok(n); t.Kind {
+		case EOF, Semicolon, LBrace, RBrace:
+			return false
+		case LParen, LBracket:
+			depth++
+		case RParen, RBracket:
+			depth--
+		case Ident:
+			if depth == 0 && t.Word == "to" {
+				return true
+			}
+		}
+	}
 }
 
 // parseCond reads the condition before a brace. A single = in this place is usually a mistyped ==.
@@ -1029,6 +1117,10 @@ func (p *parser) parseWindowBlock(verb string, window Name) (*Name, *Block) {
 		p.fail(p.tok().Pos, ErrAsNeedsBlock, "as $%s needs a block that sets the first values: %s [%s] as $%s { … }",
 			name.Text, verb, window.Text, name.Text)
 	}
+	// the block prepares another window, so a loop around it is not its loop
+	loops := p.loops
+	p.loops = 0
+	defer func() { p.loops = loops }()
 	return name, p.parseBlock()
 }
 

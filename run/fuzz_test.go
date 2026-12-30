@@ -56,6 +56,8 @@ func FuzzRun(f *testing.F) {
 		`on change in [A] as $s { let $v = $s.value; [B] = $v; } on click in [Go] { if [A].isSet and not [Name].isEmpty or false { [A] = null; } log "x {[A]}"; }`,
 		`on click in [Go] { let $n = 9223372036854775807; [A] = $n + 1; }`,
 		`on click in [Go] { [A] = 1 / 0; }`,
+		`let $sums = repeated(0.00, 12); on click in [Go] { for $i = 1 to $sums.count step 2 { if $i == 3 { continue; } if $i > 7 { break; } $sums[$i] = $sums[$i] + $i; } add 1 to $sums; for $s in $sums { [A] = $s; } [Out] = "{$sums.count}"; }`,
+		`function f($t: text[]): text[] { add "x" to $t; return $t; } on click in [Go] { let $p: text[]; $p = split([Name] ?? "a;b", ";"); let $q = f($p); [Out] = join($q, ", ") + substring($q[1], 1, 2); [B] = position("abc", "c"); let $d: decimal[] = list(1, 2); $d[2] = $d[1] / 2; }`,
 		`let $c = [Customer].City; on click in [Go] { [Customer] = 7; [Name] = [Customer]."Name"; [Out] = [Customer].[City]; }`,
 	} {
 		f.Add(body)
