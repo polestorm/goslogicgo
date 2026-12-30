@@ -2628,3 +2628,17 @@ where it was made than in a wrong report. The rules, accepted with it:
 An element that may be missing is asked about directly: `if $parts.count >= 2 { $parts[2] } else { "" }`. Rejected: an empty value when
 reading (a mistake by one gives an empty field in silence) and an array that lengthens itself (a slip in the index makes hundreds of
 empty places).
+
+#### 189
+
+**[U] `add "śr" to $days;` adds an element at the end of an array** (Michał, 2026-12-30: „Ok”). Decided for the first work after v0.1.0
+(stage 5a of the plan), not built yet. It reads like the statements the language has (`fill $row from …`, `login $id as …`) and shows
+that the array changes. The rules, accepted with it:
+
+- the new element always comes last;
+- its type must fit the type of the array, and the compiler checks it;
+- the number of elements has a limit, as the rows of a query have today (100 000);
+- removing elements is left out for now; `remove $days[2];` can be added later without breaking programs.
+
+Rejected: `$days[] = "śr"` (`[]` already means the type), `$days.add("śr")` (values have no methods) and `$days = append($days, "śr")`
+(a forgotten `$days =` does nothing, in silence).
