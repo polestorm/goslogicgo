@@ -2581,3 +2581,16 @@ Rejected: a range `for $i in 1..10` (it does not show whether 10 belongs to it, 
 own) and the loop of C (long, easy to get wrong; `while` already does the same).
 
 - **[P]** An empty bound or step stops the event with an error, because there is no telling how many times the loop should run.
+
+#### 185
+
+**[U] `break` leaves a loop and `continue` goes to its next turn** (Michał, 2026-12-30: „tak, break i continue z tymi zasadami” (yes,
+break and continue with these rules)). Decided for the first work after v0.1.0 (stage 5a of the plan), not built yet. The rules,
+accepted with it:
+
+- both work in every loop, `for … in`, `for … to` and `while`, and always concern the nearest one;
+- outside a loop they are a compile error;
+- the compiler warns about code that stands right after them in the same block, because it can never run.
+
+Rejected: `break` alone (skipping an element would mean the rest of the loop in an `if`) and a name of the loop after the word, to leave
+several loops at once (rarely needed, a function with `return` does it; it can be added later without breaking programs).
