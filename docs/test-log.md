@@ -6,6 +6,7 @@ The dated measurements are in [docs/testing.md](testing.md).
 
 | Release | Date | Commit | Fuzzing of its code | Modules of the family |
 |---|---|---|---|---|
+| v0.2.0 | 2026-12-31 | the tag `v0.2.0` | `FuzzRun`, `FuzzCompile`, `FuzzParse` and `FuzzSQL` 24 core hours each on f9b5621 without a finding; the code of the other three fuzzers is that of v0.1.0; 652 core hours in all, see below | the same as v0.1.0 |
 | v0.1.0 | 2026-12-30 | the tag `v0.1.0` | each of the seven fuzzers at least 24 core hours without a finding; 556 core hours in all, see below | godecimalgo v0.1.1, gosformgo v0.1.0, gosqldiffgo v0.1.1, gomdgo v0.2.1, gomermaidgo v0.3.3 |
 
 ## Fuzzing

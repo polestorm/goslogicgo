@@ -6,6 +6,11 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 
 ## Unreleased
 
+## v0.2.0 – 2026-12-31
+
+Text functions, a counting loop, leaving a loop early and arrays. Programs written for v0.1.0 keep working; only `substring` in a
+query with a start below 1 or a negative count gives another result (see below).
+
 - 2026-12-30: the `Insert` patterns of `syntax.Vocab()` and `form.Form.Events()` mark every place to fill in: `syntax.Cursor` the first
   one, the new `syntax.Next` (`‸`) the following ones. A tool that inserts a pattern has to remove the new mark or stop at it.
 - 2026-12-30: arrays (decisions 186 to 191): the types `text[]`, `int[]`, `decimal[]` and so on, `let $names: text[];`, `list(…)`,

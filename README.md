@@ -58,11 +58,11 @@ Where it is weaker, by design or for now:
 ## Usage
 
 ```
-go install github.com/polestorm/goslogicgo/cmd/slogic@v0.1.0
+go install github.com/polestorm/goslogicgo/cmd/slogic@v0.2.0
 slogic check examples/invoices
 ```
 
-`slrun` runs programs with a database: `go install github.com/polestorm/goslogicgo/tools/slrun@v0.1.0`, then `slrun examples/contacts`.
+`slrun` runs programs with a database: `go install github.com/polestorm/goslogicgo/tools/slrun@v0.2.0`, then `slrun examples/contacts`.
 
 `slogic check [-max-errors N] FILE|DIR...` prints every problem as `file:line:col: code: message`. A directory is
 checked as a whole program; a single `.slogic` or `.sql` file is checked for its syntax only. In Go these are
@@ -77,7 +77,7 @@ described in [docs/deployment.md](docs/deployment.md).
 
 ## Status
 
-The first release is v0.1.0 (2026-12-30, [changes](docs/CHANGELOG.md)); the tags are signed. All examples run in a browser. CI tests every change of the code on Linux, macOS and
+The current release is v0.2.0 (2026-12-31, [changes](docs/CHANGELOG.md)); the tags are signed. All examples run in a browser. CI tests every change of the code on Linux, macOS and
 Windows. Not done yet from the [readiness criteria](docs/adr/0002-readiness-criteria.md): a
 list of every rule of the language with its test, a systematic comparison of results between the engines, a snapshot of the public API
 and measured speed.
