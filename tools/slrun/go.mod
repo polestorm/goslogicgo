@@ -8,7 +8,7 @@ require (
 	github.com/polestorm/gomdgo v0.2.1
 	github.com/polestorm/gomermaidgo v0.3.3
 	github.com/polestorm/gosformgo v0.1.0
-	github.com/polestorm/goslogicgo v0.1.0
+	github.com/polestorm/goslogicgo v0.2.0
 	modernc.org/sqlite v1.56.0
 )
 
