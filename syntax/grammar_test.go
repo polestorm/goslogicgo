@@ -2,144 +2,81 @@ package syntax
 
 import (
 	"flag"
-	goast "go/ast"
-	goparser "go/parser"
-	gotoken "go/token"
-	"math/rand/v2"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 	"testing"
-	"unicode"
-	"unicode/utf8"
+
+	"github.com/polestorm/goslogicgo/internal/ebnf"
 )
 
-// tokenInput gives the recogniser the tokens of a text; the rules of the chapters "Tokens" and "Characters" are its words.
-type tokenInput struct {
-	g    *ebnfGrammar
-	src  string
-	toks []Token // with EOF at the end
-}
+const grammarFile = "../docs/grammar.ebnf"
 
-// tokenRules are the rules that stand for one token of the lexer.
-var tokenRules = map[string]Kind{"Variable": Var, "TableName": Table, "Integer": Int, "Decimal": Decimal, "QueryText": SQLString}
+// grammarOf compares slogic files with the grammar.
+type grammarOf struct{ *ebnf.Grammar }
 
-func (in *tokenInput) lit(text string, at int) int {
-	t := in.toks[at]
-	word := (t.Kind == Ident || t.Kind == Keyword) && t.Word == strings.ToLower(text)
-	if word || t.Kind >= LParen && t.Kind.String() == text {
-		return at + 1
-	}
-	return -1
-}
+// tokenRules are the rules of the grammar that stand for a kind of token.
+var tokenRules = map[Kind]string{Var: "Variable", Table: "TableName", Int: "Integer", Decimal: "Decimal", SQLString: "QueryText"}
 
-func (in *tokenInput) special(string, int) int { return -1 }
-
-func (in *tokenInput) ref(rule string, at int) (int, bool) {
-	t := in.toks[at]
-	var ok bool
-	switch kind, plain := tokenRules[rule]; {
-	case plain:
-		ok = t.Kind == kind
-	case rule == "Word":
-		ok = t.Kind == Ident || t.Kind == Keyword
-	case rule == "Name":
-		ok = t.Kind == Ident
-	case rule == "Text", rule == "QuotedName":
-		ok = t.Kind == String && in.g.token(rule, in.src[t.Pos.Offset:t.End])
-	default:
-		return -1, false
-	}
-	if ok {
-		return at + 1, true
-	}
-	return -1, true
-}
-
-// allowed: the options of a message and of a question stand once each. The notation could say it only by writing out every order.
-// And "as" after open or new without a block belongs to the window: login open [W] as $x wants a block.
-func (in *tokenInput) allowed(rule string, from, to int) bool {
-	if first := in.toks[from]; rule == "Operand" && first.Kind == Keyword && (first.Word == "open" || first.Word == "new") {
-		return in.lit("as", to) < 0
-	}
-	if rule != "MessageOptions" && rule != "AskOptions" {
-		return true
-	}
-	seen := map[string]bool{}
-	for _, t := range in.toks[from:to] {
-		if t.Kind == String {
-			continue
+// tokens turns the tokens of the lexer into those of the grammar; ok is false after an error of the lexer.
+func (g grammarOf) tokens(src string) (out []ebnf.Token, ok bool) {
+	toks, errs := Tokens([]byte(src), false, 1)
+	for _, t := range toks[:len(toks)-1] {
+		var e ebnf.Token
+		switch {
+		case t.Kind == Ident:
+			e = ebnf.Token{Lit: t.Word, Classes: []string{"Word", "Name"}}
+		case t.Kind == Keyword:
+			e = ebnf.Token{Lit: t.Word, Classes: []string{"Word"}}
+		case t.Kind == String:
+			for _, rule := range []string{"Text", "QuotedName"} {
+				if g.token(rule, src[t.Pos.Offset:t.End]) {
+					e.Classes = append(e.Classes, rule)
+				}
+			}
+		case tokenRules[t.Kind] != "":
+			e.Classes = []string{tokenRules[t.Kind]}
+		default:
+			e.Lit = t.Kind.String()
 		}
-		if seen[t.Word] {
-			return false
-		}
-		seen[t.Word] = true
+		out = append(out, e)
 	}
-	return !seen["cancel"] || !seen["yesno"] && !seen["okcancel"]
+	return out, len(errs) == 0
 }
 
-// charInput gives the recogniser the characters of one token.
-type charInput struct {
-	g   *ebnfGrammar
-	src string
-}
-
-func (in *charInput) lit(text string, at int) int {
-	end := at + len(text)
-	if end <= len(in.src) && strings.EqualFold(in.src[at:end], text) {
-		return end
-	}
-	return -1
-}
-
-func (in *charInput) special(text string, at int) int {
-	if text == "any characters before the closing mark" {
-		if n := strings.Index(in.src[at:], "*/"); n >= 0 {
-			return at + n
-		}
-		return -1
-	}
-	r, size := utf8.DecodeRuneInString(in.src[at:])
-	if size > 0 && specials[text](r) {
-		return at + size
-	}
-	return -1
-}
-
-var specials = map[string]func(rune) bool{
-	"any Unicode letter":                          unicode.IsLetter,
-	"any other Unicode decimal digit":             func(r rune) bool { return unicode.IsDigit(r) && r > '9' },
-	"any character except a line break":           func(r rune) bool { return r != '\n' },
-	`any character except " \ { and a line break`: func(r rune) bool { return !strings.ContainsRune("\"\\{\n", r) },
-	`any character except ' and a line break`:     func(r rune) bool { return r != '\'' && r != '\n' },
-}
-
-// ref: an insertion in a text holds tokens again.
-func (in *charInput) ref(rule string, at int) (int, bool) {
-	if rule != "Expression" {
-		return -1, false
-	}
-	end := interpolationEnd(in.src, at)
-	if end < 0 || !in.g.accepts("Expression", in.src[at:end]) {
-		return -1, true
-	}
-	return end, true
-}
-
-func (in *charInput) allowed(string, int, int) bool { return true }
+func (g grammarOf) lex(src string) []ebnf.Token { toks, _ := g.tokens(src); return toks }
 
 // token: the characters are one token of the given rule.
-func (g *ebnfGrammar) token(rule, src string) bool {
-	return newMatcher(g, &charInput{g: g, src: src}).whole(rule, len(src))
+func (g grammarOf) token(rule, src string) bool {
+	return g.AcceptsChars(rule, src, func(inner string) bool { return g.accepts("Expression", inner) })
 }
 
 // accepts: the rule describes the whole text, read as tokens.
-func (g *ebnfGrammar) accepts(rule, src string) bool {
-	errs := &errorList{max: 1}
-	toks := newLexer(src, Pos{Line: 1, Col: 1}, errs).all()
-	return len(errs.errs) == 0 && newMatcher(g, &tokenInput{g: g, src: src, toks: toks}).whole(rule, len(toks)-1)
+func (g grammarOf) accepts(rule, src string) bool {
+	toks, ok := g.tokens(src)
+	return ok && g.Accepts(rule, toks, func(rule string, from, to int) bool { return fitting(toks, rule, from, to) })
+}
+
+// fitting says what the notation cannot. The options of a message and of a question stand once each; the grammar could say it only by
+// writing out every order. And "as" after open or new without a block belongs to the window: login open [W] as $x wants a block.
+func fitting(toks []ebnf.Token, rule string, from, to int) bool {
+	switch rule {
+	case "Operand":
+		first := toks[from].Lit
+		return first != "open" && first != "new" || to == len(toks) || toks[to].Lit != "as"
+	case "MessageOptions", "AskOptions":
+		seen := map[string]bool{}
+		for _, t := range toks[from:to] {
+			if t.Lit != "" && seen[t.Lit] {
+				return false
+			}
+			seen[t.Lit] = true
+		}
+		return !seen["cancel"] || !seen["yesno"] && !seen["okcancel"]
+	}
+	return true
 }
 
 // beyondGrammar are the errors of the parser about texts that the grammar describes; the chapters of the grammar name each of them.
@@ -150,11 +87,14 @@ var beyondGrammar = map[string]string{
 }
 
 // compare checks that the grammar and the parser give the same answer about a file, and returns that answer.
-func compare(t *testing.T, g *ebnfGrammar, src string) bool {
+func compare(t *testing.T, g grammarOf, src string) bool {
 	t.Helper()
 	_, errs := Parse([]byte(src), Options{MaxErrors: 1000})
 	accepted := g.accepts("File", src)
 	for _, e := range errs {
+		if e.Code == ErrBadTarget && !accepted {
+			return false // the grammar sees some of the wrong targets too
+		}
 		if beyondGrammar[e.Code] != "" {
 			continue
 		}
@@ -163,19 +103,23 @@ func compare(t *testing.T, g *ebnfGrammar, src string) bool {
 		}
 		return false
 	}
-	if !accepted && len(errs) == 0 {
-		t.Errorf("the parser reads this text, and the grammar does not describe it:\n%s", src)
+	if !accepted {
+		t.Errorf("the parser reads the notation of this text, and the grammar does not describe it: %v\n%s", errs, src)
 	}
 	return accepted
 }
 
-func mustGrammar(t *testing.T) *ebnfGrammar {
+func mustGrammar(t testing.TB) grammarOf {
 	t.Helper()
-	g, err := readGrammar()
+	src, err := os.ReadFile(grammarFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	g, err := ebnf.Parse(string(src))
 	if err != nil {
 		t.Fatalf("%s: %v", grammarFile, err)
 	}
-	return g
+	return grammarOf{g}
 }
 
 func exampleSources(t *testing.T) []string {
@@ -206,18 +150,11 @@ func textsInTests(t *testing.T) []string {
 			t.Fatalf("no tests found in %s: %v", dir, err)
 		}
 		for _, name := range files {
-			file, err := goparser.ParseFile(gotoken.NewFileSet(), name, nil, goparser.SkipObjectResolution)
+			src, err := os.ReadFile(name)
 			if err != nil {
 				t.Fatal(err)
 			}
-			goast.Inspect(file, func(n goast.Node) bool {
-				if lit, ok := n.(*goast.BasicLit); ok && lit.Kind == gotoken.STRING {
-					if text, err := strconv.Unquote(lit.Value); err == nil && len(text) > 3 && len(text) < 20000 {
-						out = append(out, text)
-					}
-				}
-				return true
-			})
+			out = append(out, ebnf.StringsIn(src)...)
 		}
 	}
 	spec, err := os.ReadFile("../docs/spec.md")
@@ -260,20 +197,20 @@ func TestGrammarTexts(t *testing.T) {
 // REQ: SYN-013
 func TestGrammarLists(t *testing.T) {
 	g := mustGrammar(t)
-	used := map[string]bool{"File": true, "Comment": true}
-	for name, rule := range g.rules {
-		rule.walk(func(n *ebnfNode) {
+	used := map[string]bool{"File": true, "SchemaFile": true, "SchemaComment": true}
+	for name, rule := range g.Rules {
+		rule.Walk(func(n *ebnf.Node) {
 			switch {
-			case n.kind == ebnfRef && g.rules[n.text] == nil:
-				t.Errorf("%s uses %s, which is not defined", name, n.text)
-			case n.kind == ebnfRef:
-				used[n.text] = true
-			case n.kind == ebnfSpecial && specials[n.text] == nil && n.text != "any characters before the closing mark":
-				t.Errorf("%s: the test does not know ? %s ?", name, n.text)
+			case n.Kind == ebnf.Ref && g.Rules[n.Text] == nil:
+				t.Errorf("%s uses %s, which is not defined", name, n.Text)
+			case n.Kind == ebnf.Ref:
+				used[n.Text] = true
+			case n.Kind == ebnf.Special && !ebnf.KnowsSpecial(n.Text):
+				t.Errorf("%s: the test does not know ? %s ?", name, n.Text)
 			}
 		})
 	}
-	for name := range g.rules {
+	for name := range g.Rules {
 		if !used[name] {
 			t.Errorf("no rule uses %s", name)
 		}
@@ -286,7 +223,7 @@ func TestGrammarLists(t *testing.T) {
 		functions = append(functions, f)
 	}
 	for _, rule := range []string{"Now", "Aggregate", "OneValue", "Round", "TwoValues", "ThreeValues", "Coalesce", "Substring"} {
-		for _, w := range g.literals(rule) {
+		for _, w := range g.Literals(rule) {
 			if w = strings.ToLower(w); isIdentStart(rune(w[0])) && !sqlReserved[w] && w != "for" {
 				inGrammar = append(inGrammar, w)
 			}
@@ -296,12 +233,12 @@ func TestGrammarLists(t *testing.T) {
 		what      string
 		got, want []string
 	}{
-		{"Keyword", g.literals("Keyword"), Keywords()},
-		{"SQLReserved", g.literals("SQLReserved"), reserved},
-		{"Action", g.literals("Action"), Actions},
-		{"SimpleType", g.literals("SimpleType"), Types},
-		{"CastType", g.literals("CastType"), castTypes},
-		{"MessageKind", g.literals("MessageKind"), MessageKinds},
+		{"Keyword", g.Literals("Keyword"), Keywords()},
+		{"SQLReserved", g.Literals("SQLReserved"), reserved},
+		{"Action", g.Literals("Action"), Actions},
+		{"SimpleType", g.Literals("SimpleType"), Types},
+		{"CastType", g.Literals("CastType"), castTypes},
+		{"MessageKind", g.Literals("MessageKind"), MessageKinds},
 		{"the functions in a query", inGrammar, functions},
 	} {
 		got, want := slices.Clone(c.got), slices.Clone(c.want)
@@ -318,9 +255,7 @@ func TestGrammarLists(t *testing.T) {
 func TestGrammarExamples(t *testing.T) {
 	g := mustGrammar(t)
 	names := map[Kind]string{Ident: "Name", Keyword: "Keyword", String: "Text"}
-	for rule, kind := range tokenRules {
-		names[kind] = rule
-	}
+	maps.Copy(names, tokenRules)
 	for _, src := range exampleSources(t) {
 		if !compare(t, g, src) {
 			t.Errorf("not accepted:\n%s", src)
@@ -334,165 +269,6 @@ func TestGrammarExamples(t *testing.T) {
 	}
 }
 
-// writer makes up texts from the grammar.
-type writer struct {
-	g     *ebnfGrammar
-	rnd   *rand.Rand
-	cost  map[*ebnfNode]int // the least number of rules inside each other that the node needs
-	depth int
-	used  map[*ebnfNode]bool // the nodes that have been written at least once
-}
-
-const noEnd = 1 << 20
-
-func newWriter(g *ebnfGrammar, seed uint64) *writer {
-	w := &writer{g: g, rnd: rand.New(rand.NewPCG(seed, 1)), cost: map[*ebnfNode]int{}, used: map[*ebnfNode]bool{}}
-	for changed := true; changed; {
-		changed = false
-		for _, rule := range g.rules {
-			rule.walk(func(n *ebnfNode) {
-				if c := w.count(n); c != w.known(n) {
-					w.cost[n], changed = c, true
-				}
-			})
-		}
-	}
-	return w
-}
-
-func (w *writer) known(n *ebnfNode) int {
-	if c, ok := w.cost[n]; ok {
-		return c
-	}
-	return noEnd
-}
-
-func (w *writer) count(n *ebnfNode) int {
-	switch n.kind {
-	case ebnfRef:
-		return min(noEnd, 1+w.known(w.g.rules[n.text]))
-	case ebnfSeq:
-		c := 0
-		for _, s := range n.subs {
-			c = max(c, w.known(s))
-		}
-		return c
-	case ebnfAlt:
-		c := noEnd
-		for _, s := range n.subs {
-			c = min(c, w.known(s))
-		}
-		return c
-	case ebnfExcept:
-		return w.known(n.subs[0])
-	}
-	return 0
-}
-
-// names for the generated texts: ordinary ones and words that mean something in one place only.
-var someWords = []string{"Alpha", "Beta", "x1", "łąka", "_id", "Alpha", "Beta", "to", "from", "add", "message", "matching", "step", "user", "by", "of",
-	"schema", "library", "start", "break", "text", "title", "skip", "yes", "isEmpty", "date", "year", "cast", "extract", "count", "today",
-	"save", "in", "as", "new", "if", "select", "end"}
-
-const maxWritten = 14 // the depth at which the writer begins to look for the shortest way out
-
-func (w *writer) write(n *ebnfNode, chars bool, out *strings.Builder) {
-	w.used[n] = true
-	put := func(s string) {
-		if !chars && out.Len() > 0 {
-			out.WriteByte(' ')
-		}
-		out.WriteString(s)
-	}
-	switch n.kind {
-	case ebnfLit:
-		put(n.text)
-	case ebnfSpecial:
-		pool := []rune("a Ż9٣}'\"\\/*{$[1")
-		for {
-			if r := pool[w.rnd.IntN(len(pool))]; specials[n.text] != nil && specials[n.text](r) {
-				put(string(r))
-				return
-			}
-		}
-	case ebnfRef:
-		w.depth++
-		defer func() { w.depth-- }()
-		w.used[w.g.rules[n.text]] = true
-		pick := func(ok func(string) bool) {
-			for {
-				if s := someWords[w.rnd.IntN(len(someWords))]; ok(strings.ToLower(s)) {
-					put(s)
-					return
-				}
-			}
-		}
-		_, token := tokenRules[n.text]
-		switch {
-		case chars && n.text == "Expression":
-			var inner strings.Builder
-			w.write(n, false, &inner)
-			out.WriteString(inner.String())
-		case n.text == "Word":
-			pick(func(string) bool { return true })
-		case n.text == "Name":
-			pick(func(s string) bool { return !keywords[s] })
-		case !chars && (token || n.text == "Text" || n.text == "QuotedName"):
-			var inner strings.Builder
-			w.write(w.g.rules[n.text], true, &inner)
-			put(inner.String())
-		default:
-			w.write(w.g.rules[n.text], chars, out)
-		}
-	case ebnfSeq:
-		for _, s := range n.subs {
-			w.write(s, chars, out)
-		}
-	case ebnfAlt:
-		subs := n.subs
-		if w.depth > maxWritten {
-			subs = nil
-			for _, s := range n.subs {
-				if w.known(s) == w.known(n) {
-					subs = append(subs, s)
-				}
-			}
-		}
-		pick := subs[w.rnd.IntN(len(subs))]
-		for _, s := range subs { // often a way not taken yet, so that few programs show the whole grammar
-			if !w.used[s] && w.rnd.IntN(2) == 0 {
-				pick = s
-			}
-		}
-		w.write(pick, chars, out)
-	case ebnfOpt, ebnfRep:
-		for i := 0; i < 3 && w.depth <= maxWritten && w.rnd.IntN(5) < 2; i++ {
-			w.write(n.subs[0], chars, out)
-			if n.kind == ebnfOpt {
-				return
-			}
-		}
-	case ebnfExcept:
-		for {
-			var try strings.Builder
-			w.write(n.subs[0], chars, &try)
-			errs := &errorList{max: 1}
-			toks := newLexer(try.String(), Pos{Line: 1, Col: 1}, errs).all()
-			if len(newMatcher(w.g, &tokenInput{g: w.g, src: try.String(), toks: toks}).match(n.subs[1], 0)) == 0 {
-				put(try.String())
-				return
-			}
-		}
-	}
-}
-
-func (w *writer) text(rule string) string {
-	w.depth = -w.rnd.IntN(4)
-	var out strings.Builder
-	w.write(&ebnfNode{kind: ebnfRef, text: rule}, false, &out)
-	return out.String()
-}
-
 var (
 	grammarRounds = flag.Int("grammar.rounds", 600, "how many programs TestGrammarAgreesWithParser makes up")
 	grammarSeed   = flag.Uint64("grammar.seed", 1, "the seed of these programs")
@@ -503,7 +279,7 @@ var (
 // REQ: SYN-013
 func TestGrammarAgreesWithParser(t *testing.T) {
 	g := mustGrammar(t)
-	w := newWriter(g, *grammarSeed)
+	w := ebnf.NewWriter(g.Grammar, *grammarSeed, g.lex)
 	examples := exampleSources(t)
 	for _, piece := range textsInTests(t) {
 		for _, src := range around(piece) {
@@ -512,17 +288,7 @@ func TestGrammarAgreesWithParser(t *testing.T) {
 			}
 		}
 	}
-	var words []string // every word and sign of the grammar, for the changes
-	for name, rule := range g.rules {
-		if name != "Keyword" && name != "SQLReserved" {
-			rule.walk(func(n *ebnfNode) {
-				if n.kind == ebnfLit && !strings.ContainsAny(n.text, "\"'\\0123456789") && !strings.HasPrefix(n.text, "/") && n.text != "$" && n.text != "@" {
-					words = append(words, n.text)
-				}
-			})
-		}
-	}
-	words = append(words, "/", "$a", "@T", "1", "2.5", `"b"`, `"b c"`, "'d'", "Alpha")
+	words := g.Words()
 	for _, word := range Vocab().Words {
 		words = append(words, word.Name) // also those the grammar may have forgotten
 	}
@@ -535,13 +301,13 @@ func TestGrammarAgreesWithParser(t *testing.T) {
 		var src string
 		switch i % 4 {
 		case 0:
-			src = w.text("File")
+			src = w.Text("File")
 		case 1:
-			src = "form [W]; on click in [B] { " + w.text("Statement") + " " + w.text("Statement") + " }"
+			src = "form [W]; on click in [B] { " + w.Text("Statement") + " " + w.Text("Statement") + " }"
 		case 2:
-			src = "function f() { sql(" + w.text("Query") + "); }"
+			src = "function f() { sql(" + w.Text("Query") + "); }"
 		case 3:
-			src = examples[w.rnd.IntN(len(examples))]
+			src = examples[w.Intn(len(examples))]
 		}
 		if i%4 != 3 {
 			written++
@@ -558,22 +324,8 @@ func TestGrammarAgreesWithParser(t *testing.T) {
 			texts = append(texts, src[tok.Pos.Offset:tok.End])
 		}
 		for range 3 {
-			c := slices.Clone(texts)
-			at := w.rnd.IntN(len(c))
-			word := words[w.rnd.IntN(len(words))]
-			switch w.rnd.IntN(4) {
-			case 0:
-				c = slices.Delete(c, at, at+1)
-			case 1:
-				c = slices.Insert(c, at, word)
-			case 2:
-				c[at] = word
-			case 3:
-				other := w.rnd.IntN(len(c))
-				c[at], c[other] = c[other], c[at]
-			}
 			changed++
-			if compare(t, g, strings.Join(c, " ")) {
+			if compare(t, g, w.Change(texts, words)) {
 				stillGood++
 			}
 		}
@@ -585,31 +337,15 @@ func TestGrammarAgreesWithParser(t *testing.T) {
 	if *grammarRounds < 5000 {
 		return
 	}
-	for name, rule := range g.rules { // a long run shows every word of the grammar
-		if name == "Keyword" || name == "SQLReserved" || name == "Comment" || name == "Name" || name == "Letter" {
-			continue
-		}
-		excluded := map[*ebnfNode]bool{} // what stands after "-" is never written
-		rule.walk(func(n *ebnfNode) {
-			if n.kind == ebnfExcept {
-				n.subs[1].walk(func(n *ebnfNode) { excluded[n] = true })
-			}
-		})
-		rule.walk(func(n *ebnfNode) {
-			if !w.used[n] && n.kind == ebnfLit && !excluded[n] {
-				t.Errorf("%s: no program with %q was written", name, n.text)
-			}
-		})
+	if missing := w.NotWritten("File"); len(missing) > 0 { // a long run shows every word of the grammar
+		t.Errorf("no program was written with %s", strings.Join(missing, ", "))
 	}
 }
 
 // FuzzGrammar: the grammar and the parser give the same answer about any text.
 // REQ: SYN-013
 func FuzzGrammar(f *testing.F) {
-	g, err := readGrammar()
-	if err != nil {
-		f.Fatal(err)
-	}
+	g := mustGrammar(f)
 	files, _ := filepath.Glob("../examples/*/*.slogic")
 	for _, name := range files {
 		if src, err := os.ReadFile(name); err == nil && len(src) < 3000 {
@@ -617,9 +353,9 @@ func FuzzGrammar(f *testing.F) {
 		}
 	}
 	for seed := range uint64(40) {
-		w := newWriter(g, seed)
-		f.Add(w.text("File"))
-		f.Add("function f() { sql(" + w.text("Query") + "); }")
+		w := ebnf.NewWriter(g.Grammar, seed, g.lex)
+		f.Add(w.Text("File"))
+		f.Add("function f() { sql(" + w.Text("Query") + "); }")
 	}
 	f.Fuzz(func(t *testing.T, src string) {
 		if len(src) <= 4000 {

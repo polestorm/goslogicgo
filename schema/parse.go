@@ -205,6 +205,9 @@ func (p *parser) parseFile() {
 					p.fail(pos, ErrUnexpected, "schema for … stands once, at the start of the file")
 				}
 				p.expectW("for")
+				if p.at(syntax.String) { // an engine is a word of the notation, not a name from the database
+					p.unexpected("the name of a database engine without quotes")
+				}
 				d := p.name("the name of a database engine")
 				p.schema.Dialect = strings.ToLower(d.Text)
 				known := false
@@ -284,7 +287,8 @@ func (p *parser) parseTable() {
 			if p.w("constraint") {
 				p.advance()
 				named = p.name("the name of a constraint")
-				if !p.w("primary") && !p.w("unique") && !p.w("foreign") && !p.w("check") {
+				keys := p.w("unique") && p.toks[min(p.i+1, len(p.toks)-1)].Kind == syntax.LParen // and not a column named unique
+				if !p.w("primary") && !keys && !p.w("foreign") && !p.w("check") {
 					p.unexpected("primary key, unique, foreign key or check")
 				}
 			}

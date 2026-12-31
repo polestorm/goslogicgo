@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="855.8" height="1532.4" viewBox="-12 -12.4 855.8 1532.4" role="img" font-family="Arimo, Arial, 'Liberation Sans', sans-serif" font-size="16">
-<rect x="-12" y="-12.4" width="855.8" height="1532.4" fill="white"/>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="855.8" height="1683.4" viewBox="-12 -12.4 855.8 1683.4" role="img" font-family="Arimo, Arial, 'Liberation Sans', sans-serif" font-size="16">
+<rect x="-12" y="-12.4" width="855.8" height="1683.4" fill="white"/>
 <circle cx="8" cy="41" r="5" fill="#3b4754" stroke="#3b4754" stroke-width="1"/>
 <g stroke="#3b4754" stroke-width="1.5">
 <path d="M13 41 L28 41" fill="none"/>
@@ -253,6 +253,27 @@
 <path d="M806.8 1412 L821.8 1412" fill="none"/>
 <circle cx="826.8" cy="1412" r="5" fill="#ffffff"/>
 </g>
+<circle cx="8" cy="1573" r="5" fill="#3b4754" stroke="#3b4754" stroke-width="1"/>
+<g stroke="#3b4754" stroke-width="1.5">
+<path d="M13 1573 L28 1573" fill="none"/>
+<path d="M28 1573 L182 1573" fill="none"/>
+<rect x="182" y="1558" width="93.35" height="30" rx="2" fill="#eef2f7"/>
+<path d="M275.35 1573 L430.34 1573" fill="none"/>
+<path d="M28 1573 C33.52 1573 38 1577.48 38 1583 L38 1617 C38 1622.52 42.48 1627 48 1627 L48 1627" fill="none"/>
+<rect x="48" y="1612" width="34.66" height="30" rx="15" fill="#ffffff"/>
+<path d="M82.66 1627 L98.66 1627" fill="none"/>
+<path d="M98.66 1627 L118.66 1627" fill="none"/>
+<polygon points="118.66,1627 124.66,1612 384.34,1612 390.34,1627 384.34,1642 124.66,1642" fill="#eef2f7"/>
+<path d="M390.34 1627 L410.34 1627" fill="none"/>
+<path d="M390.34 1627 C395.87 1627 400.34 1631.48 400.34 1637 L400.34 1644 C400.34 1649.52 395.87 1654 390.34 1654 L118.66 1654 C113.13 1654 108.66 1649.52 108.66 1644 L108.66 1637 C108.66 1631.48 113.13 1627 118.66 1627" fill="none"/>
+</g>
+<polygon points="249.5,1654 259.5,1649 259.5,1659" fill="#3b4754" stroke="#3b4754" stroke-width="1"/>
+<g stroke="#3b4754" stroke-width="1.5">
+<path d="M98.66 1627 C104.18 1627 108.66 1622.52 108.66 1617 L108.66 1610 C108.66 1604.48 113.13 1600 118.66 1600 L390.34 1600 C395.87 1600 400.34 1604.48 400.34 1610 L400.34 1617 C400.34 1622.52 404.82 1627 410.34 1627" fill="none"/>
+<path d="M410.34 1627 L410.34 1627 C415.87 1627 420.34 1622.52 420.34 1617 L420.34 1583 C420.34 1577.48 424.82 1573 430.34 1573" fill="none"/>
+<path d="M430.34 1573 L445.34 1573" fill="none"/>
+<circle cx="450.34" cy="1573" r="5" fill="#ffffff"/>
+</g>
 <text x="0" y="15.6" font-weight="bold" fill="#1b1f24">Name</text>
 <g fill="#1b1f24" text-anchor="middle">
 <text x="59.11" y="46.6">Word</text>
@@ -344,5 +365,11 @@
 <text x="646.36" y="1498.6">mark</text>
 <text x="727.25" y="1471.6">*</text>
 <text x="772.58" y="1471.6">/</text>
+</g>
+<text x="0" y="1547.6" font-weight="bold" fill="#1b1f24">SchemaComment</text>
+<g fill="#1b1f24" text-anchor="middle">
+<text x="228.68" y="1578.6">Comment</text>
+<text x="65.33" y="1632.6">--</text>
+<text x="254.5" y="1632.6" font-style="italic">any character except a line break</text>
 </g>
 </svg>

@@ -113,7 +113,7 @@ func (l *lexer) skipSpace() {
 		switch {
 		case r == ' ' || r == '\t' || r == '\n' || r == '\r' || r == '\uFEFF':
 			l.next()
-		case l.sqlDepth > 0 && r == '-' && l.peekAt(1) == '-':
+		case l.sqlDepth > 0 && !l.sqlComments && r == '-' && l.peekAt(1) == '-':
 			// an SQL comment in a query is a mistake (point 25); without the report it would subtract a negative
 			// number. The rest of the line is dropped, so that the text of the comment does not give more errors.
 			l.errs.add(l.pos(), ErrSQLComment, "-- does not start a comment in sql( … ): write // for a comment, or - - with a space to subtract a negative number")

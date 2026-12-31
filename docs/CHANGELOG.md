@@ -6,6 +6,8 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 
 ## Unreleased
 
+- 2027-01-01: the schema file is in the [grammar](grammar.md) too (decision 203). Corrected on the way: `--` starts a comment also in a table named
+  `sql`; the engine in quotes, `constraint Name` before a column and `not` as a value in a `check` are now errors.
 - 2026-12-31: the grammar of the language in EBNF with syntax diagrams, [grammar.md](grammar.md), compared with the parser by the tests
   (decision 202).
 - 2026-12-31: three corrections of the parser, for programs that were wrongly refused: `[Field] = …;` right after the block of `open` or

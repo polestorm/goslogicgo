@@ -560,6 +560,7 @@ create table Products (
 );
 ```
 
+- The grammar with diagrams is in [`grammar.md`](grammar.md#the-schema-file).
 - The notation is neutral to the engine: a standard `create table` with the six slogic types ([86](adr/0001-scope-and-language.md#86)). Standard type names
   (`integer`, `boolean`) are accepted too.
 - The first line gives the engine: `sqlite`, `mysql` (also MariaDB) or `postgresql` ([22](adr/0001-scope-and-language.md#22), [87](adr/0001-scope-and-language.md#87)).

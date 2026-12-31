@@ -4,9 +4,8 @@
      go test ./syntax -run TestGrammarPage -grammar.update -->
 
 This page gives the whole notation of a `.slogic` file: which characters make a word, which words make a statement and which statements make
-a file. The source is [`grammar.ebnf`](grammar.ebnf), and the tests of the package `syntax` compare it with the parser. What the notation
-means is in the [specification](spec.md): the grammar does not say that types agree or that a field exists. The schema file has
-a notation of its own, which is not here.
+a file. The source is [`grammar.ebnf`](grammar.ebnf), and the tests compare it with the parsers. What the notation
+means is in the [specification](spec.md): the grammar does not say that types agree or that a field exists.
 
 How to read a rule: `"let"` is written as it stands, `Expression` is another rule, `A | B` is one of the two, `[ A ]` may be left out, `{ A }` may
 stand any number of times or not at all, `A - B` is an A that is not a B, and `? … ?` is described in words. How to read a diagram: go along
@@ -26,7 +25,10 @@ the line from the dot to the ring; rounded boxes are written as they stand, rect
 - [Expressions in a query](#expressions-in-a-query): `SQLExpression`, `SQLConjunction`, `SQLNegation`, `Predicate`, `Comparing`, `IsNull`, `Like`, `Between`, `In`, `SQLConcat`, `SQLSum`, `SQLProduct`, `SQLUnary`, `SQLList`
 - [Values in a query](#values-in-a-query): `SQLValue`, `ScriptValue`, `Column`, `ColumnStart`, `ColumnName`, `SQLName`, `Case`, `When`, `Exists`, `Cast`, `CastType`, `Extract`
 - [Functions in a query](#functions-in-a-query): `SQLCall`, `Now`, `Aggregate`, `OneValue`, `Round`, `TwoValues`, `ThreeValues`, `Coalesce`, `Substring`
-- [Tokens](#tokens): `Name`, `Word`, `Variable`, `TableName`, `QuotedName`, `Number`, `Integer`, `Decimal`, `Text`, `Insertion`, `Escape`, `QueryText`, `Comment`
+- [The schema file](#the-schema-file): `SchemaFile`, `Engine`, `Table`, `TableIndex`, `TablePart`, `TableConstraint`, `ColumnList`, `SchemaName`
+- [Columns of a table](#columns-of-a-table): `SchemaColumn`, `SchemaColumnName`, `ColumnType`, `PlainType`, `ColumnProperty`, `DefaultValue`, `Reference`, `NativeType`
+- [Checks of a table](#checks-of-a-table): `Check`, `Condition`, `ConditionPart`, `ConditionTerm`, `CheckTest`, `CheckComparing`, `CheckIn`, `CheckBetween`, `CheckValue`
+- [Tokens](#tokens): `Name`, `Word`, `Variable`, `TableName`, `QuotedName`, `Number`, `Integer`, `Decimal`, `Text`, `Insertion`, `Escape`, `QueryText`, `Comment`, `SchemaComment`
 - [Characters](#characters): `Letter`, `Digit`, `OtherDigit`, `TextCharacter`, `QueryCharacter`
 - [Reserved words](#reserved-words): `Keyword`, `SQLReserved`
 
@@ -278,9 +280,61 @@ Substring = "substring" "(" SQLExpression ( "from" SQLExpression [ "for" SQLExpr
 
 ![Syntax diagrams: Functions in a query](grammar/14-functions-in-a-query.svg)
 
+## The schema file
+
+`schema.sql` describes the database and has a reader of its own. An index stands after its table.
+
+```ebnf
+SchemaFile = Engine { Table | TableIndex } ;
+Engine = "schema" "for" ( "sqlite" | "mysql" | "postgresql" ) ";" ;
+Table = "create" "table" SchemaName "(" TablePart { "," TablePart } ")" ";" ;
+TableIndex = "create" [ "unique" ] "index" SchemaName "on" SchemaName ColumnList ";" ;
+TablePart = SchemaColumn | [ "constraint" SchemaName ] TableConstraint ;
+TableConstraint = ( "primary" "key" | "unique" ) ColumnList | "foreign" "key" "(" SchemaName ")" Reference | Check ;
+ColumnList = "(" SchemaName { "," SchemaName } ")" ;
+SchemaName = QuotedName | Word ;
+```
+
+![Syntax diagrams: The schema file](grammar/15-the-schema-file.svg)
+
+## Columns of a table
+
+The properties of a column stand in any order. The name after `constraint` counts only before `check`. `native` gives the type the engine itself uses.
+
+```ebnf
+SchemaColumn = SchemaColumnName ColumnType { ColumnProperty } ;
+SchemaColumnName = QuotedName | Word - ( "check" | "constraint" | "foreign" | "index" | "key" | "primary" ) ;
+ColumnType = PlainType | "varchar" [ "(" Integer ")" ] | ( "decimal" | "numeric" ) "(" Integer [ "," Integer ] ")" ;
+PlainType = "text" | "int" | "integer" | "bool" | "boolean" | "date" | "datetime" | "timestamp" ;
+ColumnProperty = "primary" "key" | "auto" | [ "not" ] "null" | "unique" | "default" DefaultValue | Reference | "native" NativeType | "constraint" SchemaName | Check ;
+DefaultValue = [ "-" ] Number | QueryText | "true" | "false" | "null" | "current_date" | "current_timestamp" ;
+Reference = "references" SchemaName [ "(" SchemaName ")" ] [ "on" "delete" ( "cascade" | "restrict" | "set" "null" ) ] ;
+NativeType = Word [ "(" Integer { "," Integer } ")" ] ;
+```
+
+![Syntax diagrams: Columns of a table](grammar/16-columns-of-a-table.svg)
+
+## Checks of a table
+
+A check compares columns and values, without functions and arithmetic.
+
+```ebnf
+Check = "check" "(" Condition ")" ;
+Condition = ConditionPart { "or" ConditionPart } ;
+ConditionPart = ConditionTerm { "and" ConditionTerm } ;
+ConditionTerm = "not" ConditionTerm | "(" Condition ")" | CheckTest ;
+CheckTest = CheckValue ( CheckComparing | IsNull | [ "not" ] ( CheckIn | CheckBetween ) ) ;
+CheckComparing = ( "=" | "==" | "<>" | "!=" | "<" | "<=" | ">" | ">=" ) CheckValue ;
+CheckIn = "in" "(" CheckValue { "," CheckValue } ")" ;
+CheckBetween = "between" CheckValue "and" CheckValue ;
+CheckValue = [ "-" ] Number | QueryText | QuotedName | Word - ( "null" | "not" ) ;
+```
+
+![Syntax diagrams: Checks of a table](grammar/17-checks-of-a-table.svg)
+
 ## Tokens
 
-From here on the rules describe characters, not words: there are no spaces between the parts of a token. Between tokens spaces, line breaks and comments may stand anywhere. Words of the language and names are the same in upper and lower case.
+From here on the rules describe characters, not words: there are no spaces between the parts of a token. Between tokens spaces, line breaks and comments may stand anywhere; in the schema file a comment may also begin with `--`. Words of the language and names are the same in upper and lower case.
 
 ```ebnf
 Name = Word - Keyword ;
@@ -296,9 +350,10 @@ Insertion = "{" Expression "}" ;
 Escape = "\" ? any character except a line break ? ;
 QueryText = "'" { QueryCharacter | "''" } "'" ;
 Comment = "//" { ? any character except a line break ? } | "/" "*" ? any characters before the closing mark ? "*" "/" ;
+SchemaComment = Comment | "--" { ? any character except a line break ? } ;
 ```
 
-![Syntax diagrams: Tokens](grammar/15-tokens.svg)
+![Syntax diagrams: Tokens](grammar/18-tokens.svg)
 
 ## Characters
 
@@ -310,7 +365,7 @@ TextCharacter = ? any character except " \ { and a line break ? ;
 QueryCharacter = ? any character except ' and a line break ? ;
 ```
 
-![Syntax diagrams: Characters](grammar/16-characters.svg)
+![Syntax diagrams: Characters](grammar/19-characters.svg)
 
 ## Reserved words
 

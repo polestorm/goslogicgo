@@ -2802,3 +2802,13 @@ The queries of `sql( … )` are in the grammar. The schema file has a reader of 
   has braces, and a brace in a text inside an insertion inside an insertion.
 - **[U]** A comma after the last argument or parameter is accepted, `f($a, );`, as in Go (Michał, 2027-01-01: „ok”). The parser already
   did it; forbidding it could break existing programs.
+
+#### 203
+
+**[U] The schema file is in the grammar too** (Michał, 2027-01-01: „dodaj też gramatykę pliku schematu” (add the grammar of the schema file as well)).
+It has three chapters in the same `docs/grammar.ebnf`, because it is read with the same tokens, and the same kind of test compares it with
+the package `schema`. What the reading for the grammar brought out is corrected:
+
+- A comment with `--` in a table named `sql` was reported as a comment inside a query.
+- Three notations that nobody meant were accepted and are now errors: the engine in quotes (`schema for "sqlite";`), a name before a column
+  (`constraint C unique int` made a column named `unique`) and `not` as a value in a check (`A = not B`, before an unknown column).

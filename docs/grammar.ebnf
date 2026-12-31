@@ -183,9 +183,47 @@ ThreeValues = ( "replace" | "date" ) "(" SQLExpression "," SQLExpression "," SQL
 Coalesce = "coalesce" "(" SQLExpression "," SQLList ")" ;
 Substring = "substring" "(" SQLExpression ( "from" SQLExpression [ "for" SQLExpression ] | "," SQLExpression [ "," SQLExpression ] ) ")" ;
 
+(* == The schema file *)
+(* `schema.sql` describes the database and has a reader of its own. An index stands after its table. *)
+
+SchemaFile = Engine { Table | TableIndex } ;
+Engine = "schema" "for" ( "sqlite" | "mysql" | "postgresql" ) ";" ;
+Table = "create" "table" SchemaName "(" TablePart { "," TablePart } ")" ";" ;
+TableIndex = "create" [ "unique" ] "index" SchemaName "on" SchemaName ColumnList ";" ;
+TablePart = SchemaColumn | [ "constraint" SchemaName ] TableConstraint ;
+TableConstraint = ( "primary" "key" | "unique" ) ColumnList | "foreign" "key" "(" SchemaName ")" Reference | Check ;
+ColumnList = "(" SchemaName { "," SchemaName } ")" ;
+SchemaName = QuotedName | Word ;
+
+(* == Columns of a table *)
+(* The properties of a column stand in any order. The name after `constraint` counts only before `check`. `native` gives the type
+   the engine itself uses. *)
+
+SchemaColumn = SchemaColumnName ColumnType { ColumnProperty } ;
+SchemaColumnName = QuotedName | Word - ( "check" | "constraint" | "foreign" | "index" | "key" | "primary" ) ;
+ColumnType = PlainType | "varchar" [ "(" Integer ")" ] | ( "decimal" | "numeric" ) "(" Integer [ "," Integer ] ")" ;
+PlainType = "text" | "int" | "integer" | "bool" | "boolean" | "date" | "datetime" | "timestamp" ;
+ColumnProperty = "primary" "key" | "auto" | [ "not" ] "null" | "unique" | "default" DefaultValue | Reference | "native" NativeType | "constraint" SchemaName | Check ;
+DefaultValue = [ "-" ] Number | QueryText | "true" | "false" | "null" | "current_date" | "current_timestamp" ;
+Reference = "references" SchemaName [ "(" SchemaName ")" ] [ "on" "delete" ( "cascade" | "restrict" | "set" "null" ) ] ;
+NativeType = Word [ "(" Integer { "," Integer } ")" ] ;
+
+(* == Checks of a table *)
+(* A check compares columns and values, without functions and arithmetic. *)
+
+Check = "check" "(" Condition ")" ;
+Condition = ConditionPart { "or" ConditionPart } ;
+ConditionPart = ConditionTerm { "and" ConditionTerm } ;
+ConditionTerm = "not" ConditionTerm | "(" Condition ")" | CheckTest ;
+CheckTest = CheckValue ( CheckComparing | IsNull | [ "not" ] ( CheckIn | CheckBetween ) ) ;
+CheckComparing = ( "=" | "==" | "<>" | "!=" | "<" | "<=" | ">" | ">=" ) CheckValue ;
+CheckIn = "in" "(" CheckValue { "," CheckValue } ")" ;
+CheckBetween = "between" CheckValue "and" CheckValue ;
+CheckValue = [ "-" ] Number | QueryText | QuotedName | Word - ( "null" | "not" ) ;
+
 (* == Tokens *)
 (* From here on the rules describe characters, not words: there are no spaces between the parts of a token. Between tokens spaces, line
-   breaks and comments may stand anywhere. Words of the language and names are the same in upper and lower case. *)
+   breaks and comments may stand anywhere; in the schema file a comment may also begin with `--`. Words of the language and names are the same in upper and lower case. *)
 
 Name = Word - Keyword ;
 Word = Letter { Letter | Digit | OtherDigit } ;
@@ -200,6 +238,7 @@ Insertion = "{" Expression "}" ;
 Escape = "\" ? any character except a line break ? ;
 QueryText = "'" { QueryCharacter | "''" } "'" ;
 Comment = "//" { ? any character except a line break ? } | "/" "*" ? any characters before the closing mark ? "*" "/" ;
+SchemaComment = Comment | "--" { ? any character except a line break ? } ;
 
 (* == Characters *)
 
