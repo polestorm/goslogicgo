@@ -2712,3 +2712,11 @@ database may read, so one line has to say which programs do it. It does not repl
   program (for example `library sqlmeta write;`, not decided), so a newer slogic never gives an older program more rights.
 - Rejected: `allow sqlx;` (a new word for what `library` already says), `sqlx` (says nothing, and is a well-known library in Go),
   `sqlmetadata` (longer), `metasql` (sounds like another language), `sqlinfo` (promises reading only, so writing would need another name).
+
+#### 194
+
+**[U] The functions of `sqlmeta` give rows, like a query: `grid [Tables] for sqlmeta.tables();`** (Michał, 2026-12-31: „A”). They work in the
+binding of a grid and in a loop, `for $field in sqlmeta.fields("Clients") { … }`. A row has a fixed list of columns, so the compiler checks
+their names and types, and an ordinary grid shows them. Only `sqlmeta.rows($table)` has columns known when the program runs.
+Rejected: arrays of names (a grid does not take an array, and the type or the key of a field would need functions of their own) and both
+kinds side by side (two notations for one thing). The columns of each row are still to be decided.
