@@ -67,6 +67,7 @@ less than anything, and arithmetic with empty gives empty. Inside `sql( … )` t
 | Binding of a window to a table | `form [OrderForm] for @Orders;` | own | U |
 | Binding of a child table | `detail [Lines] for @OrderLines;` | own | U |
 | Binding of a table on the screen | `grid [Products] for sql( … );` | own | U |
+| Structure of the database | `library sqlmeta;`, then `grid [Fields] for sqlmeta.fields($table);` | own | U |
 | Event | `on click in [New] { … }` | Basic, JavaScript | U |
 | Event for the controls of a container | `on click in [Digits].* as $b { … }` | asterisk as in SQL and in file names | U |
 | Function from a shared file | `Pricing.gross($net, $rate)` | Go (package.function), without `import` | U |

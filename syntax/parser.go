@@ -466,9 +466,23 @@ func (p *parser) parseSource() Source {
 		return Source{Var: &Name{Text: t.Text, Pos: t.Pos}}
 	case p.atKw("sql"):
 		return Source{SQL: p.parseSQL()}
+	case p.atFileCall():
+		return Source{Call: p.parseFileCall()}
 	}
-	p.unexpected("a table (@Name) or sql( … )")
+	p.unexpected("a table (@Name), sql( … ) or a function of sqlmeta")
 	return Source{}
+}
+
+// atFileCall: a call of a function from a shared file or a library, Name.function( … ), begins here.
+func (p *parser) atFileCall() bool {
+	return p.tok().Kind == Ident && p.peekTok(1).Kind == Dot && p.peekTok(2).Kind == Ident && p.peekTok(3).Kind == LParen
+}
+
+func (p *parser) parseFileCall() *CallExpr {
+	file := p.advance()
+	p.advance()
+	fn := p.advance()
+	return &CallExpr{File: &Name{Text: file.Text, Pos: file.Pos}, Name: Name{Text: fn.Text, Pos: fn.Pos}, Args: p.parseArgs()}
 }
 
 func (p *parser) parseAs() *Name {
@@ -1044,15 +1058,8 @@ func (p *parser) parsePrimary() Expr {
 			p.advance()
 			return &CallExpr{Name: Name{Text: t.Text, Pos: t.Pos}, Args: p.parseArgs()}
 		}
-		if p.peekTok(1).Kind == Dot && p.peekTok(2).Kind == Ident && p.peekTok(3).Kind == LParen {
-			p.advance()
-			p.advance()
-			fn := p.advance()
-			return &CallExpr{
-				File: &Name{Text: t.Text, Pos: t.Pos},
-				Name: Name{Text: fn.Text, Pos: fn.Pos},
-				Args: p.parseArgs(),
-			}
+		if p.atFileCall() {
+			return p.parseFileCall()
 		}
 		if t.Word == "user" && p.peekTok(1).Kind == Dot {
 			// the person signed in (point 150): user.id, user.name, user.isEmpty, user.isSet

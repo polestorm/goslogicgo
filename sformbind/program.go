@@ -85,6 +85,10 @@ func (p *Program) Handle(w *sform.Window, element, event string, args sform.Args
 		for _, grid := range in.Grids() {
 			w.Refresh(grid) // the query of a grid or a rule of its rows may have read the changed field (points 118, 77)
 		}
+	default:
+		for _, grid := range in.Stale() {
+			w.Refresh(grid) // the same for a variable of the window that the event set (point 199)
+		}
 	}
 	return userError(err)
 }

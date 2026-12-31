@@ -51,12 +51,13 @@ type Stmt interface{ stmtNode() }
 // Expr is an expression.
 type Expr interface{ exprNode() }
 
-// Source is the data a window, a detail grid or a grid is bound to: a table, a query or a table parameter.
-// Exactly one field is set.
+// Source is the data a window, a detail grid or a grid is bound to: a table, a query, a table parameter or a
+// function that gives rows, such as sqlmeta.tables(). Exactly one field is set.
 type Source struct {
 	Table *Name
 	SQL   *SQLExpr
 	Var   *Name
+	Call  *CallExpr
 }
 
 // Param is a parameter of a function.

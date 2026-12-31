@@ -582,6 +582,10 @@ func (in *Instance) Rows(grid string, q RowsQuery) (rows []GridRow, total int, e
 		rows, total = x.detailPage(grid, buf, q)
 		return rows, total, nil
 	}
+	if b.Source.Call != nil {
+		rows, total = x.metaPage(grid, b, q)
+		return rows, total, nil
+	}
 	m := in.m
 	var inner, unordered string // unordered: the author's query without its order by; empty when there is no such query
 	var args, unorderedArgs []any
@@ -770,6 +774,8 @@ func (m *Machine) GridKinds(window, grid string) map[string]schema.Kind {
 			if sel, ok := b.Source.SQL.Query.(*syntax.SelectQuery); ok {
 				return m.kinds(sel)
 			}
+		case b.Source.Call != nil:
+			return metaKinds(b.Source.Call)
 		}
 	}
 	return nil

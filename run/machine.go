@@ -28,6 +28,7 @@ const (
 	ErrHost         = "run.window"         // the window refused to read or to set something
 	ErrNotSupported = "run.not-supported"  // a part of the language this machine does not run yet
 	ErrNoProperty   = "run.no-property"    // a control taken from [Group].* has no such property
+	ErrNoTable      = "run.no-table"       // sqlmeta was asked about a table the database does not have
 	ErrIndex        = "run.index"          // an element of an array that is not there
 	ErrLoop         = "run.loop"           // a counting loop without a bound, or with a step of 0
 	ErrNoRecord     = "run.no-record"      // a value put into a row that was not found
@@ -238,11 +239,8 @@ func (m *Machine) Listens(window string) []Listen {
 				}
 			}
 			// a grid with a query shows new rows when a field used in the query changes (point 118)
-			if d.Source.SQL == nil {
-				continue
-			}
-			for _, ref := range d.Source.SQL.Refs {
-				if ctl := u.Form.Control(ref.Name.Text); ref.Form && ctl != nil {
+			for _, name := range append(fieldsRead(d.Source.SQL), fieldsRead(d.Source.Call)...) {
+				if ctl := u.Form.Control(name); ctl != nil {
 					if k, _ := u.Form.Kind(ctl.Kind); form.Has(k.Events, "change") {
 						add(ctl.Name, "change")
 					}
@@ -315,6 +313,9 @@ func fieldsRead(x syntax.Expr) []string {
 		case *syntax.FormRef:
 			out = append(out, x.Name.Text)
 		case *syntax.SQLExpr:
+			if x == nil {
+				return
+			}
 			for _, ref := range x.Refs {
 				if ref.Form {
 					out = append(out, ref.Name.Text)
@@ -334,6 +335,9 @@ func fieldsRead(x syntax.Expr) []string {
 			walk(x.Then)
 			walk(x.Else)
 		case *syntax.CallExpr:
+			if x == nil {
+				return
+			}
 			for _, a := range x.Args {
 				walk(a)
 			}
@@ -367,8 +371,10 @@ type Instance struct {
 	closed    bool
 	mu        sync.Mutex // one event of the window at a time
 
-	tx    Tx   // transaction of the current event, or nil
-	wrote bool // the event changed data
+	tx        Tx                 // transaction of the current event, or nil
+	wrote     bool               // the event changed data
+	varsSet   map[string]bool    // variables of the window set by the event, names in lower case
+	structure *DatabaseStructure // read by sqlmeta in this transaction
 
 	table    *schema.Table               // table of the window's record, or nil
 	autosave bool                        // form … autosave: navigation saves a changed record
@@ -463,7 +469,7 @@ func (in *Instance) Handle(element, event string, args map[string]any) (err erro
 	if in.closed {
 		return nil
 	}
-	in.wrote, in.ran, in.messages = false, nil, nil
+	in.wrote, in.ran, in.messages, in.varsSet = false, nil, nil, nil
 	x := &exec{in: in, unit: in.unit, left: in.m.opts.MaxSteps}
 	defer func() {
 		if r := recover(); r != nil {

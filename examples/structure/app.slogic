@@ -1,0 +1,10 @@
+// The program „Struktura bazy” (the structure of a database). It reads the database it is connected to, also when it knows
+// nothing about it: to look at another SQLite file, name it here and leave only the line "schema for sqlite;" in
+// schema.sql. The program only reads.
+
+program "Struktura bazy" version "1.0";
+language pl;
+database "structure.db" schema "schema.sql";
+
+// Without this line the program sees only the tables of its schema.
+library sqlmeta;

@@ -688,6 +688,9 @@ func (t *typeCheck) call(x *syntax.CallExpr) typ {
 		}
 		return typ{k: simpleTypes[sig.Result]}
 	}
+	if t.c.p.isMeta(x) {
+		return t.metaType(x, args)
+	}
 	file, fn := t.c.p.function(t.c.f, x)
 	if fn == nil {
 		if x.File == nil {

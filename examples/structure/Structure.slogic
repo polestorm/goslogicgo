@@ -1,0 +1,36 @@
+// A browser of the structure of a database. The rows of the grids do not come from tables but from sqlmeta, which asks the
+// database about itself.
+
+form [Structure];
+
+let $table: text = null;                    // the table the user looks at
+let $target: text = null;                   // the table the chosen field points to
+
+grid [Tables]  for sqlmeta.tables();
+grid [Fields]  for sqlmeta.fields($table);    // shows new rows whenever $table changes; no rows for null
+grid [Indexes] for sqlmeta.indexes($table);
+
+rules {
+  [Go].enabled = $target.isSet;
+}
+
+function show($name: text) {
+  $table = $name;
+  $target = null;
+  let $keys: text[];
+  for $field in sqlmeta.fields($name) {
+    if $field.Key { add $field.Name to $keys; }
+  }
+  [Info].text = if $keys.count > 0 { "Tabela {$name}, klucz: {join($keys, ", ")}." } else { "Tabela {$name} nie ma klucza głównego." };
+}
+
+on select in [Tables] as $row { show($row.Name); }
+
+on select in [Fields] as $row { $target = $row.RefTable; }
+
+on click in [Go] { if $target.isSet { show($target); } }
+
+on click in [Show] {
+  if [Wanted].isEmpty or not sqlmeta.tableExists([Wanted]) { fail [Wanted], "W bazie nie ma takiej tabeli."; }
+  show([Wanted]);
+}

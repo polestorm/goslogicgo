@@ -302,6 +302,10 @@ func (t *typeCheck) sourceRows(s *syntax.Source) typ {
 			cols, open := t.selectColumns(sel)
 			return typ{k: kRows, cols: cols, open: open}
 		}
+	case s.Call != nil:
+		if rows, ok := t.c.p.metaRows(s.Call); ok {
+			return rows
+		}
 	}
 	return typ{k: kRows, open: true}
 }
@@ -356,6 +360,7 @@ func (t *typeCheck) run() {
 			}
 		case *syntax.BindDecl:
 			t.sqlValues(d.Source.SQL)
+			t.metaSource(d.Source.Call)
 		case *syntax.FuncDecl:
 			t.function(d)
 		case *syntax.RulesDecl:
@@ -876,6 +881,13 @@ func (t *typeCheck) loopItem(in syntax.Expr) typ {
 			}
 		}
 	}
+	if call, ok := unparen(in).(*syntax.CallExpr); ok {
+		if rows, isRows := t.c.p.metaRows(call); isRows {
+			t.metaSource(call)
+			rows.k = kRow
+			return rows
+		}
+	}
 	v := t.expr(in)
 	if v.k == kArray {
 		return typ{k: v.elem}
@@ -1062,12 +1074,15 @@ func exprPos(x syntax.Expr) syntax.Pos {
 // point 119).
 func (t *typeCheck) editable(b *syntax.BindDecl) {
 	ctl := t.formControl(b.Name.Text)
-	if ctl == nil || b.Source.SQL == nil {
+	if ctl == nil || b.Source.SQL == nil && b.Source.Call == nil {
 		return
 	}
-	sel, ok := b.Source.SQL.Query.(*syntax.SelectQuery)
-	if !ok {
-		return
+	var sel *syntax.SelectQuery
+	if b.Source.SQL != nil {
+		var ok bool
+		if sel, ok = b.Source.SQL.Query.(*syntax.SelectQuery); !ok {
+			return
+		}
 	}
 	var wants []string
 	for _, attr := range []string{"editable", "insertable", "deletable"} {
@@ -1080,6 +1095,8 @@ func (t *typeCheck) editable(b *syntax.BindDecl) {
 	}
 	why := ""
 	switch {
+	case sel == nil:
+		why = "sqlmeta only reads"
 	case sel.From == nil:
 		why = "the query reads no table"
 	case len(sel.Joins) > 0:

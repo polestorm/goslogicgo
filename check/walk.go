@@ -46,7 +46,7 @@ func (c *fileCheck) run() {
 			}
 			if d.Autosave && (d.Source == nil || d.Source.Table == nil) {
 				c.report(d.Name.Pos, ErrAutosave, "autosave needs a window of one record: form [%s] for @Table autosave;", d.Name.Text)
-			} else if d.Source != nil && d.Source.Table == nil && (d.Source.SQL != nil || d.Source.Var != nil) {
+			} else if d.Source != nil && d.Source.Table == nil && (d.Source.SQL != nil || d.Source.Var != nil || d.Source.Call != nil) {
 				c.report(d.Name.Pos, ErrNoRecord, "a window holds one record of a table: form [%s] for @Table;", d.Name.Text)
 			}
 		case *syntax.BindDecl:
@@ -58,6 +58,9 @@ func (c *fileCheck) run() {
 			}
 			if d.Source.Var != nil {
 				c.report(d.Source.Var.Pos, ErrGridNotSupported, "a grid filled from a variable does not run yet; give it a table or a query: @Table or sql( … )")
+			}
+			if d.Detail && d.Source.Call != nil {
+				c.report(d.Name.Pos, ErrNoLink, "the rows of sqlmeta do not belong to the record of the window; write grid [%s] for …", d.Name.Text)
 			}
 			c.source(d.Source)
 		case *syntax.LetStmt:
@@ -137,6 +140,19 @@ func (c *fileCheck) source(s syntax.Source) {
 	}
 	if s.SQL != nil {
 		c.expr(s.SQL)
+	}
+	if s.Call != nil {
+		c.expr(s.Call)
+		_, rows := c.p.metaRows(s.Call)
+		_, known := syntax.SQLMetaFunction(s.Call.Name.Text)
+		mine := strings.EqualFold(s.Call.File.Text, syntax.SQLMeta)
+		switch {
+		case rows:
+		case mine && (c.p.meta && !known || !c.p.meta && c.p.files[syntax.SQLMeta] == nil):
+			// the call has reported it: no such function, or no line library sqlmeta;
+		default:
+			c.report(s.Call.Name.Pos, ErrTypeMismatch, "%s.%s gives no rows; a grid takes a table (@Name), sql( … ) or rows of sqlmeta", s.Call.File.Text, s.Call.Name.Text)
+		}
 	}
 }
 
@@ -343,6 +359,9 @@ func (c *fileCheck) call(x *syntax.CallExpr) {
 	name := strings.ToLower(x.Name.Text)
 	var fn *syntax.FuncDecl
 	switch {
+	case c.p.isMeta(x):
+		c.metaCall(x)
+		return
 	case x.File != nil:
 		if lib := c.p.library(x.File.Text); lib != nil {
 			c.p.spelling(c.f.name, *x.File, lib.Name, "")
@@ -364,6 +383,10 @@ func (c *fileCheck) call(x *syntax.CallExpr) {
 			}
 			if lib := c.p.available.Library(x.File.Text); lib != nil && file == nil {
 				c.report(x.File.Pos, ErrUnknownFunction, "%s is a library the program does not name; write library %s; in app.slogic", x.File.Text, lib.Name)
+				return
+			}
+			if strings.EqualFold(x.File.Text, syntax.SQLMeta) && file == nil {
+				c.report(x.File.Pos, ErrUnknownFunction, "sqlmeta reads the structure of the database, and the program does not say so; write library sqlmeta; in app.slogic")
 				return
 			}
 			c.report(x.File.Pos, ErrUnknownFunction, "there is no file of shared functions %s.slogic", x.File.Text)

@@ -179,7 +179,7 @@ func NewSet(libraries ...Library) (*Set, error) {
 // add adds an empty library after checking the name and the version.
 func (s *Set) add(name, version, doc string) (*Entry, error) {
 	switch {
-	case !libraryName.MatchString(name) || name == "user" || keyword(name): // user.id reads as the signed-in person
+	case !libraryName.MatchString(name) || name == "user" || name == syntax.SQLMeta || keyword(name): // user.id reads as the signed-in person, sqlmeta is built in
 		return nil, fmt.Errorf("library %q: a name has lower-case letters and digits and is not a word of slogic", name)
 	case s.Library(name) != nil:
 		return nil, fmt.Errorf("library %s is given twice", name)

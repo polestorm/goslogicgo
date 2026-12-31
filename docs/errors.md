@@ -94,6 +94,7 @@ Reported by package `check` (`slogic check DIR`), together with the errors of ev
 | `name.arg-count` | A function called with the wrong number of values. |
 | `name.unknown-control` | A control that the form of the window does not have, or a control named in a file that is not a window. |
 | `name.unknown-event` | An event that the control, or the form itself, does not raise; the message lists the ones it does. |
+| `name.no-row` | `as $row` for an event that concerns the whole grid: `on click in [Orders] as $row`. The message lists the events that bring a row: `on select` when the user goes to a row, `on open` for a double click or Enter. |
 | `name.unknown-kind` | A kind of control in `[Box].kind` that the form library does not have. |
 | `name.not-a-grid` | `grid`, `detail`, `rules in` or `before`/`after … in` naming a control that has no rows, or the rows of a grid used in the script that never says where they come from. |
 | `name.unknown-property` | A word after a control that is neither a word of the language nor an attribute of that kind of control. Also `.old` and `.changed` anywhere but on a field or a column of the record of the window, and `.count` or `.value` of a plain value. |
@@ -142,6 +143,7 @@ is a message for the user, shown as the script wrote it.
 | `run.not-supported` | A part of the language the machine does not run yet and the check did not stop. Also `login`, `logout` and `user` in a host that does not know who is signed in. |
 | `run.no-property` | A control taken from `[Group].*` has no such property, for example `.enabled` of a number field. Walk one kind instead: `[Group].button`. |
 | `run.no-record` | A value put into a row that was not found: `let $c = @Customers(7); $c.Name = "x";` when there is no customer 7. Ask `$c.isSet` first. |
+| `run.no-table` | `sqlmeta.fields` or `sqlmeta.indexes` was asked about a table the database does not have. Ask `sqlmeta.tableExists` first. |
 | `run.index` | An element of an array that is not there, an empty number of an element, `repeated` with a count that is empty or below 0, or `split` with an empty separator. |
 | `run.loop` | A counting loop with an empty bound or step, one that is not a whole number, or a step of 0. |
 | `run.login` | `login` with an empty key. |

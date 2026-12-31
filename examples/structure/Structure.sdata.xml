@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<data xmlns="urn:polestorm:sform:data" form="Structure" at="2026-12-31">
+  <value name="Tables">
+    <row><field name="Name">Authors</field></row>
+    <row><field name="Name">Books</field></row>
+    <row><field name="Name">Loans</field></row>
+  </value>
+</data>

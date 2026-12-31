@@ -33,9 +33,12 @@ type Kind struct {
 	// or "date"; an attribute that is missing here has a type the compiler does not check.
 	Types  map[string]string
 	Events []string // the events it raises
-	Value  bool     // the element holds a value
-	Rows   bool     // the element shows rows: a grid, a lookup, a tree
-	Window bool     // the element is the form itself
+	// RowEvents lists those of the events that concern one row and bring it, such as select and open of a grid. The other
+	// events of an element with rows, such as click and enter, concern the whole element.
+	RowEvents []string
+	Value     bool // the element holds a value
+	Rows      bool // the element shows rows: a grid, a lookup, a tree
+	Window    bool // the element is the form itself
 	// Clickable is set for an element made to be clicked: a button, a menu item, a tool.
 	Clickable bool
 }
@@ -74,7 +77,7 @@ type Event struct {
 	Name     string   // the event as the script writes it: click, change, open
 	Kinds    []string // the kinds of element in this form that raise it, in the order of the file
 	Controls []string // the named controls of these kinds, in the order of the file
-	// Rows is set when every one of these controls shows rows, so the block is written with "as $row".
+	// Rows is set when every one of these controls brings a row with the event, so the block is written with "as $row".
 	Rows bool
 	// Insert is what an editor inserts, with "|" (syntax.Cursor) where the name of the control goes
 	// and "‸" (syntax.Next) in the body.
@@ -105,7 +108,7 @@ func (f *Form) Events() []Event {
 				e.Kinds = append(e.Kinds, c.Kind)
 			}
 			e.Controls = append(e.Controls, c.Name)
-			rows[key] = rows[key] && k.Rows
+			rows[key] = rows[key] && k.Rows && Has(k.RowEvents, name)
 		}
 	}
 	for i := range out {

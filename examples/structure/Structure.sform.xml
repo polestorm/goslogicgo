@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form name="Structure" caption="Struktura bazy" width="full">
+  <appbar>
+    <themes/>
+    <close/>
+  </appbar>
+  <row>
+    <edit name="Wanted" caption="Tabela" placeholder="Nazwa tabeli" width="fill"/>
+    <button name="Show" caption="Pokaż"/>
+  </row>
+  <grid name="Tables" caption="Tabele" sortable="true" filterable="true" pagesize="10">
+    <column field="Name" caption="Tabela" sorted="asc" width="fill"/>
+  </grid>
+  <grid name="Fields" caption="Pola" filterable="true" pagesize="20">
+    <column field="Name" caption="Pole" width="fill"/>
+    <column field="Type" caption="Typ"/>
+    <column field="Length" caption="Długość"/>
+    <column field="Scale" caption="Po przecinku"/>
+    <column field="NativeType" caption="Typ w bazie"/>
+    <column field="Required" caption="Wymagane"/>
+    <column field="Key" caption="Klucz"/>
+    <column field="RefTable" caption="Wskazuje na"/>
+  </grid>
+  <grid name="Indexes" caption="Indeksy" pagesize="10">
+    <column field="Name" caption="Indeks" width="fill"/>
+    <column field="Fields" caption="Pola"/>
+    <column field="Unique" caption="Jednoznaczny"/>
+  </grid>
+  <buttons>
+    <button name="Go" var="enabled" caption="Przejdź do wskazywanej tabeli"/>
+  </buttons>
+  <status>
+    <cell name="Info" var="text" text="Kliknij tabelę, żeby zobaczyć jej pola i indeksy."/>
+  </status>
+</form>

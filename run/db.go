@@ -81,7 +81,7 @@ func (in *Instance) end(commit bool) error {
 		return nil
 	}
 	tx := in.tx
-	in.tx = nil
+	in.tx, in.structure = nil, nil
 	if commit {
 		return tx.Commit()
 	}

@@ -2758,3 +2758,32 @@ the compiler does not know their names.
 compare names by the rule of the engine (PostgreSQL tells `Clients` from `clients`, SQLite does not, in MySQL it depends on the system),
 which a loop over `sqlmeta.tables()` would leave to the author. A field of a table that does not exist gives `false` and not an
 error, and `null` gives `false` in both. Rejected: leaving them out.
+
+#### 198
+
+**[U] `sqlmeta` reads the database the program is connected to and no other** (Michał, 2026-12-31: „tak, tylko baza programu, zaczynaj budowę” (yes,
+only the database of the program, start building)). It is the one named in `app.slogic` or in `connection.ini`, and it may be quite
+unknown: a schema file with the one line `schema for sqlite;` is enough, because tables outside the schema are neither reported nor
+changed. The account of the database decides what is seen. Put off: `sqlmeta.databases()` with a choice of a database on the same server
+(PostgreSQL needs a connection of its own for each, SQLite has no such list). Rejected: a connection typed in a window, which would make
+the program take addresses and passwords of other servers.
+
+**Built 2026-12-31: points 192 to 195, 197 and 198**, with the example `structure`; `sqlmeta.rows` (point 196) waits for sform. What the
+building settled:
+
+- **[P]** `Type` is `decimal` for a floating-point column, as in `sqlimport`, and `null` for a time, binary data and types such as `json`.
+- **[P]** `sqlmeta.indexes` gives the unique constraints too, because MySQL does not tell them apart; the primary key is in `fields` (`Key`).
+- **[P]** `sqlmeta.fields` and `indexes` stop the event for a table that does not exist, like `rows` in point 196.
+
+#### 199
+
+**[P] A grid shows new rows also when an event sets a variable of the window that its binding or a rule of its rows reads.** Point 118 said it
+of fields only, and point 80 that a changed variable counts the rules again like a changed field, so a grid that stayed with old rows was a
+gap. The notation of point 192, `grid [Fields] for sqlmeta.fields($table);`, depends on it. Only the grids that read the variable are refreshed.
+
+#### 200
+
+**[P] `as $row` stands only at an event that brings a row.** `on click`, `enter`, `exit` and `hover` in a grid concern the whole grid, so the row was
+empty when the program ran, and the check said nothing. Now it is the error `name.no-row`, whose message lists the events with a row:
+`select` (the user goes to a row, also with one click), `open` (a double click or Enter) and those of editing. Without `as $row` such a
+block works as before.

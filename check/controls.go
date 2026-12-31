@@ -111,6 +111,9 @@ func (c *fileCheck) handler(d *syntax.HandlerDecl) {
 		if k, _ := c.form.Kind(ctl.Kind); !form.Has(k.Events, d.Event.Text) {
 			c.report(d.Event.Pos, ErrUnknownEvent, "[%s] (%s) raises no event %s (it raises: %s)",
 				ctl.Name, ctl.Kind, d.Event.Text, strings.Join(k.Events, ", "))
+		} else if d.Arg != nil && k.Rows && !k.Value && len(k.RowEvents) > 0 && !form.Has(k.RowEvents, d.Event.Text) {
+			c.report(d.Arg.Pos, ErrNoRow, "%s in [%s] concerns the whole %s and brings no row, so $%s would be empty; events with a row: %s",
+				d.Event.Text, ctl.Name, ctl.Kind, d.Arg.Text, strings.Join(k.RowEvents, ", "))
 		}
 	}
 }

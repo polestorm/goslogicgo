@@ -6,6 +6,14 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 
 ## Unreleased
 
+- 2026-12-31: `library sqlmeta;` switches on functions that read the structure of the database, also of one the program does not know
+  (decisions 192 to 198): `sqlmeta.tables()`, `fields`, `indexes`, `tableExists`, `fieldExists`. New code `run.no-table`, new example
+  `structure`. For tools: `syntax.Vocab().SQLMeta`, `syntax.Source.Call`, `check.Loaded.SQLMeta`, `run.Structure`.
+- 2026-12-31: a grid shows new rows when an event sets a variable of the window that its query reads; before, only a change of a
+  field did it (decision 199).
+- 2026-12-31: `as $row` for an event of the whole grid, such as `on click in [Orders] as $row`, is the error `name.no-row`; before, the row
+  was empty when the program ran (decision 200). Write `on select` or `on open`.
+
 ## v0.2.0 – 2026-12-31
 
 Text functions, a counting loop, leaving a loop early and arrays. Programs written for v0.1.0 keep working; only `substring` in a

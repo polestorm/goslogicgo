@@ -18,6 +18,7 @@ Every requirement has an identifier `PREFIX-nnn`. Tests refer to them with `REQ:
 | `CONN` | `connection.md` | the file of the connection with a database server: notation, encryption of the password, running a program on a server | tools | accepted |
 | `DEP` | `deploy.md` | the package of a program for its recipient (`slogic build`) and running it there (`slrun`) | tools | accepted |
 | `LIB` | `library.md` | libraries in Go: the set of functions, `library …;`, the type `file`, versions in the package, an own `slrun` | tools | accepted |
+| `META` | `sqlmeta.md` | the built-in library `sqlmeta`: the structure of the database at run time | 5b | accepted |
 | `BAR` | `barcode.md` | the library `barcode` (module `libraries`) | tools | accepted |
 | `SAFE` | `safety.md` | dependencies, imports, hostile input | 0–1 | accepted |
 | `DET` | `determinism.md` | repeatability of the result | 1 | accepted |

@@ -13,7 +13,7 @@ import (
 type Build struct {
 	// Binary is the name of the file, without .exe, or empty.
 	Binary string
-	// Libraries are the libraries the program names, in the order of their lines.
+	// Libraries are the libraries the program names, in the order of their lines, without sqlmeta, which is built in.
 	Libraries []LibrarySource
 }
 
@@ -86,6 +86,12 @@ func readBuild(tree *syntax.File) (Build, []*syntax.Error) {
 			}
 		case *syntax.LibraryDecl:
 			s := LibrarySource{Name: d.Name.Text, From: literal(d.From), Version: literal(d.Version)}
+			if strings.EqualFold(s.Name, syntax.SQLMeta) { // built in: there is nothing to compile
+				if d.From != nil || d.Version != nil {
+					report(d.Name.Pos, ErrLibrarySource, "sqlmeta is built into slogic, so its line has no from and no version: library sqlmeta;")
+				}
+				continue
+			}
 			b.Libraries = append(b.Libraries, s)
 			local := strings.HasPrefix(s.From, "./") || strings.HasPrefix(s.From, "../")
 			switch {

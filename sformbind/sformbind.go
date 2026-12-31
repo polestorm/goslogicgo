@@ -88,6 +88,9 @@ func kinds() map[string]form.Kind {
 		}
 		for _, ev := range e.Events {
 			k.Events = append(k.Events, ev.Name)
+			if ev.Row {
+				k.RowEvents = append(k.RowEvents, ev.Name)
+			}
 		}
 		out[strings.ToLower(e.Name)] = k
 	}

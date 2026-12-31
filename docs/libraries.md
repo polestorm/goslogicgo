@@ -5,6 +5,8 @@ libraries its `app.slogic` names, and they are compiled into the file that runs 
 
 - **Libraries of slogic** join modules of the go*go family: `library barcode;` is enough. They are listed in
   [libraries/README.md](../libraries/README.md); the example is [examples/barcodes](../examples/barcodes).
+- **`library sqlmeta;`** is built into slogic: it reads the structure of the database and needs nothing described here
+  ([spec.md](spec.md), chapter 14).
 - **Libraries of your own** are Go packages in a directory or a module, named with `from`. The example is
   [examples/labels](../examples/labels).
 

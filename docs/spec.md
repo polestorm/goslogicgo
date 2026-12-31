@@ -268,7 +268,7 @@ form   [Calculator];                         // a window with no link to the dat
 - The list of a lookup field (`<lookup>`) comes from the foreign key in the schema. A field without a foreign key gives the table in
   the form file: `source="Warehouses"`. A contradiction between the two is an error ([117](adr/0001-scope-and-language.md#117)).
 - The grid adds sorting, column filters and the page to the query. The query of a binding is computed again by itself when
-  a field that it uses changes. There is no refresh command ([118](adr/0001-scope-and-language.md#118)).
+  a field that it uses changes, or a variable of the window is set ([199](adr/0001-scope-and-language.md#199)). There is no refresh command ([118](adr/0001-scope-and-language.md#118)).
 - A grid with a query is editable when the query reads one table and returns its primary key. A query with
   a join gives a read-only grid, and `editable` on it is an error ([119](adr/0001-scope-and-language.md#119)).
 
@@ -635,6 +635,34 @@ on click in [Draw] {                       // the script of the window
   `fail`, and for any other cause like an error of the program. When the script is to decide by itself, the library gives a separate
   checking function, like `label.fits`.
 
+### The structure of the database
+
+`library sqlmeta;` in `app.slogic` lets a program ask the database it is connected to about its structure, also about tables its schema
+does not know ([192](adr/0001-scope-and-language.md#192), [193](adr/0001-scope-and-language.md#193)). The library is built in, needs no Go compiler and only reads.
+
+```
+let $table: text = null;
+
+grid [Tables] for sqlmeta.tables();
+grid [Fields] for sqlmeta.fields($table);      // no rows for null
+
+on select in [Tables] as $row { $table = $row.Name; }
+```
+
+| Function | Result |
+|---|---|
+| `sqlmeta.tables()` | rows with `Name` |
+| `sqlmeta.fields(table)` | rows with `Name`, `Type`, `Length`, `Scale`, `NativeType`, `Required`, `Key`, `Auto`, `RefTable` |
+| `sqlmeta.indexes(table)` | rows with `Name`, `Fields` (with commas), `Unique`; a unique constraint is here too |
+| `sqlmeta.tableExists(table)`, `sqlmeta.fieldExists(table, field)` | `true` or `false` |
+
+- Rows stand in a grid and in a loop, `for $f in sqlmeta.fields("Clients") { … }` ([194](adr/0001-scope-and-language.md#194)). `Type` is a type of slogic, or `null` when
+  slogic has no such type; `NativeType` is what the engine writes ([195](adr/0001-scope-and-language.md#195)). SQLite keeps `bool` and dates as numbers and texts, and that is what one sees.
+- Letter case in names counts as in the engine ([197](adr/0001-scope-and-language.md#197)). A table that does not exist stops the event (`run.no-table`).
+- `sqlmeta.rows(table)`, the rows of a table the program does not know, is decided ([196](adr/0001-scope-and-language.md#196)) and does not run yet.
+- To look at a database without describing it, a schema file with the one line `schema for sqlite;` is enough ([198](adr/0001-scope-and-language.md#198)).
+- The program can show every table the account of the database may read; who may open the window is for the program to check.
+
 ### Built-in
 
 The list with descriptions and the number of arguments is given to tools by `syntax.Vocab()`. One list, the same in code and in `sql( … )`, with the same result ([90](adr/0001-scope-and-language.md#90), [91](adr/0001-scope-and-language.md#91), [95](adr/0001-scope-and-language.md#95)):
@@ -690,7 +718,7 @@ a console, dynamic execution of code, dictionaries, exceptions (`try` / `catch`;
 variables shared by several windows ([123](adr/0001-scope-and-language.md#123)). The supported databases are SQLite, MariaDB/MySQL and PostgreSQL ([22](adr/0001-scope-and-language.md#22), [98](adr/0001-scope-and-language.md#98)).
 
 **Postponed**, with an entry in the open questions or in the ADR: an explicit transaction block; a list of field and column pairs
-in a binding; the number of rows changed by a query; a suggestion that the user can overwrite; a word for a shared constant; listing tables from the catalogue; reading SQL
+in a binding; the number of rows changed by a query; a suggestion that the user can overwrite; a word for a shared constant; reading SQL
 files in dialects; limits of steps and memory for one run ([12](adr/0001-scope-and-language.md#12)).
 
 ## Decisions of 2026-12-20 after the working examples

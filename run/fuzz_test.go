@@ -21,6 +21,15 @@ func (emptyBase) Exec(string, []any) (int64, error)              { return 1, nil
 func (emptyBase) Commit() error                                  { return nil }
 func (emptyBase) Rollback() error                                { return nil }
 
+// Structure: the database of the fuzzer has the tables of its schema and one the schema does not know.
+func (emptyBase) Structure(string) (*DatabaseStructure, error) {
+	return &DatabaseStructure{AnyCaseTables: true, AnyCaseFields: true, Tables: []TableStructure{
+		{Name: "Customers", Fields: []FieldStructure{{Name: "Id", Type: "int", NativeType: "INTEGER", Required: true, Key: true, Auto: true}, {Name: "Name", Type: "text", Length: 40}}},
+		{Name: "Alien", Fields: []FieldStructure{{Name: "CustomerId", Type: "int", RefTable: "Customers"}, {Name: "Shape", NativeType: "geometry"}, {Name: "Price", Type: "decimal", Length: 12}},
+			Indexes: []IndexStructure{{Fields: []string{"CustomerId", "Shape"}, Unique: true}, {Name: "ByPrice", Fields: []string{"Price"}}}},
+	}}, nil
+}
+
 const fuzzSchema = `schema for sqlite;
 create table Customers (Id int primary key auto, Name text not null, City text);
 create table Orders (Id int primary key auto, CustomerId int not null references Customers, Total decimal(12,2),
@@ -59,6 +68,8 @@ func FuzzRun(f *testing.F) {
 		`let $sums = repeated(0.00, 12); on click in [Go] { for $i = 1 to $sums.count step 2 { if $i == 3 { continue; } if $i > 7 { break; } $sums[$i] = $sums[$i] + $i; } add 1 to $sums; for $s in $sums { [A] = $s; } [Out] = "{$sums.count}"; }`,
 		`function f($t: text[]): text[] { add "x" to $t; return $t; } on click in [Go] { let $p: text[]; $p = split([Name] ?? "a;b", ";"); let $q = f($p); [Out] = join($q, ", ") + substring($q[1], 1, 2); [B] = position("abc", "c"); let $d: decimal[] = list(1, 2); $d[2] = $d[1] / 2; }`,
 		`let $c = [Customer].City; on click in [Go] { [Customer] = 7; [Name] = [Customer]."Name"; [Out] = [Customer].[City]; }`,
+		`let $t: text = null; grid [List] for sqlmeta.fields($t); on click in [Go] { for $x in sqlmeta.tables() { $t = $x.Name; for $f in sqlmeta.fields($t) { [Name] = $f.RefTable; [A] = $f.Length; } } for $i in sqlmeta.indexes("alien") { [Out] = $i.Fields; } }`,
+		`grid [List] for sqlmeta.indexes([Name]); on click in [Go] { if sqlmeta.tableExists("alien") and not sqlmeta.fieldExists("Alien", [Name]) { [Name] = "Alien"; } else { [Name] = "none"; } } rules { [A].visible = sqlmeta.tableExists([Name]); }`,
 	} {
 		f.Add(body)
 	}
@@ -74,7 +85,7 @@ func FuzzRun(f *testing.F) {
 		}
 		file := func(s string) *fstest.MapFile { return &fstest.MapFile{Data: []byte(s)} }
 		loaded, problems, err := check.Load(fstest.MapFS{
-			"app.slogic": file("database \"x\" schema \"schema.sql\";\nstart [W];\n"), "schema.sql": file(fuzzSchema),
+			"app.slogic": file("database \"x\" schema \"schema.sql\";\nlibrary sqlmeta;\nstart [W];\n"), "schema.sql": file(fuzzSchema),
 			"W.sform.xml": file("<form/>"), "W.slogic": file(body + "\n"),
 		}, check.Options{Forms: fuzzReader})
 		if err != nil {

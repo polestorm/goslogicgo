@@ -158,6 +158,18 @@ func load(t *testing.T, example string) *app {
 	return loadDir(t, "../../../examples/"+example, example)
 }
 
+// programDir writes the files of a small program to a directory of the test.
+func programDir(t *testing.T, files map[string]string) string {
+	t.Helper()
+	dir := t.TempDir()
+	for name, text := range files {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return dir
+}
+
 // loadDir reads a program from a directory; example is the name of the database in memory.
 func loadDir(t *testing.T, dir, example string) *app {
 	t.Helper()
@@ -215,6 +227,11 @@ type countingTx struct {
 func (t countingTx) Query(query string, args []any) ([]string, [][]any, error) {
 	*t.n++
 	return t.Tx.Query(query, args)
+}
+
+// Structure passes sqlmeta on to the database.
+func (t countingTx) Structure(engine string) (*run.DatabaseStructure, error) {
+	return t.Tx.(run.Structure).Structure(engine)
 }
 
 func (a *app) scalar(query string) any {

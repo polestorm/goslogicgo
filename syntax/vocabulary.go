@@ -1,5 +1,7 @@
 package syntax
 
+import "strings"
+
 // Cursor marks, in a Word's Insert pattern, the place where an editor puts the caret after inserting it.
 const Cursor = "|"
 
@@ -77,6 +79,9 @@ type Vocabulary struct {
 	Functions  []Function
 	Events     []Event
 	Properties []Property
+	// SQLMeta lists the functions of sqlmeta, which a program may call as sqlmeta.name( … ) after the line
+	// library sqlmeta; in app.slogic. The result "rows" goes to a grid or a for loop.
+	SQLMeta []Function
 }
 
 // Vocab returns the vocabulary of the language. Every reserved word, action, type and built-in function is in it;
@@ -87,6 +92,7 @@ func Vocab() Vocabulary {
 		Functions:  append([]Function(nil), functions...),
 		Events:     append([]Event(nil), events...),
 		Properties: append([]Property(nil), properties...),
+		SQLMeta:    append([]Function(nil), sqlMeta...),
 	}
 	for i := range v.Words {
 		v.Words[i].Reserved = keywords[v.Words[i].Name]
@@ -251,7 +257,7 @@ var words = []Word{
 		Doc: "The database of the program and the file with its schema. Required when a script uses @ or sql( … ). A program on a database server names no database here (database schema \"schema.sql\";): connection.ini does."},
 	{Name: "schema", Kind: WordClause, Files: inApp, Doc: "In the database line: the file with the schema."},
 	{Name: "library", Kind: WordProgram, Files: inApp, Insert: "library |;",
-		Doc: "A library of functions the program needs: library barcode; and then barcode.qr(…). The program that runs the scripts must have been built with it."},
+		Doc: "A library of functions the program needs: library barcode; and then barcode.qr(…). The program that runs the scripts must have been built with it. library sqlmeta; is always there: it lets the program read the structure of its database."},
 	{Name: "binary", Kind: WordProgram, Files: inApp, Insert: "binary \"|\";",
 		Doc: "The name of the file that runs the program in a package: binary \"qms\"; gives qms.exe on Windows. Without it the file is called slrun."},
 	{Name: "start", Kind: WordProgram, Files: inApp, Insert: "start [|];",
@@ -410,4 +416,33 @@ var properties = []Property{
 		Doc: "The key of the person who is signed in; null when nobody is."},
 	{Name: "name", Owner: "user", Result: "text",
 		Doc: "The name of the person who is signed in, as given to login."},
+}
+
+// SQLMeta is the name of the library that is built in: library sqlmeta; (ADR 0001 points 192 to 198).
+const SQLMeta = "sqlmeta"
+
+// SQLMetaRows is the Result of a function of sqlmeta that gives rows.
+const SQLMetaRows = "rows"
+
+var sqlMeta = []Function{
+	{Name: "tables", Signature: "tables()", Result: SQLMetaRows, Code: true,
+		Doc: "The tables of the database, also those the schema of the program does not know. A row has Name."},
+	{Name: "fields", Signature: "fields(table)", Result: SQLMetaRows, MinArgs: 1, MaxArgs: 1, Code: true,
+		Doc: "The fields of a table. A row has Name, Type, Length, Scale, NativeType, Required, Key, Auto and RefTable. No rows for null."},
+	{Name: "indexes", Signature: "indexes(table)", Result: SQLMetaRows, MinArgs: 1, MaxArgs: 1, Code: true,
+		Doc: "The indexes of a table and its unique constraints. A row has Name, Fields (with commas) and Unique. No rows for null."},
+	{Name: "tableExists", Signature: "tableExists(table)", Result: "bool", MinArgs: 1, MaxArgs: 1, Code: true,
+		Doc: "Whether the database has the table. Letter case counts as in the database."},
+	{Name: "fieldExists", Signature: "fieldExists(table, field)", Result: "bool", MinArgs: 2, MaxArgs: 2, Code: true,
+		Doc: "Whether the table has the field; false also when there is no such table."},
+}
+
+// SQLMetaFunction finds a function of sqlmeta, whatever the case of the letters.
+func SQLMetaFunction(name string) (Function, bool) {
+	for _, f := range sqlMeta {
+		if strings.EqualFold(f.Name, name) {
+			return f, true
+		}
+	}
+	return Function{}, false
 }

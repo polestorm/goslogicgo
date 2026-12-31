@@ -51,6 +51,7 @@ const (
 	ErrArgCount          = "name.arg-count"          // a function called with the wrong number of values
 	ErrUnknownControl    = "name.unknown-control"    // a control that the form of the window does not have
 	ErrUnknownEvent      = "name.unknown-event"      // an event that the control does not raise
+	ErrNoRow             = "name.no-row"             // as $row for an event that concerns the whole grid
 	ErrUnknownKind       = "name.unknown-kind"       // a kind of control that the form library does not have
 	ErrNotAGrid          = "name.not-a-grid"         // rows asked of a control that is not a grid
 	ErrUnknownProperty   = "name.unknown-property"   // a word after a control that is not one of its properties
@@ -153,6 +154,8 @@ type Loaded struct {
 	Binary string
 	// Libraries are the libraries the program names in app.slogic, in the order of their names.
 	Libraries []*library.Entry
+	// SQLMeta says that the program reads the structure of its database (library sqlmeta; in app.slogic).
+	SQLMeta bool
 	// Columns gives the columns of the result of every select of the program whose types the check worked
 	// out, in the order of the query. A column without a name of its own, such as count(*), has an empty Name.
 	Columns map[*syntax.SelectQuery][]Column
@@ -279,7 +282,7 @@ func Load(dir fs.FS, opts Options) (*Loaded, []Problem, error) {
 		}
 		return out[i].Warning && out[i].Msg < out[j].Msg
 	})
-	loaded := &Loaded{Libraries: p.libraries, Schema: p.schema, Connection: p.connection, Columns: p.columns, Rules: p.rules, RunMode: "browser", Language: Languages[0]}
+	loaded := &Loaded{Libraries: p.libraries, SQLMeta: p.meta, Schema: p.schema, Connection: p.connection, Columns: p.columns, Rules: p.rules, RunMode: "browser", Language: Languages[0]}
 	windows := 0
 	for _, f := range p.order {
 		u := &Unit{File: f.name, Name: strings.TrimSuffix(f.name, f.name[len(f.name)-len(".slogic"):]), Tree: f.tree, Funcs: f.funcs}
@@ -349,6 +352,7 @@ type program struct {
 	forms       map[string]*form.Form // name of the window in lower case; nil when we do not read forms
 	available   *library.Set          // the libraries the tool was built with
 	libraries   []*library.Entry      // the libraries of app.slogic that the tool has
+	meta        bool                  // library sqlmeta; is in app.slogic
 	declared    map[string]bool       // names from library lines, in lower case, also unknown ones
 	schema      *schema.Schema
 	schemaBad   bool                             // the schema file has errors: the tables may lack something written in it
@@ -502,6 +506,11 @@ func (p *program) readLibrary(app string, d *syntax.LibraryDecl) {
 	p.declared[key] = true
 	if f := p.files[key]; f != nil {
 		p.report(app, d.Name.Pos, ErrLibrary, "the program has the file %s, so %s.… would mean both the file and the library; rename the file", f.name, d.Name.Text)
+	}
+	if key == syntax.SQLMeta { // built in (point 193); from and version are reported by ReadBuild
+		p.meta = true
+		p.spelling(app, d.Name, syntax.SQLMeta, "")
+		return
 	}
 	lib := p.available.Library(key)
 	if lib == nil {

@@ -315,6 +315,7 @@ func (t *typeCheck) ruleTraits(x syntax.Expr) (database, always bool) {
 			if _, fn := t.c.p.function(t.c.f, x); fn != nil {
 				always = true
 			}
+			database = database || t.c.p.isMeta(x)
 			for _, sub := range children(x) {
 				walk(sub)
 			}

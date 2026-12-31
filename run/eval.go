@@ -330,6 +330,13 @@ func (x *exec) items(in syntax.Expr) []any {
 			return out
 		}
 	}
+	if call, ok := in.(*syntax.CallExpr); ok && x.in.m.isMeta(call) {
+		var out []any
+		for _, r := range x.metaRows(call) {
+			out = append(out, r)
+		}
+		return out
+	}
 	if grid, ok := in.(*syntax.FormRef); ok {
 		if rows, bound := x.gridRows(grid.Name.Text); bound {
 			var out []any
@@ -407,6 +414,7 @@ func (x *exec) assign(target syntax.Expr, v any) {
 		return
 	case *syntax.VarRef:
 		slot := x.lookup(t.Name.Text)
+		x.varChanged(t.Name.Text, slot)
 		if a, ok := v.(*array); ok {
 			elem := ""
 			if was, isArray := slot.v.(*array); isArray {
@@ -442,6 +450,7 @@ func (x *exec) assign(target syntax.Expr, v any) {
 				}
 				return
 			case *row:
+				x.varChanged(base.Name.Text, x.lookup(base.Name.Text))
 				target.vals[strings.ToLower(t.Name.Text)] = v
 				return
 			case nil:
@@ -935,6 +944,9 @@ func text(v any) string {
 }
 
 func (x *exec) call(e *syntax.CallExpr) any {
+	if x.in.m.isMeta(e) {
+		return x.metaValue(e)
+	}
 	args := make([]any, len(e.Args))
 	for i, a := range e.Args {
 		args[i] = x.eval(a)

@@ -101,7 +101,9 @@ func (x *exec) add(s *syntax.AddStmt) {
 		x.fail(ErrInternal, "add needs a variable")
 	}
 	x.pos = s.Pos
-	x.put(x.own(x.lookup(ref.Name.Text)), v)
+	slot := x.lookup(ref.Name.Text)
+	x.varChanged(ref.Name.Text, slot)
+	x.put(x.own(slot), v)
 }
 
 // place gives the index of the element in Go, from 0.
@@ -128,6 +130,7 @@ func (x *exec) setElement(e *syntax.IndexExpr, v any) {
 		x.fail(ErrInternal, "an element needs a variable")
 	}
 	slot := x.lookup(ref.Name.Text)
+	x.varChanged(ref.Name.Text, slot)
 	held, ok := slot.v.(*array)
 	if !ok {
 		x.fail(ErrInternal, "the variable holds no array")

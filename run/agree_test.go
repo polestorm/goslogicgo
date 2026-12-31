@@ -80,7 +80,8 @@ func (b oneRowBase) Query(query string, _ []any) ([]string, [][]any, error) {
 func TestCheckAgreesWithMachine(t *testing.T) {
 	const head = "form [W] for @Customers as $rec;\ngrid [List] for @Customers;\nfunction f($p: int): int { return 1; }\n"
 	names := []string{"[W]", "[Box]", "[Go]", "[Name]", "[A]", "[Day]", "[Customer]", "[List]", "$rec", "@Customers(1)", "@Customers",
-		"sql(select Id, Name from Customers)", "sql(select count(*) from Orders)", "null", "1", `"a"`, "user"}
+		"sql(select Id, Name from Customers)", "sql(select count(*) from Orders)", "null", "1", `"a"`, "user",
+		"sqlmeta.tables()", `sqlmeta.fields("Customers")`, `sqlmeta.tableExists("Customers")`, "$field"}
 	local := []string{"$texts", "$numbers", "$texts[1]", "$numbers[$n]", "$i", "list(1, 2)", `split("a;b", ";")`, "$line", "$found", "$one", "$any", "$edit", "$n", "$s", "$z"}
 	places := []struct {
 		names          []string
@@ -89,7 +90,7 @@ func TestCheckAgreesWithMachine(t *testing.T) {
 	}{
 		{append(local, names...), `on click in [Go] { let $n = 1; let $s = "a"; let $z: text = null; let $one = @Customers(1);
 let $texts: text[]; add "a" to $texts; let $numbers = repeated(1.5, 3); for $i = 1 to 2 {
-for $line in [List] { for $found in sql(select Id, Name from Customers) { for $any in [Box].* { for $edit in [Box].edit { `, " } } } } } }", "Go", "click"},
+for $field in sqlmeta.fields("Customers") { for $line in [List] { for $found in sql(select Id, Name from Customers) { for $any in [Box].* { for $edit in [Box].edit { `, " } } } } } } }", "Go", "click"},
 		{[]string{"$arg"}, "on change in [Name] as $arg { ", " }", "Name", "change"},
 		{[]string{"$arg"}, "on change in [Customer] as $arg { ", " }", "Customer", "change"},
 		{[]string{"$arg", "$any"}, "on click in [W].button as $arg { let $any = $arg; ", " }", "Go", "click"},
@@ -99,7 +100,8 @@ for $line in [List] { for $found in sql(select Id, Name from Customers) { for $a
 	second := []string{"", "isSet", "old", "changed", "value", "count", "Name"}
 	statements := []string{"let $v = %s;", "if %s { }", "for $i in %s { }", "%s = null;", `%s = "x";`, "%s = 1;", `fail %s, "x";`, `log "{%s}";`,
 		"fill matching [Box] from %s;", "fill matching %s from @Customers(1);", "let $v = %s == null;", "let $v = %s ?? null;", "let $v = %s == [Go];",
-		"close %s;", "let $v = f(%s);", "let $v = sql(select Id from Customers where Id = %s);", "let $v = %s; let $w = $v.Name;", "let $v = %s; let $w = $v.isSet;",
+		"close %s;", "let $v = f(%s);", "let $v = sql(select Id from Customers where Id = %s);", "let $v = sqlmeta.tableExists(%s);", "for $r in sqlmeta.indexes(%s) { let $v = $r.Unique; }", "let $v = sqlmeta.fieldExists(%s, %s);",
+		"let $v = %s; let $w = $v.Name;", "let $v = %s; let $w = $v.isSet;",
 		"let $v = (%s) == [Go];", "let $v = %s == [Name];",
 		"add %s to $texts;", "add 1 to %s;", `add "x" to %s;`, "let $v = %s[1];", "%s[1] = 2;", `%s[1] = "x";`, "let $v = $texts[%s];",
 		"let $v: decimal[] = %s;", "let $v: text[] = %s;", "$numbers = %s;", "for $k = 1 to %s { break; }", "for $k = 3 to 1 step %s { continue; }",
@@ -110,7 +112,7 @@ for $line in [List] { for $found in sql(select Id, Name from Customers) { for $a
 	accepted, failures := 0, 0
 	try := func(place int, source, statement string) {
 		loaded, problems, err := check.Load(fstest.MapFS{
-			"app.slogic": file("database \"x\" schema \"schema.sql\";\nstart [W];\n"), "schema.sql": file(fuzzSchema),
+			"app.slogic": file("database \"x\" schema \"schema.sql\";\nlibrary sqlmeta;\nstart [W];\n"), "schema.sql": file(fuzzSchema),
 			"W.sform.xml": file("<form/>"), "W.slogic": file(source),
 		}, check.Options{Forms: fuzzReader})
 		if err != nil {
