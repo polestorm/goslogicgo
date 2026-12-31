@@ -2720,3 +2720,21 @@ binding of a grid and in a loop, `for $field in sqlmeta.fields("Clients") { … 
 their names and types, and an ordinary grid shows them. Only `sqlmeta.rows($table)` has columns known when the program runs.
 Rejected: arrays of names (a grid does not take an array, and the type or the key of a field would need functions of their own) and both
 kinds side by side (two notations for one thing). The columns of each row are still to be decided.
+
+#### 195
+
+**[U] The columns of the rows of `sqlmeta`** (Michał, 2026-12-31: „A”):
+
+| Function | Columns |
+|---|---|
+| `sqlmeta.tables()` | `Name` |
+| `sqlmeta.fields($table)` | `Name`, `Type`, `Length`, `Scale`, `NativeType`, `Required`, `Key`, `Auto`, `RefTable` |
+| `sqlmeta.indexes($table)` | `Name`, `Fields`, `Unique` |
+
+- `Type` is a type of slogic, the same on every engine, and `null` for a type slogic does not have; `NativeType` is what the engine
+  itself writes, such as `varchar(50)`. `RefTable` is the table a foreign key leads to, or `null`. `Fields` holds the names in the order of
+  the index with a comma between them, because a row does not hold an array.
+- Only tables are listed: `livedb` of gosqldiffgo does not read views (a request to the SQLDIFF session when they are needed). There is no
+  number of rows, because counting them takes long in a big table.
+- Rejected: only `Name`, `Type`, `Required` and `Key` (no relations and no word about types slogic does not know) and everything the
+  engine knows (columns that differ between engines). A column can be added later without breaking programs, but not removed.
