@@ -2751,3 +2751,10 @@ the compiler does not know their names.
 - A column with binary data is shown as its size.
 - Rejected for now: reading in code by a name given as a text, `$row.value("Name")`; it can be added without changing the notation above
   when a program needs it (an export, a comparison). Rejected: `$row.Name` without a check, against the main rule of the language.
+
+#### 197
+
+**[U] `sqlmeta.tableExists("Clients")` and `sqlmeta.fieldExists("Clients", "Email")` give `true` or `false`** (Michał, 2026-12-31: „ok”). They
+compare names by the rule of the engine (PostgreSQL tells `Clients` from `clients`, SQLite does not, in MySQL it depends on the system),
+which a loop over `sqlmeta.tables()` would leave to the author. A field of a table that does not exist gives `false` and not an
+error, and `null` gives `false` in both. Rejected: leaving them out.
