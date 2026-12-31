@@ -83,7 +83,7 @@ list of every rule of the language with its test, a systematic comparison of res
 and measured speed.
 
 The examples pass their tests on SQLite, MySQL 9.6 and PostgreSQL 19. Each of the seven fuzzers has run
-for at least 24 core hours without a finding, 556 core hours in all, the longest run 8 hours by the clock; the eleven mistakes found
+for at least 24 core hours without a finding, 652 core hours in all, the longest run 8 hours by the clock; the eleven mistakes found
 on the way are fixed. Commits, stations and findings are in [docs/test-log.md](docs/test-log.md).
 
 ## The test corpus

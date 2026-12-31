@@ -101,6 +101,22 @@ runs above still hold. `FuzzRun` and `FuzzCompile` ran on 4f9b780, the first com
 change only tests, documents, CI and sample data. Family modules: godecimalgo v0.1.1, gosformgo v0.1.0, gosqldiffgo v0.1.1, gomdgo v0.2.1,
 gomermaidgo v0.3.3.
 
+### For the version after v0.1.0: 2026-12-30 to 2026-12-31, decisions 182 to 191
+
+Text functions, the counting loop, `break`, `continue` and arrays. M6 used Go 1.27.5 and M5 Pro Go 1.26.6 (read from the binaries),
+built on the station with `-fuzz`.
+
+| Fuzzer | Commit | Station | From – to | Wall clock | Processes | Core hours | Executions | New inputs | Findings |
+|---|---|---|---|---|---|---|---|---|---|
+| `FuzzRun` (`run`) | f9b5621 | M6 | 2026-12-30 19:34 – 2026-12-31 03:34 | 8.0 h | 3 | 24 | 1399.0 million | 2129 | none |
+| `FuzzCompile` (`check`) | f9b5621 | M6 | 2026-12-30 19:34 – 2026-12-31 03:34 | 8.0 h | 3 | 24 | 520.9 million | 1806 | none |
+| `FuzzParse` (`syntax`) | f9b5621 | M5 Pro | 2026-12-31 04:40 – 08:40 | 4.0 h | 6 | 24 | 3703.9 million | 1533 | none |
+| `FuzzSQL` (`sqltext`) | f9b5621 | M5 Pro | 2026-12-31 04:40 – 08:40 | 4.0 h | 6 | 24 | 2473.4 million | 2260 | none |
+
+Together 96 core hours, with the campaigns above 652. `schema`, `connection`, `sqlimport` and `go.mod` are unchanged since v0.1.0, so
+the runs of their fuzzers above still hold. Up to d783a85 the later commits change only documents, tests and the templates an editor
+inserts (`syntax/vocabulary.go`, `form`), which no fuzzer reads.
+
 Not covered: the event server and the form parser, which are in gosformgo and have their own log there.
 
 Short local checks are listed in [docs/testing.md](testing.md) and do not count as campaigns.
