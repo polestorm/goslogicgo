@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="408.63" height="820.4" viewBox="-12 -12.4 408.63 820.4" role="img" font-family="Arimo, Arial, 'Liberation Sans', sans-serif" font-size="16">
+<rect x="-12" y="-12.4" width="408.63" height="820.4" fill="white"/>
+<circle cx="8" cy="41" r="5" fill="#3b4754" stroke="#3b4754" stroke-width="1"/>
+<g stroke="#3b4754" stroke-width="1.5">
+<path d="M13 41 L28 41" fill="none"/>
+<path d="M28 41 L114 41" fill="none"/>
+<rect x="114" y="26" width="32.9" height="30" rx="15" fill="#ffffff"/>
+<path d="M146.9 41 L232.96 41" fill="none"/>
+<path d="M28 41 C33.52 41 38 45.48 38 51 L38 73 C38 78.52 42.48 83 48 83 L48 83" fill="none"/>
+<polygon points="48,83 54,68 206.96,68 212.96,83 206.96,98 54,98" fill="#eef2f7"/>
+<path d="M212.96 83 L212.96 83 C218.48 83 222.96 78.52 222.96 73 L222.96 51 C222.96 45.48 227.44 41 232.96 41" fill="none"/>
+<path d="M232.96 41 L247.96 41" fill="none"/>
+<circle cx="252.96" cy="41" r="5" fill="#ffffff"/>
+</g>
+<circle cx="8" cy="163" r="5" fill="#3b4754" stroke="#3b4754" stroke-width="1"/>
+<g stroke="#3b4754" stroke-width="1.5">
+<path d="M13 163 L28 163" fill="none"/>
+<path d="M28 163 L48 163" fill="none"/>
+<rect x="48" y="148" width="32.9" height="30" rx="15" fill="#ffffff"/>
+<path d="M80.9 163 L100.9 163" fill="none"/>
+<path d="M28 163 C33.52 163 38 167.48 38 173 L38 195 C38 200.52 42.48 205 48 205 L48 205" fill="none"/>
+<rect x="48" y="190" width="32.9" height="30" rx="15" fill="#ffffff"/>
+<path d="M80.9 205 L80.9 205 C86.42 205 90.9 200.52 90.9 195 L90.9 173 C90.9 167.48 95.38 163 100.9 163" fill="none"/>
+<path d="M28 163 C33.52 163 38 167.48 38 173 L38 237 C38 242.52 42.48 247 48 247 L48 247" fill="none"/>
+<rect x="48" y="232" width="32.9" height="30" rx="15" fill="#ffffff"/>
+<path d="M80.9 247 L80.9 247 C86.42 247 90.9 242.52 90.9 237 L90.9 173 C90.9 167.48 95.38 163 100.9 163" fill="none"/>
+<path d="M28 163 C33.52 163 38 167.48 38 173 L38 279 C38 284.52 42.48 289 48 289 L48 289" fill="none"/>
+<rect x="48" y="274" width="32.9" height="30" rx="15" fill="#ffffff"/>
+<path d="M80.9 289 L80.9 289 C86.42 289 90.9 284.52 90.9 279 L90.9 173 C90.9 167.48 95.38 163 100.9 163" fill="none"/>
+<path d="M28 163 C33.52 163 38 167.48 38 173 L38 321 C38 326.52 42.48 331 48 331 L48 331" fill="none"/>
+<rect x="48" y="316" width="32.9" height="30" rx="15" fill="#ffffff"/>
+<path d="M80.9 331 L80.9 331 C86.42 331 90.9 326.52 90.9 321 L90.9 173 C90.9 167.48 95.38 163 100.9 163" fill="none"/>
+<path d="M28 163 C33.52 163 38 167.48 38 173 L38 363 C38 368.52 42.48 373 48 373 L48 373" fill="none"/>
+<rect x="48" y="358" width="32.9" height="30" rx="15" fill="#ffffff"/>
+<path d="M80.9 373 L80.9 373 C86.42 373 90.9 368.52 90.9 363 L90.9 173 C90.9 167.48 95.38 163 100.9 163" fill="none"/>
+<path d="M28 163 C33.52 163 38 167.48 38 173 L38 405 C38 410.52 42.48 415 48 415 L48 415" fill="none"/>
+<rect x="48" y="400" width="32.9" height="30" rx="15" fill="#ffffff"/>
+<path d="M80.9 415 L80.9 415 C86.42 415 90.9 410.52 90.9 405 L90.9 173 C90.9 167.48 95.38 163 100.9 163" fill="none"/>
+<path d="M28 163 C33.52 163 38 167.48 38 173 L38 447 C38 452.52 42.48 457 48 457 L48 457" fill="none"/>
+<rect x="48" y="442" width="32.9" height="30" rx="15" fill="#ffffff"/>
+<path d="M80.9 457 L80.9 457 C86.42 457 90.9 452.52 90.9 447 L90.9 173 C90.9 167.48 95.38 163 100.9 163" fill="none"/>
+<path d="M28 163 C33.52 163 38 167.48 38 173 L38 489 C38 494.52 42.48 499 48 499 L48 499" fill="none"/>
+<rect x="48" y="484" width="32.9" height="30" rx="15" fill="#ffffff"/>
+<path d="M80.9 499 L80.9 499 C86.42 499 90.9 494.52 90.9 489 L90.9 173 C90.9 167.48 95.38 163 100.9 163" fill="none"/>
+<path d="M28 163 C33.52 163 38 167.48 38 173 L38 531 C38 536.52 42.48 541 48 541 L48 541" fill="none"/>
+<rect x="48" y="526" width="32.9" height="30" rx="15" fill="#ffffff"/>
+<path d="M80.9 541 L80.9 541 C86.42 541 90.9 536.52 90.9 531 L90.9 173 C90.9 167.48 95.38 163 100.9 163" fill="none"/>
+<path d="M100.9 163 L115.9 163" fill="none"/>
+<circle cx="120.9" cy="163" r="5" fill="#ffffff"/>
+</g>
+<circle cx="8" cy="621" r="5" fill="#3b4754" stroke="#3b4754" stroke-width="1"/>
+<g stroke="#3b4754" stroke-width="1.5">
+<path d="M13 621 L28 621" fill="none"/>
+<polygon points="28,621 34,606 281.23,606 287.23,621 281.23,636 34,636" fill="#eef2f7"/>
+<path d="M287.23 621 L302.23 621" fill="none"/>
+<circle cx="307.23" cy="621" r="5" fill="#ffffff"/>
+</g>
+<circle cx="8" cy="701" r="5" fill="#3b4754" stroke="#3b4754" stroke-width="1"/>
+<g stroke="#3b4754" stroke-width="1.5">
+<path d="M13 701 L28 701" fill="none"/>
+<polygon points="28,701 34,686 353.63,686 359.63,701 353.63,716 34,716" fill="#eef2f7"/>
+<path d="M359.63 701 L374.63 701" fill="none"/>
+<circle cx="379.63" cy="701" r="5" fill="#ffffff"/>
+</g>
+<circle cx="8" cy="781" r="5" fill="#3b4754" stroke="#3b4754" stroke-width="1"/>
+<g stroke="#3b4754" stroke-width="1.5">
+<path d="M13 781 L28 781" fill="none"/>
+<polygon points="28,781 34,766 332.33,766 338.33,781 332.33,796 34,796" fill="#eef2f7"/>
+<path d="M338.33 781 L353.33 781" fill="none"/>
+<circle cx="358.33" cy="781" r="5" fill="#ffffff"/>
+</g>
+<text x="0" y="15.6" font-weight="bold" fill="#1b1f24">Letter</text>
+<g fill="#1b1f24" text-anchor="middle">
+<text x="130.45" y="46.6">_</text>
+<text x="130.48" y="88.6" font-style="italic">any Unicode letter</text>
+</g>
+<text x="0" y="137.6" font-weight="bold" fill="#1b1f24">Digit</text>
+<g fill="#1b1f24" text-anchor="middle">
+<text x="64.45" y="168.6">0</text>
+<text x="64.45" y="210.6">1</text>
+<text x="64.45" y="252.6">2</text>
+<text x="64.45" y="294.6">3</text>
+<text x="64.45" y="336.6">4</text>
+<text x="64.45" y="378.6">5</text>
+<text x="64.45" y="420.6">6</text>
+<text x="64.45" y="462.6">7</text>
+<text x="64.45" y="504.6">8</text>
+<text x="64.45" y="546.6">9</text>
+</g>
+<text x="0" y="595.6" font-weight="bold" fill="#1b1f24">OtherDigit</text>
+<text x="157.62" y="626.6" text-anchor="middle" font-style="italic" fill="#1b1f24">any other Unicode decimal digit</text>
+<text x="0" y="675.6" font-weight="bold" fill="#1b1f24">TextCharacter</text>
+<text x="193.82" y="706.6" text-anchor="middle" font-style="italic" fill="#1b1f24">any character except &quot; \ { and a line break</text>
+<text x="0" y="755.6" font-weight="bold" fill="#1b1f24">QueryCharacter</text>
+<text x="183.16" y="786.6" text-anchor="middle" font-style="italic" fill="#1b1f24">any character except ' and a line break</text>
+</svg>

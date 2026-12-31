@@ -5,7 +5,7 @@ As of 2026-12-20, working version. This document describes the language as it is
 of the ADR that a rule comes from. It is a link to that point. The mark **(P)** means a proposal that
 the owner has not confirmed yet.
 Questions without an answer are in [`adr/open-questions.md`](adr/open-questions.md), an overview of the notation
-is in [`syntax.md`](syntax.md), and programs that work on paper are in [`../examples/`](../examples/).
+is in [`syntax.md`](syntax.md), the grammar with diagrams in [`grammar.md`](grammar.md), and programs that work on paper are in [`../examples/`](../examples/).
 
 The check and the machine are built from this specification, and their tests are checked against it ([13](adr/0001-scope-and-language.md#13)).
 

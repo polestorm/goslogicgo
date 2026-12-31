@@ -2787,3 +2787,18 @@ gap. The notation of point 192, `grid [Fields] for sqlmeta.fields($table);`, dep
 empty when the program ran, and the check said nothing. Now it is the error `name.no-row`, whose message lists the events with a row:
 `select` (the user goes to a row, also with one click), `open` (a double click or Enter) and those of editing. Without `as $row` such a
 block works as before.
+
+#### 202
+
+**[U] The notation of the language is written down as a grammar in EBNF, with diagrams made from it and a test that compares it with the
+parser** (Michał, 2026-12-31: „tak, zbuduj gramatykę EBNF z diagramami i testem zgodności” (yes, build an EBNF grammar with diagrams and a
+test of agreement)). The source is `docs/grammar.ebnf`; `docs/grammar.md` and the pictures in `docs/grammar/` are written from it by a
+test, drawn by gomermaidgo. The parser stays written by hand. Rejected: diagrams alone, which would drift away from the parser unnoticed, and a
+parser generated from the grammar, which would mean writing a working parser again and worse messages.
+
+The queries of `sql( … )` are in the grammar. The schema file has a reader of its own and is not. What the building settled:
+
+- Three mistakes of the parser came out and are corrected: `[Field] = …;` right after the block of `open` or `new`, `add` with a value that
+  has braces, and a brace in a text inside an insertion inside an insertion.
+- **[P]** A comma after the last argument or parameter is accepted, `f($a, );`, as in Go. No earlier decision mentions it; the grammar
+  writes down what the parser does.

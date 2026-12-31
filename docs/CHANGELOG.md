@@ -6,6 +6,10 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 
 ## Unreleased
 
+- 2026-12-31: the grammar of the language in EBNF with syntax diagrams, [grammar.md](grammar.md), compared with the parser by the tests
+  (decision 202).
+- 2026-12-31: three corrections of the parser, for programs that were wrongly refused: `[Field] = …;` right after the block of `open` or
+  `new`, `add` with a value that has braces (`add (if $a { 1 } else { 2 }) to $list;`), and a brace in a text two insertions deep.
 - 2026-12-31: `library sqlmeta;` switches on functions that read the structure of the database, also of one the program does not know
   (decisions 192 to 198): `sqlmeta.tables()`, `fields`, `indexes`, `tableExists`, `fieldExists`. New code `run.no-table`, new example
   `structure`. For tools: `syntax.Vocab().SQLMeta`, `syntax.Source.Call`, `check.Loaded.SQLMeta`, `run.Structure`.

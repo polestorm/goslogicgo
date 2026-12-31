@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="364.2" height="481.4" viewBox="-12 -12.4 364.2 481.4" role="img" font-family="Arimo, Arial, 'Liberation Sans', sans-serif" font-size="16">
+<rect x="-12" y="-12.4" width="364.2" height="481.4" fill="white"/>
+<circle cx="8" cy="41" r="5" fill="#3b4754" stroke="#3b4754" stroke-width="1"/>
+<g stroke="#3b4754" stroke-width="1.5">
+<path d="M13 41 L28 41" fill="none"/>
+<path d="M28 41 L50 41" fill="none"/>
+<rect x="50" y="26" width="106.69" height="30" rx="2" fill="#eef2f7"/>
+<path d="M156.69 41 L179.13 41" fill="none"/>
+<path d="M28 41 C33.52 41 38 45.48 38 51 L38 73 C38 78.52 42.48 83 48 83 L53 83" fill="none"/>
+<rect x="53" y="68" width="101.38" height="30" rx="2" fill="#eef2f7"/>
+<path d="M154.38 83 L159.13 83 C164.66 83 169.13 78.52 169.13 73 L169.13 51 C169.13 45.48 173.61 41 179.13 41" fill="none"/>
+<path d="M28 41 C33.52 41 38 45.48 38 51 L38 115 C38 120.52 42.48 125 48 125 L48 125" fill="none"/>
+<rect x="48" y="110" width="111.13" height="30" rx="2" fill="#eef2f7"/>
+<path d="M159.13 125 L159.13 125 C164.66 125 169.13 120.52 169.13 115 L169.13 51 C169.13 45.48 173.61 41 179.13 41" fill="none"/>
+<path d="M179.13 41 L194.13 41" fill="none"/>
+<circle cx="199.13" cy="41" r="5" fill="#ffffff"/>
+</g>
+<circle cx="8" cy="217" r="5" fill="#3b4754" stroke="#3b4754" stroke-width="1"/>
+<g stroke="#3b4754" stroke-width="1.5">
+<path d="M13 217 L28 217" fill="none"/>
+<rect x="28" y="202" width="91.58" height="30" rx="2" fill="#eef2f7"/>
+<path d="M119.58 217 L135.58 217" fill="none"/>
+<path d="M135.58 217 L155.58 217" fill="none"/>
+<rect x="155.58" y="202" width="110.25" height="30" rx="2" fill="#eef2f7"/>
+<path d="M265.83 217 L285.83 217" fill="none"/>
+<path d="M265.83 217 C271.35 217 275.83 221.48 275.83 227 L275.83 234 C275.83 239.52 271.35 244 265.83 244 L155.58 244 C150.06 244 145.58 239.52 145.58 234 L145.58 227 C145.58 221.48 150.06 217 155.58 217" fill="none"/>
+</g>
+<polygon points="205.7,244 215.7,239 215.7,249" fill="#3b4754" stroke="#3b4754" stroke-width="1"/>
+<g stroke="#3b4754" stroke-width="1.5">
+<path d="M135.58 217 C141.1 217 145.58 212.52 145.58 207 L145.58 200 C145.58 194.48 150.06 190 155.58 190 L265.83 190 C271.35 190 275.83 194.48 275.83 200 L275.83 207 C275.83 212.52 280.31 217 285.83 217" fill="none"/>
+<path d="M285.83 217 L300.83 217" fill="none"/>
+<circle cx="305.83" cy="217" r="5" fill="#ffffff"/>
+</g>
+<circle cx="8" cy="321" r="5" fill="#3b4754" stroke="#3b4754" stroke-width="1"/>
+<g stroke="#3b4754" stroke-width="1.5">
+<path d="M13 321 L28 321" fill="none"/>
+<rect x="28" y="306" width="85.37" height="30" rx="2" fill="#eef2f7"/>
+<path d="M113.37 321 L129.37 321" fill="none"/>
+<path d="M129.37 321 L149.37 321" fill="none"/>
+<rect x="149.37" y="306" width="85.37" height="30" rx="2" fill="#eef2f7"/>
+<path d="M234.73 321 L254.73 321" fill="none"/>
+<path d="M234.73 321 C240.26 321 244.73 325.48 244.73 331 L244.73 338 C244.73 343.52 240.26 348 234.73 348 L149.37 348 C143.84 348 139.37 343.52 139.37 338 L139.37 331 C139.37 325.48 143.84 321 149.37 321" fill="none"/>
+</g>
+<polygon points="187.05,348 197.05,343 197.05,353" fill="#3b4754" stroke="#3b4754" stroke-width="1"/>
+<g stroke="#3b4754" stroke-width="1.5">
+<path d="M129.37 321 C134.89 321 139.37 316.52 139.37 311 L139.37 304 C139.37 298.48 143.84 294 149.37 294 L234.73 294 C240.26 294 244.73 298.48 244.73 304 L244.73 311 C244.73 316.52 249.21 321 254.73 321" fill="none"/>
+<path d="M254.73 321 L269.73 321" fill="none"/>
+<circle cx="274.73" cy="321" r="5" fill="#ffffff"/>
+</g>
+<circle cx="8" cy="425" r="5" fill="#3b4754" stroke="#3b4754" stroke-width="1"/>
+<g stroke="#3b4754" stroke-width="1.5">
+<path d="M13 425 L28 425" fill="none"/>
+<rect x="28" y="410" width="115.6" height="30" rx="2" fill="#eef2f7"/>
+<path d="M143.6 425 L159.6 425" fill="none"/>
+<path d="M159.6 425 L179.6 425" fill="none"/>
+<rect x="179.6" y="410" width="115.6" height="30" rx="2" fill="#eef2f7"/>
+<path d="M295.2 425 L315.2 425" fill="none"/>
+<path d="M295.2 425 C300.73 425 305.2 429.48 305.2 435 L305.2 442 C305.2 447.52 300.73 452 295.2 452 L179.6 452 C174.08 452 169.6 447.52 169.6 442 L169.6 435 C169.6 429.48 174.08 425 179.6 425" fill="none"/>
+</g>
+<polygon points="232.4,452 242.4,447 242.4,457" fill="#3b4754" stroke="#3b4754" stroke-width="1"/>
+<g stroke="#3b4754" stroke-width="1.5">
+<path d="M159.6 425 C165.12 425 169.6 420.52 169.6 415 L169.6 408 C169.6 402.48 174.08 398 179.6 398 L295.2 398 C300.73 398 305.2 402.48 305.2 408 L305.2 415 C305.2 420.52 309.68 425 315.2 425" fill="none"/>
+<path d="M315.2 425 L330.2 425" fill="none"/>
+<circle cx="335.2" cy="425" r="5" fill="#ffffff"/>
+</g>
+<text x="0" y="15.6" font-weight="bold" fill="#1b1f24">File</text>
+<g fill="#1b1f24" text-anchor="middle">
+<text x="103.34" y="46.6">WindowFile</text>
+<text x="103.69" y="88.6">SharedFile</text>
+<text x="103.57" y="130.6">ProgramFile</text>
+</g>
+<text x="0" y="179.6" font-weight="bold" fill="#1b1f24">WindowFile</text>
+<g fill="#1b1f24" text-anchor="middle">
+<text x="73.79" y="222.6">FormLine</text>
+<text x="210.7" y="222.6">WindowPart</text>
+</g>
+<text x="0" y="283.6" font-weight="bold" fill="#1b1f24">SharedFile</text>
+<g fill="#1b1f24" text-anchor="middle">
+<text x="70.68" y="326.6">Function</text>
+<text x="192.05" y="326.6">Function</text>
+</g>
+<text x="0" y="387.6" font-weight="bold" fill="#1b1f24">ProgramFile</text>
+<g fill="#1b1f24" text-anchor="middle">
+<text x="85.8" y="430.6">ProgramLine</text>
+<text x="237.4" y="430.6">ProgramLine</text>
+</g>
+</svg>

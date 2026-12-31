@@ -851,11 +851,24 @@ func (p *parser) atAdd() bool {
 	if p.peekTok(1).Kind != LParen {
 		return true
 	}
-	depth := 0
+	depth, braces := 0, 0 // the value may have braces: add (if $a { 1 } else { 2 }) to $list;
 	for n := 1; ; n++ {
 		switch t := p.peekTok(n); t.Kind {
-		case EOF, Semicolon, LBrace, RBrace:
+		case EOF:
 			return false
+		case Semicolon:
+			if braces == 0 {
+				return false
+			}
+		case LBrace:
+			braces++
+			depth++
+		case RBrace:
+			if braces == 0 {
+				return false
+			}
+			braces--
+			depth--
 		case LParen, LBracket:
 			depth++
 		case RParen, RBracket:
@@ -989,7 +1002,7 @@ func (p *parser) parsePostfix() Expr {
 				p.unexpected("a name after \".\"")
 			}
 			x = m
-		case p.at(LBracket) && !isLiteral(x):
+		case p.at(LBracket) && takesIndex(x):
 			p.advance()
 			x = &IndexExpr{X: x, Index: p.parseExpr()}
 			p.expect(RBracket)
@@ -999,14 +1012,18 @@ func (p *parser) parsePostfix() Expr {
 	}
 }
 
-// isLiteral: a number, a text and true/false/null cannot be indexed, so a [ after them starts the next statement
-// (usually after a lost semicolon).
-func isLiteral(x Expr) bool {
-	switch x.(type) {
+// takesIndex: a number, a text and true/false/null cannot be indexed, so a [ after them starts the next statement
+// (usually after a lost semicolon). The same goes for open and new with a block, which need no semicolon.
+func takesIndex(x Expr) bool {
+	switch x := x.(type) {
 	case *NumberLit, *StringLit, *BoolLit, *NullLit:
-		return true
+		return false
+	case *OpenExpr:
+		return x.Body == nil
+	case *NewExpr:
+		return x.Body == nil
 	}
-	return false
+	return true
 }
 
 func (p *parser) parseArgs() []Expr {
@@ -1340,26 +1357,14 @@ func (p *parser) parseStringLit(t Token) *StringLit {
 }
 
 // interpolationEnd returns the place of the brace that closes the insertion starting in raw[from:], or -1.
+// The lexer has already found the end of the text by the same rule, so both see the same braces and inner texts.
 func interpolationEnd(raw string, from int) int {
-	depth := 1
-	inString := false
-	for i := from; i < len(raw); i++ {
-		switch c := raw[i]; {
-		case c == '\\' && inString:
-			i++
-		case c == '"':
-			inString = !inString
-		case inString:
-		case c == '{':
-			depth++
-		case c == '}':
-			depth--
-			if depth == 0 {
-				return i
-			}
-		}
+	l := newLexer(raw, Pos{}, nil)
+	l.off, l.badUTF8 = from, true // the lexer of the file has reported bytes outside UTF-8
+	if !l.skipInterpolation() {
+		return -1
 	}
-	return -1
+	return l.off - 1
 }
 
 func (p *parser) parseInterpolation(src string, start Pos) Expr {
