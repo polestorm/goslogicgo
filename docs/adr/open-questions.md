@@ -7,8 +7,8 @@ as a whole (`docs/syntax.md`). What is left below are questions about behaviour 
 
 1. **A word for a constant shared by several windows** (ADR 0001 point 84): today a function without parameters, `Pricing.vatRate()`.
 1b. **Listing the tables from the schema catalogue in code** (ADR 0001 point 79, outside the first version). Direction decided
-    2026-12-31: `library sqlmeta;`, built in and read-only (points 192 to 195); open are the rows of an unknown table (`sqlmeta.rows`), the functions that ask whether
-    a table or a field exists, and the choice of a database.
+    2026-12-31: `library sqlmeta;`, built in and read-only (points 192 to 196); open are the functions that ask whether a table or a field exists, and the choice
+    of a database.
 2. **`result="…"` on a button in sform and `close value;`** (ADR 0001 point 76): to be agreed with the SFORM session.
 3. **A suggestion that can be overwritten** (Michał's idea, 2026-12-18, „kiedyś” (some day)): a rule sets the value of a field
    as long as the user has not edited it. Notations: `[Salary] = [Hours] * [Rate] unless edited;` or Michał's variant

@@ -2738,3 +2738,16 @@ kinds side by side (two notations for one thing). The columns of each row are st
   number of rows, because counting them takes long in a big table.
 - Rejected: only `Name`, `Type`, `Required` and `Key` (no relations and no word about types slogic does not know) and everything the
   engine knows (columns that differ between engines). A column can be added later without breaking programs, but not removed.
+
+#### 196
+
+**[U] The rows of a table the program does not know are only shown in a grid: `grid [Rows] for sqlmeta.rows($table);`** (Michał, 2026-12-31:
+„A”). The grid finds its columns when the program runs, sorts and filters; it is read-only. The code does not read the values, because
+the compiler does not know their names.
+
+- With `$table` equal to `null` the grid is empty. A table that does not exist stops the event with an error that names it.
+- The name of the table is always compared with the list of tables in the database, so a text typed by the user never becomes a
+  part of an SQL statement.
+- A column with binary data is shown as its size.
+- Rejected for now: reading in code by a name given as a text, `$row.value("Name")`; it can be added without changing the notation above
+  when a program needs it (an export, a comparison). Rejected: `$row.Name` without a check, against the main rule of the language.
