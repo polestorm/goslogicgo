@@ -8,13 +8,14 @@ import (
 	"github.com/polestorm/goslogicgo/form"
 )
 
-// REQ: META-001, META-002, META-003
+// REQ: META-001, META-002, META-008
 func TestSQLMeta(t *testing.T) {
 	reader := func(string, []byte) (*form.Form, error) {
 		value := form.Kind{Value: true, Events: []string{"change"}, Attributes: []string{"name"}}
 		return &form.Form{Name: "W",
-			Kinds:    map[string]form.Kind{"form": {Window: true, Events: []string{"create"}}, "edit": value, "grid": {Rows: true, Attributes: []string{"name", "editable"}}},
-			Controls: []form.Control{{Name: "Name", Kind: "edit"}, {Name: "List", Kind: "grid"}, {Name: "Edited", Kind: "grid", Set: map[string]string{"editable": "true"}}}}, nil
+			Kinds: map[string]form.Kind{"form": {Window: true, Events: []string{"create"}}, "edit": value, "grid": {Rows: true, Attributes: []string{"name", "editable"}}},
+			Controls: []form.Control{{Name: "Name", Kind: "edit"}, {Name: "List", Kind: "grid"}, {Name: "Edited", Kind: "grid", Set: map[string]string{"editable": "true"}},
+				{Name: "Any", Kind: "grid", Set: map[string]string{"columns": "program"}}}}, nil
 	}
 	const app = "database \"x\" schema \"schema.sql\";\nlibrary sqlmeta;\n"
 	block := func(s string) string { return "on create { " + s + " }" }
@@ -34,7 +35,11 @@ func TestSQLMeta(t *testing.T) {
 		{"a number as a name in a grid", app, "grid [List] for sqlmeta.fields(7);\n", "type.mismatch"},
 		{"too many values", app, block(`for $t in sqlmeta.tables("T") { }`), "name.arg-count"},
 		{"no such function", app, "grid [List] for sqlmeta.views();\n", "name.unknown-function"},
-		{"rows of a table", app, "grid [List] for sqlmeta.rows([Name]);\n", "grid.not-supported"},
+		{"rows of a table", app, "grid [Any] for sqlmeta.rows([Name]);\non create { [Name] = \"T\"; let $n = [Any].count; }\n", ""},
+		{"rows in a grid with columns", app, "grid [List] for sqlmeta.rows([Name]);\n", "grid.columns"},
+		{"another source in a grid without columns", app, "grid [Any] for sqlmeta.tables();\n", "grid.columns"},
+		{"rows in a loop", app, block(`for $r in sqlmeta.rows("T") { }`), "type.mismatch"},
+		{"a value of a row", app, "grid [Any] for sqlmeta.rows(\"T\");\n" + block(`for $r in [Any] { [Name] = $r.Name; }`), "name.unknown-column"},
 		{"rows in a variable", app, block(`let $t = sqlmeta.tables();`), "type.mismatch"},
 		{"a value in a grid", app, "grid [List] for sqlmeta.tableExists(\"T\");\n", "type.mismatch"},
 		{"another function in a grid", app, "grid [List] for other.rows();\n", "type.mismatch name.unknown-function"},

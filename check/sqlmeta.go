@@ -41,7 +41,7 @@ func (p *program) metaRows(x *syntax.CallExpr) (typ, bool) {
 		return typ{}, false
 	}
 	list, ok := metaColumns[strings.ToLower(x.Name.Text)]
-	if !ok {
+	if !ok && !p.isTableRows(x) {
 		return typ{}, false
 	}
 	rows := typ{k: kRows}
@@ -51,15 +51,30 @@ func (p *program) metaRows(x *syntax.CallExpr) (typ, bool) {
 	return rows, true
 }
 
+// isTableRows: the call gives the rows of a table the program does not know.
+func (p *program) isTableRows(x *syntax.CallExpr) bool {
+	return p.isMeta(x) && strings.EqualFold(x.Name.Text, "rows")
+}
+
+// programColumns: the grid gets its columns while the window is open exactly when it shows sqlmeta.rows (point 196).
+func (t *typeCheck) programColumns(b *syntax.BindDecl) {
+	ctl := t.formControl(b.Name.Text)
+	if ctl == nil {
+		return
+	}
+	switch open, rows := ctl.Set["columns"] == "program", t.c.p.isTableRows(b.Source.Call); {
+	case rows && !open:
+		t.report(b.Name.Pos, ErrGridColumns, "the columns of [%s] are known only when the program runs; write <grid name=\"%s\" columns=\"program\"/> without columns in the form file", ctl.Name, ctl.Name)
+	case open && !rows && b.Source.Call == nil || open && !rows && t.c.p.isMeta(b.Source.Call):
+		t.report(b.Name.Pos, ErrGridColumns, "[%s] has columns=\"program\" in the form file, which is for sqlmeta.rows; list its columns there", ctl.Name)
+	}
+}
+
 // metaCall checks the name and the number of values of a call of sqlmeta.
 func (c *fileCheck) metaCall(x *syntax.CallExpr) {
 	c.p.spelling(c.f.name, *x.File, syntax.SQLMeta, "")
 	fn, ok := syntax.SQLMetaFunction(x.Name.Text)
 	if !ok {
-		if strings.EqualFold(x.Name.Text, "rows") {
-			c.report(x.Name.Pos, ErrGridNotSupported, "sqlmeta.rows does not run yet: the form library has no grid whose columns are known only when the program runs")
-			return
-		}
 		c.report(x.Name.Pos, ErrUnknownFunction, "sqlmeta has no function %s", x.Name.Text)
 		return
 	}
@@ -77,6 +92,10 @@ func (t *typeCheck) metaType(x *syntax.CallExpr, args []typ) typ {
 		return typ{} // the check of names reports it
 	}
 	t.metaArgs(x, args)
+	if fn.Name == "rows" {
+		t.report(x.Name.Pos, ErrTypeMismatch, "sqlmeta.rows stands only in a grid: grid [Name] for sqlmeta.rows(table); the code does not know the columns")
+		return typ{}
+	}
 	if fn.Result == syntax.SQLMetaRows {
 		t.report(x.Name.Pos, ErrTypeMismatch, "sqlmeta.%s gives rows, which stand in a grid (grid [Name] for sqlmeta.%s) or in a loop (for $row in sqlmeta.%s)",
 			fn.Name, fn.Signature, fn.Signature)

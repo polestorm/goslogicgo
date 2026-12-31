@@ -30,6 +30,12 @@ func (emptyBase) Structure(string) (*DatabaseStructure, error) {
 	}}, nil
 }
 
+// SetColumns: the window of the fuzzer takes any columns.
+func (w *fakeWindow) SetColumns(grid string, columns []GridColumn) error {
+	w.props[grid+".columns"] = fmt.Sprint(columns)
+	return nil
+}
+
 const fuzzSchema = `schema for sqlite;
 create table Customers (Id int primary key auto, Name text not null, City text);
 create table Orders (Id int primary key auto, CustomerId int not null references Customers, Total decimal(12,2),
@@ -41,7 +47,8 @@ func fuzzReader(name string, src []byte) (*form.Form, error) {
 	f.Kinds["grid"] = form.Kind{Rows: true, Events: []string{"change", "open"}, Attributes: []string{"name", "editable"}}
 	f.Kinds["lookup"] = form.Kind{Value: true, Rows: true, Events: []string{"change"}, Attributes: []string{"name", "visible"}}
 	f.Controls = append(f.Controls, form.Control{Name: "Customer", Kind: "lookup", Set: map[string]string{"source": "Customers"}})
-	f.Controls = append(f.Controls, form.Control{Name: "List", Kind: "grid", Columns: []form.Control{{Name: "Name", Kind: "edit"}, {Name: "Qty", Kind: "number"}}})
+	f.Controls = append(f.Controls, form.Control{Name: "List", Kind: "grid", Columns: []form.Control{{Name: "Name", Kind: "edit"}, {Name: "Qty", Kind: "number"}}},
+		form.Control{Name: "Any", Kind: "grid", Set: map[string]string{"columns": "program"}})
 	return f, err
 }
 
@@ -69,6 +76,7 @@ func FuzzRun(f *testing.F) {
 		`function f($t: text[]): text[] { add "x" to $t; return $t; } on click in [Go] { let $p: text[]; $p = split([Name] ?? "a;b", ";"); let $q = f($p); [Out] = join($q, ", ") + substring($q[1], 1, 2); [B] = position("abc", "c"); let $d: decimal[] = list(1, 2); $d[2] = $d[1] / 2; }`,
 		`let $c = [Customer].City; on click in [Go] { [Customer] = 7; [Name] = [Customer]."Name"; [Out] = [Customer].[City]; }`,
 		`let $t: text = null; grid [List] for sqlmeta.fields($t); on click in [Go] { for $x in sqlmeta.tables() { $t = $x.Name; for $f in sqlmeta.fields($t) { [Name] = $f.RefTable; [A] = $f.Length; } } for $i in sqlmeta.indexes("alien") { [Out] = $i.Fields; } }`,
+		`let $t: text = null; grid [Any] for sqlmeta.rows($t); on click in [Go] { $t = "Alien"; [A] = [Any].count; for $r in [Any] { [B] = 1; } } on change in [A] { $t = "none"; }`,
 		`grid [List] for sqlmeta.indexes([Name]); on click in [Go] { if sqlmeta.tableExists("alien") and not sqlmeta.fieldExists("Alien", [Name]) { [Name] = "Alien"; } else { [Name] = "none"; } } rules { [A].visible = sqlmeta.tableExists([Name]); }`,
 	} {
 		f.Add(body)

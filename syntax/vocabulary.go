@@ -431,6 +431,8 @@ var sqlMeta = []Function{
 		Doc: "The fields of a table. A row has Name, Type, Length, Scale, NativeType, Required, Key, Auto and RefTable. No rows for null."},
 	{Name: "indexes", Signature: "indexes(table)", Result: SQLMetaRows, MinArgs: 1, MaxArgs: 1, Code: true,
 		Doc: "The indexes of a table and its unique constraints. A row has Name, Fields (with commas) and Unique. No rows for null."},
+	{Name: "rows", Signature: "rows(table)", Result: SQLMetaRows, MinArgs: 1, MaxArgs: 1, Code: true,
+		Doc: "The rows of a table the program does not know. Only a grid with columns=\"program\" in the form file shows them; the code does not read them. No rows for null."},
 	{Name: "tableExists", Signature: "tableExists(table)", Result: "bool", MinArgs: 1, MaxArgs: 1, Code: true,
 		Doc: "Whether the database has the table. Letter case counts as in the database."},
 	{Name: "fieldExists", Signature: "fieldExists(table, field)", Result: "bool", MinArgs: 2, MaxArgs: 2, Code: true,

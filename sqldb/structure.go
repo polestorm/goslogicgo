@@ -15,6 +15,10 @@ import (
 var metaTypes = map[ds.Kind]string{ds.Text: "text", ds.Integer: "int", ds.Decimal: "decimal", ds.Float: "decimal",
 	ds.Boolean: "bool", ds.Date: "date", ds.DateTime: "datetime"}
 
+// spatial: the types of MySQL whose values have no notation of their own in a cast.
+var spatial = map[string]bool{"geometry": true, "point": true, "linestring": true, "polygon": true, "multipoint": true,
+	"multilinestring": true, "multipolygon": true, "geometrycollection": true, "geomcollection": true}
+
 // Structure reads the tables of the database for sqlmeta (run.Structure), in the transaction of the event.
 func (t transaction) Structure(engine string) (*run.DatabaseStructure, error) {
 	e, ok := ds.ParseEngine(strings.ToLower(engine))
@@ -39,7 +43,8 @@ func (t transaction) Structure(engine string) (*run.DatabaseStructure, error) {
 		one := run.TableStructure{Name: table.Name}
 		for _, c := range table.Columns {
 			f := run.FieldStructure{Name: c.Name, Type: metaTypes[c.Type.Kind], Length: c.Type.Length, NativeType: c.Type.Native,
-				Required: c.NotNull, Key: table.InPrimaryKey(c.Name), Auto: c.Auto}
+				Required: c.NotNull, Key: table.InPrimaryKey(c.Name), Auto: c.Auto,
+				Binary: c.Type.Kind == ds.Binary, Spatial: e == ds.MySQL && spatial[strings.ToLower(strings.Fields(c.Type.Native + " x")[0])]}
 			if c.Type.Kind == ds.Decimal {
 				f.Length, f.Scale = c.Type.Precision, c.Type.Scale
 			}

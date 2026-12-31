@@ -26,6 +26,8 @@
     <column field="Fields" caption="Pola"/>
     <column field="Unique" caption="Jednoznaczny"/>
   </grid>
+  <!-- The columns of this grid are those of the chosen table, so the program gives them. -->
+  <grid name="Rows" caption="Wiersze" columns="program" sortable="true" filterable="true" pagesize="20"/>
   <buttons>
     <button name="Go" var="enabled" caption="Przejdź do wskazywanej tabeli"/>
   </buttons>

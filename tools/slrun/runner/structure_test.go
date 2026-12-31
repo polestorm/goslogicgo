@@ -58,7 +58,7 @@ func TestStructure(t *testing.T) {
 		w.must(grid, "select", map[string]any{"row": key})
 	}
 	choose("Tables", "Books")
-	if stale := w.in.Stale(); !slices.Equal(stale, []string{"Fields", "Indexes"}) {
+	if stale := w.in.Stale(); !slices.Equal(stale, []string{"Fields", "Indexes", "Rows"}) {
 		t.Errorf("the variable refreshes %v", stale)
 	}
 	got := show("Fields", run.RowsQuery{}, "Name", "Required", "Key", "Auto", "RefTable")
@@ -157,5 +157,128 @@ func TestStructureOfManyTables(t *testing.T) {
 	t.Logf("%s: 303 tables read in %v", a.engine, took)
 	if took > 20*time.Second {
 		t.Errorf("reading 303 tables took %v", took)
+	}
+}
+
+// TestRowsOfUnknownTable: a grid shows the rows of a table the program does not know, whatever types it has.
+// REQ: META-008
+func TestRowsOfUnknownTable(t *testing.T) {
+	a := load(t, "structure")
+	long := strings.Repeat("ż", 1200)
+	ddl := map[string][]string{
+		"sqlite": {`create table odd (id integer primary key, "a ""b" text, "Żółw" double, pic blob, n integer, flag boolean)`,
+			`insert into odd values (1, 'x%y', 1.5, x'00ff10', 'not a number', 1), (2, '` + long + `', null, null, 7, 0), (10, '', 2, x'', 5, null)`},
+		"mysql": {"create table odd (id int primary key, `a \"b` text, `Żółw` double, pic blob, n decimal(30,2), flag tinyint(1), j json, g point, e enum('p','q'), y year)",
+			`insert into odd values (1, 'x%y', 1.5, x'00ff10', 12345678901234567890123.50, 1, '{"k":1}', point(1,2), 'p', 2026), (2, '` + long + `', null, null, 7, 0, null, null, null, null), (10, '', 2, x'', 5, null, null, null, 'q', 1999)`},
+		"postgresql": {`create table odd (id int primary key, "a ""b" text, "Żółw" double precision, pic bytea, n numeric, flag boolean, j json, u uuid, arr int[], d date, ts timestamptz, m interval)`,
+			`insert into odd values (1, 'x%y', 1.5, '\x00ff10', 'NaN', true, '{"k":1}', '00000000-0000-0000-0000-000000000001', '{1,2}', 'infinity', '2026-01-02 03:04:05+00', '1 day')`,
+			`insert into odd (id, "a ""b", "Żółw", pic, n, flag) values (2, '` + long + `', 'Infinity', null, 7, false), (10, '', 2, '', 5, null)`},
+	}[a.engine]
+	ddl = append(ddl, "create table nokey (a int, b varchar(10))", "insert into nokey values (1, 'x'), (1, 'x'), (null, null)",
+		"create table empty_one (id int primary key)")
+	for _, q := range ddl {
+		if _, err := a.db.Exec(q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	w, err := a.open("Structure", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows := func(q run.RowsQuery) ([]run.GridRow, int) {
+		t.Helper()
+		out, total, err := w.in.Rows("Rows", q)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out, total
+	}
+	if out, total := rows(run.RowsQuery{Limit: 5}); len(out) != 0 || total != 0 || w.props["rows.columns"] != nil {
+		t.Errorf("nothing chosen: %v %v", out, w.props["rows.columns"])
+	}
+	show := func(name string) {
+		t.Helper()
+		w.props["wanted.value"] = name
+		w.must("Show", "click", nil)
+	}
+	show("odd")
+	out, total := rows(run.RowsQuery{Limit: 2, Sort: []run.Sort{{Column: "id", Desc: true}}})
+	if total != 3 || len(out) != 2 || out[0].Key != "10" || out[1].Key != "2" {
+		t.Fatalf("sorted by number: %d %v", total, out)
+	}
+	out, _ = rows(run.RowsQuery{Limit: 10})
+	first, second := out[0].Values, out[1].Values
+	if first[`a "b`] != "x%y" || first["Żółw"] != "1.5" || first["pic"] != "3 B" || second["pic"] != nil || out[2].Values["pic"] != "0 B" {
+		t.Errorf("the first row: %v", first)
+	}
+	if got := []rune(second[`a "b`].(string)); len(got) != 1001 || got[1000] != '…' {
+		t.Errorf("a long text has %d characters", len(got))
+	}
+	switch a.engine {
+	case "sqlite":
+		if first["n"] != "not a number" || first["id"] != "1" {
+			t.Errorf("a text in a number column: %v", first)
+		}
+	case "mysql":
+		if first["n"] != "12345678901234567890123.50" || first["flag"] != true || first["j"] != `{"k": 1}` || first["g"] != "POINT(1 2)" || first["e"] != "p" || first["y"] != int64(2026) {
+			t.Errorf("types of MySQL: %v", first)
+		}
+	case "postgresql":
+		if first["n"] != "NaN" || first["flag"] != true || first["j"] != `{"k":1}` || first["arr"] != "{1,2}" || first["d"] != "infinity" || first["m"] != "1 day" {
+			t.Errorf("types of PostgreSQL: %v", first)
+		}
+		rows(run.RowsQuery{Limit: 2, Sort: []run.Sort{{Column: "j"}, {Column: "id"}, {Column: "u", Desc: true}}})
+	}
+	for _, f := range []struct {
+		column, op string
+		value      any
+		want       int
+	}{{`a "b`, "contains", "X%", 1}, {"id", "contains", "1", 2}, {"Żółw", "contains", "1.5", 1}, {"pic", "contains", "3 B", 1},
+		{`a"; drop table odd; --`, "contains", "x", 3}, {"id", "contains", "'", 0}} {
+		if _, total := rows(run.RowsQuery{Limit: 5, Filters: []run.Filter{{Column: f.column, Op: f.op, Value: f.value}}}); total != f.want {
+			t.Errorf("%v: %d rows", f, total)
+		}
+	}
+
+	show("nokey")
+	if out, total := rows(run.RowsQuery{Limit: 10}); total != 3 || out[0].Key != "" || out[2].Key != "" {
+		t.Errorf("a table without a key: %d %v", total, out)
+	}
+	show("empty_one")
+	if out, total := rows(run.RowsQuery{Limit: 10}); total != 0 || len(out) != 0 || !strings.HasPrefix(fmt.Sprint(w.props["rows.columns"]), "id:") {
+		t.Errorf("an empty table: %d %v", total, w.props["rows.columns"])
+	}
+	show("Loans")
+	if out, _ := rows(run.RowsQuery{Limit: 10}); len(out) != 3 || out[0].Key == out[1].Key || out[0].Key == "" {
+		t.Errorf("a key of two columns: %v", out)
+	}
+}
+
+// TestRowsOfMissingTable: a name of no table empties the grid and stops the event once; the next event works.
+// REQ: META-008
+func TestRowsOfMissingTable(t *testing.T) {
+	dir := programDir(t, map[string]string{
+		"app.slogic":  "database \"x\" schema \"schema.sql\";\nlibrary sqlmeta;\n",
+		"schema.sql":  "schema for sqlite;\ncreate table T (Id int primary key auto, Name text);\n",
+		"W.sform.xml": `<form name="W"><edit name="Name"/><button name="Go" caption="Go"/><grid name="Rows" columns="program"/></form>`,
+		"W.slogic":    "form [W];\ngrid [Rows] for sqlmeta.rows([Name]);\non click in [Go] { log \"x\"; }\n",
+	})
+	a := loadDir(t, dir, "missingrows")
+	w, err := a.open("W", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.props["name.value"] = "T"
+	w.must("Name", "change", nil)
+	if w.props["rows.columns"] == nil || w.props["rows.columns"] == "" {
+		t.Error("the field chooses the table")
+	}
+	w.props["name.value"] = "none"
+	if err := w.in.Handle("Name", "change", nil); err == nil || !strings.Contains(err.Error(), "run.no-table") {
+		t.Errorf("a missing table: %v", err)
+	}
+	w.must("Go", "click", nil)
+	if w.props["rows.columns"] != "" {
+		t.Errorf("the columns that stayed: %v", w.props["rows.columns"])
 	}
 }

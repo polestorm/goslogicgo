@@ -342,6 +342,7 @@ func (t *typeCheck) run() {
 			t.grids[strings.ToLower(b.Name.Text)] = rows
 			t.link(b)
 			t.editable(b)
+			t.programColumns(b)
 		}
 	}
 	// the variables of the window are visible in the whole file, also in functions and rules
@@ -882,7 +883,7 @@ func (t *typeCheck) loopItem(in syntax.Expr) typ {
 		}
 	}
 	if call, ok := unparen(in).(*syntax.CallExpr); ok {
-		if rows, isRows := t.c.p.metaRows(call); isRows {
+		if rows, isRows := t.c.p.metaRows(call); isRows && !t.c.p.isTableRows(call) {
 			t.metaSource(call)
 			rows.k = kRow
 			return rows

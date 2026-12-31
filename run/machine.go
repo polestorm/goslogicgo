@@ -371,10 +371,11 @@ type Instance struct {
 	closed    bool
 	mu        sync.Mutex // one event of the window at a time
 
-	tx        Tx                 // transaction of the current event, or nil
-	wrote     bool               // the event changed data
-	varsSet   map[string]bool    // variables of the window set by the event, names in lower case
-	structure *DatabaseStructure // read by sqlmeta in this transaction
+	tx         Tx                   // transaction of the current event, or nil
+	wrote      bool                 // the event changed data
+	varsSet    map[string]bool      // variables of the window set by the event, names in lower case
+	structure  *DatabaseStructure   // read by sqlmeta in this transaction
+	tableGrids map[string]tableGrid // what the grids of sqlmeta.rows show, by name in lower case
 
 	table    *schema.Table               // table of the window's record, or nil
 	autosave bool                        // form … autosave: navigation saves a changed record
@@ -494,6 +495,7 @@ func (in *Instance) Handle(element, event string, args map[string]any) (err erro
 	flow := x.event(element, strings.ToLower(event), args)
 	if flow != flowClose {
 		x.rules()
+		x.tableGrids()
 	}
 	if err := in.end(true); err != nil {
 		in.wrote = false
@@ -636,7 +638,9 @@ func (in *Instance) settle() {
 	// a rule may read the database (point 136); outside an event its transaction ends at once
 	defer in.end(false)
 	in.allDirty = true
-	(&exec{in: in, unit: in.unit, left: in.m.opts.MaxSteps}).rules()
+	x := &exec{in: in, unit: in.unit, left: in.m.opts.MaxSteps}
+	x.rules()
+	x.tableGrids()
 }
 
 // rule is one rule of the window with what it depends on.

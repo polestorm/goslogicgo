@@ -121,6 +121,7 @@ Reported by package `check` (`slogic check DIR`), together with the errors of ev
 | `rule.query` | A rule that changes the database, opens a window or asks the user, or calls a function that does. A rule may read the database. |
 | `run.write-before-window` | A block that has changed data and then waits for the result of a window or for the answer to `ask`. |
 | `grid.read-only` | The form lets the user change the rows of a grid, and its query joins tables or does not give the primary key. |
+| `grid.columns` | A grid of `sqlmeta.rows(…)` without `columns="program"` in the form file, or a grid with `columns="program"` and another source. |
 | `grid.not-supported` | A grid the machine does not run yet: filled from a variable (`grid [Lines] for $rows;`), or `detail … of [Grid]`, rows that belong to a row of another grid. |
 | `rule.not-readonly` | A rule for the value of a field or column the user can change; the form file needs `readonly="true"`. |
 | `name.source-mismatch` | `source` of a lookup names another table than the foreign key of its column. |

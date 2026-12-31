@@ -38,6 +38,8 @@ type FieldStructure struct {
 	Required      bool
 	Key           bool // part of the primary key
 	Auto          bool // the database gives the value
+	Binary        bool // binary data, of which a program shows only the size
+	Spatial       bool // a shape of MySQL, which it writes as a text only when asked for it
 	RefTable      string
 }
 
@@ -183,6 +185,9 @@ func orNull(s string) any {
 // metaPage gives a page of a grid bound to rows of sqlmeta. The rows are all in memory, so it sorts and filters them like
 // the buffer of a detail grid.
 func (x *exec) metaPage(grid string, b *syntax.BindDecl, q RowsQuery) ([]GridRow, int) {
+	if x.in.m.isTableRows(b.Source.Call) {
+		return x.tablePage(grid, q)
+	}
 	x.scopes = []map[string]*variable{{}}
 	buf := &detail{loaded: true}
 	shown := map[string]*row{}

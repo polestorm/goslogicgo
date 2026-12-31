@@ -9,6 +9,7 @@ let $target: text = null;                   // the table the chosen field points
 grid [Tables]  for sqlmeta.tables();
 grid [Fields]  for sqlmeta.fields($table);    // shows new rows whenever $table changes; no rows for null
 grid [Indexes] for sqlmeta.indexes($table);
+grid [Rows]    for sqlmeta.rows($table);      // the rows themselves, with the columns of the chosen table
 
 rules {
   [Go].enabled = $target.isSet;

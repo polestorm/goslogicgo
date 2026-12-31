@@ -659,7 +659,8 @@ on select in [Tables] as $row { $table = $row.Name; }
 - Rows stand in a grid and in a loop, `for $f in sqlmeta.fields("Clients") { … }` ([194](adr/0001-scope-and-language.md#194)). `Type` is a type of slogic, or `null` when
   slogic has no such type; `NativeType` is what the engine writes ([195](adr/0001-scope-and-language.md#195)). SQLite keeps `bool` and dates as numbers and texts, and that is what one sees.
 - Letter case in names counts as in the engine ([197](adr/0001-scope-and-language.md#197)). A table that does not exist stops the event (`run.no-table`).
-- `sqlmeta.rows(table)`, the rows of a table the program does not know, is decided ([196](adr/0001-scope-and-language.md#196)) and does not run yet.
+- `grid [Rows] for sqlmeta.rows($table);` shows the rows of a table the program does not know ([196](adr/0001-scope-and-language.md#196), [201](adr/0001-scope-and-language.md#201)). In the form file the
+  grid has no columns: `<grid name="Rows" columns="program"/>`. It only shows: the code does not know the columns, so it does not read them.
 - To look at a database without describing it, a schema file with the one line `schema for sqlite;` is enough ([198](adr/0001-scope-and-language.md#198)).
 - The program can show every table the account of the database may read; who may open the window is for the program to check.
 

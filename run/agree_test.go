@@ -78,8 +78,8 @@ func (b oneRowBase) Query(query string, _ []any) ([]string, [][]any, error) {
 //
 // REQ: SAFE-004, TYPE-026
 func TestCheckAgreesWithMachine(t *testing.T) {
-	const head = "form [W] for @Customers as $rec;\ngrid [List] for @Customers;\nfunction f($p: int): int { return 1; }\n"
-	names := []string{"[W]", "[Box]", "[Go]", "[Name]", "[A]", "[Day]", "[Customer]", "[List]", "$rec", "@Customers(1)", "@Customers",
+	const head = "form [W] for @Customers as $rec;\ngrid [List] for @Customers;\ngrid [Any] for sqlmeta.rows([Name]);\nfunction f($p: int): int { return 1; }\n"
+	names := []string{"[W]", "[Box]", "[Go]", "[Name]", "[A]", "[Day]", "[Customer]", "[List]", "[Any]", "$rec", "@Customers(1)", "@Customers",
 		"sql(select Id, Name from Customers)", "sql(select count(*) from Orders)", "null", "1", `"a"`, "user",
 		"sqlmeta.tables()", `sqlmeta.fields("Customers")`, `sqlmeta.tableExists("Customers")`, "$field"}
 	local := []string{"$texts", "$numbers", "$texts[1]", "$numbers[$n]", "$i", "list(1, 2)", `split("a;b", ";")`, "$line", "$found", "$one", "$any", "$edit", "$n", "$s", "$z"}

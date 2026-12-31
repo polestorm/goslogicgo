@@ -249,6 +249,10 @@ func (p *Program) Rows(w *sform.Window, grid string, q sform.Query) ([]sform.Row
 	}
 	out := make([]sform.Row, len(rows))
 	for i, r := range rows {
+		if in.ShowsTable(grid) { // the values already have the types SetColumns said
+			out[i] = sform.Row{Key: r.Key, Values: r.Values}
+			continue
+		}
 		values, err := p.cells(in.Window(), grid, r.Values)
 		if err != nil {
 			return nil, 0, err
@@ -373,6 +377,15 @@ func fromSform(v any) any {
 		return run.Lookup{Key: v.Key, Values: v.Values}
 	}
 	return v
+}
+
+// SetColumns gives a grid the columns of a table the program did not know.
+func (a *window) SetColumns(grid string, columns []run.GridColumn) error {
+	out := make([]sform.Column, len(columns))
+	for i, c := range columns {
+		out[i] = sform.Column{Name: c.Name, Type: sformTypes[c.Kind]}
+	}
+	return a.w.SetColumns(grid, out)
 }
 
 func (a *window) Refresh(grid string) error { return a.w.Refresh(grid) }

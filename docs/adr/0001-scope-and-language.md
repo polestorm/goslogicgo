@@ -2787,3 +2787,15 @@ gap. The notation of point 192, `grid [Fields] for sqlmeta.fields($table);`, dep
 empty when the program ran, and the check said nothing. Now it is the error `name.no-row`, whose message lists the events with a row:
 `select` (the user goes to a row, also with one click), `open` (a double click or Enter) and those of editing. Without `as $row` such a
 block works as before.
+
+#### 201
+
+**[P] How `sqlmeta.rows` shows values** (building point 196, 2026-12-31, on the grid with `columns="program"` of sform, its ADR 0068):
+
+- Whole numbers and `bool` keep their type on MySQL and PostgreSQL. Everything else, and every column in SQLite, is shown as the engine
+  writes it, because one value outside our types (`NaN`, `infinity`, a text in a number column) would hide the whole table. Sorting is still
+  by the value and not by its text.
+- A long text is cut to 1000 characters; binary data is its size, such as `3 B`.
+- The columns change at the end of the event that changed the name of the table. A name of no table empties the grid and stops that event with
+  `run.no-table`, once and not after every next event.
+- A grid of `sqlmeta.rows` without `columns="program"`, and the other way round, is the error `grid.columns`.

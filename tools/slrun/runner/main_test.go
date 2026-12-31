@@ -108,6 +108,16 @@ func (w *window) Refresh(grid string) error {
 	return nil
 }
 
+// SetColumns keeps the columns of a grid of a table the program does not know, and what the grid was given last.
+func (w *window) SetColumns(grid string, columns []run.GridColumn) error {
+	var names []string
+	for _, c := range columns {
+		names = append(names, fmt.Sprint(c.Name, ":", c.Kind))
+	}
+	w.props[strings.ToLower(grid)+".columns"] = strings.Join(names, " ")
+	return nil
+}
+
 // SetRow and SetCell remember what the machine wrote into a row of the grid.
 func (w *window) SetRow(grid, key, newKey string, values map[string]any) error {
 	w.rows = append(w.rows, fmt.Sprintf("%s %q->%q", grid, key, newKey))

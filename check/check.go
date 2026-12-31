@@ -75,6 +75,7 @@ const (
 	ErrRuleQuery         = "rule.query"              // a rule that changes the database, opens a window or asks
 	ErrWriteBeforeWindow = "run.write-before-window" // a block that changes data and then waits for a window
 	ErrReadOnlyGrid      = "grid.read-only"          // a grid the form lets edit over a query that cannot be edited
+	ErrGridColumns       = "grid.columns"            // columns="program" in the form file and the source of the grid do not fit
 	ErrGridNotSupported  = "grid.not-supported"      // a grid filled from a variable, or with rows of a row of another grid
 	ErrRuleNotReadonly   = "rule.not-readonly"       // a rule for the value of a field the user can change
 	ErrSourceMismatch    = "name.source-mismatch"    // source of a lookup that differs from the foreign key

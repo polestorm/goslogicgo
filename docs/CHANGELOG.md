@@ -6,6 +6,8 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 
 ## Unreleased
 
+- 2026-12-31: `grid [Rows] for sqlmeta.rows($table);` shows the rows of a table the program does not know, in a grid with
+  `columns="program"` (decisions 196, 201). New code `grid.columns`. It needs gosformgo v0.2.0.
 - 2026-12-31: `library sqlmeta;` switches on functions that read the structure of the database, also of one the program does not know
   (decisions 192 to 198): `sqlmeta.tables()`, `fields`, `indexes`, `tableExists`, `fieldExists`. New code `run.no-table`, new example
   `structure`. For tools: `syntax.Vocab().SQLMeta`, `syntax.Source.Call`, `check.Loaded.SQLMeta`, `run.Structure`.
