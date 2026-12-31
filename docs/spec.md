@@ -602,6 +602,7 @@ function gross($net: decimal, $rate: decimal): decimal {
 
 The type of a parameter and the type of the result stand after a colon; a function without a result has no type ([75](adr/0001-scope-and-language.md#75)). A function from the same file
 is called by its bare name, and one from a shared file with the name of the file: `Pricing.gross(…)` ([83](adr/0001-scope-and-language.md#83)).
+A comma may stand after the last parameter and the last argument ([202](adr/0001-scope-and-language.md#202)).
 
 **A shared file** contains only functions ([84](adr/0001-scope-and-language.md#84)). They can query the database. There are no `[Control]` references, no blocks and no
 `let` at the top of the file in it. A shared constant is written as a function without parameters: `Pricing.vatRate()`.

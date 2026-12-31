@@ -2800,5 +2800,5 @@ The queries of `sql( … )` are in the grammar. The schema file has a reader of 
 
 - Three mistakes of the parser came out and are corrected: `[Field] = …;` right after the block of `open` or `new`, `add` with a value that
   has braces, and a brace in a text inside an insertion inside an insertion.
-- **[P]** A comma after the last argument or parameter is accepted, `f($a, );`, as in Go. No earlier decision mentions it; the grammar
-  writes down what the parser does.
+- **[U]** A comma after the last argument or parameter is accepted, `f($a, );`, as in Go (Michał, 2027-01-01: „ok”). The parser already
+  did it; forbidding it could break existing programs.
