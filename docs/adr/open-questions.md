@@ -6,7 +6,8 @@ as a whole (`docs/syntax.md`). What is left below are questions about behaviour 
 ## Language
 
 1. **A word for a constant shared by several windows** (ADR 0001 point 84): today a function without parameters, `Pricing.vatRate()`.
-1b. **Listing the tables from the schema catalogue in code** (ADR 0001 point 79, outside the first version).
+1b. **Listing the tables from the schema catalogue in code** (ADR 0001 point 79, outside the first version). Direction decided
+    2026-12-31: `sqlx`, built in and read-only (point 192); open are switching it on, the notation and the choice of a database.
 2. **`result="…"` on a button in sform and `close value;`** (ADR 0001 point 76): to be agreed with the SFORM session.
 3. **A suggestion that can be overwritten** (Michał's idea, 2026-12-18, „kiedyś” (some day)): a rule sets the value of a field
    as long as the user has not edited it. Notations: `[Salary] = [Hours] * [Rate] unless edited;` or Michał's variant

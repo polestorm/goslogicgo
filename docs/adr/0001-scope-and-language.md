@@ -2682,3 +2682,18 @@ is meant to make the next one (records, for example) cheaper:
 4. tests: `TestCheckAgreesWithMachine` (the new names and statements in its lists find what the check forgets), the seeds of `FuzzRun`,
    one test on live engines in `tools/slrun/runner`;
 5. documents: `spec.md`, `syntax.md`, `errors.md`, requirements, the changelog, an example in `examples/`, and a word to the editor's session.
+
+#### 192
+
+**[U] A program can read the structure and the rows of a database it does not know, through the built-in word `sqlx`; it only reads**
+(Michał, 2026-12-31: „tak, … ze względu na rozmiar (mały) można wbudować, ze względu na bezpieczeństwo też” (yes, … it can be built in
+because of its size (small) and because of safety too)). `sql( … )` and `@Table` still mean "checked with the schema when the program is
+compiled"; `sqlx` means "known only when the program runs". The first use is a browser: a list of tables to click, their fields and
+indexes, and their rows. It continues point 79, which put the listing of tables off. Not built yet.
+
+- Built in and not a library in Go: a library gets its arguments only and not the database (point 176). The size of the program does not
+  grow noticeably, because `sqldb` already uses `livedb` of gosqldiffgo, which reads the structure of a live database.
+- Rejected for now: changing the structure (`ALTER`, adding an index). In MySQL such a statement cannot be undone, while a failed event
+  of ours undoes its changes. It can be added later. Also rejected: leaving the browser to a separate tool outside the language.
+- To be decided, one at a time: whether a program has to switch `sqlx` on, the notation, and the choice of another database on the server.
+- Needed from sform: a grid whose columns are known only when the program runs (open question 16a).
