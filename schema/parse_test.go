@@ -126,6 +126,8 @@ func TestErrors(t *testing.T) {
 		{"unknown type", head + "create table T (Id int, A float, B text);", "unknown-type"},
 		{"decimal without scale", head + "create table T (A decimal);", "decimal"},
 		{"decimal scale over precision", head + "create table T (A decimal(2,5));", "decimal"},
+		{"decimal too large", head + "create table T (A decimal(1000001, 2), B numeric(1000001));", "unexpected unexpected"},
+		{"text too large", head + "create table T (A varchar(1000001), B int);", "unexpected"},
 		{"size on int", head + "create table T (A int(11));", "unexpected"},
 		{"duplicate table", head + "create table T (A int); create table t (B int);", "duplicate"},
 		{"duplicate column", head + "create table T (A int, a text);", "duplicate"},

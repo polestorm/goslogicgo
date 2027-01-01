@@ -1,0 +1,2 @@
+go test fuzz v1
+string("sChemA for postgresql;CreAte tABle\"A\"(A numeriC(1000001));")

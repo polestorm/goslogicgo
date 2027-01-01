@@ -8,6 +8,7 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 
 - 2027-01-01: the schema file is in the [grammar](grammar.md) too (decision 203). Corrected on the way: `--` starts a comment also in a table named
   `sql`; the engine in quotes, `constraint Name` before a column and `not` as a value in a `check` are now errors.
+  A size that is too large, `numeric(1000001)`, gives one message and no longer a second one about the closing parenthesis.
 - 2026-12-31: `grid [Rows] for sqlmeta.rows($table);` shows the rows of a table the program does not know, in a grid with
   `columns="program"` (decisions 196, 201). New code `grid.columns`. It needs gosformgo v0.2.0.
 - 2026-12-31: the grammar of the language in EBNF with syntax diagrams, [grammar.md](grammar.md), compared with the parser by the tests

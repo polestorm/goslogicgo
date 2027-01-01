@@ -15,7 +15,12 @@ import (
 const grammarFile = "../docs/grammar.ebnf"
 
 // grammarOf compares slogic files with the grammar.
-type grammarOf struct{ *ebnf.Grammar }
+type grammarOf struct {
+	*ebnf.Grammar
+	// insertions remembers which pieces of the text are an expression. Without it texts inside insertions inside texts are read again for
+	// every brace, and the time doubles with every level.
+	insertions map[string]bool
+}
 
 // tokenRules are the rules of the grammar that stand for a kind of token.
 var tokenRules = map[Kind]string{Var: "Variable", Table: "TableName", Int: "Integer", Decimal: "Decimal", SQLString: "QueryText"}
@@ -23,6 +28,9 @@ var tokenRules = map[Kind]string{Var: "Variable", Table: "TableName", Int: "Inte
 // tokens turns the tokens of the lexer into those of the grammar; ok is false after an error of the lexer.
 func (g grammarOf) tokens(src string) (out []ebnf.Token, ok bool) {
 	toks, errs := Tokens([]byte(src), false, 1)
+	if len(errs) > 0 {
+		return nil, false
+	}
 	for _, t := range toks[:len(toks)-1] {
 		var e ebnf.Token
 		switch {
@@ -43,14 +51,21 @@ func (g grammarOf) tokens(src string) (out []ebnf.Token, ok bool) {
 		}
 		out = append(out, e)
 	}
-	return out, len(errs) == 0
+	return out, true
 }
 
 func (g grammarOf) lex(src string) []ebnf.Token { toks, _ := g.tokens(src); return toks }
 
 // token: the characters are one token of the given rule.
 func (g grammarOf) token(rule, src string) bool {
-	return g.AcceptsChars(rule, src, func(inner string) bool { return g.accepts("Expression", inner) })
+	return g.AcceptsChars(rule, src, func(inner string) bool {
+		ok, known := g.insertions[inner]
+		if !known {
+			ok = g.accepts("Expression", inner)
+			g.insertions[inner] = ok
+		}
+		return ok
+	})
 }
 
 // accepts: the rule describes the whole text, read as tokens.
@@ -90,6 +105,7 @@ var beyondGrammar = map[string]string{
 func compare(t *testing.T, g grammarOf, src string) bool {
 	t.Helper()
 	_, errs := Parse([]byte(src), Options{MaxErrors: 1000})
+	clear(g.insertions)
 	accepted := g.accepts("File", src)
 	for _, e := range errs {
 		if (e.Code == ErrBadTarget || e.Code == ErrTooDeep) && !accepted {
@@ -119,7 +135,7 @@ func mustGrammar(t testing.TB) grammarOf {
 	if err != nil {
 		t.Fatalf("%s: %v", grammarFile, err)
 	}
-	return grammarOf{g}
+	return grammarOf{g, map[string]bool{}}
 }
 
 func exampleSources(t *testing.T) []string {

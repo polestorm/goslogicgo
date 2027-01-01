@@ -142,11 +142,12 @@ func (p *parser) name(what string) syntax.Name {
 	return syntax.Name{Text: t.Text, Pos: t.Pos}
 }
 
+// number reads a size. One that is too large is reported and the reading goes on, because the notation is right.
 func (p *parser) number() int {
 	t := p.expect(syntax.Int)
 	n, err := strconv.Atoi(t.Text)
 	if err != nil || n > 1000000 {
-		p.fail(t.Pos, ErrUnexpected, "the number %s is too large", t.Text)
+		p.report(t.Pos, ErrUnexpected, "the number %s is too large", t.Text)
 	}
 	return n
 }
@@ -430,6 +431,7 @@ func (p *parser) parseColumn() *Column {
 	p.advance()
 	c.Type.Kind = kind
 	var size []int
+	before := len(p.errs)
 	if p.at(syntax.LParen) {
 		p.advance()
 		for {
@@ -449,7 +451,7 @@ func (p *parser) parseColumn() *Column {
 		if len(size) == 2 {
 			c.Type.Scale = size[1]
 		}
-		if c.Type.Precision < 1 || c.Type.Scale > c.Type.Precision {
+		if len(p.errs) == before && (c.Type.Precision < 1 || c.Type.Scale > c.Type.Precision) {
 			p.fail(t.Pos, ErrDecimal, "decimal(%d,%d) is not a valid precision and scale", c.Type.Precision, c.Type.Scale)
 		}
 	case t.Word == "varchar" && len(size) == 1:

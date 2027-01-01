@@ -66,11 +66,11 @@ func compare(t *testing.T, g *ebnf.Grammar, src string) bool {
 	toks, ok := grammarTokens(src)
 	accepted := ok && g.Accepts("SchemaFile", toks, nil)
 	for _, e := range errs {
-		limit := strings.HasSuffix(e.Msg, "is too large") || strings.HasSuffix(e.Msg, "nested too deep")
-		if (e.Code == ErrDecimal || limit) && !accepted {
+		tooDeep := strings.HasSuffix(e.Msg, "nested too deep")
+		if (e.Code == ErrDecimal || tooDeep) && !accepted {
 			return false // the size of decimal is missing, which the grammar sees too, or the parser skipped the rest and did not see what is wrong there
 		}
-		if limit || slices.Contains(beyondGrammar, e.Code) {
+		if tooDeep || strings.HasSuffix(e.Msg, "is too large") || slices.Contains(beyondGrammar, e.Code) {
 			continue
 		}
 		if accepted {
