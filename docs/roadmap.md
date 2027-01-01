@@ -24,3 +24,14 @@ something to compare with.
 | 5c | the grammar in EBNF with diagrams and a test of agreement with the parsers, for `.slogic` files and the schema file (decisions 202, 203) | done 2027-01-01 |
 | 6 | the rest of K1–K11 (K1, K2, K4, K5, K8, K10, K11) before QMS is deployed at a client | — |
 | — | the project editor: the prototype was made here as `tools/studio` and on 2026-12-21 moved to its own repository `gostudiogo` | moved |
+
+## Ideas for later
+
+Nothing here is decided or started (written down at the owner's wish, 2027-01-01).
+
+- **A reader of EBNF as a library of its own.** `internal/ebnf` reads a grammar, says whether a text fits it and writes texts from it; a
+  library would also build a tree. Worth it when a second small language has to be read, such as filters, formulas or an import format.
+  The parser of slogic stays written by hand: generated from the grammar, it would lose the independent comparison of decision 202.
+- **The grammar for local language models.** Some programs that run models, such as llama.cpp, take a grammar in a similar notation and let
+  the model write only what fits it. `docs/grammar.ebnf` turned into that format would leave a model few mistakes of notation; types and
+  names would still be checked by `slogic check`.
