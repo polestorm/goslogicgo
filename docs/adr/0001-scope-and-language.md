@@ -2846,3 +2846,6 @@ other's mistakes, and messages for people do not come out of rules.
 The trial found one mistake of the check, corrected with it: `$date ?? $datetime` and `if … { $date } else { $datetime }` passed for a
 `date`, so a variable of type `date` could hold a time and was then not equal to the same day. Now both are a `datetime`, as an `int` next to
 a `decimal` is a `decimal`.
+
+**[U]** The trial is accepted in this scope, with the correction (Michał, 2027-01-01: „ok”). Whether the rules grow to arrays, functions, rows
+and queries is a separate decision.

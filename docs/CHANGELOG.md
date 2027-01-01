@@ -6,8 +6,8 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 
 ## Unreleased
 
-- 2027-01-01: the types of the language as rules, [types.rules](types.rules) and [types.md](types.md), compared with the check by the tests; a
-  trial (decision 204). Corrected on the way: `$date ?? $datetime` and a conditional expression with these two are a `datetime`; before, a
+- 2027-01-01: the types of the language as rules, [types.rules](types.rules) and [types.md](types.md), compared with the check by the tests,
+  for the simple types (decision 204). Corrected on the way: `$date ?? $datetime` and a conditional expression with these two are a `datetime`; before, a
   variable of type `date` could hold a time. A program that puts such a value into a `date` is now refused.
 - 2027-01-01: the schema file is in the [grammar](grammar.md) too (decision 203). Corrected on the way: `--` starts a comment also in a table named
   `sql`; the engine in quotes, `constraint Name` before a column and `not` as a value in a `check` are now errors.

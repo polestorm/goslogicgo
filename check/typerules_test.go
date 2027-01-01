@@ -15,7 +15,7 @@ import (
 	"github.com/polestorm/goslogicgo/syntax"
 )
 
-// The trial of ADR 0001 point 204: docs/types.rules says the types of slogic as rules, and these tests compare it with the check.
+// ADR 0001 point 204: docs/types.rules says the types of slogic as rules, and these tests compare it with the check.
 
 const rulesFile = "../docs/types.rules"
 
@@ -216,6 +216,7 @@ func everyType() string {
 }
 
 // TestTypeRulesPairs: the rules and the check agree about every operator with every pair of types, put into a variable of every type.
+// REQ: TYPE-030, TYPE-031
 func TestTypeRulesPairs(t *testing.T) {
 	r, used := mustRules(t), map[string]bool{}
 	atoms := []string{"1", "1.5", `"a"`, "true", "false", "null", "(null + 1)"}
@@ -287,7 +288,7 @@ const typesPage = `
 
 <!-- Written by go test ./check -run TestTypeRulesPage -rules.update from docs/types.rules. Change that file, not this one. -->
 
-A trial: the values, variables, operators and conditions of the simple types. The source is [types.rules](types.rules), which is easier to
+The values, variables, operators and conditions of the simple types. The source is [types.rules](types.rules), which is easier to
 read for a programmer; this page says the same in the notation of mathematics. The tests compare the source with the check of types.
 
 Above the line stand the conditions, below it what follows from them. Γ holds the names known in this place, with their types.

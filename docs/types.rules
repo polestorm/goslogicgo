@@ -1,4 +1,4 @@
-# The types of slogic as rules: when a piece of a program is right and what type it has. A trial (ADR 0001 point 204): values, variables,
+# The types of slogic as rules: when a piece of a program is right and what type it has. ADR 0001 point 204. Here are values, variables,
 # operators and conditions of the simple types. Everything else, such as rows, arrays, controls, functions and queries, is not here.
 #
 # A field begins a line and ends with the first colon; an indented line goes on with the field above. The code of slogic stands only after

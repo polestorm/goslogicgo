@@ -29,3 +29,5 @@ Status: accepted
 | TYPE-027 | A counting loop takes whole numbers; its variable cannot be changed (`type.mismatch`) and `step 0` is `type.step`. A statement right after `break` or `continue` gives `warn.unreachable` (points 184, 185). |
 | TYPE-028 | The elements of an array have one simple type, checked in `list`, `add`, `$a[1] = …`, parameters and results; an array is never null, and it does not go into a field, a text, a comparison or a query (`type.mismatch`) (points 186, 189, 191). |
 | TYPE-029 | A constant number of an element below 1 is `type.index`; an empty array without a type is `type.null-needs-type` (points 188, 191). |
+| TYPE-030 | `docs/types.rules` gives the types of values, variables, operators, `if` and blocks of the simple types as rules, and says the same as the check: about every operator with every pair of types and about programs made up at random. `docs/types.md` is made from this file (point 204). |
+| TYPE-031 | A `date` and a `datetime` in `??` or in the branches of a conditional expression give a `datetime` (point 204). |

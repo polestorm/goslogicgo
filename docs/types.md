@@ -2,7 +2,7 @@
 
 <!-- Written by go test ./check -run TestTypeRulesPage -rules.update from docs/types.rules. Change that file, not this one. -->
 
-A trial: the values, variables, operators and conditions of the simple types. The source is [types.rules](types.rules), which is easier to
+The values, variables, operators and conditions of the simple types. The source is [types.rules](types.rules), which is easier to
 read for a programmer; this page says the same in the notation of mathematics. The tests compare the source with the check of types.
 
 Above the line stand the conditions, below it what follows from them. Γ holds the names known in this place, with their types.

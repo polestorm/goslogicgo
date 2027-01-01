@@ -22,6 +22,8 @@ from `~/.claude/CLAUDE.md` apply (we do not repeat them here).
   we report to the STUDIO session.
 - A change of the notation also goes into `docs/grammar.ebnf`; then `go test ./syntax -run TestGrammarPage -grammar.update` writes
   `docs/grammar.md` and the diagrams (ADR 0001 point 202). A test compares the grammar with the parser.
+- A change of the types of simple values, variables or operators also goes into `docs/types.rules`; then `go test ./check -run TestTypeRulesPage
+  -rules.update` writes `docs/types.md` (ADR 0001 point 204). A test compares the rules with the check.
 - A new error code is added in `syntax/errors.go`, `schema/schema.go` or `check/check.go` and in `docs/errors.md` (a test makes sure of it).
 - Libraries in Go (ADR 0001 point 176, `docs/libraries.md`): the set and the signatures are in `library`, the program `slrun` is the package
   `tools/slrun/runner`, the own `slrun` of the example `labels` is built by `tools/slrun/labels`; `check` and `build`, common to `slogic`

@@ -100,6 +100,7 @@ Nothing is compared: there is no similar language to measure against (ADR 0002).
 
 - [docs/spec.md](docs/spec.md): the language, with links to the decisions in `docs/adr/`;
 - [docs/grammar.md](docs/grammar.md): the grammar in EBNF with syntax diagrams;
+- [docs/types.md](docs/types.md): the types of the simple values as rules of inference;
 - [examples/](examples/README.md): programs from `hello` to `invoices`;
 - [docs/libraries.md](docs/libraries.md): libraries written in Go; [libraries/README.md](libraries/README.md): those of slogic;
 - [docs/deployment.md](docs/deployment.md): giving a program to its users;
