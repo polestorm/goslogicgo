@@ -92,8 +92,8 @@ func compare(t *testing.T, g grammarOf, src string) bool {
 	_, errs := Parse([]byte(src), Options{MaxErrors: 1000})
 	accepted := g.accepts("File", src)
 	for _, e := range errs {
-		if e.Code == ErrBadTarget && !accepted {
-			return false // the grammar sees some of the wrong targets too
+		if (e.Code == ErrBadTarget || e.Code == ErrTooDeep) && !accepted {
+			return false // the grammar sees some of the wrong targets too, and past the limit the parser does not see what is wrong in the rest
 		}
 		if beyondGrammar[e.Code] != "" {
 			continue

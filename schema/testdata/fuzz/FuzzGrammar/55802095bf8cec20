@@ -1,0 +1,2 @@
+go test fuzz v1
+string("sChemA for sqlite;CreAte tABle A(A deCimAl(1000001")
