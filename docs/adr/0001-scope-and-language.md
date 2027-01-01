@@ -2824,3 +2824,25 @@ the package `schema`. What the reading for the grammar brought out is corrected:
 - A comment with `--` in a table named `sql` was reported as a comment inside a query.
 - Three notations that nobody meant were accepted and are now errors: the engine in quotes (`schema for "sqlite";`), a name before a column
   (`constraint C unique int` made a column named `unique`) and `not` as a value in a check (`A = not B`, before an unknown column).
+
+#### 204
+
+**[U] A trial: the types of the language as rules of inference in a file, compared with the check by the tests** (Michał, 2027-01-01: „tak,
+zacznij próbę na osobnej gałęzi” (yes, start the trial on a separate branch)). The grammar says how a program looks; the rules say when it
+makes sense: what type an expression has and which names are known. The source is `docs/types.rules`, and `docs/types.md` is made from it in
+the notation of mathematics (Γ ⊢ e : T). The trial covers values, variables, `let`, assignment, operators, `??`, `if` and blocks of the
+simple types. The check stays written by hand, for the same reason as the parser (point 202): two independent descriptions find each
+other's mistakes, and messages for people do not come out of rules.
+
+- **[U]** The notation is by position: a field begins a line and ends with a colon, and the code of the language stands only after `form:`, so
+  the words of the rules cannot be mixed up with the words of the language, whatever language it is. Rejected: quoting every word of the
+  language, as EBNF does, and signs in the place of field names.
+- **[U]** The fields `types`, `rule`, `form`, `parts`, `if`, `known`, `new`, `type`, `add` and `relation`.
+- **[P]** Fields the building needed besides: `group` (a name for several types), `holds` (a line of a relation), `check` (a part that must be
+  right by itself, such as a block), `scope` (what forgets its names at its end) and `sign` (how the page writes a relation).
+- **[P]** The reader of the rules, `internal/typerules`, knows nothing of slogic; the test of `check` translates the tree of slogic for it.
+- Two rules that give different types for the same place are an error of the rules, and so is the name of a type that stands once in a rule.
+
+The trial found one mistake of the check, corrected with it: `$date ?? $datetime` and `if … { $date } else { $datetime }` passed for a
+`date`, so a variable of type `date` could hold a time and was then not equal to the same day. Now both are a `datetime`, as an `int` next to
+a `decimal` is a `decimal`.

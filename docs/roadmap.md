@@ -22,6 +22,7 @@ something to compare with.
 | 5a | text functions in code, the counting loop with `break` and `continue`, one-dimensional arrays (decisions 182 to 191, by the owner, 2026-12-30); for v0.2.0 | done 2026-12-31 |
 | 5b | `sqlmeta`: reading the structure and the rows of a database the program does not know (decisions 192 to 201); the rows need a grid with columns known at run time from sform | structure built 2026-12-31, rows 2027-01-01 on sform v0.2.0 |
 | 5c | the grammar in EBNF with diagrams and a test of agreement with the parsers, for `.slogic` files and the schema file (decisions 202, 203) | done 2027-01-01 |
+| 5d | the types as rules of inference, compared with the check; a trial for the simple types (decision 204) | trial built 2027-01-01, on the branch `type-rules` |
 | 6 | the rest of K1–K11 (K1, K2, K4, K5, K8, K10, K11) before QMS is deployed at a client | — |
 | — | the project editor: the prototype was made here as `tools/studio` and on 2026-12-21 moved to its own repository `gostudiogo` | moved |
 

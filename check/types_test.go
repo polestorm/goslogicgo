@@ -171,6 +171,7 @@ func TestTypes(t *testing.T) {
 		{"arrays compared", block(`let $a = list(1); if $a == $a { }`), "type.mismatch type.mismatch"},
 		{"array of arrays", block(`let $a = list(1); let $b = list($a);`), "type.mismatch"},
 		{"word of an array", block(`let $a = list(1); let $x = $a.size;`), "type.mismatch"},
+		{"date or datetime as a date", block(`let $d: date = null; let $x: datetime = null; let $a: datetime = $d ?? $x; let $b: date = $d ?? $x;`), "type.mismatch"},
 		{"join of numbers", block(`let $t = join(list(1), ",");`), "type.mismatch"},
 		{"array as an argument", `function f($a: text[]) { } ` + block(`f(list(1));`), "type.mismatch"},
 		{"array as a result", `function f(): text[] { return "a"; }`, "type.mismatch"},

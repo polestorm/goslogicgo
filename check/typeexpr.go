@@ -165,6 +165,8 @@ func join(a, b typ) typ {
 		return a
 	case a.numeric() && b.numeric():
 		return widen(a, b)
+	case b.k == kDateTime:
+		return b // a date or a datetime may come: a variable of type date would keep the time
 	}
 	return a
 }

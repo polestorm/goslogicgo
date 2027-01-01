@@ -1,0 +1,263 @@
+# The types of slogic as rules: when a piece of a program is right and what type it has. A trial (ADR 0001 point 204): values, variables,
+# operators and conditions of the simple types. Everything else, such as rows, arrays, controls, functions and queries, is not here.
+#
+# A field begins a line and ends with the first colon; an indented line goes on with the field above. The code of slogic stands only after
+# "form:". The names in it that "parts:" lists stand for other pieces, described by the rules of grammar.ebnf.
+#
+#   if:     a : T        the part a has the type T, or a type of the group T
+#   if:     S fits T     a relation from this file
+#   known:  x : T        the name x is known here and has the type T
+#   new:    x            the name x is not declared yet in this block
+#   check:  b            the part b must be right by itself
+#   type:   T            the type of the whole form
+#   add:    x : T        from here to the end of the block x is known
+#   sign:   # \sim #     how types.md writes a relation, in LaTeX
+#
+# A capital letter stands for any type, the same one in the whole rule. All conditions must be met. When no rule fits, the program is wrong.
+
+# null is the value null itself. unknown is a value the check cannot say more about, such as null + 1.
+types: text, int, decimal, bool, date, datetime, file, null, unknown
+
+group: empty   = null, unknown
+group: number  = int, decimal
+group: counted = number, empty
+group: logical = bool, empty
+group: ordered = text, int, decimal, date, datetime, empty
+group: value   = text, int, decimal, bool, date, datetime, file
+group: typed   = value, unknown
+
+scope: Block
+
+# A value of type S may be put where T is expected.
+relation: S fits T
+sign:     # \rightsquigarrow #
+holds:    S fits S
+holds:    int fits decimal
+holds:    date fits datetime
+holds:    empty fits T
+holds:    S fits unknown
+
+# Two values may stand side by side in a comparison.
+relation: S compares with T
+sign:     # \sim #
+holds:    S compares with S
+holds:    number compares with number
+holds:    date compares with datetime
+holds:    datetime compares with date
+holds:    empty compares with T
+holds:    S compares with empty
+
+# The type of a value that comes from one of two places.
+relation: S or T gives U
+sign:     # \sqcup # = #
+holds:    S or S gives S
+holds:    int or decimal gives decimal
+holds:    decimal or int gives decimal
+holds:    date or datetime gives datetime
+holds:    datetime or date gives datetime
+holds:    empty or T gives T
+holds:    S or empty gives S
+if:       S : value
+
+# Values
+
+rule:   Whole number
+form:   n
+parts:  n = Integer
+type:   int
+
+rule:   Decimal number
+form:   n
+parts:  n = Decimal
+type:   decimal
+
+rule:   Text
+form:   t
+parts:  t = Text
+type:   text
+
+rule:   True and false
+form:   true
+form:   false
+type:   bool
+
+rule:   Null
+form:   null
+type:   null
+
+rule:   Variable
+form:   x
+parts:  x = Variable
+known:  x : T
+type:   T
+
+rule:   Parentheses
+form:   (a)
+parts:  a = Expression
+if:     a : T
+type:   T
+
+# Operators
+
+rule:   Arithmetic
+form:   a + b
+form:   a - b
+form:   a * b
+parts:  a = Expression, b = Expression
+if:     a : number
+if:     b : number
+if:     a : S
+if:     b : T
+if:     S or T gives U
+type:   U
+
+rule:   Arithmetic with empty on the left
+form:   a + b
+form:   a - b
+form:   a * b
+parts:  a = Expression, b = Expression
+if:     a : empty
+if:     b : counted
+type:   unknown
+
+rule:   Arithmetic with empty on the right
+form:   a + b
+form:   a - b
+form:   a * b
+parts:  a = Expression, b = Expression
+if:     a : counted
+if:     b : empty
+type:   unknown
+
+rule:   Division
+form:   a / b
+parts:  a = Expression, b = Expression
+if:     a : counted
+if:     b : counted
+type:   decimal
+
+rule:   Joining texts
+form:   a + b
+parts:  a = Expression, b = Expression
+if:     a : text
+if:     b : text
+type:   text
+
+rule:   Joining a text with empty
+form:   a + b
+parts:  a = Expression, b = Expression
+if:     a : text
+if:     b : empty
+type:   text
+
+rule:   Joining empty with a text
+form:   a + b
+parts:  a = Expression, b = Expression
+if:     a : empty
+if:     b : text
+type:   text
+
+rule:   Minus
+form:   -a
+parts:  a = Expression
+if:     a : counted
+if:     a : T
+type:   T
+
+rule:   Equal
+form:   a == b
+form:   a != b
+parts:  a = Expression, b = Expression
+if:     a : S
+if:     b : T
+if:     S compares with T
+type:   bool
+
+rule:   Order
+form:   a < b
+form:   a <= b
+form:   a > b
+form:   a >= b
+parts:  a = Expression, b = Expression
+if:     a : ordered
+if:     b : ordered
+if:     a : S
+if:     b : T
+if:     S compares with T
+type:   bool
+
+rule:   And, or
+form:   a and b
+form:   a or b
+parts:  a = Expression, b = Expression
+if:     a : logical
+if:     b : logical
+type:   bool
+
+rule:   Not
+form:   not a
+parts:  a = Expression
+if:     a : logical
+type:   bool
+
+rule:   Fallback
+form:   a ?? b
+parts:  a = Expression, b = Expression
+if:     a : S
+if:     b : T
+if:     S or T gives U
+type:   U
+
+rule:   Choice
+form:   if c { a } else { b }
+parts:  c = Expression, a = Expression, b = Expression
+if:     c : logical
+if:     a : S
+if:     b : T
+if:     S or T gives U
+type:   U
+
+# Commands
+
+rule:   Let with a type
+form:   let x: T = e;
+parts:  x = Variable, T = Type, e = Expression
+if:     e : S
+if:     S fits T
+new:    x
+add:    x : T
+
+rule:   Let
+form:   let x = e;
+parts:  x = Variable, e = Expression
+if:     e : S
+if:     e : typed
+new:    x
+add:    x : S
+
+rule:   Assignment
+form:   x = e;
+parts:  x = Variable, e = Expression
+known:  x : T
+if:     e : S
+if:     S fits T
+
+rule:   If
+form:   if c b
+parts:  c = Expression, b = Block
+if:     c : logical
+check:  b
+
+rule:   If and else
+form:   if c b else d
+parts:  c = Expression, b = Block, d = Block
+if:     c : logical
+check:  b
+check:  d
+
+rule:   If and else if
+form:   if c b else d
+parts:  c = Expression, b = Block, d = If
+if:     c : logical
+check:  b
+check:  d
