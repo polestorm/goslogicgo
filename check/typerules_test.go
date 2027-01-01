@@ -253,7 +253,7 @@ func TestTypeRulesPairs(t *testing.T) {
 	}
 	t.Logf("%d programs, %d right", all, right)
 	for _, u := range r.Rules {
-		if !used[u.Name] {
+		if !used[u.Name] && !testing.Short() {
 			t.Errorf("no program used the rule %s", u.Name)
 		}
 	}
