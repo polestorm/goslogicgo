@@ -2849,3 +2849,11 @@ a `decimal` is a `decimal`.
 
 **[U]** The trial is accepted in this scope, with the correction (Michał, 2027-01-01: „ok”). Whether the rules grow to arrays, functions, rows
 and queries is a separate decision.
+
+#### 205
+
+**[U] The grammar is a public package, `docs`, for programs that show it** (Michał, 2027-01-01: „tak” (yes), at the request of the editor,
+which shows the grammar in its help). `docs.Grammar()` gives the chapters of `docs/grammar.ebnf`: title, description, rules, names of the rules
+and whether a diagram makes sense; two constants explain how to read them. `docs/grammar.md` is written with the same package, so the page and
+the help say the same. It stands in `docs/` because Go builds in only files next to the package. The reader `internal/ebnf` stays private.
+Rejected: a package that gives the file as it is, because every reader would have to learn our comments, and a copy in the editor.
