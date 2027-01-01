@@ -5,7 +5,7 @@ As of 2026-12-20, working version. This document describes the language as it is
 of the ADR that a rule comes from. It is a link to that point. The mark **(P)** means a proposal that
 the owner has not confirmed yet.
 Questions without an answer are in [`adr/open-questions.md`](adr/open-questions.md), an overview of the notation
-is in [`syntax.md`](syntax.md), and programs that work on paper are in [`../examples/`](../examples/).
+is in [`syntax.md`](syntax.md), the grammar with diagrams in [`grammar.md`](grammar.md), and programs that work on paper are in [`../examples/`](../examples/).
 
 The check and the machine are built from this specification, and their tests are checked against it ([13](adr/0001-scope-and-language.md#13)).
 
@@ -560,6 +560,7 @@ create table Products (
 );
 ```
 
+- The grammar with diagrams is in [`grammar.md`](grammar.md#the-schema-file).
 - The notation is neutral to the engine: a standard `create table` with the six slogic types ([86](adr/0001-scope-and-language.md#86)). Standard type names
   (`integer`, `boolean`) are accepted too.
 - The first line gives the engine: `sqlite`, `mysql` (also MariaDB) or `postgresql` ([22](adr/0001-scope-and-language.md#22), [87](adr/0001-scope-and-language.md#87)).
@@ -602,6 +603,7 @@ function gross($net: decimal, $rate: decimal): decimal {
 
 The type of a parameter and the type of the result stand after a colon; a function without a result has no type ([75](adr/0001-scope-and-language.md#75)). A function from the same file
 is called by its bare name, and one from a shared file with the name of the file: `Pricing.gross(…)` ([83](adr/0001-scope-and-language.md#83)).
+A comma may stand after the last parameter and the last argument ([202](adr/0001-scope-and-language.md#202)).
 
 **A shared file** contains only functions ([84](adr/0001-scope-and-language.md#84)). They can query the database. There are no `[Control]` references, no blocks and no
 `let` at the top of the file in it. A shared constant is written as a function without parameters: `Pricing.vatRate()`.

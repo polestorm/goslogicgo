@@ -165,6 +165,8 @@ func (p *parser) condValue() *Cond {
 	case t.Kind == syntax.Minus, t.Kind == syntax.Int, t.Kind == syntax.Decimal, t.Kind == syntax.SQLString,
 		p.w("true"), p.w("false"):
 		return &Cond{Op: "value", Value: p.parseDefault()}
+	case p.w("not"): // A = not B; a column of that name stands in double quotes
+		p.fail(t.Pos, ErrUnsupported, "%s; found %s", condHelp, describe(t))
 	case p.w("null"):
 		p.fail(t.Pos, ErrUnsupported, "an empty value is tested with is null and is not null")
 	case syntax.QuotedName(t):

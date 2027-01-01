@@ -2799,3 +2799,28 @@ block works as before.
 - The columns change at the end of the event that changed the name of the table. A name of no table empties the grid and stops that event with
   `run.no-table`, once and not after every next event.
 - A grid of `sqlmeta.rows` without `columns="program"`, and the other way round, is the error `grid.columns`.
+
+#### 202
+
+**[U] The notation of the language is written down as a grammar in EBNF, with diagrams made from it and a test that compares it with the
+parser** (Michał, 2026-12-31: „tak, zbuduj gramatykę EBNF z diagramami i testem zgodności” (yes, build an EBNF grammar with diagrams and a
+test of agreement)). The source is `docs/grammar.ebnf`; `docs/grammar.md` and the pictures in `docs/grammar/` are written from it by a
+test, drawn by gomermaidgo. The parser stays written by hand. Rejected: diagrams alone, which would drift away from the parser unnoticed, and a
+parser generated from the grammar, which would mean writing a working parser again and worse messages.
+
+The queries of `sql( … )` are in the grammar. The schema file has a reader of its own and is not. What the building settled:
+
+- Three mistakes of the parser came out and are corrected: `[Field] = …;` right after the block of `open` or `new`, `add` with a value that
+  has braces, and a brace in a text inside an insertion inside an insertion.
+- **[U]** A comma after the last argument or parameter is accepted, `f($a, );`, as in Go (Michał, 2027-01-01: „ok”). The parser already
+  did it; forbidding it could break existing programs.
+
+#### 203
+
+**[U] The schema file is in the grammar too** (Michał, 2027-01-01: „dodaj też gramatykę pliku schematu” (add the grammar of the schema file as well)).
+It has three chapters in the same `docs/grammar.ebnf`, because it is read with the same tokens, and the same kind of test compares it with
+the package `schema`. What the reading for the grammar brought out is corrected:
+
+- A comment with `--` in a table named `sql` was reported as a comment inside a query.
+- Three notations that nobody meant were accepted and are now errors: the engine in quotes (`schema for "sqlite";`), a name before a column
+  (`constraint C unique int` made a column named `unique`) and `not` as a value in a check (`A = not B`, before an unknown column).

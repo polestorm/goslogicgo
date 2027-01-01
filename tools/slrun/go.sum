@@ -35,8 +35,8 @@ github.com/polestorm/gomdgo v0.2.1 h1:iOLfQQBcLOqcH4iyz80Ic+6tKca9+XQtjgqpz515eJ
 github.com/polestorm/gomdgo v0.2.1/go.mod h1:9GP4ouyutr1iEAoYuW2JSazqAz9GzfxJLu6+89x1U8Q=
 github.com/polestorm/gomermaidgo v0.3.3 h1:l42F1nsbskpAU3T/SiPiLZnY2AVlnalyY0c324xuJTk=
 github.com/polestorm/gomermaidgo v0.3.3/go.mod h1:qhVUBEjnD82MhOI05C/DWpdNNdNn3kcSuDHzMjcTPBU=
-github.com/polestorm/gosformgo v0.1.0 h1:K3HnNJGoH64NuohOLKhiIVCN7wRYkRhg5E8ICUISbDI=
-github.com/polestorm/gosformgo v0.1.0/go.mod h1:yMwOpkidg3bL1F0DQqma1wGKeORp3PjtjWJrmZlWfu0=
+github.com/polestorm/gosformgo v0.2.0 h1:QzudnBXapoDDef2gT/Fc8PCRHDV5lSuGWrjASpTt+1g=
+github.com/polestorm/gosformgo v0.2.0/go.mod h1:yMwOpkidg3bL1F0DQqma1wGKeORp3PjtjWJrmZlWfu0=
 github.com/polestorm/goslogicgo v0.2.0 h1:of4mm606rE5e2mR5XDEigdqmjnawZW7yzjctI1boyFQ=
 github.com/polestorm/goslogicgo v0.2.0/go.mod h1:BMJ+OT+Fgql/mWnPhXq/jnjEVVW1EbUGVk1xPGhiKNY=
 github.com/polestorm/gosqldiffgo v0.1.1 h1:cyH4LU49vboEUcrlosJyZt3K0vZ2qIULnBQdbrbE8kw=
