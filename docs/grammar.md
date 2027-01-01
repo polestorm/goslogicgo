@@ -43,6 +43,8 @@ SharedFile = Function { Function } ;
 ProgramFile = ProgramLine { ProgramLine } ;
 ```
 
+Described elsewhere: [FormLine](#the-window-file), [WindowPart](#the-window-file), [Function](#functions-variables-and-types), [ProgramLine](#the-program-file).
+
 ![Syntax diagrams: Files](grammar/01-files.svg)
 
 ## The program file
@@ -61,6 +63,8 @@ LoginWindow = "login" FormName ";" ;
 Start = "start" FormName ";" ;
 ```
 
+Described elsewhere: [Text](#tokens), [Word](#tokens), [Name](#tokens), [FormName](#values).
+
 ![Syntax diagrams: The program file](grammar/02-the-program-file.svg)
 
 ## The window file
@@ -78,6 +82,8 @@ Target = FormName [ "." ( "*" | Word ) ] ;
 Action = "save" | "delete" | "new" | "cancel" | "first" | "prior" | "next" | "last" ;
 ```
 
+Described elsewhere: [FormName](#values), [Variable](#tokens), [Let](#functions-variables-and-types), [Function](#functions-variables-and-types), [Name](#tokens), [TableName](#tokens), [SQL](#queries), [LibraryCall](#values), [Assignment](#statements), [Word](#tokens), [Block](#statements).
+
 ![Syntax diagrams: The window file](grammar/03-the-window-file.svg)
 
 ## Functions, variables and types
@@ -93,6 +99,8 @@ Type = SimpleType | ArrayType | TableName ;
 ArrayType = SimpleType "[" "]" ;
 SimpleType = "text" | "int" | "decimal" | "bool" | "date" | "datetime" | "file" ;
 ```
+
+Described elsewhere: [Name](#tokens), [Block](#statements), [Variable](#tokens), [Expression](#expressions), [TableName](#tokens).
 
 ![Syntax diagrams: Functions, variables and types](grammar/04-functions-variables-and-types.svg)
 
@@ -116,6 +124,8 @@ Logout = "logout" ";" ;
 DataAction = Action ";" ;
 ```
 
+Described elsewhere: [Let](#functions-variables-and-types), [If](#conditions-and-loops), [Loop](#conditions-and-loops), [LoopJump](#conditions-and-loops), [Message](#messages-and-questions), [Place](#values), [Expression](#expressions), [Call](#values), [LibraryCall](#values), [SQL](#queries), [Open](#values), [New](#values), [OpenWithBlock](#values), [NewWithBlock](#values), [Action](#the-window-file).
+
 ![Syntax diagrams: Statements](grammar/05-statements.svg)
 
 ## Conditions and loops
@@ -131,6 +141,8 @@ Count = "for" Variable "=" Expression "to" Expression [ "step" Expression ] Bloc
 LoopJump = ( "break" | "continue" ) ";" ;
 ```
 
+Described elsewhere: [Expression](#expressions), [Block](#statements), [Variable](#tokens), [FormName](#values).
+
 ![Syntax diagrams: Conditions and loops](grammar/06-conditions-and-loops.svg)
 
 ## Messages and questions
@@ -144,6 +156,8 @@ MessageOptions = { "title" Text | "ok" Text | "skip" } ;
 Ask = "ask" [ MessageKind ] Text AskOptions ;
 AskOptions = { "title" Text | "answers" ( "yesno" | "okcancel" | "yesnocancel" ) | ( "yes" | "no" | "cancel" ) Text | "skip" } ;
 ```
+
+Described elsewhere: [Text](#tokens).
 
 ![Syntax diagrams: Messages and questions](grammar/07-messages-and-questions.svg)
 
@@ -161,6 +175,8 @@ Sum = Product { ( "+" | "-" ) Product } ;
 Product = Unary { ( "*" | "/" ) Unary } ;
 Unary = "-" Unary | Postfix ;
 ```
+
+Described elsewhere: [Postfix](#values).
 
 ![Syntax diagrams: Expressions](grammar/08-expressions.svg)
 
@@ -188,6 +204,8 @@ NewWithBlock = New "as" Variable Block ;
 FormName = "[" Word "]" ;
 ```
 
+Described elsewhere: [Word](#tokens), [QuotedName](#tokens), [TableName](#tokens), [Expression](#expressions), [Number](#tokens), [Text](#tokens), [Variable](#tokens), [SQL](#queries), [Ask](#messages-and-questions), [Name](#tokens), [Block](#statements).
+
 ![Syntax diagrams: Values](grammar/09-values.svg)
 
 ## Queries
@@ -202,6 +220,8 @@ Update = "update" SQLName "set" SQLName "=" SQLExpression { "," SQLName "=" SQLE
 Delete = "delete" "from" SQLName Where ;
 Where = "where" SQLExpression ;
 ```
+
+Described elsewhere: [Select](#select), [SQLName](#values-in-a-query), [SQLList](#expressions-in-a-query), [SQLExpression](#expressions-in-a-query).
 
 ![Syntax diagrams: Queries](grammar/10-queries.svg)
 
@@ -219,6 +239,8 @@ OrderBy = "order" "by" OrderItem { "," OrderItem } ;
 OrderItem = SQLExpression [ "asc" | "desc" ] ;
 Limit = "limit" SQLExpression ;
 ```
+
+Described elsewhere: [Where](#queries), [SQLName](#values-in-a-query), [SQLExpression](#expressions-in-a-query), [SQLList](#expressions-in-a-query).
 
 ![Syntax diagrams: Select](grammar/11-select.svg)
 
@@ -243,6 +265,8 @@ SQLUnary = "-" SQLUnary | SQLValue ;
 SQLList = SQLExpression { "," SQLExpression } ;
 ```
 
+Described elsewhere: [Select](#select), [SQLValue](#values-in-a-query).
+
 ![Syntax diagrams: Expressions in a query](grammar/12-expressions-in-a-query.svg)
 
 ## Values in a query
@@ -264,6 +288,8 @@ CastType = "text" | "int" | "decimal" | "bool" | "date" | "datetime" ;
 Extract = "extract" "(" ( "year" | "month" | "day" ) "from" SQLExpression ")" ;
 ```
 
+Described elsewhere: [Number](#tokens), [QueryText](#tokens), [SQLCall](#functions-in-a-query), [Select](#select), [SQLExpression](#expressions-in-a-query), [Variable](#tokens), [FormName](#values), [Word](#tokens), [QuotedName](#tokens), [SQLReserved](#reserved-words), [Integer](#tokens).
+
 ![Syntax diagrams: Values in a query](grammar/13-values-in-a-query.svg)
 
 ## Functions in a query
@@ -279,6 +305,8 @@ ThreeValues = ( "replace" | "date" ) "(" SQLExpression "," SQLExpression "," SQL
 Coalesce = "coalesce" "(" SQLExpression "," SQLList ")" ;
 Substring = "substring" "(" SQLExpression ( "from" SQLExpression [ "for" SQLExpression ] | "," SQLExpression [ "," SQLExpression ] ) ")" ;
 ```
+
+Described elsewhere: [SQLExpression](#expressions-in-a-query), [SQLList](#expressions-in-a-query).
 
 ![Syntax diagrams: Functions in a query](grammar/14-functions-in-a-query.svg)
 
@@ -297,6 +325,8 @@ ColumnList = "(" SchemaName { "," SchemaName } ")" ;
 SchemaName = QuotedName | Word ;
 ```
 
+Described elsewhere: [SchemaColumn](#columns-of-a-table), [Reference](#columns-of-a-table), [Check](#checks-of-a-table), [QuotedName](#tokens), [Word](#tokens).
+
 ![Syntax diagrams: The schema file](grammar/15-the-schema-file.svg)
 
 ## Columns of a table
@@ -313,6 +343,8 @@ DefaultValue = [ "-" ] Number | QueryText | "true" | "false" | "null" | "current
 Reference = "references" SchemaName [ "(" SchemaName ")" ] [ "on" "delete" ( "cascade" | "restrict" | "set" "null" ) ] ;
 NativeType = Word [ "(" Integer { "," Integer } ")" ] ;
 ```
+
+Described elsewhere: [QuotedName](#tokens), [Word](#tokens), [Integer](#tokens), [SchemaName](#the-schema-file), [Check](#checks-of-a-table), [Number](#tokens), [QueryText](#tokens).
 
 ![Syntax diagrams: Columns of a table](grammar/16-columns-of-a-table.svg)
 
@@ -331,6 +363,8 @@ CheckIn = "in" "(" CheckValue { "," CheckValue } ")" ;
 CheckBetween = "between" CheckValue "and" CheckValue ;
 CheckValue = [ "-" ] Number | QueryText | QuotedName | Word - ( "null" | "not" ) ;
 ```
+
+Described elsewhere: [IsNull](#expressions-in-a-query), [Number](#tokens), [QueryText](#tokens), [QuotedName](#tokens), [Word](#tokens).
 
 ![Syntax diagrams: Checks of a table](grammar/17-checks-of-a-table.svg)
 
@@ -354,6 +388,8 @@ QueryText = "'" { QueryCharacter | "''" } "'" ;
 Comment = "//" { ? any character except a line break ? } | "/" "*" ? any characters before the closing mark ? "*" "/" ;
 SchemaComment = Comment | "--" { ? any character except a line break ? } ;
 ```
+
+Described elsewhere: [Keyword](#reserved-words), [Letter](#characters), [Digit](#characters), [OtherDigit](#characters), [TextCharacter](#characters), [Expression](#expressions), [QueryCharacter](#characters).
 
 ![Syntax diagrams: Tokens](grammar/18-tokens.svg)
 

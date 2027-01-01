@@ -20,15 +20,30 @@ var updateGrammar = flag.Bool("grammar.update", false, "write docs/grammar.md an
 func grammarPage(chapters []docs.Chapter) (map[string][]byte, error) {
 	files := map[string][]byte{}
 	var page, contents strings.Builder
+	slug := func(title string) string {
+		return strings.NewReplacer(" ", "-", ",", "").Replace(strings.ToLower(title))
+	}
+	home := map[string]string{} // a rule and the chapter that describes it
+	for _, s := range chapters {
+		for _, name := range s.Names {
+			home[name] = slug(s.Title)
+		}
+	}
 	for i, s := range chapters {
-		slug := strings.ReplaceAll(strings.ToLower(s.Title), " ", "-")
-		picture := fmt.Sprintf("grammar/%02d-%s.svg", i+1, strings.ReplaceAll(slug, ",", ""))
-		fmt.Fprintf(&contents, "- [%s](#%s): %s\n", s.Title, strings.ReplaceAll(slug, ",", ""), "`"+strings.Join(s.Names, "`, `")+"`")
+		picture := fmt.Sprintf("grammar/%02d-%s.svg", i+1, slug(s.Title))
+		fmt.Fprintf(&contents, "- [%s](#%s): %s\n", s.Title, slug(s.Title), "`"+strings.Join(s.Names, "`, `")+"`")
 		fmt.Fprintf(&page, "\n## %s\n\n", s.Title)
 		if s.Doc != "" {
 			page.WriteString(s.Doc + "\n\n")
 		}
 		fmt.Fprintf(&page, "```ebnf\n%s```\n", s.Rules)
+		if len(s.Uses) > 0 {
+			var links []string
+			for _, name := range s.Uses {
+				links = append(links, fmt.Sprintf("[%s](#%s)", name, home[name]))
+			}
+			page.WriteString("\nDescribed elsewhere: " + strings.Join(links, ", ") + ".\n")
+		}
 		if !s.Diagram {
 			continue
 		}

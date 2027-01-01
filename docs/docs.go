@@ -4,6 +4,7 @@ package docs
 
 import (
 	_ "embed"
+	"slices"
 
 	"github.com/polestorm/goslogicgo/internal/ebnf"
 )
@@ -21,6 +22,8 @@ type Chapter struct {
 	Rules string
 	// Names are the names of the rules, in the order of the text.
 	Names []string
+	// Uses are the names of the rules that the chapter uses and another chapter describes, in the order of their first use.
+	Uses []string
 	// Diagram is false for a chapter that is only a long list of words, whose diagram would be one tall column.
 	Diagram bool
 }
@@ -42,7 +45,15 @@ func Grammar() ([]Chapter, error) {
 	}
 	var out []Chapter
 	for _, s := range g.Sections {
-		out = append(out, Chapter{Title: s.Title, Doc: s.Prose, Rules: s.Source, Names: s.Rules, Diagram: s.Title != "Reserved words"})
+		c := Chapter{Title: s.Title, Doc: s.Prose, Rules: s.Source, Names: s.Rules, Diagram: s.Title != "Reserved words"}
+		for _, name := range s.Rules {
+			g.Rules[name].Walk(func(n *ebnf.Node) {
+				if n.Kind == ebnf.Ref && !slices.Contains(c.Names, n.Text) && !slices.Contains(c.Uses, n.Text) {
+					c.Uses = append(c.Uses, n.Text)
+				}
+			})
+		}
+		out = append(out, c)
 	}
 	return out, nil
 }

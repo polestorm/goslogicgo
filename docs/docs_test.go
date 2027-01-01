@@ -16,6 +16,11 @@ func TestGrammar(t *testing.T) {
 	seen := map[string]bool{}
 	var plain []string
 	for _, c := range chapters {
+		if c.Title == "The program file" && strings.Join(c.Uses, " ") != "Text Word Name FormName" {
+			t.Errorf("%s uses %v", c.Title, c.Uses)
+		}
+	}
+	for _, c := range chapters {
 		if c.Title == "" || len(c.Names) == 0 {
 			t.Errorf("an empty chapter: %+v", c)
 		}
@@ -27,6 +32,13 @@ func TestGrammar(t *testing.T) {
 		}
 		if !c.Diagram {
 			plain = append(plain, c.Title)
+		}
+	}
+	for _, c := range chapters {
+		for _, name := range c.Uses {
+			if !seen[name] {
+				t.Errorf("%s uses %s, which no chapter describes", c.Title, name)
+			}
 		}
 	}
 	if chapters[0].Title != "Files" || len(plain) != 1 || plain[0] != "Reserved words" {

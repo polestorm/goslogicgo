@@ -8,6 +8,7 @@ Versions follow semantic versioning. In 0.x the API may change; an incompatible 
 
 - 2027-01-01: a second line `start [Window];` in `app.slogic` is the error `program.start`; before, the last one won (decision 206).
 - 2027-01-01: new package `docs`: `docs.Grammar()` gives the chapters of the grammar to programs that show it, such as an editor (decision 205).
+  On the page of the grammar every chapter links to the chapters that describe the rules it uses.
 - 2027-01-01: the types of the language as rules, [types.rules](types.rules) and [types.md](types.md), compared with the check by the tests,
   for the simple types (decision 204). Corrected on the way: `$date ?? $datetime` and a conditional expression with these two are a `datetime`; before, a
   variable of type `date` could hold a time. A program that puts such a value into a `date` is now refused.
