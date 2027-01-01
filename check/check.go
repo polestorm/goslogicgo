@@ -24,6 +24,7 @@ import (
 // Error codes of the program check.
 const (
 	ErrStartRequired     = "program.start-required"  // several windows and no start [Window]; in app.slogic
+	ErrStartTwice        = "program.start"           // start [Window] in app.slogic stands twice
 	ErrUnknownWindow     = "program.unknown-window"  // a window without its .sform.xml file
 	ErrNoDatabase        = "program.no-database"     // a table or a query in a program without database …;
 	ErrSchemaFile        = "program.schema-file"     // the schema file named in app.slogic cannot be read
@@ -406,6 +407,10 @@ func (p *program) readApp() {
 		for _, d := range app.tree.Decls {
 			switch d := d.(type) {
 			case *syntax.StartDecl:
+				if hasStart {
+					// a second window would silently replace the first
+					p.report(app.name, d.Pos, ErrStartTwice, "the program file names the start window once")
+				}
 				hasStart = true
 			case *syntax.ProgramDecl:
 				// the name and the version are constant texts: the program does not yet have data to compose them from

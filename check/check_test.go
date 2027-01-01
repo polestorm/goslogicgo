@@ -153,7 +153,7 @@ func TestNames(t *testing.T) {
 }
 
 // TestProgramRules: the rules of the program directory from ADR 0001 point 102.
-// REQ: NAME-006
+// REQ: NAME-006, NAME-016
 func TestProgramRules(t *testing.T) {
 	file := func(s string) *fstest.MapFile { return &fstest.MapFile{Data: []byte(s)} }
 	cases := []struct {
@@ -196,6 +196,9 @@ func TestProgramRules(t *testing.T) {
 		{"runmode twice", fstest.MapFS{
 			"A.sform.xml": file("<form/>"), "app.slogic": file("runmode window;\nrunmode server;\n"),
 		}, "app.slogic program.runmode"},
+		{"start twice", fstest.MapFS{
+			"A.sform.xml": file("<form/>"), "B.sform.xml": file("<form/>"), "app.slogic": file("start [A];\nstart [B];\n"),
+		}, "app.slogic program.start"},
 		{"login twice", fstest.MapFS{
 			"A.sform.xml": file("<form/>"), "B.sform.xml": file("<form/>"), "app.slogic": file("start [B];\nlogin [A];\nlogin [A];\n"),
 		}, "app.slogic program.login"},

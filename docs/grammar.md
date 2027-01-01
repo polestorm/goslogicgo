@@ -47,6 +47,8 @@ ProgramFile = ProgramLine { ProgramLine } ;
 
 ## The program file
 
+The lines stand in any order, and each at most once; only `library` may stand several times, once for each library.
+
 ```ebnf
 ProgramLine = Program | Language | Database | Library | Binary | RunMode | LoginWindow | Start ;
 Program = "program" Text [ "version" Text ] ";" ;

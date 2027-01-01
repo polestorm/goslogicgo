@@ -70,6 +70,7 @@ Reported by package `check` (`slogic check DIR`), together with the errors of ev
 | Code | Meaning |
 |---|---|
 | `program.start-required` | The directory has several windows and `app.slogic` does not name the first one with `start [Window];`. |
+| `program.start` | `start [Window];` stands twice in `app.slogic`; a program has one start window. |
 | `program.unknown-window` | `start`, `open`, `new` or `form` names a window whose `.sform.xml` file does not exist. |
 | `program.no-database` | A table or a query is used, but `app.slogic` has no `database …;`. Reported once for a file. |
 | `program.schema-file` | The schema file named in `app.slogic` cannot be read. |

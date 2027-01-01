@@ -37,7 +37,9 @@ that differ only in case are an error ([67](adr/0001-scope-and-language.md#67)).
 When `app.slogic` is needed ([102](adr/0001-scope-and-language.md#102)):
 
 - `start [Name];` is required when the directory has more than one `.sform.xml` file. When there is one window, that
-  window is the start window. The compiler never chooses a window by itself.
+  window is the start window. The compiler never chooses a window by itself. The line names a window, never a function; what
+  has to happen at the start goes into `on create` of that window.
+- The lines stand in any order, each at most once; only `library` may stand several times, once for each library.
 - `database …;` is required when any file uses `@` or `sql( … )`.
 - A program on SQLite names the database file in this line. A program on MySQL or PostgreSQL does not name the database in it
   (`database schema "schema.sql";`): the server, the account and the database are given by the file `connection.ini` in the

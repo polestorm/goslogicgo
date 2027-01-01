@@ -2857,3 +2857,10 @@ which shows the grammar in its help). `docs.Grammar()` gives the chapters of `do
 and whether a diagram makes sense; two constants explain how to read them. `docs/grammar.md` is written with the same package, so the page and
 the help say the same. It stands in `docs/` because Go builds in only files next to the package. The reader `internal/ebnf` stays private.
 Rejected: a package that gives the file as it is, because every reader would have to learn our comments, and a copy in the editor.
+
+#### 206
+
+**[U] The lines of `app.slogic` stand in any order, each at most once except `library`; a second `start` is an error** (Michał, 2027-01-01:
+„tak” (yes), after the question whether `program` has to be first). The order was free before and nothing said so. A second `start` passed in
+silence and the last one won; the new code is `program.start`. The grammar says „at most once” in words, because EBNF could say it only by
+writing out every order.
